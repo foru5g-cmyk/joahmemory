@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.55
+// @version      6.0.56
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -118,7 +118,7 @@
       if (typeof GM_getValue === 'function') return await GM_getValue(key, fallback);
       if (hasGM && GM.getValue) return await GM.getValue(key, fallback);
       try { const v = localStorage.getItem('memo-note:' + key); return v === null ? fallback : v; } catch (_) { return fallback; }
-    } finally { io.gm += Date.now() - t; io.n++; if (io.k) { const p = String(key).split(':')[0]; io.k[p] = (io.k[p] || 0) + 1; } }
+    } finally { io.gm += Date.now() - t; io.n++; }
   }
   const DB_KEY = /^(hist|seen|pregsnap|lovesnap|emb|ltmorig|ltmcache|injlog):/;
   const DB_SLOW = /^(full|orig):/, DB_SLOW_OK = 5, dbSlowSeen = new Set();
@@ -666,7 +666,7 @@
     if (sid === id && ways[way]) return ways[way];
     if (!embProbe[alt.kind]) embProbe[alt.kind] = (async () => { const why = [], name = alt.kind === 'fb' ? 'Firebase' : 'Vertex';
       for (const w of alt.kind === 'fb' ? ['embed', 'predict'] : ['predict', 'embed']) {
-        try { if ((await ways[w]('시험', 'RETRIEVAL_QUERY', 15000)).length) { await setValue('embRoute:' + alt.kind, [id, w, Date.now()].join('§')); logErr('연동', '의미 검색 임베딩 · ' + name + ' 키로 됨(' + w + ') · 다음 메시지부터 써요'); return; } why.push(w + ': 빈 답'); }
+        try { if ((await ways[w]('시험', 'RETRIEVAL_QUERY', 15000)).length) { await setValue('embRoute:' + alt.kind, [id, w, Date.now()].join('§')); return; } why.push(w + ': 빈 답'); }
         catch (e) { why.push(w + ': ' + String(e.message).slice(0, 120)); } }
       await setValue('embRoute:' + alt.kind, [id, 'no', Date.now()].join('§')); logErr('연동', '의미 검색 임베딩이 ' + name + ' 키로 안 됨 · ' + why.join(' / ') + ' · 낱말 검색만 써요(하루 뒤 다시 시험)');
     })().finally(() => { delete embProbe[alt.kind]; });
@@ -2939,7 +2939,7 @@
       const m = msg.match(/projects\/(\d+)\/locations\/([a-z0-9-]+)/); if (!/HTTP 404\b/.test(msg) || !m || m[2] === 'global') throw e;
       if (set === 'x:' + m[1]) { e.message = msg + VX_TIP; throw e; }
       await setValue('vertexProj', m[1]);
-      try { const out = await askGemini0(model, system, input, json, think, plain, ''); logErr('연동', '버텍스: ' + m[2] + ' 지역에 없는 모델이라 global 주소로 부름(다음부터 바로)'); return out; }
+      try { return await askGemini0(model, system, input, json, think, plain, ''); }
       catch (e2) { if (/HTTP 40[134]\b/.test(String(e2?.message))) { await setValue('vertexProj', 'x:' + m[1]); e2.message = String(e2.message) + VX_TIP; } throw e2; }
     }
   }
@@ -9493,11 +9493,11 @@
     if (/^(?:남편|아내|부인|와이프|배우자|약혼자|애인|남친|여친|엄마|아빠|어머니|아버지|딸|아들|형|오빠|언니|누나|동생)\s+(?!사이)[가-힣]/.test(h)) return '';
     if (/[가-힣A-Za-z]의\s/.test(h)) return '';
     if (/[가-힣A-Za-z](?:와|과|랑|이랑|하고)\s*(?:연인|애인|사귀|교제|결혼|약혼|부부|헤어|이혼)/.test(h)) return '';
-    if (/(?:^|\s)(?:전|옛|예전)\s*(?:연인|애인|남친|여친|남자\s*친구|여자\s*친구|남편|아내|부인|약혼)|헤어진|이혼|파혼(?!\s*(?:위기|하려|할|고민|얘기|이야기))/.test(h)) return '전 연인';
+    if (/(?:^|\s)(?:전|옛|예전)\s*(?:연인|애인|남친|여친|남자\s*친구|여자\s*친구|남편|아내|부인|약혼)|헤어(?:진|짐|졌)|이혼|파혼(?!\s*(?:위기|하려|할|고민|얘기|이야기))/.test(h)) return '전 연인';
     if (/결혼\s*(?:을\s*)?약속|결혼\s*예정/.test(h)) return '약혼';
     if (/(?<![가-힣])(?:부부|남편|아내|배우자|신혼|기혼)|결혼한/.test(h)) return '부부';
     if (/약혼|예비\s*(?:신랑|신부|부부)/.test(h)) return '약혼';
-    if (/연인|애인|남친|여친|남자\s*친구|여자\s*친구|사귀|교제/.test(h) && !/싶|고백|사귀자|사귀려|사귀기\s*전|사귈|려고|려는|아직|(?:^|\s)안\s|않|못\s|못했|거절|망설|고민|될까|될지|바라|원함|원해/.test(h)) return '연인';
+    if (/연인|애인|남친|여친|남자\s*친구|여자\s*친구|사귀|사귄|교제|커플|연애\s*(?:중|했|한\s*지|하는\s*(?:사이|중))|\d\s*(?:년|개월|달)\s*(?:째\s*|간\s*)?연애/.test(h) && !/싶|적\s*없|고백|사귀자|사귀려|사귀기\s*전|사귈|려고|려는|아직|(?:^|\s)안\s|않|못\s|못했|거절|망설|고민|될까|될지|바라|원함|원해/.test(h)) return '연인';
     if (/(?:^|\s)(?:친?딸|친?아들|자녀|자식|아기|모녀|부녀|모자|엄마|아빠|어머니|아버지|부모)(?:\s|$)/.test(h)) return '자녀';
     if (/(?:^|\s)(?:형제|자매|남매|형|오빠|언니|누나|남동생|여동생|동생|쌍둥이)(?:\s|$)/.test(h)) return '형제';
     return '';
@@ -9523,8 +9523,8 @@
       if (r === m[6]) return l; hit++; return m[1] + m[2] + m[3] + m[4] + m[5] + r; }).join('\n');
     if (hit) { const mem = joinSections(list); if (fullNote && fullNote.upto === n.upto) fullNote = { ...fullNote, memory: mem }; else snapshot.note = { ...n, memory: mem }; nav.relPick = null; nav.relEdit = false; render.keepGraph = true; render();
       await memTouch(cid); await rewriteNote(cid, mem); if (nav.gsOn) gsSave(true); } return hit; }
-  const pairKind0 = (rel, a, b) => { if (!a || !b || a === b) return ''; const tagged = !!relAll.tagged;
-    for (const r of rel) if ((r.from === a && r.to === b) || (r.from === b && r.to === a)) { const k = r.kind || (x => tagged && ['연인', '약혼', '부부', '전 연인'].includes(x) ? '' : x)(relKind(r.text)); if (k)return k; } return ''; };
+  const pairKind0 = (rel, a, b) => { if (!a || !b || a === b) return '';
+    for (const r of rel) if ((r.from === a && r.to === b) || (r.from === b && r.to === a)) { const k = r.kind || relKind(r.text); if (k) return k; } return ''; };
   const relPill = (k, style = '') => k && relPillOn ? `<span class="rpill" style="background:${(REL_PILL[k] || REL_PILL0)[0]};color:${(REL_PILL[k] || REL_PILL0)[1]}${style ? ';' + style : ''}">${esc(k)}</span>` : '';
   const kidBadge = name => !relPillOn || !name ? '' : preg?.start != null && preg.on && !preg.ended && preg.who === name ? '🤰' : (preg?.books || []).some(b => b.kind === '출산' && (b.who === name || b.father === name)) || relAll.parents?.has(name) ? '👶' : '';
   const avB = name => { const b = kidBadge(name); return b ? `<span class="avb-w">${avatar(name)}<i class="avb">${b}</i></span>` : avatar(name); };
@@ -9542,7 +9542,7 @@
     }
     return out;
   };
-  const relAll = ppl => { const nm = [...ppl.keys()], r0 = pairs('관계·감정선').map(r => ({ ...r, from: canon(r.from, nm), to: canon(r.to, nm) })).filter(r => r.from !== r.to), _t = (relAll.tagged = r0.some(r => r.kind)), r1 = [...r0, ...noteKids(r0, ppl)], all = [...r1, ...pregKids(r1, ppl)]; relAll.parents = new Set(all.slice(r0.length).filter(r => r.text === '아기').map(r => r.from)); return all; };
+  const relAll = ppl => { const nm = [...ppl.keys()], r0 = pairs('관계·감정선').map(r => ({ ...r, from: canon(r.from, nm), to: canon(r.to, nm) })).filter(r => r.from !== r.to), r1 = [...r0, ...noteKids(r0, ppl)], all = [...r1, ...pregKids(r1, ppl)]; relAll.parents = new Set(all.slice(r0.length).filter(r => r.text === '아기').map(r => r.from)); return all; };
   const chipW = n => [...n].length * 12.5 + 44;
   function graphModel() {
     const ppl = people(), rel = relAll(ppl), names = [...ppl.keys()];
@@ -10694,7 +10694,7 @@
     if (!chatId) return;
     crumbCheck();
     const my = refresh.n = (refresh.n || 0) + 1, old = () => refresh.n !== my || chatIdFromPath() !== chatId;
-    loading = true; loadingAt = Date.now(); io.k = {}; const rT = loadingAt, io0 = { ...io }; let rRead = 0, rPick = 0, rMove = 0;
+    loading = true; loadingAt = Date.now(); const rT = loadingAt, io0 = { ...io }; let rRead = 0, rPick = 0, rMove = 0;
     const ck = 'rf' + my; crumbOn(ck, '방 읽기 · 대화 읽기');
     try {
       let snap = await readSinceLastNote(chatId); rRead = Date.now() - rT; crumbOn(ck, '방 읽기 · 전체 기억 꺼내기·기억 고르기·노트 옮기기');
@@ -10795,9 +10795,9 @@
           else if (stale) { if (nth >= 2) { await memTouch(chatId, c.me); logErr('연동', '다른 기기가 고친 기억이 드라이브에 없어 이 기기 것을 그대로 씀 · 고친 기기에서 한 번 더 올려 주세요'); }
             else if (!nth) logErr('연동', '다른 기기가 고친 기억을 아직 못 받음 · 올리는 중일 수 있어 1분 뒤 다시 받아요'); }
           else if (g) logErr('연동', '구글 드라이브 사본이 채팅 노트와 정리 지점이 달라 안 받음(' + (g.turns || '?') + '턴 · 채팅 ' + c.turns + '턴) · 정리한 기기에서 한 번 더 올려 주세요');
-          else if (!nth) logErr('연동', '구글 드라이브에서 전체 기억을 못 받음 · ' + (why || '백업에 기억이 비어 있어요'));
+          else if (!nth && !/백업이 아직 없어요/.test(why || '')) logErr('연동', '구글 드라이브에서 전체 기억을 못 받음 · ' + (why || '백업에 기억이 비어 있어요'));
           if (!(fullNote && fullNote.upto === c.upto) && c.at && chatIdFromPath() === chatId && !nth) await gsBranch(chatId, c);
-          if ((!(fullNote && fullNote.upto === c.upto) || memStale(c, fullNote, MEM_AT.get(chatId))) && nth < 3) setTimeout(() => { gsTried.delete(k); if (!IS_STAY && chatIdFromPath() === chatId && document.visibilityState === 'visible' && !busyNow && !loading) refresh(); }, IS_STAY ? 60000 : 15000 * (nth + 1));
+          if ((!(fullNote && fullNote.upto === c.upto) || memStale(c, fullNote, MEM_AT.get(chatId))) && nth < 3 && !gsNone.has(chatId)) setTimeout(() => { gsTried.delete(k); if (!IS_STAY && chatIdFromPath() === chatId && document.visibilityState === 'visible' && !busyNow && !loading) refresh(); }, IS_STAY ? 60000 : 15000 * (nth + 1));
           return have; };
           const draw = () => { if (chatIdFromPath() === chatId) render(); };
           const p = held ? Promise.resolve(null) : pull(); gsGot.set(chatId, p); p.then(() => {}, () => {}).then(() => setTimeout(() => gsGot.delete(chatId), 5000));
@@ -10882,7 +10882,7 @@
       } catch (_) { movedInfo = ''; }
     } catch (e) { toast('읽기 실패 · ' + e.message, 'err'); }
     finally { crumbOff(ck); if (refresh.n !== my) return;  loading = false; const rv = Date.now(); if (!['edit', 'pvEdit', 'preview'].includes(nav.view) && !nav.fxEdit) render(); else paintInlineButton(snapshot ? `${Math.min(freshTurns(), cycle)}/${cycle}` : '기억', freshTurns() >= cycle);
-      const s = x => (x / 1000).toFixed(1), end = Date.now(); if (end - rT > 3000) logErr('느림', `방 읽기 ${s(end - rT)}초 = 대화 읽기 ${s(rRead)} + 기억 고르기 ${s(rPick)} + 노트 옮기기 ${s(rMove)} + 나머지 ${s(Math.max(0, rv - rT - rRead - rPick - rMove))} + 그리기 ${s(end - rv)} · 메시지 ${snapshot?.all?.length || 0}개 · 그중 저장소 꺼내기 ${s(io.gm - io0.gm)}초(${io.n - io0.n}번${io0.k ? ' · ' + Object.entries(io0.k).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, n]) => k + ' ' + n).join(' ') : ''}) · DB ${s(io.db - io0.db)}초(${io.dn - io0.dn}번) · 요청 ${s(io.net - io0.net)}초(${io.nn - io0.nn}번)`, chatId); }
+      const s = x => (x / 1000).toFixed(1), end = Date.now(); if (end - rT > 10000) logErr('느림', `방 읽기 ${s(end - rT)}초 = 대화 읽기 ${s(rRead)} + 기억 고르기 ${s(rPick)} + 노트 옮기기 ${s(rMove)} + 나머지 ${s(Math.max(0, rv - rT - rRead - rPick - rMove))} + 그리기 ${s(end - rv)} · 메시지 ${snapshot?.all?.length || 0}개 · 그중 저장소 꺼내기 ${s(io.gm - io0.gm)}초(${io.n - io0.n}번) · DB ${s(io.db - io0.db)}초(${io.dn - io0.dn}번) · 요청 ${s(io.net - io0.net)}초(${io.nn - io0.nn}번)`, chatId); }
   }
 
   let runningMode = 'new';
