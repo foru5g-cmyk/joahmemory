@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.54
+// @version      6.0.55
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -11216,16 +11216,15 @@
     chunkRun = { done: 0, total: rounds, stop: false };
     try {
       for (let first = fromStart; ; first = false) {
-        if (!first) { snapshot = await readSinceLastNote(chatId); if (!freshTurns()) break; }
+        if (!first) { snapshot = await readSinceLastNote(chatId); if (!freshTurns()) { toast(`나눠서 정리 끝 · ${chunkRun.done}묶음을 차례로 넣었어요.`, 'ok', 4000); break; } }
         draft = null;
         await run(first ? 'rebuild' : 'new', { limit: size, chunk: true });
-        if (!draft) { toast(`나눠서 정리를 멈췄어요(${chunkRun.done}묶음 넣음). 다시 누르면 이어서 해요.`, 'err', 5000); break; }
+        if (!draft) break;
         await apply();
         if (draft) break;
         chunkRun.done++;
         if (chunkRun.stop) { toast(`${chunkRun.done}묶음까지 넣고 멈췄어요. 다시 누르면 이어서 해요.`, 'info', 4000); break; }
       }
-      if (!chunkRun.stop) toast(`나눠서 정리 끝 · ${chunkRun.done}묶음을 차례로 넣었어요.`, 'ok', 4000);
     } finally { chunkRun = null; render(); }
   }
 
