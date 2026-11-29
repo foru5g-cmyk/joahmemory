@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.52
+// @version      6.0.53
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1711,8 +1711,11 @@
   function loveMerge(a, b) {
     const bNew = (b.sumT || 0) > (a.sumT || 0) || ((b.sumT || 0) === (a.sumT || 0) && (b.saved || 0) > (a.saved || 0)), base = bNew ? b : a, other = bNew ? a : b, m = new Map();
     for (const x of [...(other.log || []), ...(base.log || [])]) { const k = (x.w || '') + '|' + x.t, o = m.get(k); m.set(k, o ? { ...o, ...x, open: !!(o.open && x.open), solved: !!(o.solved || x.solved || ((o.open || x.open) && !(o.open && x.open))) } : x); }
-    return { ...base, sumT: Math.max(a.sumT || 0, b.sumT || 0), log: [...m.values()].sort((p, q) => (p.d ?? 0) - (q.d ?? 0)).slice(-60), cycles: [...new Set([...(other.cycles || []), ...(base.cycles || [])])].slice(-30) };
+    return { ...base, sumT: Math.max(a.sumT || 0, b.sumT || 0), log: [...m.values()].sort((p, q) => (p.d ?? 0) - (q.d ?? 0)).slice(-60), cycDel: [...new Set([...(other.cycDel || []), ...(base.cycDel || [])])].slice(-30), cycles: loveCycTidy([...new Set([...(other.cycles || []), ...(base.cycles || [])])], [...(other.cycDel || []), ...(base.cycDel || [])]).slice(-30) };
   }
+  function loveCycTidy(cy, del) {
+    const dl = new Set(del || []), RE = /(?:^|· )([^·]+?)와 결혼(?: ·|$)/, list = cy.filter(t => !dl.has(t));
+    return list.filter((t, i) => { const w = (t.match(RE) || [])[1]; if (!w) return true; for (let j = i + 1; j < list.length; j++) { if (list[j].includes(w + '와 헤어짐')) return true; if ((list[j].match(RE) || [])[1] === w) return false; } return true; }); }
   const loveAll = (x, y) => { const SKIP = /^(cycFix|cycBack|lastTurn|ev|evTurn|evDay|kinds|noteKey|saved|sigS|phaseRoll|evRollDay|undo|undoLabel|undoTurn|undoSum)$/, pick = L => JSON.stringify(L || null, function (k, v) { return this === L && SKIP.test(k) ? undefined : v; }); return pick(x) === pick(y); };
   const loveThin = L => !L || (!L.log?.length && !L.cycles?.length && !L.scanned && !L.wedding && L.startBy !== 'user' && L.whoBy !== 'user');
   function loveRoll(s, day) { let L = null; try { L = JSON.parse(s?.j); } catch (_) {} if (!L || day == null) return null;
@@ -1867,7 +1870,7 @@
       const st = P_DAY2(d.start || ''), ay = parseFloat(d.approxYears), today = storyDay(mem); if (!love.startBy || love.startBy === 'note' || love.startBy === 'again') { if (st != null) { love.start = st; love.startBy = 'ai'; love.startApprox = false; } else if (ay > 0 && today != null) { love.start = today - Math.round(ay * 365); love.startBy = 'ai'; love.startApprox = true; } }
       const lines = (Array.isArray(d.breaks) ? d.breaks : []).map(b => ({ d: P_DAY2(b.d || ''), k: String(b.kind || '') })).filter(b => /헤어짐|다시 사귐|결혼/.test(b.k)).sort((a, b) => (a.d ?? 0) - (b.d ?? 0));
       if (lines.length) { let last = love.start ?? null; const mk = lines.map(b => { const t = `${b.d != null ? P_STR(b.d) + ' · ' : ''}${who}와 ${b.k}${b.k === '헤어짐' && P_GAP(last, b.d) >= 0 && P_GAP(last, b.d) != null ? ' · ' + (b.d - last + 1) + '일 사귐' : b.k === '다시 사귐' && P_GAP(last, b.d) >= 0 && P_GAP(last, b.d) != null ? ' · ' + (b.d - last) + '일 만에' : ''}`; last = b.d; return t; });
-        love.cycles = [...(love.cycles || []).filter(t => !t.includes(who + '와 헤어짐') && !t.includes(who + '와 다시 사귐') && !t.includes(who + '와 결혼')), ...mk].slice(-30); }
+        love.cycles = loveCycTidy([...(love.cycles || []).filter(t => !t.includes(who + '와 헤어짐') && !t.includes(who + '와 다시 사귐') && !t.includes(who + '와 결혼')), ...mk], love.cycDel).slice(-30); }
       const evs = (Array.isArray(d.events) ? d.events : []).map(e => ({ d: P_DAY2(e.d || ''), t: String(e.t || '').trim(), open: !!e.open, ...(e.solved && !e.open ? { solved: true } : {}), w: who })).filter(e => e.t);
       love.log = love.log || [];
       const bg = t => { const c = String(t).replace(/[^가-힣A-Za-z0-9]/g, ''), o = new Set(); for (let i = 0; i < c.length - 1; i++) o.add(c.slice(i, i + 2)); return o; }, sim = (p, q) => { const A = bg(p), B = bg(q); let n = 0; for (const x of A) if (B.has(x)) n++; return A.size && B.size ? n / Math.min(A.size, B.size) : 0; };
@@ -9501,6 +9504,7 @@
   };
   let relMemo = {}, relMemoChat = '', relMemoT = 0;
   const pairKind = (rel, a, b) => { const k = pairKind0(rel, a, b), id = [a, b].sort().join('\u0000'), cid = chatIdFromPath(); if (!a || !b || a === b || !cid || cid !== relMemoChat) return k;
+    if ((relMemo[id] || '')[0] === '-' && (!k || relMemo[id] === '-' + k)) return '';
     if (!k) { if (!rel.some(r => [a, b].includes(r.from) || [a, b].includes(r.to))) return relMemo[id] || '';
       if (relMemo[id]) { delete relMemo[id]; clearTimeout(relMemoT); relMemoT = setTimeout(() => setValue('relkind:' + cid, JSON.stringify(relMemo)), 500); } return ''; }
     if (relMemo[id] !== k) { relMemo[id] = k; clearTimeout(relMemoT); relMemoT = setTimeout(() => setValue('relkind:' + cid, JSON.stringify(relMemo)), 500); }
@@ -11819,7 +11823,7 @@
         if (love.who !== arg) { if (love.who && arg) { const back = (love.exes || []).includes(arg); love.cycles = [...(love.cycles || []), when + (back ? `${love.who}와 ${love.stage === 'broke' ? '헤어진 뒤' : '끝'} → ${arg}와 다시 사귐` : `${love.who}${love.stage === 'broke' ? '와 헤어진 뒤' : '와 끝'} → 새 연애 ${arg}`)].slice(-30); love.exes = [...(love.exes || []).filter(x => x !== love.who && x !== arg), love.who].slice(-5); }
           Object.assign(love, { who: arg, start: null, startBy: '', broke: null, ev: null, stageBy: '', stage: 'dating' }); }
         love.whoBy = 'user'; love.whoAuto = auto; } nav.loveAll = false; loveSave(); return keepScroll(render);
-      case 'lovecycdel': if (!love?.cycles) return; loveSnap('기록 지우기'); love.cycles.splice(Number(arg), 1); loveSave(); return keepScroll(render);
+      case 'lovecycdel': if (!love?.cycles) return; loveSnap('기록 지우기'); { const [t] = love.cycles.splice(Number(arg), 1); if (t) love.cycDel = [...(love.cycDel || []).filter(x => x !== t), t].slice(-30); } loveSave(); return keepScroll(render);
       case 'attendnow': { attendFailDay = ''; await autoAttend(true); if (String(await getValue('attendDay', '')) !== kstDay()) toast('출석이 안 됐어요 · 크랙 크래커 화면에서 직접 눌러 주세요', 'err', 4000); return render(); }
       case 'lovequiet': if (!love) return; love.quiet = !love.quiet; loveSave(); toast(love.quiet ? '기록만 해요 · 채팅엔 연애 줄이 안 들어가요' : '다시 채팅에 연애 줄을 넣어요', 'ok', 2200); return keepScroll(render);
       case 'lovelive': if (!love?.who) return; loveSnap('동거'); love.live = !loveLive(noteMemory() || '', love.who); love.liveBy = 'user'; loveSave(); return keepScroll(render);
@@ -11842,7 +11846,7 @@
       case 'loveside': if (!love) return; loveSnap('바람 상대'); love.side = arg || ''; love.sideBy = 'user'; nav.loveSideAll = false; nav.loveSideOpen = false; loveSave(); return keepScroll(render);
       case 'lovesideall': nav.loveSideAll = true; return keepScroll(render);
       case 'lovestage': if (!love?.who) return; if (arg !== love.stage) loveSnap(arg === 'married' ? '결혼' : arg === 'broke' ? '헤어짐' : '연애 중'); { const day = storyDay(noteMemory() || ''), to = arg || (love.stage === 'broke' ? 'dating' : 'broke'); if (to === love.stage) return; if (to === 'married') { const n0 = Math.max(0, (P_GAP(love.start, day) ?? -1) + 1), mine0 = (love.log || []).filter(x => !x.w || x.w === love.who), cy0 = love.cycles || [];
-          love.wedding = { who: love.who, me: (persons().find(p => p.isUser)?.name || pregWhoDefault(noteMemory() || '').name || ''), start: love.start ?? null, day: day ?? null, days: n0, fights: mine0.filter(x => /싸|다툼|언쟁|말다툼|화냄|서운|질투|토라/.test(x.t)).length, makeups: mine0.filter(x => /화해|풀림|사과/.test(x.t)).length, splits: cy0.filter(t => t.includes(love.who + '와 헤어짐')).length, moments: mine0.slice().sort((p, q) => (p.d ?? 0) - (q.d ?? 0)).slice(-8).map(x => ({ d: x.d ?? null, t: x.t })) }; love.wedding.vow = loveVow(love.who, love.wedding.me); love.wedTheme = WED_THEME[Math.floor(Math.random() * WED_THEME.length)][0]; love.wedLayout = wedRoll(); love.wedNameRow = Math.random() < 0.5; love.wedLine = Math.floor(Math.random() * 10); love.cycles = [...(love.cycles || []), `${day != null ? P_STR(day) + ' · ' : ''}${love.who}와 결혼${n0 ? ` · ${n0}일 연애` : ''}`].slice(-30); love.stage = 'married'; love.married = day ?? null; love.log = []; love.ev = null; } else if (to === 'dating') love.stage = 'dating'; else { love.stage = 'broke'; love.broke = null; } love.stageBy = 'user'; love.stageK = loveKindNow(); love.ev = null; loveSave(); return keepScroll(render); }
+          love.wedding = { who: love.who, me: (persons().find(p => p.isUser)?.name || pregWhoDefault(noteMemory() || '').name || ''), start: love.start ?? null, day: day ?? null, days: n0, fights: mine0.filter(x => /싸|다툼|언쟁|말다툼|화냄|서운|질투|토라/.test(x.t)).length, makeups: mine0.filter(x => /화해|풀림|사과/.test(x.t)).length, splits: cy0.filter(t => t.includes(love.who + '와 헤어짐')).length, moments: mine0.slice().sort((p, q) => (p.d ?? 0) - (q.d ?? 0)).slice(-8).map(x => ({ d: x.d ?? null, t: x.t })) }; love.wedding.vow = loveVow(love.who, love.wedding.me); love.wedTheme = WED_THEME[Math.floor(Math.random() * WED_THEME.length)][0]; love.wedLayout = wedRoll(); love.wedNameRow = Math.random() < 0.5; love.wedLine = Math.floor(Math.random() * 10); { const t = `${day != null ? P_STR(day) + ' · ' : ''}${love.who}와 결혼${n0 ? ` · ${n0}일 연애` : ''}`; love.cycDel = (love.cycDel || []).filter(x => x !== t); love.cycles = loveCycTidy([...(love.cycles || []), t]).slice(-30); } love.stage = 'married'; love.married = day ?? null; love.log = []; love.ev = null; } else if (to === 'dating') love.stage = 'dating'; else { love.stage = 'broke'; love.broke = null; } love.stageBy = 'user'; love.stageK = loveKindNow(); love.ev = null; loveSave(); return keepScroll(render); }
       case 'lovedate': { if (!love?.who) return; loveSnap('날짜'); const day = storyDay(noteMemory() || ''), br = love.stage === 'broke';
         const v = prompt(br ? '헤어진 날 (2026.03.14) · 며칠째(숫자) · 대략이면 3년·6개월·2년 반' : '사귀기 시작한 날 (2026.03.14) · 며칠째(숫자) · 대략이면 3년·6개월·2년 반', ''); if (v == null || !v.trim()) return;
         const ap = v.match(/^\s*(\d{1,3})\s*(년|개월|달|주)\s*(반)?\s*(?:전|째|정도|쯤)?\s*$/), apDays = ap ? Math.round(+ap[1] * ({ 년: 365, 개월: 30.4, 달: 30.4, 주: 7 }[ap[2]]) + (ap[3] ? ({ 년: 182, 개월: 15, 달: 15, 주: 3 }[ap[2]]) : 0)) : 0;
@@ -12184,7 +12188,8 @@
       case 'relset': case 'relsave': { const pid = decodeURIComponent(String(arg)), [a, b] = pid.split('\u0000'), cid = chatIdFromPath(); if (!cid || busyNow || !a || !b) return;
         const to = act === 'relsave' ? String(root.querySelector('[data-relin]')?.value || '').trim().slice(0, 20) : ''; if (act === 'relsave' && !to) return toast('사이를 적어 주세요', 'info', 2000);
         busyNow = true; render(); let hit = 0; try { hit = await relNoteSet(cid, a, b, to); } catch (e) { logErr('관계 알약', '노트 관계 줄 고치기 실패 · ' + e.message); } finally { busyNow = false; }
-        nav.relPick = null; nav.relEdit = false; render.keepGraph = true; toast(hit > 0 ? (to ? `'${to}'(으)로 고쳤어요 · 노트·스토리도 같이` : '연인 표시를 뺐어요 · 노트·스토리도 같이') : hit < 0 ? '이 기기엔 전체 기억이 없어서 못 고쳐요 · 정리한 기기에서 해 주세요' : '노트에서 두 사람 관계 줄을 못 찾았어요 · 노트 관리 › 인물에서 고쳐 주세요', hit > 0 ? 'ok' : 'info', 4000); return keepScroll(render); }
+        const hid = !hit && act === 'relset' && relMemoChat === cid && relMemo[pid] && relMemo[pid][0] !== '-'; if (hid) { relMemo[pid] = '-' + relMemo[pid]; await setValue('relkind:' + cid, JSON.stringify(relMemo)); }
+        nav.relPick = null; nav.relEdit = false; render.keepGraph = true; toast(hid ? '알약을 뺐어요 · 노트에 두 사람 관계 줄이 없어 노트는 그대로예요' : hit > 0 ? (to ? `'${to}'(으)로 고쳤어요 · 노트·스토리도 같이` : '연인 표시를 뺐어요 · 노트·스토리도 같이') : hit < 0 ? '이 기기엔 전체 기억이 없어서 못 고쳐요 · 정리한 기기에서 해 주세요' : '노트에서 두 사람 관계 줄을 못 찾았어요 · 노트 관리 › 인물에서 고쳐 주세요', hit > 0 ? 'ok' : 'info', 4000); return keepScroll(render); }
       case 'relinline': if (arg === '') { nav.inlineRel = null; nav.part = null; nav.lines = false; } else { nav.inlineRel = Number(arg); nav.key = '인물'; nav.lines = true; nav.relMode = 's'; nav.part = Number(arg); } return keepScroll(render);
       case 'reldel': if (!confirm('이 줄을 지울까요?')) return; root.querySelectorAll('[data-rel]').forEach(x => x.remove()); out('editor').value = ''; return saveEdit();
       case 'editpart': nav.part = arg === 'new' || arg === 'all' ? arg : Number(arg); render(); out('main').scrollTop = 0; return;
