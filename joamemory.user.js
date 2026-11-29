@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.56
+// @version      6.0.57
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -5268,11 +5268,13 @@
   const noteMemory = () => { const n = snapshot?.note; return n ? (fullNote && fullNote.upto === n.upto ? fullNote.memory : n.memory) : ''; };
   const chatShape = t => fxLast(t).replace(/〔[^〔〕\n]{1,10}〕/g, '').replace(/["“”]/g, '').replace(/\s+/g, '');
   async function withChatFixed(mem, note, cid) { const fx = m => (splitSections(m || '').find(x => x.key === FIXED)?.body || '').trim();
+    let keep = FX_KEEP.get(cid) || ''; if (!FX_KEEP.has(cid)) try { keep = String(JSON.parse(String(await getValue('fixkeep:' + cid, '') || 'null'))?.b || '').trim(); } catch (_) {}
     if (!fxNewer(note, cid)) { let mine = ''; try { mine = fx(JSON.parse(String(await getValue('full:' + cid, '') || 'null'))?.memory); } catch (_) {}
-      if (mine) { const list = splitSections(mem), sec = list.find(x => x.key === FIXED); if (sec) sec.body = mine; else list.unshift({ key: FIXED, body: mine }); return joinSections(list); } }
+      mine = mine || keep;  if (mine) { const list = splitSections(mem), sec = list.find(x => x.key === FIXED); if (sec) sec.body = mine; else list.unshift({ key: FIXED, body: mine }); return joinSections(list); } }
     const a = fx(note?.memory); if (!a) return mem; if (fxNewer(note, cid)) await fxTouch(cid, note.fx);
     const b = fx(mem); if (chatShape(a) === chatShape(b)) return mem;
-    const inA = new Set(fixItems(a).map(it => itemKey(it.head || ''))), offs = await fxOffKeep(cid, b, inA);
+    const seen = new Set(), both = [...fixItems(keep), ...fixItems(b)].filter(it => it.head && !seen.has(itemKey(it.head)) && seen.add(itemKey(it.head)));
+    const inA = new Set(fixItems(a).map(it => itemKey(it.head || ''))), offs = await fxOffKeep(cid, fixJoin(both), inA);
     const old = new Map(fixItems(b).filter(it => it.head).map(it => [itemKey(it.head), it])), keepA = fixItems(a).map(it => { const o = it.head && old.get(itemKey(it.head)); return o && chatShape(o.text) === chatShape(it.text) ? o : it; });
     const list = splitSections(mem), sec = list.find(x => x.key === FIXED), body = fixJoin(keepA.concat(offs)); if (sec) sec.body = body; else list.unshift({ key: FIXED, body }); await fxKeepSet(cid, body); return joinSections(list); }
   const sameAsChat = (full, chatMemory) => chatShape(stripProof(full)) === chatShape(chatMemory);
@@ -9489,11 +9491,12 @@
   const REL_PILL0 = ['#ECE7FC', '#4B3F8A'];
   const relKind = text => {
     const h = String(text || '').split(/\s*[·,;/(（]\s*|\s+[—–-]\s+/)[0].trim();
-    if (!h || /직전|척|행세|위장|계약|짝사랑|썸|같은|처럼|후보|뻔|아닌|아님/.test(h)) return '';
+    if (!h || /직전|척|행세|위장|계약|가짜|쇼윈도|비즈니스|짝사랑|썸|같은|처럼|후보|뻔|아닌|아님/.test(h)) return '';
     if (/^(?:남편|아내|부인|와이프|배우자|약혼자|애인|남친|여친|엄마|아빠|어머니|아버지|딸|아들|형|오빠|언니|누나|동생)\s+(?!사이)[가-힣]/.test(h)) return '';
     if (/[가-힣A-Za-z]의\s/.test(h)) return '';
     if (/[가-힣A-Za-z](?:와|과|랑|이랑|하고)\s*(?:연인|애인|사귀|교제|결혼|약혼|부부|헤어|이혼)/.test(h)) return '';
     if (/(?:^|\s)(?:전|옛|예전)\s*(?:연인|애인|남친|여친|남자\s*친구|여자\s*친구|남편|아내|부인|약혼)|헤어(?:진|짐|졌)|이혼|파혼(?!\s*(?:위기|하려|할|고민|얘기|이야기))/.test(h)) return '전 연인';
+    if (/(?:예전|한때|과거|옛날)[^·]{0,8}(?:사귀|사귄|연애|교제|만났)|사귀었던|사귀던|연애했던|교제했던|사귄\s*적\s*있/.test(h)) return '전 연인';
     if (/결혼\s*(?:을\s*)?약속|결혼\s*예정/.test(h)) return '약혼';
     if (/(?<![가-힣])(?:부부|남편|아내|배우자|신혼|기혼)|결혼한/.test(h)) return '부부';
     if (/약혼|예비\s*(?:신랑|신부|부부)/.test(h)) return '약혼';
@@ -11001,7 +11004,7 @@
     runningMode = mode;
     if (mode === 'rebuild' && !opts.pasted && !opts.chunk && !confirm('채팅 전체를 처음부터 읽어서 노트를 새로 만들어요. 대화가 길면 비용과 시간이 꽤 들어요. 할까요?')) return;
     busyNow = true; busyRoom = chatId; render(); toast('대화를 읽는 중이에요…');
-    run.blocked = ''; let raw0 = null, keepAway = null;
+    run.blocked = ''; run.err = ''; let raw0 = null, keepAway = null;
     try {
       const snap = await readSinceLastNote(chatId); if (chatIdFromPath() !== chatId) return;
       snapshot = snap; const n = snapshot.note;
@@ -11169,7 +11172,7 @@
         source: squash(whole.map(m => stripBlocks(msgText(m))).join(' ')),
       };
       nav.view = 'preview'; quiet(); if (!isOpen() && !autoBusy) pageToast('정리가 끝났어요 · 조아메모리를 열어 확인하고 넣어 주세요');
-    } catch (e) { toast('정리 실패 · ' + e.message, 'err');
+    } catch (e) { toast('정리 실패 · ' + e.message, 'err'); run.err = String(e.message || '');
       if (e.blocked && chatIdFromPath() === chatId) { run.blocked = chatId + '|' + (snapshot?.note?.upto || ''); if (!autoBusy && !chunkRun) { nav.hasKey = true; nav.runBy = 'file'; nav.runMode = 'new'; nav.view = 'run'; toast('구글 안전 필터가 보낸 글을 막았어요. ①을 눌러 복사한 뒤 제미나이 같은 AI 채팅에 붙여 넣고, 그 답을 ②로 넣어 주세요.', 'err'); } } }
     finally { busyNow = false; if (!autoBusy) busyRoom = ''; render(); }
   }
@@ -11219,6 +11222,9 @@
         if (!first) { snapshot = await readSinceLastNote(chatId); if (!freshTurns()) { toast(`나눠서 정리 끝 · ${chunkRun.done}묶음을 차례로 넣었어요.`, 'ok', 4000); break; } }
         draft = null;
         await run(first ? 'rebuild' : 'new', { limit: size, chunk: true });
+        for (let r = 0; !draft && r < 2 && !chunkRun.stop && /HTTP 429/.test(run.err) && !/크레딧이 없어요/.test(run.err); r++) {
+          toast(`AI 1분 한도에 걸렸어요 · 70초 쉬고 ${chunkRun.done + 1}번째 묶음을 다시 해요… (${r + 1}/2)`, 'info', 70000); await new Promise(ok => setTimeout(ok, 70000)); if (chatIdFromPath() !== chatId || chunkRun.stop) break;
+          await run(first ? 'rebuild' : 'new', { limit: size, chunk: true }); }
         if (!draft) break;
         await apply();
         if (draft) break;
