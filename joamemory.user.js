@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.58
+// @version      6.0.59
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -350,7 +350,11 @@
     if (!ctx || ctx.from !== from || (d.turn || 0) > ctx.at || styFix.d) return;
     await setValue('styfix:' + chatId, JSON.stringify(d)); await styLoad(chatId); logErr('연동', '분기한 방 · ' + from.slice(0, 8) + '… 방의 문체 보정을 복사'); render(); }
   const FX_KEEP = new Map(), fxKeepOf = m => (splitSections(m || '').find(x => x.key === FIXED)?.body || '').trim();
-  const fxKeepSet = async (cid, body) => { if (!cid) return; body = String(body || '').trim(); FX_KEEP.set(cid, body); await setValue('fixkeep:' + cid, JSON.stringify({ b: body })); };
+  const fxKeepSet = async (cid, body, user = false) => { if (!cid) return; body = String(body || '').trim();
+    const old = FX_KEEP.get(cid), k = it => FIXED + '|' + itemKey(it.head); if (old && cid === chatIdFromPath()) { const have = new Set(fixItems(body).filter(it => it.head).map(k)), gone = fixItems(old).filter(it => it.head && !have.has(k(it)));
+      if (user) { if (gone.filter(it => NO_INJ.delete(k(it))).length) await setValue('noinj:' + cid, JSON.stringify([...NO_INJ])); }
+      else { const off = gone.filter(it => NO_INJ.has(k(it))); if (off.length) { body = (body ? body + '\n' : '') + fixJoin(off); logErr('고정 설정', '꺼 둔 설정 ' + off.length + '개가 동기화로 빠질 뻔해서 남김'); } } }
+    FX_KEEP.set(cid, body); await setValue('fixkeep:' + cid, JSON.stringify({ b: body })); };
   const fxKeepApply = (cid, mem) => { if (!cid || !mem || !FX_KEEP.has(cid)) return mem; const k = FX_KEEP.get(cid), list = splitSections(mem), sec = list.find(x => x.key === FIXED);
     if ((sec?.body || '').trim() === k) return mem; if (!k) return joinSections(list.filter(x => x.key !== FIXED)); if (sec) sec.body = k; else list.unshift({ key: FIXED, body: k }); return joinSections(list); };
   const fxOffKeep = async (cid, b, inA) => { const mine = cid === chatIdFromPath(), offs = fixItems(b).filter(it => it.head && !inA.has(itemKey(it.head)) && (mine || NO_INJ.has(FIXED + '|' + itemKey(it.head)))); let ch = false;
@@ -794,7 +798,7 @@
     for (const m of [...(snapshot?.all || [])].reverse()) { if (msgRole(m) !== 'assistant') continue; const x = P_DAY2(headTxt(stripBlocks(msgText(m)))); if (x != null) return x; }
     return null;
   }
-  const pSeed = () => { let h = 2166136261; for (const ch of `${pregChat || chatIdFromPath()}|${(preg?.history || []).length}|${preg?.reroll || 0}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h || 1; };
+  const pSeed = () => { let h = 2166136261; for (const ch of `${pregChat || chatIdFromPath()}|${(preg?.history || []).length}|${(preg?.books || []).length}|${preg?.reroll || 0}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h || 1; };
   const pR = k => { let h = ((preg?.seed || 1) >>> 0) ^ 0x9e3779b9; for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 0x85ebca6b) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   const pWorld = mem => preg?.world && preg.world !== 'auto' ? preg.world : pAuto(mem);
   const pAuto = mem => { const d = storyDay(mem), y = d == null ? null : new Date(d * 864e5).getUTCFullYear();
@@ -5780,7 +5784,7 @@
     if (!chatId || !n) { await fixSaveAll(body); return; }
     const partOnly = n.sel && !(fullNote && fullNote.upto === n.upto), list = splitSections(noteMemory()), sec = list.find(x => x.key === FIXED), was = { full: fullNote, note: snapshot.note };
     if (sec) sec.body = body; else list.push({ key: FIXED, body });
-    const memory = joinSections(list), fxWas = FX_AT.get(chatId) || 0, kWas = FX_KEEP.has(chatId) ? FX_KEEP.get(chatId) : null; await fxTouch(chatId); await fxKeepSet(chatId, body);
+    const memory = joinSections(list), fxWas = FX_AT.get(chatId) || 0, kWas = FX_KEEP.has(chatId) ? FX_KEEP.get(chatId) : null; await fxTouch(chatId); await fxKeepSet(chatId, body, true);
     if (partOnly) snapshot.note = { ...n, memory }; else await saveFull(chatId, n.upto, memory, n.turns, n.at);
     keepY();
     try {
@@ -5791,7 +5795,7 @@
       if (nav.gsOn) gsSave(true);
     } catch (e) {
       if (!partOnly) { if (was.full) await saveFull(chatId, was.full.upto, was.full.memory, was.full.turns, was.full.at); else { fullNote = null; fullGen++; await setValue('full:' + chatId, ''); } } else snapshot.note = was.note;
-      await fxTouch(chatId, fxWas); if (kWas != null) await fxKeepSet(chatId, kWas); toast('저장 실패 · ' + e.message, 'err'); keepY();
+      await fxTouch(chatId, fxWas); if (kWas != null) await fxKeepSet(chatId, kWas, true); toast('저장 실패 · ' + e.message, 'err'); keepY();
     }
   }
   async function fixMerge(add) {
@@ -6002,7 +6006,7 @@
     a.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
     a.download = name; document.body.appendChild(a); a.click(); a.remove();
   }
-  const BACKUP_KEYS = ['hist', 'orig', 'edited', 'quotes', 'etcnames', 'phone', 'pc', 'board', 'news', 'wiki', 'live', 'bet', 'if', 'talk', 'rv', 'gc', 'usage', 'ltmorig', 'ltmdone', 'pins', 'noinj', 'preg', 'love', 'styfix', 'pack', 'caldue'];
+  const BACKUP_KEYS = ['hist', 'orig', 'edited', 'quotes', 'etcnames', 'phone', 'pc', 'board', 'news', 'wiki', 'live', 'bet', 'if', 'talk', 'rv', 'gc', 'usage', 'ltmorig', 'ltmdone', 'pins', 'noinj', 'fixkeep', 'preg', 'love', 'styfix', 'pack', 'caldue'];
   async function backupData(light = false) {
     const chatId = chatIdFromPath(), n = snapshot?.note; if (!chatId) return null;
     const store = {};
@@ -11238,7 +11242,7 @@
     if (!chatId || !draft || busyNow) return;
     if (draft.chat && draft.chat !== chatId) { logErr('정리', '다른 방에서 만든 정리라 넣지 않음 · ' + draft.chat, chatId); toast('정리하던 방이 아니라서 넣지 않았어요 · 그 방에서 다시 정리해 주세요', 'err', 4000); draft = null; nav.view = null; render(); return; }
     const memory = joinSections(draft.sections), cleanBox = ui('[data-opt="clean"]'), cleanOld = cleanBox ? !!cleanBox.checked : true;
-    if (draft.fromFile && chatId) { const fk = fxKeepOf(memory); if (fk || !FX_KEEP.get(chatId)) await fxKeepSet(chatId, fk); } 
+    if (draft.fromFile && chatId) { const fk = fxKeepOf(memory); if (fk || !FX_KEEP.get(chatId)) await fxKeepSet(chatId, fk, true); } 
     busyNow = true; render(); toast('채팅에 넣는 중…'); let nextStep = false;
     const t0 = Date.now(), laps = [], lap = w => { const s = w + ' ' + ((Date.now() - t0) / 1000).toFixed(1) + '초'; laps.push(s); console.info('[조아메모리] 넣기 · ' + s); };
     try {
@@ -11325,7 +11329,7 @@
       const all = snapshot?.all || [], chat = all.filter(isChat), carrier = pickCarrier(all);
       if (!carrier || !chat.length) return toast('AI 첫 답이 있어야 넣을 수 있어요. 대화를 한 번 시작한 뒤 넣어 주세요.', 'info', 4000);
       busyNow = true; render(); toast('저장하는 중…');
-      try { const memory = '■ ' + FIXED + '\n' + String(body).trim(), upto = msgId(chat[0]), at = new Date().toISOString(); await fxTouch(chatId); await fxKeepSet(chatId, body);
+      try { const memory = '■ ' + FIXED + '\n' + String(body).trim(), upto = msgId(chat[0]), at = new Date().toISOString(); await fxTouch(chatId); await fxKeepSet(chatId, body, true);
         const msg = await readMessage(chatId, msgId(carrier)); await writeMessage(chatId, msgId(carrier), stripBlocks(msgText(msg)).trimEnd() + buildBlock(memory, upto, 0, at, DEVICE));
         await saveFull(chatId, upto, memory, 0, at); nav.view = nav.prevView || null; nav.key = nav.prevKey || null; nav.fxEdit = null;
         toast('저장했어요. 바로 채팅에 들어가고, 첫 정리 때도 이 설정은 그대로 둬요.', 'ok', 3500);
@@ -11340,7 +11344,7 @@
       if (was.length > 300 && String(body).trim().length < was.length * 0.3 && !confirm(`'${nav.key}' 칸이 ${was.length.toLocaleString()}자에서 ${String(body).trim().length.toLocaleString()}자로 크게 줄어요. 이대로 저장할까요?`)) return; }
     busyNow = true; render(); toast('저장하는 중…');
     try {
-      const isFx = nav.key === FIXED; if (isFx) { await fxTouch(chatId); await fxKeepSet(chatId, body); }
+      const isFx = nav.key === FIXED; if (isFx) { await fxTouch(chatId); await fxKeepSet(chatId, body, true); }
       const list = splitSections(noteMemory()), s = list.find(x => x.key === nav.key);
       if (s) s.body = body; else list.push({ key: nav.key, body });
       if (n.parked) await park(chatId, joinSections(list), n.upto, n.turns, n.at);
