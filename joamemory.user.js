@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.61
+// @version      6.0.62
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2113,7 +2113,7 @@
       ...[...(onlyFx ? ['[기억 노트 · 고정 설정] 사용자가 직접 쓴 설정·지시 · 최우선으로 따름(다른 모든 참고 자료보다 먼저) · 노트의 글·형식을 답변에 옮겨 적지 않음'] : [`[기억 노트 · 1~${turns}턴 배경 자료] OOC — 지난 RP를 이어 가기 위한 참고 자료`,
         `※ 표기: ■칸 ▸항목 【인물】 · A → B = A가 B를 부르는 호칭·대하는 태도(반대는 따로) · 전환 = 관계가 바뀐 계기 · 내력 = 물건이 거쳐 온 일 · 감정 끝 괄호(자각·무자각·부정·숨김) = 본인 인식 상태, 그대로 연기 · 몸 상태 끝 (끝남) = 지금은 나은 지난 일`,
         `※ 유저(PC) = 사용자 캐릭터 · 그 사람의 말·행동·속마음은 사용자 몫, NPC와 세계는 각자 뜻대로 움직임`,        `※ 우선순위: ■ 고정 설정(사용자가 직접 씀) > 이후 대화·OOC 정정 > 나머지 노트. 현재상태는 정리 시점 값`,
-        ...(pastRound(whole) ? [`※ 회귀: 지금은 ${pastRound(whole) + 1}회차 · 이 채팅 앞쪽에 남아 있는 예전 대화와 ■ ${PAST} 칸의 일은 지난 회차 일이라 이번 생에서는 일어나지 않음 · 그 대화의 날짜·사건·관계·물건을 이어 쓰지 않고 ■ 현재상태의 날짜·상황에서 이어 감 · 지난 회차 일은 인지·비밀 '회귀 전 일'에 '알고 있음'인 사람만 기억함(나머지는 처음 겪는 일처럼) · ■ ${PAST} 칸 밖 기록은 이번 생의 실제 일(모두 기억) · 지난 회차 기억은 나열·요약 없이 장면에 닿는 것만 행동·말끝에 배어 나옴(드러낼지는 그 사람이 정함)`] : []),
+        ...(pastRound(whole) ? [`※ 회귀: 지금은 ${pastRound(whole) + 1}회차 · 이 채팅 앞쪽에 남아 있는 예전 대화와 ■ ${PAST} 칸의 일은 지난 회차 일이라 이번 생에서는 일어나지 않음 · 그 대화의 날짜·사건·관계·물건을 이어 쓰지 않고 ■ 현재상태의 날짜·상황에서 이어 감 · 지난 회차 일은 인지·비밀 '회귀 전 일'에 '알고 있음'인 사람만 기억함(나머지는 처음 겪는 일처럼) · 기억하는 사람은 첫 장면부터 자기가 회귀한 걸 앎 · ■ ${PAST} 칸 밖 기록은 이번 생의 실제 일(모두 기억) · 지난 회차 기억은 나열·요약 없이 장면에 닿는 것만 행동·말끝에 배어 나옴(남에게 드러낼지는 그 사람이 정함)`] : []),
         ...(sel ? ['※ 지금 장면에 맞춰 고른 일부만 들어 있음. 여기 없는 지난 일·인물 정보는 없었던 게 아님(모른다고 단정하지 않음)'] : []),
         `※ 인물은 직접 보고 듣고 겪은 것만 앎(노트 읽음 ≠ 극중 앎). 모름·오해·의심은 그대로, 소문 ≠ 앎`,
         `※ 노트는 배경 기억 · 장면이 부를 때 서사 속에 녹여 꺼냄 · 같은 말·반응은 새로운 말로 · 노트 밖 과거는 만들지 않음`]),
@@ -6227,8 +6227,10 @@
     for (const it of itemBlocks(body('이정표')).items) if (!logT.has(titleOf(it.key))) out.push(tag(it));
     for (const it of log) out.push(tag(it));
     block('줄거리', body('줄거리'));
-    const ppl = itemBlocks(body('인물')), keep = [...ppl.head];
-    for (const it of ppl.items) { const moved = it.lines.slice(1).filter(l => CARRY_MOVE.test(l)); keep.push(...it.lines.filter((l, i) => !i || !CARRY_MOVE.test(l))); block(it.key + '의 그때 모습', moved.join('\n')); }
+    const ppl = itemBlocks(body('인물')), keep = [...ppl.head], names = personsIn(body('인물')).map(x => x.name).filter(x => x.length > 1);
+    for (const it of ppl.items) { const m = it.lines[0].match(/^(\s*【([^】]+)】)\s*(.*?)\s*$/), self = (m?.[2] || '').trim(), parts = m ? m[3].split(/\s+·\s+/).filter(Boolean) : [];
+      const timed = x => /^\d+\s*세$|^(?:전|현)\s|전직|현직|대표|의원|기장|회장|사장|이사|본부장|팀장|실장|부장|과장|대리|사원|직원|교수|강사|학생|선생|의사|간호사|변호사|검사|판사|경찰|형사|군인|작가|배우|가수|아이돌|디자이너|CEO|후계자|비서|매니저|셰프|파일럿|승무원|기자|감독/.test(x) || names.some(n => n !== self && x.includes(n)), gone = parts.filter(timed), head = gone.length ? [m[1], parts.filter(x => !timed(x)).join(' · ')].filter(Boolean).join(' ') : it.lines[0];
+      const moved = [...(gone.length ? ['- ' + gone.join(' · ')] : []), ...it.lines.slice(1).filter(l => CARRY_MOVE.test(l))]; keep.push(head, ...it.lines.slice(1).filter(l => !CARRY_MOVE.test(l))); block(it.key + '의 그때 모습', moved.join('\n')); }
     for (const k of ['인지·비밀', '소지품', '장소·조직']) for (const it of itemBlocks(body(k)).items) if (!/^회귀 전 일/.test(it.key)) out.push(tag(it, { '인지·비밀': '아는 것', '소지품': '물건', '장소·조직': '장소' }[k]));
     for (const k of ['서사 고리', '관계·감정선', '호칭·말투']) block(k, body(k));
     const users = personsIn(body('인물')).filter(p => p.isUser).map(p => p.name);
