@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.60
+// @version      6.0.61
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -313,7 +313,7 @@
   const fxRepair = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem('jm_fxrep') || '{}') || {}; } catch (_) {} const now = Date.now(); for (const k in d) if (now - d[k] > 864e5) delete d[k];
     return { has: k => !!d[k], add: k => { d[k] = Date.now(); try { localStorage.setItem('jm_fxrep', JSON.stringify(d)); } catch (_) {} } }; })();
   const fxNewer = (note, cid) => (note?.fx || 0) > (FX_AT.get(cid) || 0);
-  const fxInheritOff = async (cid, src) => { if (!cid || !src || cid === src) return; let mine = []; try { mine = JSON.parse(String(await getValue('noinj:' + cid, '[]')) || '[]'); } catch (_) {} if (mine.length) return;
+  const fxInheritOff = async (cid, src) => { if (!cid || !src || cid === src) return; { const v = String(await getValue('fxmodel:' + src, '') || ''); if (v && v !== '{}' && !String(await getValue('fxmodel:' + cid, '') || '')) { await setValue('fxmodel:' + cid, v); try { if (chatIdFromPath() === cid) FX_MDL = JSON.parse(v); } catch (_) {} } } let mine = []; try { mine = JSON.parse(String(await getValue('noinj:' + cid, '[]')) || '[]'); } catch (_) {} if (mine.length) return;
     const v = String(await getValue('noinj:' + src, '') || ''); if (!v || v === '[]') return; await setValue('noinj:' + cid, v); try { if (chatIdFromPath() === cid) NO_INJ = new Set(JSON.parse(v)); } catch (_) {} };
   let styFix = { c: '', d: null }, styAutoOn = false;
   const styLoad = async c => { let d = null; try { d = JSON.parse(String(await getValue('styfix:' + c, '') || 'null')); } catch (_) {} styFix = { c, d }; styAutoOn = String(await getValue('styAuto', 'off')) === 'on'; };
@@ -360,6 +360,9 @@
   const fxOffKeep = async (cid, b, inA) => { const mine = cid === chatIdFromPath(), offs = fixItems(b).filter(it => it.head && !inA.has(itemKey(it.head)) && (mine || NO_INJ.has(FIXED + '|' + itemKey(it.head)))); let ch = false;
     for (const it of offs) { const k = FIXED + '|' + itemKey(it.head); if (!NO_INJ.has(k)) { NO_INJ.add(k); ch = true; } } if (ch) { await setValue('noinj:' + cid, JSON.stringify([...NO_INJ])); logErr('고정 설정', '이 기기에만 있던 설정 ' + offs.length + '개를 꺼 둔 채로 남김'); } return offs; };
   let NO_INJ = new Set();
+  let FX_MDL = {}, FX_MDL_CID = '';
+  const crkMdl = () => (document.querySelector('button[aria-haspopup="dialog"] img[src*="model-icon/"]')?.src.split('model-icon/')[1] || '').replace(/\.\w+$/, '').replace(/^(hyperchat|superchat|fablechat).*/, '$1');
+  addEventListener('click', e => { if (FX_MDL_CID && e.target.closest?.('[role="dialog"]')?.querySelector('img[src*="model-icon/"]')) { setTimeout(fxMdlSync, 400); setTimeout(fxMdlSync, 1500); } }, true);
   const dayOf = t => { const m = String(t).replace(/^\[/, '').match(/^((?:\d+년차\s*)?\d{1,4}[./]\d{1,2}(?:[./]\d{1,2})?)(?![\d./])(?!\s*~)/); return m ? m[1].replace(/\s+/g, ' ') : ''; };
   function stripProof(memory, keepMiles = false) {
     const S = splitSections(memory), logB = blocksOf(S.find(x => x.key === '날짜로그')?.body || '').filter(b => !/\(요약\)/.test(b.title));
@@ -5072,7 +5075,7 @@
     .fx-sw{width:38px;height:23px;border-radius:999px;background:#DAD6E4;position:relative;transition:background-color .2s}.fx-sw::before{content:"";position:absolute;inset:-10px -6px}
     .fx-sw i,.fx-sw[aria-pressed="false"] i{position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s}
     .fx-sw[aria-pressed="true"]{background:var(--acc)}.fx-sw[aria-pressed="true"] i{left:18px}
-    .fx-sw.lg{width:46px;height:28px}.fx-sw.lg i,.fx-sw.lg[aria-pressed="false"] i{width:22px;height:22px}.fx-sw.lg[aria-pressed="true"] i{left:21px}
+    .fx-md{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--graphite);padding:2px 7px 2px 5px;border:1px solid var(--rule);border-radius:999px;white-space:nowrap}.fx-md i{width:8px;height:8px;border-radius:50%;background:var(--c)}.fx-md.now{color:var(--ink);border-color:color-mix(in srgb,var(--c) 45%,var(--rule));background:color-mix(in srgb,var(--c) 9%,var(--paper,#fff))}.fx-mdsel small{display:none;width:100%;font-size:12px;color:var(--graphite)}.fx-mdsel.grp button{opacity:.4;pointer-events:none}.fx-mdsel.grp small{display:block}.fx-sheet .fx-sel{padding:0 0 12px}.fx-sheet .fx-lab{padding:0 2px 6px}.fx-list summary .fx-t .fx-tn{display:flex;align-items:center;gap:6px;min-width:0}.fx-list summary .fx-t .fx-tn b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-sw.lg{width:46px;height:28px}.fx-sw.lg i,.fx-sw.lg[aria-pressed="false"] i{width:22px;height:22px}.fx-sw.lg[aria-pressed="true"] i{left:21px}
     .fx-sw:focus-visible,.fx-grp-n:focus-visible,.fx-grp-m:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     .fx-grp-h{display:flex;align-items:center;gap:6px;padding:10px 12px 10px 10px}
     .fx-grp-n{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px;border-radius:10px}
@@ -5685,10 +5688,22 @@
   };
   const fxOff = it => !!it.head && NO_INJ.has(FIXED + '|' + itemKey(it.head));
   const FX_SEP = '｜', fxCut = it => String(it.title || '').indexOf(FX_SEP);
+  const FX_MODELS = [['fablechat', '페이블챗', '#E88B5A'], ['ultrachat', '울트라챗', '#5A7BE8'], ['hyperchat', '하이퍼챗', '#9B5AE8'], ['prochat2_5', '프로챗 2.5', '#3FB2A0'], ['prochat1_0', '프로챗 1.0', '#5AB2E8']];
+  const fxMk = it => it.cat + '|' + itemKey(fxName(it)), fxMdlOf = it => (fxGrpOf(it) ? FX_MDL['@g:' + fxGrpOf(it)] : FX_MDL[fxMk(it)]) || '', fxMdlSave = cid => setValue('fxmodel:' + cid, JSON.stringify(FX_MDL));
+  const fxMdChip = g => { const m = FX_MODELS.find(x => x[0] === g); return m ? `<span class="fx-md${g === crkMdl() ? ' now' : ''}" style="--c:${m[2]}"><i></i>${m[1]}</span>` : ''; };
+  const fxMdQ = '<details class="pg-hq qi"><summary class="nf-q" aria-label="모델 설명">?</summary><span class="pg-hb"><span>고르면 그 모델일 때만 넣어요</span><span>안 고르면 항상 넣어요</span></span></details>';
+  const fxMdPills = (v, act) => FX_MODELS.map(([g, l]) => `<button data-act="${act}" data-arg="${g}" aria-pressed="${(v || '') === g}">${l}</button>`).join('');
+  async function fxMdlSync(only) { const cid = chatIdFromPath(), m = crkMdl(); if (!cid || !m || FX_MDL_CID !== cid || !Object.keys(FX_MDL).some(k => k !== '@') || (!only && FX_MDL['@'] === m) || !snapshot?.note || busyNow) return;
+    if (!only) { FX_MDL['@'] = m; await fxMdlSave(cid); } const ch = [];
+    for (const it of fixItems(editBody(FIXED))) { const g = it.head && (!only || only(it)) && fxMdlOf(it); if (!g) continue; const key = FIXED + '|' + itemKey(it.head), off = g !== m; if (off !== NO_INJ.has(key)) ch.push([key, off]); }
+    if (!ch.length) return only && keepView(); const on = ch.filter(x => !x[1]).length, off = ch.length - on;
+    fxInjLater(cid, () => { for (const [k, o] of ch) if (o) NO_INJ.add(k); else NO_INJ.delete(k); });
+    toast(only ? (off ? '지금 모델이 아니라서 꺼 뒀어요 · 지워지진 않아요' : '지금 모델이라 켜 뒀어요') : `모델이 바뀌어서 고정 설정 ${[on && on + '개 켜고', off && off + '개 껐어요'].filter(Boolean).join(' ').replace(/켜고$/, '켰어요')}`, 'ok', 3000); }
   const fxGrpOf = it => fxCut(it) > 0 ? it.title.slice(0, fxCut(it)).trim() : '', fxName = it => fxCut(it) > 0 ? it.title.slice(fxCut(it) + 1).trim() : it.title;
   function fxGrpHtml(items) { const g = nav.fxGrp;
     return `<div class="fx-sheet" data-act="fxgrpclose"><div class="fx-sheet-in" data-act="fxnoop"><div class="fx-sheet-h"><b>${g.old ? '묶음 편집' : '새 묶음'}</b><button class="ia" data-act="fxgrpclose" aria-label="닫기">✕</button></div>
       <input class="fx-grpname" placeholder="묶음 이름 (예: 모델 이름)" value="${esc(g.name)}" maxlength="20">
+      <div class="fx-lab">모델${fxMdQ}</div><div class="fx-sel">${fxMdPills(g.mdl, 'fxgmdl')}</div>
       <div class="fx-pickbar"><small class="muted">이 묶음에 넣을 것을 골라요 · 한 설정은 한 묶음에만</small></div>
       <ul class="fx-pick">${items.map((it, i) => it.head ? `<li><label><input type="checkbox" data-act="fxgrpchk" data-arg="${i}"${g.on.has(i) ? ' checked' : ''}><span class="fx-tag" data-c="${it.cat}">${it.cat}</span><b>${esc(fxName(it) || '이름 없음')}</b><small>${fxGrpOf(it) && fxGrpOf(it) !== g.old ? esc(fxGrpOf(it)) + ' 묶음' : fmt(it.text.length) + '자'}</small></label></li>` : '').join('')}</ul>
       <div class="actions one" style="margin-top:12px"><button class="btn pri" data-act="fxgrpsave">저장</button></div>
@@ -5707,14 +5722,14 @@
     return `<section class="bk fx">
       <div class="fx-top"><div><b>고정 설정</b><small>켠 것만 매 턴 들어가요${items.length ? ' · ' + fmt(total) + '자' : ''}</small></div><button class="fx-movebtn" data-act="fxlibopen">⇄ 옮기기</button></div>
       <div class="fx-seg"><button data-act="fxfilter" data-arg="" aria-pressed="${!flt}">전체 <small>${items.length}</small></button>${FIX_CATS.map(c => `<button data-act="fxfilter" data-arg="${c}" aria-pressed="${flt === c}">${c} <small>${cnt(c)}</small></button>`).join('')}</div>
-      ${shown.length ? `<ul class="fx-list">${(() => { const row = ([it, i]) => `<li${fxOff(it) ? ' class="fx-off"' : ''}><details data-k="fx|${esc(it.cat + '|' + it.title)}"><summary><span class="fx-t"><b>${esc(fxName(it) || '이름 없음')}</b><small>${it.cat} · ${fmt(it.title.length + it.text.length)}자</small></span>${it.head ? `<button class="fx-sw" data-act="fxinj" data-arg="${i}" aria-pressed="${!fxOff(it)}" aria-label="${fxOff(it) ? '채팅에 안 넣는 중 · 누르면 넣기' : '채팅에 넣는 중 · 누르면 빼기'}"><i></i></button>` : ''}</summary>
+      ${shown.length ? `<ul class="fx-list">${(() => { const row = ([it, i]) => `<li${fxOff(it) ? ' class="fx-off"' : ''}><details data-k="fx|${esc(it.cat + '|' + it.title)}"><summary><span class="fx-t"><span class="fx-tn"><b>${esc(fxName(it) || '이름 없음')}</b>${fxGrpOf(it) ? '' : fxMdChip(fxMdlOf(it))}</span><small>${it.cat} · ${fmt(it.title.length + it.text.length)}자</small></span>${it.head ? `<button class="fx-sw" data-act="fxinj" data-arg="${i}" aria-pressed="${!fxOff(it)}" aria-label="${fxOff(it) ? '채팅에 안 넣는 중 · 누르면 넣기' : '채팅에 넣는 중 · 누르면 빼기'}"><i></i></button>` : ''}</summary>
           <div class="fx-body">${esc(it.text) || '<span class="muted">내용 없음</span>'}</div><div class="fx-acts"><button class="btn sm" data-act="fixopen" data-arg="${i}">수정</button><button class="btn sm" data-act="fxrm" data-arg="${i}">삭제</button></div></details></li>`;
           const segs = [], seen = new Set(), fold = nav.fxFold ||= new Set();
           for (const x of shown) { const g = fxGrpOf(x[0]), last = segs[segs.length - 1];
             if (!g) { if (last && !last.g) last.rows.push(x); else segs.push({ g: '', rows: [x] }); } else if (!seen.has(g)) { seen.add(g); segs.push({ g, rows: shown.filter(y => fxGrpOf(y[0]) === g) }); } }
           return segs.map(({ g, rows }) => { if (!g) return `<li class="fx-box"><ul class="fx-rows">${rows.map(row).join('')}</ul></li>`;
             const on = rows.filter(y => !fxOff(y[0])).length, st = on === rows.length ? 'on' : on ? 'part' : 'off', shut = fold.has(g);
-            return `<li class="fx-box fx-grp" data-st="${st}"><div class="fx-grp-h"><button class="fx-grp-n" data-act="fxfold" data-arg="${esc(g)}" aria-expanded="${!shut}"><b>${esc(g)}</b><small>${rows.length}개${shut ? ' · 접힘' : ''}</small>${st === 'on' ? '<em>켜짐</em>' : st === 'part' ? `<em>${on}개 켜짐</em>` : ''}</button>
+            return `<li class="fx-box fx-grp" data-st="${st}"><div class="fx-grp-h"><button class="fx-grp-n" data-act="fxfold" data-arg="${esc(g)}" aria-expanded="${!shut}"><b>${esc(g)}</b><small>${rows.length}개${shut ? ' · 접힘' : ''}</small>${st === 'on' ? '<em>켜짐</em>' : st === 'part' ? `<em>${on}개 켜짐</em>` : ''}${fxMdChip(FX_MDL['@g:' + g] || '')}</button>
               <button class="fx-grp-m" data-act="fxgrpedit" data-arg="${esc(g)}" aria-label="묶음 편집">⋯</button><button class="fx-sw lg" data-act="fxgrpinj" data-arg="${esc(g)}" aria-pressed="${st === 'on'}" aria-label="${st === 'on' ? '묶음 켜짐 · 누르면 모두 빼기' : '누르면 묶음 모두 넣기'}"><i></i></button></div>
               ${shut ? '' : `<ul class="fx-rows">${rows.map(row).join('')}</ul>`}</li>`; }).join(''); })()}</ul>`
         : `<p class="muted fx-empty">${flt ? flt + ' 설정이 아직 없어요.' : '바뀌면 안 되는 설정을 넣어 두세요.'}</p>`}
@@ -5729,6 +5744,7 @@
       <div class="fx-card"><input class="fx-name" data-out="fxtitle" placeholder="이름 (예: 주태정 · 말투 지침)" value="${esc(it.title)}">
         <div class="fx-lab">종류</div><div class="fx-sel">${FIX_CATS.map(c => `<button data-act="fxcat" data-arg="${c}" aria-pressed="${it.cat === c}">${c}</button>`).join('')}</div>
         ${grps.length ? `<div class="fx-lab">묶음</div><div class="fx-sel">${['', ...grps].map(g => `<button data-act="fxgrpset" data-arg="${esc(g)}" aria-pressed="${(it.grp || '') === g}">${g ? esc(g) : '없음'}</button>`).join('')}</div>` : ''}
+        <div class="fx-lab">모델${fxMdQ}</div><div class="fx-sel fx-mdsel${it.grp ? ' grp' : ''}">${fxMdPills(it.mdl, 'fxmdlset')}<small>묶음에 들어 있으면 묶음 모델을 따라가요</small></div>
         <textarea data-out="editor" placeholder="여기에 쓰기 · 유저노트처럼 그대로 붙여 넣어요">${esc(it.text)}</textarea>
         <div class="fx-ft"><span>켜 두면 매 턴 채팅에 들어가요</span><small class="fx-cnt">${it.text.length.toLocaleString()}자</small></div></div>
       ${old ? '<p style="margin:0;text-align:center"><button class="linkbtn" data-act="fxdel">이 설정 지우기</button></p>' : ''}</div>`;
@@ -5808,7 +5824,7 @@
   async function fxLibPut(items) {
     let lib = []; try { lib = JSON.parse(String(await getValue('fixlib', '[]')) || '[]'); } catch (_) {}
     const used = new Map(), named = items.map(it => { const base = it.title || `${it.cat} · ${String(it.text || '').replace(/\s+/g, ' ').trim().slice(0, 20)}`, n = (used.get(base) || 0) + 1; used.set(base, n); return [it, n > 1 ? `${base} (${n})` : base]; });
-    for (const [it, name] of named.reverse()) lib = [{ name, at: Date.now(), room: chatIdFromPath(), text: fixJoin([it]) }, ...lib.filter(x => x.name !== name)];
+    for (const [it, name] of named.reverse()) lib = [{ name, at: Date.now(), room: chatIdFromPath(), text: fixJoin([it]), ...(it.head && fxMdlOf(it) ? { mdl: fxMdlOf(it) } : {}) }, ...lib.filter(x => x.name !== name)];
     lib = lib.slice(0, 100); await setValue('fixlib', JSON.stringify(lib)); nav.fxLib = lib;
   }
   function fxPickOpen(name, text) {
@@ -6006,7 +6022,7 @@
     a.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
     a.download = name; document.body.appendChild(a); a.click(); a.remove();
   }
-  const BACKUP_KEYS = ['hist', 'orig', 'edited', 'quotes', 'etcnames', 'phone', 'pc', 'board', 'news', 'wiki', 'live', 'bet', 'if', 'talk', 'rv', 'gc', 'usage', 'ltmorig', 'ltmdone', 'pins', 'noinj', 'fixkeep', 'preg', 'love', 'styfix', 'pack', 'caldue'];
+  const BACKUP_KEYS = ['hist', 'orig', 'edited', 'quotes', 'etcnames', 'phone', 'pc', 'board', 'news', 'wiki', 'live', 'bet', 'if', 'talk', 'rv', 'gc', 'usage', 'ltmorig', 'ltmdone', 'pins', 'noinj', 'fixkeep', 'fxmodel', 'preg', 'love', 'styfix', 'pack', 'caldue'];
   async function backupData(light = false) {
     const chatId = chatIdFromPath(), n = snapshot?.note; if (!chatId) return null;
     const store = {};
@@ -10738,7 +10754,7 @@
       try { etcNames = JSON.parse(String(await getValue('etcnames:' + chatId, '[]')) || '[]'); } catch (_) { etcNames = []; } quoteStore = String(await getValue('quotes:' + chatId, '') || ''); nav.bdNick = String(await getValue('bdNick', '') || ''); if (histList.length || ['changes', 'pick'].includes(nav.view)) await histFull(chatId); else await histLight(chatId);
       if (relMemoChat !== chatId) { try { relMemo = JSON.parse(String(await getValue('relkind:' + chatId, '')) || '{}') || {}; } catch (_) { relMemo = {}; } relMemoChat = chatId; }
       if (old()) return;
-      try { NO_INJ = new Set(JSON.parse(String(await getValue('noinj:' + chatId, '[]')) || '[]')); } catch (_) { NO_INJ = new Set(); } FX_AT.set(chatId, Number(await getValue('fxat:' + chatId, '0')) || 0); MEM_AT.set(chatId, Number(await getValue('memat:' + chatId, '0')) || 0); await styLoad(chatId); { let v = null; try { v = JSON.parse(String(await getValue('fixkeep:' + chatId, '') || 'null')); } catch (_) {} if (v && typeof v.b === 'string') FX_KEEP.set(chatId, v.b); else FX_KEEP.delete(chatId); }
+      try { NO_INJ = new Set(JSON.parse(String(await getValue('noinj:' + chatId, '[]')) || '[]')); } catch (_) { NO_INJ = new Set(); } try { FX_MDL = JSON.parse(String(await getValue('fxmodel:' + chatId, '{}')) || '{}') || {}; } catch (_) { FX_MDL = {}; } FX_MDL_CID = chatId; FX_AT.set(chatId, Number(await getValue('fxat:' + chatId, '0')) || 0); MEM_AT.set(chatId, Number(await getValue('memat:' + chatId, '0')) || 0); await styLoad(chatId); { let v = null; try { v = JSON.parse(String(await getValue('fixkeep:' + chatId, '') || 'null')); } catch (_) {} if (v && typeof v.b === 'string') FX_KEEP.set(chatId, v.b); else FX_KEEP.delete(chatId); }
       crumbOn(ck, '방 읽기 · 고정 설정 맞추기'); for (const [c, f] of [...fxPend, ...fxOps]) if (c === chatId) f();
       { const c = snap.note;
         if (c?.sel && !c.parked && fullNote?.memory && fullNote.upto === c.upto) { const fx = m => (splitSections(m).find(x => x.key === FIXED)?.body || '').trim(), a = fx(c.memory), b = fx(fullNote.memory);
@@ -11310,7 +11326,11 @@
         if (nm && same(nm)) { const base = nm; let k = 2; while (same(base + ' ' + k)) k++; nm = base + ' ' + k; toast(`같은 이름이 있어서 '${nm}'(으)로 저장해요`, 'info', 3000); } }
       const it = { cat: nav.fxEdit.cat, title: (grp && nm ? grp + FX_SEP : '') + nm, text: text0 };
       { const o = Number.isInteger(nav.part) && list[nav.part], cid = chatIdFromPath(), nh = '[' + it.cat + '] ' + it.title.replace(/\s+/g, ' ').trim();
-        if (o?.head && fxOff(o) && !nav.fxDel && cid && itemKey(o.head) !== itemKey(nh)) { NO_INJ.delete(FIXED + '|' + itemKey(o.head)); NO_INJ.add(FIXED + '|' + itemKey(nh)); await setValue('noinj:' + cid, JSON.stringify([...NO_INJ])); } }
+        if (o?.head && fxOff(o) && !nav.fxDel && cid && itemKey(o.head) !== itemKey(nh)) { NO_INJ.delete(FIXED + '|' + itemKey(o.head)); NO_INJ.add(FIXED + '|' + itemKey(nh)); await setValue('noinj:' + cid, JSON.stringify([...NO_INJ])); }
+        if (cid && FX_MDL_CID === cid) { const was = JSON.stringify(FX_MDL), want = !grp && !nav.fxDel && (it.title || it.text.trim()) ? nav.fxEdit.mdl || '' : '', m = crkMdl(), had = o?.head && FX_MDL[fxMk(o)]; if (o?.head) delete FX_MDL[fxMk(o)];
+          if (want) { FX_MDL[fxMk(it)] = want; FX_MDL['@'] ??= m; if (m) { const k = FIXED + '|' + itemKey(nh); if (want !== m) NO_INJ.add(k); else NO_INJ.delete(k); await setValue('noinj:' + cid, JSON.stringify([...NO_INJ])); } }
+          else if (had && !grp && !nav.fxDel && NO_INJ.delete(FIXED + '|' + itemKey(nh))) await setValue('noinj:' + cid, JSON.stringify([...NO_INJ]));
+          if (JSON.stringify(FX_MDL) !== was) await fxMdlSave(cid); } }
       Object.assign(nav.fxEdit, { title: typed, text: it.text });
       if (nav.fxDel || !(it.title || it.text.trim())) { if (Number.isInteger(nav.part)) list.splice(nav.part, 1); } else if (Number.isInteger(nav.part)) list[nav.part] = it; else list.push(it);
       out('editor').value = fixJoin(list); nav.part = null; nav.fxDel = false;
@@ -12139,17 +12159,21 @@
         if (!confirm(`'${it.title || '이 설정'}' 설정을 지울까요?`)) return;
         list.splice(i, 1);
         if (it.head && NO_INJ.delete(FIXED + '|' + itemKey(it.head))) { const cid = chatIdFromPath(); if (cid) await setValue('noinj:' + cid, JSON.stringify([...NO_INJ])); }
+        if (it.head && FX_MDL[fxMk(it)] && FX_MDL_CID === chatIdFromPath()) { delete FX_MDL[fxMk(it)]; await fxMdlSave(FX_MDL_CID); }
         fxChain = fxChain.then(() => fxSaveBody(fixJoin(list))); return; }
       case 'fxfold': { const f = nav.fxFold ||= new Set(); if (f.has(arg)) f.delete(arg); else f.add(arg); const y = out('main')?.scrollTop || 0; render(); if (out('main')) out('main').scrollTop = y; return; }
       case 'fxgrpedit': { if (!snapshot?.note) return toast('기억을 읽는 중이에요. 잠깐 뒤에 다시 눌러 주세요.', 'info', 2500); if (busyNow) return toast('정리하는 중이에요 · 끝난 뒤에 해 주세요', 'info', 3000);
-        const items = fixItems(editBody(FIXED)); nav.fxGrp = { old: arg || '', name: arg || '', on: new Set(arg ? items.map((it, i) => (fxGrpOf(it) === arg ? i : -1)).filter(i => i >= 0) : []) }; return render(); }
+        const items = fixItems(editBody(FIXED)); nav.fxGrp = { old: arg || '', name: arg || '', mdl: FX_MDL['@g:' + arg] || '', on: new Set(arg ? items.map((it, i) => (fxGrpOf(it) === arg ? i : -1)).filter(i => i >= 0) : []) }; return render(); }
       case 'fxgrpclose': nav.fxGrp = null; return render();
       case 'fxgrpchk': { const g = nav.fxGrp; if (!g) return; if (el.checked) g.on.add(Number(arg)); else g.on.delete(Number(arg)); return; }
       case 'fxgrpsave': { const g = nav.fxGrp; if (!g) return; const name = String(ui('.fx-grpname')?.value || '').replace(/[｜\[\]\n]/g, ' ').replace(/\s+/g, ' ').trim();
         if (!name) return toast('묶음 이름을 적어 주세요.', 'err', 2500); if (!g.on.size) return toast('넣을 설정을 하나 이상 골라 주세요.', 'err', 2500);
-        return fxGrpApply((it, i) => g.on.has(i) ? name : fxGrpOf(it) === g.old && g.old ? '' : null, '묶음을 저장했어요.'); }
-      case 'fxgrplib': { const g = nav.fxGrp; if (!g?.old) return; const mem = fixItems(editBody(FIXED)).filter(it => fxGrpOf(it) === g.old); if (!mem.length) return; await fxLibPut(mem); nav.fxLib = null; nav.fxGrp = null; render(); return toast(`'${g.old}' 묶음 ${mem.length}개를 보관함에 넣었어요 · 다른 방 고정 › 옮기기 › 가져오기에서 통째로 넣어요`, 'ok', 3500); }
-      case 'fxgrpdel': { const g = nav.fxGrp; if (!g?.old) return; return fxGrpApply(it => fxGrpOf(it) === g.old ? '' : null, '묶음을 풀었어요.'); }
+        const hadG = FX_MDL['@g:' + g.old] || FX_MDL['@g:' + name];
+        { const cid = chatIdFromPath(); if (cid && FX_MDL_CID === cid && (g.mdl || hadG)) { delete FX_MDL['@g:' + g.old]; if (g.mdl) { FX_MDL['@g:' + name] = g.mdl; FX_MDL['@'] ??= crkMdl(); } else delete FX_MDL['@g:' + name]; await fxMdlSave(cid); } }
+        await fxGrpApply((it, i) => g.on.has(i) ? name : fxGrpOf(it) === g.old && g.old ? '' : null, '묶음을 저장했어요.'); if (g.mdl) return fxChain.then(() => fxMdlSync(it => fxGrpOf(it) === name)); if (hadG) return fxChain.then(() => { const cid = chatIdFromPath(), keys = fixItems(editBody(FIXED)).filter(it => it.head && fxGrpOf(it) === name).map(it => FIXED + '|' + itemKey(it.head)).filter(k => NO_INJ.has(k)); if (cid && keys.length) fxInjLater(cid, () => keys.forEach(k => NO_INJ.delete(k))); }); return; }
+      case 'fxgmdl': { const g = nav.fxGrp; if (!g) return; g.mdl = g.mdl === arg ? '' : arg; root.querySelectorAll('[data-act="fxgmdl"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arg === g.mdl))); return; }
+      case 'fxmdlset': { if (!nav.fxEdit) return; const f = nav.fxEdit; f.mdl = f.mdl === arg ? '' : arg; root.querySelectorAll('[data-act="fxmdlset"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arg === f.mdl))); return; }
+      case 'fxgrpdel': { const g = nav.fxGrp; if (!g?.old) return; { const cid = chatIdFromPath(); if (cid && FX_MDL_CID === cid && FX_MDL['@g:' + g.old]) { delete FX_MDL['@g:' + g.old]; await fxMdlSave(cid); } } return fxGrpApply(it => fxGrpOf(it) === g.old ? '' : null, '묶음을 풀었어요.'); }
       case 'fxgrpinj': { e.preventDefault(); const cid = chatIdFromPath(); if (!snapshot?.note || !cid) return toast('기억을 읽는 중이에요. 잠깐 뒤에 다시 눌러 주세요.', 'info', 2500); if (busyNow) return toast('정리하는 중이에요 · 끝난 뒤에 해 주세요', 'info', 3000);
         const mem = fixItems(editBody(FIXED)).filter(it => it.head && fxGrpOf(it) === arg), allOn = mem.every(it => !fxOff(it)), keys = mem.map(it => FIXED + '|' + itemKey(it.head)); if (!mem.length) return;
         return fxInjLater(cid, () => { for (const key of keys) { if (allOn) NO_INJ.add(key); else NO_INJ.delete(key); } }); }
@@ -12166,8 +12190,11 @@
       case 'fxlibgrp': { const on = nav.fxLibOn ||= new Set(); (nav.fxLib || []).forEach((x, i) => { if (fxLibGrp(x) === arg) { if (el.checked) on.add(i); else on.delete(i); } }); return render(); }
       case 'fxlibgrpdel': { if (!confirm('보관함에서 이 묶음을 지울까요? (방에 든 고정 설정은 그대로)')) return; nav.fxLib = (nav.fxLib || []).filter(x => fxLibGrp(x) !== arg); nav.fxLibOn = null; await setValue('fixlib', JSON.stringify(nav.fxLib)); return render(); }
       case 'fxliball': { const lib = nav.fxLib || []; nav.fxLibOn = (nav.fxLibOn?.size || 0) === lib.length ? new Set() : new Set(lib.map((_, i) => i)); return render(); }
-      case 'fxlibput': { const lib = nav.fxLib || [], add = [...(nav.fxLibOn || [])].sort((a, b) => a - b).flatMap(i => lib[i] ? fixItems(lib[i].text) : []);
-        if (!add.length) return; nav.fxLibOn = null; nav.fxLib = null; return fixMerge(add); }
+      case 'fxlibput': { const lib = nav.fxLib || [], pick = [...(nav.fxLibOn || [])].sort((a, b) => a - b).filter(i => lib[i]), add = pick.flatMap(i => fixItems(lib[i].text));
+        if (!add.length) return; nav.fxLibOn = null; nav.fxLib = null; await fixMerge(add);
+        const cid = chatIdFromPath(), md = pick.flatMap(i => lib[i].mdl ? fixItems(lib[i].text).filter(it => it.head).map(it => [it, lib[i].mdl]) : []); if (!md.length || !cid || FX_MDL_CID !== cid) return;
+        for (const [it, g] of md) FX_MDL[fxGrpOf(it) ? '@g:' + fxGrpOf(it) : fxMk(it)] = g; FX_MDL['@'] ??= crkMdl(); await fxMdlSave(cid); const ks = new Set(md.map(([it]) => itemKey(it.head)));
+        return fxChain.then(() => fxMdlSync(it => ks.has(itemKey(it.head)))); }
       case 'fxpickback': nav.fxPick = null; return render();
       case 'fxpick': { const pk = nav.fxPick, i = Number(arg); if (!pk) return; if (el.checked) pk.on.add(i); else pk.on.delete(i); return render(); }
       case 'fxpickall': { const pk = nav.fxPick; if (!pk) return; pk.on = pk.on.size === pk.items.length ? new Set() : new Set(pk.items.map((_, i) => i)); return render(); }
@@ -12180,12 +12207,12 @@
       case 'fxcat': { if (!nav.fxEdit) return; nav.fxEdit.cat = arg;
         root.querySelectorAll('[data-act="fxcat"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arg === arg))); return; }
       case 'fxgrpset': { if (!nav.fxEdit) return; nav.fxEdit.grp = arg || '';
-        root.querySelectorAll('[data-act="fxgrpset"]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.arg || '') === (arg || '')))); return; }
+        root.querySelectorAll('[data-act="fxgrpset"]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.arg || '') === (arg || '')))); root.querySelector('.fx-mdsel')?.classList.toggle('grp', !!arg); return; }
       case 'fxdel': if (!confirm('이 설정을 지울까요?')) return; nav.fxDel = true; return saveEdit();
       case 'fixopen': { for (let w = 0; (loading || !snapshot) && w < 75; w++) await new Promise(r => setTimeout(r, 200));
         if (!snapshot) return toast('기억을 못 읽었어요. 새로고침한 뒤 다시 눌러 주세요.', 'info', 3000);
         const list = fixItems(editBody(FIXED)), i = arg === 'new' ? 'new' : Number(arg);
-        nav.fxEdit = i === 'new' ? { cat: FIX_CATS.includes(nav.fxFilter) ? nav.fxFilter : 'NPC', title: '', text: '', grp: '' } : { ...list[i], title: fxName(list[i]), grp: fxGrpOf(list[i]) };
+        nav.fxEdit = i === 'new' ? { cat: FIX_CATS.includes(nav.fxFilter) ? nav.fxFilter : 'NPC', title: '', text: '', grp: '' } : { ...list[i], title: fxName(list[i]), grp: fxGrpOf(list[i]), mdl: FX_MDL[fxMk(list[i])] || '' };
         if (nav.tab === 'story') nav.mem = FIXED;
         nav.prevView = nav.view; nav.prevKey = nav.key; nav.key = FIXED; nav.lines = false; nav.part = i; nav.fxY = out('main').scrollTop; render(); out('main').scrollTop = 0; return; }
       case 'fxedclose': nav.fxEdit = null; nav.key = nav.prevKey || null; nav.part = null; render(); out('main').scrollTop = nav.fxY || 0; return;
