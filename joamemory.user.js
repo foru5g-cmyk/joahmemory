@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.66
+// @version      6.0.67
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6956,6 +6956,9 @@
       }
     }
   }
+  const phoneWho = (name, users) => { const rest = users.filter(u => u !== name), line = u => `[유저] ${u.join(', ')} — 이 사람과의 일은 노트에 있던 일만, 이 사람이 보낸 메시지를 지어내지 말 것\n`;
+    if (users.includes(name)) return `[폰 주인] ${name} — 이번 폰은 유저 본인의 폰이다. 주인이 혼자 쓰는 것(인스타 게시물·당근 판매글·메모·검색·그 밖의 앱)은 다른 인물의 폰과 똑같이 노트에 드러난 성격·생활대로 채운다. 유저 글을 만들지 않는다는 규칙은 이 폰에서 주인이 다른 인물과 주고받은 메시지·DM·댓글에만 해당한다: 그건 노트에 있던 연락만.\n` + (rest.length ? line(rest) : '');
+    return users.length ? line(users) : '[유저] 노트에 표시 없음 — RP 상대로 보이는 주인공과의 일은 노트에 있던 일만\n'; };
   async function makePhone(name, from = 0, to = 0, update = false) {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = update && phoneData[name] ? phoneData[name] : null; if (upd) { from = recUpto(upd) + 1; to = turnEnd(); if (from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; } }
@@ -6963,7 +6966,7 @@
     try {
       const others = Object.entries(phoneData).filter(([n]) => n !== name).map(([n, r]) => `${n}: 팔로워 ${r.data?.insta?.followers || '-'} · 잔고 ${r.data?.bank?.balance || '-'} · 씀씀이 ${r.data?.bank?.spend || '-'} · 거래처 ${(r.data?.bank?.tx || []).map(t => t.title).slice(0, 6).join('/') || '-'} · 메모 ${(r.data?.memo || []).map(t => t.title).slice(0, 8).join('/') || '-'} · 아이디 ${r.data?.insta?.id || '-'}`).join('\n');
       const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
-      const raw = await askModelRetry(withRules(PHONE_PROMPT, etcRoll(true) + phoneRoll()), `[인물] ${name}\n${users.length ? `[유저] ${users.join(', ')} — 이 사람과의 일은 노트에 있던 일만, 이 사람이 보낸 메시지를 지어내지 말 것\n` : '[유저] 노트에 표시 없음 — RP 상대로 보이는 주인공과의 일은 노트에 있던 일만\n'}\n${others ? `[이미 만든 다른 인물의 폰 — 이것과 겹치지 않게, 이 인물답게 다르게]\n${others}\n\n` : ''}${await etcLog(chatId, from, to, '이 장면들에서 이 인물이 겪고 느낀 일을 폰 속(메시지·메모·검색·사진·통화 등)에 특히 많이 반영할 것. 유저가 보낸 말은 지어내지 말 것')}${upd ? updateAsk(upd, '폰') : ''}`, `📱${name}${upd ? ' 갱신' : ''}`);
+      const raw = await askModelRetry(withRules(PHONE_PROMPT, etcRoll(true) + phoneRoll()), `[인물] ${name}\n${phoneWho(name, users)}\n${others ? `[이미 만든 다른 인물의 폰 — 이것과 겹치지 않게, 이 인물답게 다르게]\n${others}\n\n` : ''}${await etcLog(chatId, from, to, '이 장면들에서 이 인물이 겪고 느낀 일을 폰 속(메시지·메모·검색·사진·통화 등)에 특히 많이 반영할 것. 유저가 보낸 말은 지어내지 말 것')}${upd ? updateAsk(upd, '폰') : ''}`, `📱${name}${upd ? ' 갱신' : ''}`);
       let data; try { data = fixNoteBody(parseJsonLoose(raw)); } catch (_) { throw new Error('AI 답을 읽지 못했어요. 한 번 더 눌러 주세요.'); }
       const baseFilled = d => ['messages', 'calls', 'search', 'calendar', 'music', 'album', 'memo', 'secret'].filter(k => (d?.[k] || []).length).length;
       const broken = d => baseFilled(d) < 4 || !(d?.memo || []).length || (d?.secret || []).some(x => !String(x?.body || '').trim());
