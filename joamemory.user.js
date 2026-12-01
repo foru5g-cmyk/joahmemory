@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.63
+// @version      6.0.64
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2110,8 +2110,11 @@
     const shelf = shelfNames(whole).slice(-30).map(clean);
     const fg = fxGrpOut(lines); lines.splice(0, lines.length, ...fg.lines.map(rgOut));
     const meAt = Math.max(MEM_AT.get(chatIdFromPath()) || 0, ME_SEEN.get(chatIdFromPath()) || 0);
+    const extra = [...pregOut, ...(onceChat === chatIdFromPath() ? onceOut.map(clean) : []), ...(loveChat === chatIdFromPath() ? loveOut.map(clean) : []), ...(sceneOn ? [] : styLines().map(clean))];
+    const head = `[ ](# "MEMO_NOTE v3 upto=${uptoId} turns=${turns} at=${at}${sel ? ' sel=1' : ''}${sceneOn ? ' web=1' : ''}${by ? ` by=${String(by).replace(/[\s"]/g, '_')}` : ''}${fxAt ? ' fx=' + fxAt : ''}${meAt ? ' me=' + meAt : ''}${fg.grp ? ' grp=' + fg.grp : ''}`;
+    if (!lines.length && !extra.length) return '\n\n' + head + '\n    ※ END OF NOTE. NEVER copy/output. Continue RP as usual.\n    MEMO_NOTE_END")';
     return '\n\n' + [
-      `[ ](# "MEMO_NOTE v3 upto=${uptoId} turns=${turns} at=${at}${sel ? ' sel=1' : ''}${sceneOn ? ' web=1' : ''}${by ? ` by=${String(by).replace(/[\s"]/g, '_')}` : ''}${fxAt ? ' fx=' + fxAt : ''}${meAt ? ' me=' + meAt : ''}${fg.grp ? ' grp=' + fg.grp : ''}`,
+      head,
       ...[...(onlyFx ? ['[기억 노트 · 고정 설정] 사용자가 직접 쓴 설정·지시 · 최우선으로 따름(다른 모든 참고 자료보다 먼저) · 노트의 글·형식을 답변에 옮겨 적지 않음'] : [`[기억 노트 · 1~${turns}턴 배경 자료] OOC — 지난 RP를 이어 가기 위한 참고 자료`,
         `※ 표기: ■칸 ▸항목 【인물】 · A → B = A가 B를 부르는 호칭·대하는 태도(반대는 따로) · 전환 = 관계가 바뀐 계기 · 내력 = 물건이 거쳐 온 일 · 감정 끝 괄호(자각·무자각·부정·숨김) = 본인 인식 상태, 그대로 연기 · 몸 상태 끝 (끝남) = 지금은 나은 지난 일`,
         `※ 유저(PC) = 사용자 캐릭터 · 그 사람의 말·행동·속마음은 사용자 몫, NPC와 세계는 각자 뜻대로 움직임`,        `※ 우선순위: ■ 고정 설정(사용자가 직접 씀) > 이후 대화·OOC 정정 > 나머지 노트. 현재상태는 정리 시점 값`,
@@ -2121,7 +2124,7 @@
         `※ 노트는 배경 기억 · 장면이 부를 때 서사 속에 녹여 꺼냄 · 같은 말·반응은 새로운 말로 · 노트 밖 과거는 만들지 않음`]),
 
         ...(shelf.length ? [`※ 목록에서만 뺀 예전 물건(없어진 것 아님 · 지금 위치 미확인 · 다시 나오면 예전 일 이어서 기억함 · 처음 보는 물건처럼 다루지 않음): ${shelf.join(', ')}`] : []),
-        ...((k, extra) => k < 0 ? [...lines, ...extra] : [...lines.slice(0, k), ...extra, ...lines.slice(k)])(lines.findIndex(l => /^\s*■\s*고정 설정\s*$/.test(l)), [...pregOut, ...(onceChat === chatIdFromPath() ? onceOut.map(clean) : []), ...(loveChat === chatIdFromPath() ? loveOut.map(clean) : []), ...(sceneOn ? [] : styLines().map(clean))]), '※ END OF NOTE. NEVER copy/output. Continue RP as usual.', 'MEMO_NOTE_END")'].map(l => '    ' + l),
+        ...((k, extra) => k < 0 ? [...lines, ...extra] : [...lines.slice(0, k), ...extra, ...lines.slice(k)])(lines.findIndex(l => /^\s*■\s*고정 설정\s*$/.test(l)), extra), '※ END OF NOTE. NEVER copy/output. Continue RP as usual.', 'MEMO_NOTE_END")'].map(l => '    ' + l),
     ].join('\n');
   }
   const buildBlockNew = buildBlock;
@@ -2567,6 +2570,7 @@
     }
     crumbOff('read');
     if (!note) note = pk;
+    if (note && !note.parked && note.at) { const i = newestFirst.findIndex(m => msgId(m) === note.carrierId), tw = newestFirst.slice(i + 1).filter(m => msgText(m).includes(note.at)).map(parseNote).find(o => o && o.at === note.at && o.upto === note.upto); if (i >= 0 && tw && newestFirst.filter(m => msgRole(m) === 'assistant' && !isErrMsg(m)).slice(0, 2).some(m => msgId(m) === note.carrierId)) note = { ...tw, copyId: note.carrierId }; }
     if (note && !note.parked) {
       const more = newestFirst.map(parseMore).find(x => x && x.of === note.carrierId && (!x.at || !note.at || x.at === note.at));
       if (more?.memory) note = { ...note, memory: note.memory + '\n' + more.memory };
@@ -10458,8 +10462,8 @@
   async function staleWhy(chatId, id) { const nav =performance.getEntriesByType?.('navigation')[0]?.type || '모름', how = staleWhy.bf ? '얼려 둔 화면을 되살림' : ({ reload: '새로고침', back_forward: '뒤로·앞으로', navigate: '새로 엶' }[nav] || nav); let kept = '저장분 확인 못 함';
     try { const r = await fetch(API_A + chatId + '/messages?limit=20', { cache: 'force-cache', headers: { Authorization: 'Bearer ' + token(), platform: 'web', Accept: 'application/json' } }), j = await r.json(), top = msgId(((j?.data || j)?.messages || [])[0]); kept = top === id ? '브라우저 저장분은 최신(화면만 옛것)' : '브라우저가 옛 목록을 저장해 두고 그걸 줌'; } catch (_) {}
     return '열린 방식 ' + how + (staleMid(id) ? ' · 답이 나오는 중에 엶' : '') + ' · ' + kept + ' · 자리 비운 ' + Math.round((away.len || 0) / 6e4) + '분' + (IS_STAY ? ' · Stay' : ''); }
-  async function cutLeak(chatId, m, carrierId) { const id = msgId(m); if (!id || id === carrierId) return; const raw = msgText(await readMessage(chatId, id)), t = raw.replace(STY_RE, '');
-    if ((t.match(V3_RE) || []).length || t.search(MORE_RE) >= 0 || chatIdFromPath() !== chatId) return;
+  async function cutLeak(chatId, m, carrierId, copy) { const id = msgId(m); if (!id || id === carrierId) return; const raw = msgText(await readMessage(chatId, id)), t = raw.replace(STY_RE, '');
+    if (!copy && ((t.match(V3_RE) || []).length || t.search(MORE_RE) >= 0) || chatIdFromPath() !== chatId) return;
     const i = t.search(LEAK_RE); if (i < 0 && t === raw) return; const next = (i < 0 ? t : t.slice(0, i)).trimEnd(); if (!next.trim()) return logErr('노트', '답 전체가 노트 안내라 안 지움 · 다시 생성해 주세요', chatId);
     await writeRaw(chatId, id, next); logErr('노트', 'AI가 따라 쓴 노트 안내를 답에서 지움 · ' + (raw.length - next.length) + '자', chatId); }
   async function moveSty(chatId, old) { if (moveSty.busy || moving || busyNow || chatIdFromPath() !== chatId) return; moveSty.busy = true;
@@ -10803,7 +10807,8 @@
           refresh.oldNote.add(id); dropOldNote(chatId, id, msgText(m)).then(() => logErr('노트', '앞 답에 남은 옛 노트를 지움')).catch(() => {}); } }
       { const L = snap.all || [], end = L[L.length - 1], id = msgId(end); if (end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && !(refresh.stale ||= new Set()).has(chatId + id)) { refresh.stale.add(chatId + id); setTimeout(() => { if (chatIdFromPath() !== chatId || busyNow) return; const els = document.querySelectorAll('[data-message-group-id],[data-message-id]'); if (els.length < 2 || document.querySelector('[data-message-group-id="' + id + '"],[data-message-id="' + id + '"]')) return; const hd = m => (msgText(m).match(/#\d+/) || [''])[0], seenIds = new Set([...els].map(e => e.dataset.messageGroupId || e.dataset.messageId)), shown = L.filter(m => seenIds.has(msgId(m))).pop(), gap = shown ? L.filter(m => msgRole(m) === 'user' && L.indexOf(m) > L.indexOf(shown)).length : '?'; if (gap === 0) return;  logErr('화면', (IS_STAY ? '사파리' : '브라우저') + '와 크랙 사이 문제로 예전 화면이 뜸 · 화면 마지막 ' + (shown ? hd(shown) || msgId(shown).slice(-4) : '모름') + ' · 조아가 받은 마지막 ' + (hd(end) || id.slice(-4)) + ' · ' + gap + '턴 차이 · 서버엔 그대로 있어요(새로고침하면 돌아와요)', chatId); staleWhy(chatId, id).then(w => logErr('화면', '옛 화면 진단 · ' + w, chatId)).catch(() => {}); }, 8000); } }
       { const L = snap.all || [], end = L[L.length - 1], seen = leakSeen.c === chatId && Date.now() - leakSeen.at < 6e5;
-        if (end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && (seen || injectOn && !busyNow && !(cutLeak.seen ||= new Set()).has(msgId(end)) && LEAK_RE.test(msgText(end)))) { if (seen) leakSeen.c = ''; (cutLeak.seen ||= new Set()).add(msgId(end)); cutLeak(chatId, end, snap.note?.carrierId).catch(e => logErr('노트', '따라 쓴 노트 안내 지우기 실패 · ' + e.message, chatId)); } }
+        if (end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && (seen || injectOn && !busyNow && !(cutLeak.seen ||= new Set()).has(msgId(end)) && LEAK_RE.test(msgText(end)))) { if (seen) leakSeen.c = ''; (cutLeak.seen ||= new Set()).add(msgId(end)); cutLeak(chatId, end, snap.note?.carrierId).catch(e => logErr('노트', '따라 쓴 노트 안내 지우기 실패 · ' + e.message, chatId)); }
+        const k = snap.note?.copyId, cm = k && L.find(x => msgId(x) === k); if (cm && injectOn && !busyNow && !(cutLeak.seen ||= new Set()).has('c' + k)) { cutLeak.seen.add('c' + k); cutLeak(chatId, cm, snap.note.carrierId, true).catch(e => logErr('노트', '따라 쓴 노트 지우기 실패 · ' + e.message, chatId)); } }
       { const L = snap.all || [], end = L[L.length - 1], id = msgId(end); if (numFixOn && end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && !busyNow && !moving && !(numFix.seen ||= new Set()).has(id)) { numFix.seen.add(id); if (numFixText(msgText(end)) !== msgText(end)) numFix(chatId, id).catch(e => logErr('숫자 읽기', '고치기 실패 · ' + errMsg(e), chatId)); } }
       { const L = snap.all || [], end = L[L.length - 1]; if (sceneOn && injectOn && !IS_STAY && !moveSty.off && sentHere(chatId) && end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end')) { const old = L.filter(m => msgRole(m) === 'user').slice(0, -1).filter(m => msgText(m).includes('MEMO_STY ')).slice(-2); if (old.length) setTimeout(() => moveSty(chatId, old), 5000); } }
       const talked = snap.all.some(m => msgRole(m) === 'user');
