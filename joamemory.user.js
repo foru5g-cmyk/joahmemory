@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.65
+// @version      6.0.66
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6188,6 +6188,12 @@
       ['명대사', ref('key_quote').map(x => safe(x.content))], ['세계관', [...ref('world'), ...ref('other').filter(x => !personOf(x.title) && ![...ref('item'), ...toItem].some(r => s(r.title).includes(s(x.title))))].map(x => refItem(x))], ['날짜로그', ev], ['이정표', miles]];
     return joinSections(secs.filter(([, b]) => b.length).map(([key, b]) => ({ key, body: b.join('\n') })));
   }
+  const RG_PAR = '(?:\\s*[(（][^)）]*[)）])?$';
+  const RG_JOB = new RegExp('(?:대표|의원|기장|회장|사장|이사|본부장|팀장|실장|부장|과장|차장|대리|사원|직원|회사원|직장인|공무원|인턴|교수|강사|학생|원생|수험생|재수생|연습생|알바생|선생|교사|의사|간호사|변호사|검사|판사|경찰|형사|군인|작가|배우|가수|아이돌|디자이너|CEO|후계자|비서|매니저|셰프|파일럿|승무원|기자|감독)(?:님)?' + RG_PAR);
+  const RG_AGE = new RegExp('^(?:(?:만\\s*)?\\d+\\s*(?:세|살)|\\d+\\s*대(?:\\s*(?:초반|중반|후반|초|중|말))?|(?:중|고)\\s*[1-3]|(?:(?:초등|중|고등|대)학교?\\s*)?\\d\\s*학년|유부남|유부녀|기혼|미혼|돌싱|신혼|이혼남|이혼녀|약혼\\s*중|결혼\\s*\\d+\\s*년\\s*차)' + RG_PAR);
+  const RG_KIN = new RegExp('(?:형|오빠|누나|언니|동생|남매|자매|형제|쌍둥이|아버지|어머니|아빠|엄마|부모|아들|딸|자식|조카|삼촌|이모|고모|사촌|할아버지|할머니|손자|손녀|혈육|핏줄)' + RG_PAR);
+  const rgTimed = (x, self, names) => { x = String(x).trim(); if (/^별명\s*[:：]/.test(x)) return false; if (RG_AGE.test(x) || /^(?:전|현)\s|^(?:전직|현직)/.test(x) || RG_JOB.test(x)) return true;
+    return !RG_KIN.test(x) && names.some(n => { if (n === self) return false; const i = x.indexOf(n); return i >= 0 && /^(?:$|[\s,·()（）]|의|와|과|랑|이랑|에게|한테|을|를|이|가|도|만|네|씨|님)/.test(x.slice(i + n.length)); }); };
   const CARRY_MOVE = /→|^\s*(?:-\s*)?(?:전환|사연|함께한 일|관계|고민|향후 계획)\s*[:：]/;
   const pastRound = mem => Math.max(0, ...[...(splitSections(mem).find(x => x.key === PAST)?.body || '').matchAll(/^\s*▸\s*\[(\d+)회차 ·/gm)].map(m => +m[1]));
   let rgWhoAt = null, rgWhoV = { n: 0, who: new Set() };
@@ -6235,7 +6241,7 @@
     block('줄거리', body('줄거리'));
     const ppl = itemBlocks(body('인물')), keep = [...ppl.head], names = personsIn(body('인물')).map(x => x.name).filter(x => x.length > 1);
     for (const it of ppl.items) { const m = it.lines[0].match(/^(\s*【([^】]+)】)\s*(.*?)\s*$/), self = (m?.[2] || '').trim(), parts = m ? m[3].split(/\s+·\s+/).filter(Boolean) : [];
-      const timed = x => /^\d+\s*세$|^(?:전|현)\s|전직|현직|대표|의원|기장|회장|사장|이사|본부장|팀장|실장|부장|과장|대리|사원|직원|교수|강사|학생|선생|의사|간호사|변호사|검사|판사|경찰|형사|군인|작가|배우|가수|아이돌|디자이너|CEO|후계자|비서|매니저|셰프|파일럿|승무원|기자|감독/.test(x) || names.some(n => n !== self && x.includes(n)), gone = parts.filter(timed), head = gone.length ? [m[1], parts.filter(x => !timed(x)).join(' · ')].filter(Boolean).join(' ') : it.lines[0];
+      const timed = x => rgTimed(x, self, names), gone = parts.filter(timed), head = gone.length ? [m[1], parts.filter(x => !timed(x)).join(' · ')].filter(Boolean).join(' ') : it.lines[0];
       const moved = [...(gone.length ? ['- ' + gone.join(' · ')] : []), ...it.lines.slice(1).filter(l => CARRY_MOVE.test(l))]; keep.push(head, ...it.lines.slice(1).filter(l => !CARRY_MOVE.test(l))); block(it.key + '의 그때 모습', moved.join('\n')); }
     for (const k of ['인지·비밀', '소지품', '장소·조직']) for (const it of itemBlocks(body(k)).items) if (!/^회귀 전 일/.test(it.key)) out.push(tag(it, { '인지·비밀': '아는 것', '소지품': '물건', '장소·조직': '장소' }[k]));
     for (const k of ['서사 고리', '관계·감정선', '호칭·말투']) block(k, body(k));
