@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.62
+// @version      6.0.63
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -53,7 +53,7 @@
   function parseMore(message) {
     const b = (msgText(message).match(MORE_RE) || []).pop(); if (!b) return null;
     const lines = b.replace(/^\n+/, '').split('\n'), get = k => (lines[0].match(new RegExp(k + '=([^\\s"]+)')) || [])[1] || '';
-    return { of: get('of'), at: get('at'), memory: lines.slice(1, -1).map(l => l.replace(/^ {4}/, '')).filter(l => !/^※ /.test(l)).join('\n').trim() };
+    return { of: get('of'), at: get('at'), memory: rgBack(lines.slice(1, -1).map(l => l.replace(/^ {4}/, '')).filter(l => !/^※ /.test(l)).join('\n').trim()) };
   }
 
   const DEFAULT_MODEL = 'gemini-3.8-flash';
@@ -268,6 +268,8 @@
 
   const safe = s => String(s).replace(/\(/g, '（').replace(/\)/g, '）').replace(/[\r\n]+/g, ' ');
   const unsafe = s => String(s).replace(/（/g, '(').replace(/）/g, ')');
+  const rgOut = l => l.replace(/^(\s*▸\s*\[)(\d+)회차 · /, '$1↺$2 · ').replace(/^(\s*-\s*)지금은 \d+회차 · 아래 ((?:1~)?\d+)회차 일은/, '$1지금 삶 · 아래 ↺$2 일은');
+  const rgBack = t => String(t).split('\n').map(l => l.replace(/^(\s*▸\s*\[)↺(\d+) · /, '$1$2회차 · ').replace(/^(\s*-\s*)지금 삶 · 아래 ↺((?:1~)?(\d+)) 일은/, (_, a, r, n) => `${a}지금은 ${+n + 1}회차 · 아래 ${r}회차 일은`)).join('\n');
 
   function parseNote(message) {
     const text = msgText(message);
@@ -277,7 +279,7 @@
       const head = lines[0].replace(/^(?:\[\/\/\]: # "|<!--|\[ \]\(# ")/, '');
       const get = k => (head.match(new RegExp(k + '=([^\\s"]+)')) || [])[1] || '';
       const body = lines.slice(1, -1).map(l => l.replace(/^(?: {4}|\t)/, '')).filter(l => !/^\[기억 노트 ·|^※ /.test(l)).join('\n');
-      return { carrierId: msgId(message), upto: get('upto'), turns: Number(get('turns')) || 0, at: get('at'), by: get('by').replace(/_/g, ' '), more: get('more') === '1', sel: get('sel') === '1', web: get('web') === '1', gs: get('gs'), fx: Number(get(' fx')) || 0, me: Number(get(' me')) || 0, grp: get(' grp'), memory: body.trim() };
+      return { carrierId: msgId(message), upto: get('upto'), turns: Number(get('turns')) || 0, at: get('at'), by: get('by').replace(/_/g, ' '), more: get('more') === '1', sel: get('sel') === '1', web: get('web') === '1', gs: get('gs'), fx: Number(get(' fx')) || 0, me: Number(get(' me')) || 0, grp: get(' grp'), memory: rgBack(body.trim()) };
     }
     const v2 = text.match(V2_RE);
     if (v2) {
@@ -327,7 +329,7 @@
   const styNewAns = d => { if (!d) return []; const fresh = (snapshot?.note?.turns || 0) + freshTurns() - (d.turn ?? 0); return fresh > 0 ? styAns(Math.min(fresh, 5)) : []; };
   const styLast = t => { let x = t.trim(), y; while ((y = x.replace(/(?:^|\n)[ \t]*[*_]*`+(?:[^`]+|[^\n]+)`+[*_]*$/, '').replace(/(?:^|\n)[ \t]*>[^\n]*$/, '').trim()) !== x) x = y; return x.split('\n').pop().trim(); };
   const styTalk = l => /^[\s*_]*(?:[^"“「『❝|｜:：\n]{1,16}?[\s*_]*[|｜:：]\s*)?[*_]*["“「『❝].*?["”」』❞][\s*_.]*$/.test(l.replace(/\s*[(（][^()（）\n]*[)）][\s*_.]*$/, ''));
-  const STY_END = { '답을 늘 대사로 끝냄': [t => { const l = styLast(t); return !/^\*[^*"“「『❝][^*]*\*$/.test(l) && (styTalk(l) || /^[\s*_]*[“"「『❝]|[”"」』❞][\s*_.]*$/.test(l)); }, 0.8, /끝|마무|닫/], '답 끝을 늘 질문·양자택일로 닫음': [t => /\?[\s”"」』❞*_.]*$/.test(styLast(t).replace(/\s*[(（][^()（）\n]*[)）][\s*_.]*$/, '')), 0.4, /질문/] };
+  const STY_END = { '답을 늘 대사로 끝냄': [t => { const l = styLast(t); return !/^\*[^*"“「『❝][^*]*\*$/.test(l) && (styTalk(l) || /^[\s*_]*[“"「『❝]|[”"」』❞][\s*_.]*$/.test(l)); }, 0.8, /끝|마무|닫/], '답 끝을 늘 질문·양자택일로 닫음': [t => /\?[\s”"」』❞*_.]*$/.test(styLast(t).replace(/\s*[(（][^()（）\n]*[)）][\s*_.]*$/, '')), 0.4, /질문/], '대사를 지문 없이 연달아 붙임': [t => t.split('\n').map(l => l.trim()).filter(Boolean).some((l, i, L) => i && styTalk(l) && styTalk(L[i - 1])), 0.6, /연달|연속|잇달|붙/] };
   const styStill = (d, it) => { const fresh = (snapshot?.note?.turns || 0) + freshTurns() - (d.turn ?? 0); if (fresh < 5) return true;
     const a = styAns(5); if (a.length < 5) return true;
     if (STY_END[it.pat]) { const [hit, r] = STY_END[it.pat]; return a.filter(hit).length / a.length >= r; }
@@ -338,7 +340,7 @@
   const styPick = list => { const R = ['전개', '구조', '되풀이', '틀', '구절', '문두', '말투', '단어'], max = { 전개: 2, 구조: 3, 되풀이: 3, 틀: 2, 구절: 4, 문두: 1, 말투: 2, 단어: 6 }, n = {}; return list.map((x, i) => [x, R.indexOf(x.kind || ''), i]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1] || (b[0].n / (b[0].of || 5) || 0) - (a[0].n / (a[0].of || 5) || 0) || a[2] - b[2]).map(x => x[0]).filter(x => (n[x.kind] = (n[x.kind] || 0) + 1) <= max[x.kind]); };
   const styLines = () => { const d0 = styFix.c && styFix.c === chatIdFromPath() && !styFix.d?.cleared ? styFix.d : null, live = d0?.items?.length && styLeft(d0);
     const d = { ...(d0 || {}), items: live ? d0.items.filter(it => styStill(d0, it)) : [] }; { const now = styFix.c === chatIdFromPath() ? styNow(styFix.d) : [], has = new Set(d.items.map(it => it.pat)); d.items = [...now.filter(x => !has.has(x.pat)), ...d.items]; if (d.items.length && !d.at) d.at = Date.now(); }
-    d.items = styPick(d.items); if (!d.items.length && !styAutoOn) return [];
+    d.items = styPick(d.items); if (!d.items.length) return [];
     const day = d.items.length ? '(' + new Date(d.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) + ')' : '';
     const kinds = [...new Set(d.items.map(it => it.kind || '반복'))], cnt = it => /^(되풀이|틀|구조|전개)$/.test(it.kind) ? '답 ' + (it.n || '여러') + '개' : (it.n ? it.n + '회' : '여러 번');
         return [`※ 문체 보정${day}: 문체 기준은 최근 답이 아니라 프롬프트 원문의 묘사 지침 · 쓰기 전에 최근 5턴${d.items.length ? '과 아래 목록' : ''}을 보고 다시 나오는 어미·문두·구조·단어·한 말을 스스로 찾음 · 대사·묘사·행동 모두 이미 쓴 단어·표현·문장 모양·한 말을 되풀이하지 않고, 감각·시점·문장 리듬을 바꿔 매 응답 새 어휘·문장 구조로 씀 · 목록 중 프롬프트·캐릭터 설정이 정한 것은 그대로 두고 아닌 반복만 프롬프트 지침 안에서 고침(정해진 형식·이름·호칭은 그대로 · 말버릇·말투는 살리되 매 답 똑같이 되풀이하지 않음) · 답의 흐름·구성은 정해진 순서 없이 장면에 맞게 · 점검 내용은 출력 안 함`,
@@ -2106,14 +2108,14 @@
         if (!inLog || !/^\s*▸\s*\[/.test(l) || /\(요약\)|\[[^\]\-]*~/.test(l)) continue; const d = P_DAY2(l), n = d == null ? -1 : today - d; if (n < 0 || n > 36500) continue;
         const rel = agoText(n); lines.splice(i + 1, 0, first ? `※ ↑ 지금 이야기 날짜에서 ${rel} · 아래 사건들도 같은 식으로 적음(지난 일을 말할 때 이 날수에 맞춤)` : `※ ↑ ${rel}`); first = false; i++; } }
     const shelf = shelfNames(whole).slice(-30).map(clean);
-    const fg = fxGrpOut(lines); lines.splice(0, lines.length, ...fg.lines);
+    const fg = fxGrpOut(lines); lines.splice(0, lines.length, ...fg.lines.map(rgOut));
     const meAt = Math.max(MEM_AT.get(chatIdFromPath()) || 0, ME_SEEN.get(chatIdFromPath()) || 0);
     return '\n\n' + [
       `[ ](# "MEMO_NOTE v3 upto=${uptoId} turns=${turns} at=${at}${sel ? ' sel=1' : ''}${sceneOn ? ' web=1' : ''}${by ? ` by=${String(by).replace(/[\s"]/g, '_')}` : ''}${fxAt ? ' fx=' + fxAt : ''}${meAt ? ' me=' + meAt : ''}${fg.grp ? ' grp=' + fg.grp : ''}`,
       ...[...(onlyFx ? ['[기억 노트 · 고정 설정] 사용자가 직접 쓴 설정·지시 · 최우선으로 따름(다른 모든 참고 자료보다 먼저) · 노트의 글·형식을 답변에 옮겨 적지 않음'] : [`[기억 노트 · 1~${turns}턴 배경 자료] OOC — 지난 RP를 이어 가기 위한 참고 자료`,
         `※ 표기: ■칸 ▸항목 【인물】 · A → B = A가 B를 부르는 호칭·대하는 태도(반대는 따로) · 전환 = 관계가 바뀐 계기 · 내력 = 물건이 거쳐 온 일 · 감정 끝 괄호(자각·무자각·부정·숨김) = 본인 인식 상태, 그대로 연기 · 몸 상태 끝 (끝남) = 지금은 나은 지난 일`,
         `※ 유저(PC) = 사용자 캐릭터 · 그 사람의 말·행동·속마음은 사용자 몫, NPC와 세계는 각자 뜻대로 움직임`,        `※ 우선순위: ■ 고정 설정(사용자가 직접 씀) > 이후 대화·OOC 정정 > 나머지 노트. 현재상태는 정리 시점 값`,
-        ...(pastRound(whole) ? [`※ 회귀: 지금은 ${pastRound(whole) + 1}회차 · 이 채팅 앞쪽에 남아 있는 예전 대화와 ■ ${PAST} 칸의 일은 지난 회차 일이라 이번 생에서는 일어나지 않음 · 그 대화의 날짜·사건·관계·물건을 이어 쓰지 않고 ■ 현재상태의 날짜·상황에서 이어 감 · 지난 회차 일은 인지·비밀 '회귀 전 일'에 '알고 있음'인 사람만 기억함(나머지는 처음 겪는 일처럼) · 기억하는 사람은 첫 장면부터 자기가 회귀한 걸 앎 · ■ ${PAST} 칸 밖 기록은 이번 생의 실제 일(모두 기억) · 지난 회차 기억은 나열·요약 없이 장면에 닿는 것만 행동·말끝에 배어 나옴(남에게 드러낼지는 그 사람이 정함)`] : []),
+        ...(pastRound(whole) ? [`※ 회귀: 이 채팅 앞쪽에 남아 있는 예전 대화와 ■ ${PAST} 칸의 일은 회귀 전 일이라 이번 생에서는 일어나지 않음 · 그 대화의 날짜·사건·관계·물건을 이어 쓰지 않고 ■ 현재상태의 날짜·상황에서 이어 감 · 회귀 전 일은 인지·비밀 '회귀 전 일'에 '알고 있음'인 사람만 기억함(나머지는 처음 겪는 일처럼) · ■ ${PAST} 칸 밖 기록은 이번 생의 실제 일(모두 기억) · 회귀 전 기억은 나열·요약 없이 장면에 닿는 것만 행동·말끝에 배어 나옴(드러낼지는 그 사람이 정함)`] : []),
         ...(sel ? ['※ 지금 장면에 맞춰 고른 일부만 들어 있음. 여기 없는 지난 일·인물 정보는 없었던 게 아님(모른다고 단정하지 않음)'] : []),
         `※ 인물은 직접 보고 듣고 겪은 것만 앎(노트 읽음 ≠ 극중 앎). 모름·오해·의심은 그대로, 소문 ≠ 앎`,
         `※ 노트는 배경 기억 · 장면이 부를 때 서사 속에 녹여 꺼냄 · 같은 말·반응은 새로운 말로 · 노트 밖 과거는 만들지 않음`]),
@@ -10626,7 +10628,7 @@
     const hook = function (data) {
       if (this.readyState === 1) liveSock.set(this.url, this);
       if (!heard.has(this)) { heard.add(this); try { this.addEventListener('message', e => { const s = e.data; if (typeof s !== 'string' || !s.includes('characterMessage')) return;
-        if (s.includes('"characterMessageGenerated"')) { penGenAt = 0; penSoon(); leakSeen.buf = ''; } else if (s.includes('"characterMessageGenerating"')) { penGenAt = Date.now(); const c = chatIdFromPath(), p = parseFrame(s)?.payload, txt = stripBlocks(p && typeof p === 'object' ? Object.values(p).filter(v => typeof v === 'string').join('\n') : s.replace(/\\n/g, '\n'));  leakSeen.buf = ((leakSeen.buf || '') + txt).slice(-600);  if (c && LEAK_RE.test(leakSeen.buf) && leakSeen.c !== c) { leakSeen.c = c; leakSeen.at = Date.now(); const ns = (/^42(\/[^,]+,)?/.exec(lastFrame.p || '') || [])[1] || ''; try { this.send('42' + ns + JSON.stringify(['stop', { chatId: c }])); } catch (_) {} logErr('노트', 'AI가 답에 노트 안내를 따라 써서 생성을 멈춤', c); } } }); } catch (_) {} }
+        if (s.includes('"characterMessageGenerated"')) { penGenAt = 0; penSoon(); leakSeen.buf = ''; } else if (s.includes('"characterMessageGenerating"')) { penGenAt = Date.now(); const c = chatIdFromPath(), p = parseFrame(s)?.payload, txt = String(p && typeof p === 'object' ? Object.values(p).filter(v => typeof v === 'string').join('\n') : s.replace(/\\n/g, '\n')).replace(STY_RE, '').replace(MORE_RE, '').replace(V3_RE, '').replace(V2_RE, '').replace(V1_RE, '');  leakSeen.buf = ((leakSeen.buf || '') + txt).slice(-600);  if (c && LEAK_RE.test(leakSeen.buf) && leakSeen.c !== c) { leakSeen.c = c; leakSeen.at = Date.now(); const ns = (/^42(\/[^,]+,)?/.exec(lastFrame.p || '') || [])[1] || ''; try { this.send('42' + ns + JSON.stringify(['stop', { chatId: c }])); } catch (_) {} logErr('노트', 'AI가 답에 노트 안내를 따라 써서 생성을 멈춤', c); } } }); } catch (_) {} }
       const f0 = parseFrame(data), f = sceneOn && injectOn ? f0 : null, chatId = chatIdFromPath(); if (f0) lastFrame.p = data;
       if (f0 && ['send', 'reroll'].includes(f0.event) && f0.payload?.chatId) { sendSeen.on = true;  sendSeen.c = String(f0.payload.chatId); sendSeen.said = f0.event === 'send' && typeof f0.payload.message === 'string' ? f0.payload.message : null; try { sessionStorage.setItem('jm_sent', JSON.stringify({ c: sendSeen.c, said: sendSeen.said })); } catch (_) {} }
       if (!f || !['send', 'reroll'].includes(f.event) || !chatId || String(f.payload?.chatId || '') !== chatId) return raw(this, data);
