@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.69
+// @version      6.0.70
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1314,6 +1314,7 @@
     if (!pregEmpty(await getValue('preg:' + chatId, ''))) return false;
     await setValue('preg:' + chatId, x.j); await setValue('pbchk:' + chatId, '1'); logErr('연동', '분기한 방 · ' + ctx.from.slice(0, 8) + '… 방의 ' + x.turn + '턴 임신 기록을 복사'); return true;
   }
+  function pregPut(j) { preg = JSON.parse(j); pregOut = []; pregSig = ''; pregSave(); }
   async function pregLoad(chatId) { let p0 = null; try { p0 = JSON.parse(String(await getValue('preg:' + chatId, '') || 'null')); } catch (_) {} pregChat = chatId; preg = p0; pregSave.body = chatId + JSON.stringify(p0 && { ...p0, saved: 0 }); pregSave.base = { c: chatId, s: p0?.saved || 0 };
     if (preg && preg.after != null && !preg.afterV2) { delete preg.after; delete preg.afterTurn; }
     if (preg?.log && !preg.logAi1) { const sym = new Set(P_SYM.map(s => s[2].split(' — ')[0].replace(/\(NPC가[^)]*\)/, ''))); preg.log = preg.log.filter(x => x.ai || x.res || !sym.has(x.t)); preg.logAi1 = true; } }
@@ -1752,6 +1753,7 @@
       if (!loveThin(await loveOf(chatId))) return false;
       await setValue('love:' + chatId, x.j); await setValue('lbchk:' + chatId, '1'); logErr('연동', '분기한 방 · ' + ctx.from.slice(0, 8) + '… 방의 ' + (x.turn || ctx.at) + '턴 연애 기록을 복사'); return true;
     } finally { w.delete(chatId); } }
+  function lovePut(o) { love = o; loveOut = []; loveSig = ''; loveSave(); }
   async function loveLoad(c) { const L0 = await loveOf(c), same = loveChat === c; loveChat = c; love = L0;
     if (love?.log?.length && !love.solvedBack) { love.solvedBack = 1; let o = null; try { o = JSON.parse(String(await getValue('lovesnap:' + c, '') || 'null')); } catch (_) {}
       const was = new Set(); for (const x of o?.list || []) { try { for (const e of JSON.parse(x.j).log || []) if (e.open) was.add((e.w || '') + '|' + e.t); } catch (_) {} } if (love.undo) try { for (const e of JSON.parse(love.undo).log || []) if (e.open) was.add((e.w || '') + '|' + e.t); } catch (_) {}
@@ -5233,7 +5235,7 @@
   }
   const openSheet = on => { host.classList.toggle('open', on); lockPage(on); if (on) { fitScreen(); if (ui('.cr-card') && crs?.id !== chatIdFromPath()) crsLoad(); } else crFlush(); };
 
-  let etcBusy = false; const noteBusy = () => busyNow && !etcBusy;
+  let etcBusy = false; const noteBusy = () => busyNow && !etcBusy; const busyOn = etc => { busyNow = true; etcBusy = !!etc; }, busyOff = () => { busyNow = etcBusy = false; };
   let snapshot = null, draft = null, cycle = 20, busyNow = false, loading = false, movedInfo = '', usage = [];
   const fresh = () => ({ tab: 'home', view: null, key: null, mem: '현재상태', ppl: 'list', thread: 'open' });
   let nav = fresh();
@@ -5799,12 +5801,12 @@
   async function fxSaveFirst(chatId, body, paint) {
     const all = snapshot?.all || [], chat = all.filter(isChat), carrier = pickCarrier(all);
     if (!carrier || !chat.length) { toast('AI 첫 답이 있어야 넣을 수 있어요. 대화를 한 번 시작한 뒤 넣어 주세요.', 'info', 4000); return null; }
-    busyNow = true; paint?.(); toast('저장하는 중…');
+    busyOn(); paint?.(); toast('저장하는 중…');
     try { const memory = '■ ' + FIXED + '\n' + String(body).trim(), upto = msgId(chat[0]), at = new Date().toISOString(); await fxTouch(chatId); await fxKeepSet(chatId, body, true);
       const msg = await readMessage(chatId, msgId(carrier)); await writeMessage(chatId, msgId(carrier), stripBlocks(msgText(msg)).trimEnd() + buildBlock(memory, upto, 0, at, DEVICE));
       await saveFull(chatId, upto, memory, 0, at);
       toast('저장했어요. 바로 채팅에 들어가고, 첫 정리 때도 이 설정은 그대로 둬요.', 'ok', 3500); return true;
-    } catch (e) { toast('저장 실패 · ' + e.message, 'err'); return false; } finally { busyNow = false; }
+    } catch (e) { toast('저장 실패 · ' + e.message, 'err'); return false; } finally { busyOff(); }
   }
   let fxOps = [], fxPend = [];
   function fxInjLater(cid, op) { op(); fxOps.push([cid, op]); const my = fxOps.length, keepY = () => { const y = out('main')?.scrollTop || 0; render(); if (out('main')) out('main').scrollTop = y; };
@@ -6012,7 +6014,7 @@
   async function resetMemory() {
     const chatId = chatIdFromPath(); if (!chatId || busyNow) return;
     if (!confirm('이 방을 완전히 처음 상태로 지워요. 되돌릴 수 없어요.\n\n· 채팅에 넣은 기억 노트\n· 정리 기록 · 이 기기 사본\n· 명대사 · ETC 전부(커뮤·폰·컴퓨터·뉴스·위키·실시간톡·찾은 인물)\n· 쓴 돈 기록' + (nav.gsOn ? '\n· 구글 드라이브 백업' : '') + '\n\n대화 내용(RP)은 그대로예요. 지울까요?')) return;
-    busyNow = true; render(); toast('이 방을 처음 상태로 지우는 중…'); FX_KEEP.delete(chatId); await setValue('fixkeep:' + chatId, ''); MEM_AT.delete(chatId); ME_SEEN.delete(chatId); await setValue('memat:' + chatId, '');
+    busyOn(); render(); toast('이 방을 처음 상태로 지우는 중…'); FX_KEEP.delete(chatId); await setValue('fixkeep:' + chatId, ''); MEM_AT.delete(chatId); ME_SEEN.delete(chatId); await setValue('memat:' + chatId, '');
     try {
       let cursor = '', fixed = 0;
       for (let page = 0; page < 40; page++) {
@@ -6031,7 +6033,7 @@
       toast(`이 방을 처음 상태로 지웠어요${fixed ? `(노트 ${fixed}곳 지움)` : ''}. "정리하기"를 누르면 처음부터 새로 만들어요.`, 'ok', 4500);
       await refresh();
     } catch (e) { toast('초기화 실패 · ' + e.message, 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyOff(); render(); }
   }
 
 
@@ -6084,7 +6086,7 @@
   }
   async function extClean() {
     const chatId = chatIdFromPath(); if (!chatId || busyNow) return;
-    busyNow = true; render(); toast('채팅에서 다른 확프가 넣은 블록을 찾는 중…');
+    busyOn(); render(); toast('채팅에서 다른 확프가 넣은 블록을 찾는 중…');
     try {
       const hits = []; let cursor = '';
       for (let page = 0; page < MAX_PAGES; page++) {
@@ -6100,7 +6102,7 @@
       for (const [id, clean] of hits) { await writeRaw(chatId, id, clean); done++; toast(`지우는 중… ${done}/${hits.length}`); }
       toast(`메시지 ${done}개에서 다른 확프 블록을 지웠어요.`, 'ok', 4000); await refresh();
     } catch (e) { toast('지우기 실패 · ' + e.message, 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyOff(); render(); }
   }
   function extRoomOf(d, chatId) {
     const rooms = Array.isArray(d?.rooms) ? d.rooms : [], label = r => String(r?.label || '').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 40), size = r => extNote(r).memory.length;
@@ -6288,13 +6290,13 @@
     const chatId = chatIdFromPath(); if (!chatId || busyNow) return;
     const users = msgs.map((m, i) => (msgRole(m) === 'user' ? i : -1)).filter(i => i >= 0), N = users.length, STEP = 15, chars = msgs.reduce((a, m) => a + msgText(m).length, 0);
     if (!confirm(`대화 로그 ${N}턴(${chars.toLocaleString()}자)을 ${Math.ceil(N / STEP)}번에 나눠 정리해요. 정리 AI 요금이 나가요. 시작할까요?`)) return;
-    busyNow = true; render(); let base = '';
+    busyOn(); render(); let base = '';
     try { for (let k = 0; k < N; k += STEP) { const a = k ? users[k] : 0, b = k + STEP < N ? users[k + STEP] : msgs.length, to = Math.min(k + STEP, N);
         startGen('summary', 0); render(); toast(`대화 로그 ${k + 1}~${to}턴 정리 중…`, 'info', 4000);
         const raw = await summarize(base, msgs.slice(a, b), '', [], k + 1, !!base); base = base ? mergeNote(base, raw) : raw;
         if (summarize.last) { await recordUsage(chatId, { at: Date.now(), from: k, to, chars: raw.length, ...summarize.last, label: '대화 로그 불러오기' }); usage = await usageOf(chatId); } } }
-    catch (e) { busyNow = false; render(); return toast('대화 로그 정리 실패 · ' + e.message, 'err', 6000); }
-    busyNow = false; const last = [...(snapshot?.all || [])].reverse().find(isChat);
+    catch (e) { busyOff(); render(); return toast('대화 로그 정리 실패 · ' + e.message, 'err', 6000); }
+    busyOff(); const last = [...(snapshot?.all || [])].reverse().find(isChat);
     draft = { chat: chatId, sections: splitSections(base), uptoId: last ? msgId(last) : '', turns: N, evidence: { ok: 0, bad: 0 }, kept: [], lost: [], restore: true, sub: `대화 로그 1~${N}턴을 정리한 노트예요. 넣으면 이 방 대화는 ${N + 1}턴부터 이어서 정리돼요.` };
     nav.view = 'preview'; render(); out('main').scrollTop = 0;
   }
@@ -6579,7 +6581,7 @@
   }
   async function devChoose(restore) {
     const a = nav.devAsk, chatId = chatIdFromPath(); if (!a || a.chatId !== chatId || busyNow) return;
-    busyNow = true; render();
+    busyOn(); render();
     try {
       if (!restore) { fullNote = null; fullGen++; await setValue('full:' + chatId, ''); nav.fullTried = ''; pageToast(`채팅에 있는 기억(1~${a.c.turns}턴)을 써요`); }
       else {
@@ -6595,7 +6597,7 @@
       }
       nav.devAsk = null;
     } catch (e) { toast('바꾸기 실패 · ' + e.message, 'err'); }
-    finally { busyNow = false; }
+    finally { busyOff(); }
     await refresh();
     if (nav.gsOn) gsSave(true);
   }
@@ -6612,7 +6614,7 @@
     const chatId = chatIdFromPath(); if (!chatId || busyNow) return;
     const parts = which === 'all' ? ETC_PARTS : ETC_PARTS.filter(([k]) => k === which); if (!parts.length) return;
     if (!confirm(`${parts.map(([, l]) => l).join(' · ')}${which === 'all' ? '\n(ETC 전체)' : ''}\n\n이 방에서 지울까요? 기억 노트는 그대로예요.`)) return;
-    busyNow = true; render();
+    busyOn(); render();
     try {
       etcQuiet = true;
       try { for (const [k] of parts) await setValue(k + ':' + chatId, ''); if (which === 'all') await setValue('etcnames:' + chatId, ''); } finally { etcQuiet = false; }
@@ -6621,7 +6623,7 @@
       nav.etcSheet = false; nav.bdPost = null; nav.bdBoard = '';
       toast(`${which === 'all' ? 'ETC 전체를' : parts[0][1].replace(/^\S+\s/, '') + ' 기록을'} 비웠어요`, 'ok', 3000);
     } catch (e) { toast('비우기 실패 · ' + e.message, 'err'); }
-    finally { busyNow = false; }
+    finally { busyOff(); }
     await refresh();
   }
   const ETC_SYNC_KEYS = ['board', 'phone', 'gc', 'pc', 'news', 'wiki', 'live', 'quotes', 'etcnames'];
@@ -6822,7 +6824,7 @@
   const QUOTE_PROMPT = unveil('gevphu/5T57niNiIghY4P4369YHr7lnGuZTevfZPit7Rh9zSWcG5ht6r6k+Kx+CG4/KVr57bl4pKhdLNjsjbmfO5Et28jobI8IH7/YT53QMSYmLdz9NBgfjZg+TNDd6jgtrN70GB8OeE+O3GuZQcPDGF0s2OyNuZ87kS2oqGhsvhMG9ATyk4ZG8Q2Z/+g+rxicrvUpWrvxDeteuE7e1FgdXikouf3baGhvL5TY7h7577gd6notru84rK6U2FwdnGl4jZvc5BQTYwPiogJA3Zmaba4fONyuVFg/DVwaiZ3qj6T43X9YbJ35SpgtyvrkqExv2n2oLk8Ma9qRvd4PtBh9bNhNfNwZWwEtr/5Yrn8Ybk1lcnHxDYhcqE0dyn2oTVwMG2iPCBhvrcgePgrcWVsIbbgbKo2Iz19Ibf55WfqtutikZPivX1huXmWcGSpd6E3oTE0UWG3++Us7rag4aB7flNR4H43pOVgtqLuobI4U+O8NOYyo0S3LaWhvLlTY/V5JnzuRLblaaG3fmG+tFDUpOaihDZmtKD/8hFh9jKkqGy25OqSoTqyYnm81KTl47bsIJKhNLZj97PUpWmhNyvtkqE7e2J78NcWceFiBLa0P+Ky8iA68KSppbcqIJKhMb9iOXDmMmtEtywgob65U2J8+eZ87kS2762hu3NQUWH3+KVjafcr4JKguXdicrvmfO5Ety6qoDf5UFFht/qkp6H26KugeX1TY7K/5nLqdmWtfTdg/TNidTCmfapEtyQvYHkxUNvQE+e2bjZg4bdzeNBgcXpgufhxrikEt3m743vyUVNnu+Z2aSmFoDf4VJHQU9Qlbi+2oCWhvnVgf/5TVtVDd+/u93Y+4z4+U2D78HBsJzwgYHj4Ybu2IPv+Q3Yg5Ldz9uNyuVNg+fzxrik2b3OQUGG3OmD+M7Ap6wS3ebvje/Jh9/yWcGlnNmpxk+L3fmGxsZZx4Kw3qjPT4vd8ID67lnAp6jZtPKExuFLZ0JSlLiuENmf/oPq8YnK71KVuLrcpaZKg+rJic3zmdixEtyvgob51YHF1U+e56XZuqYWgcPZgfvIg+/9DdiIstr0/6PajvDrnu+Z3qOC3NLfo9qOwdee54jZhrLb8tej2o/Z65/hlRLbgL6G+MyH3OGD1fkN2IeK3ebvisz5TYTBzMGwnN+j9oTqyU2G3fqVup/yhdr39436yK/Yn+yE3omq3NLfo9qP2euf4ZUS26SKgNfRTY/V557erRseEt3N/4z4+U2D8NXGrLzeq96E4/VFgezzlLSb3K+ySoL4+InN+p/sjRLcuq5Kg/brifHTmdCZEtqBloHK1YHC7U+e7KfZuqbd4ctPZz6A9+eVpq9tEt3m743vyU2C5+HGsKgSC0qE8P1Fgcv2cwAS3auihvHxTYfr/VKVrrPbvrZQT0OB/v2E3sEN2byy2ujDQ01FTY306Q3fsZ7d9PZBhsTxhcXBwaWgEtrK7ozz6U2FxcHGvrDZl/ZBQYH81YXH1MGkhBLd5u+N78mG5eZZzrK8el9KR4347Ybq51DOsr3ehPKE/tFFh9v2lLWKENmE4oP2wInw21KVsIbbnY5KhNf0ifvbUpWzutyuioHk6U2P2euf4ZXYib7aze9BgOPYg9XBxpOsEt3Z2o3vyYD67pKmljofFobxxIbM2VVSkq+S3JWqSq3WTYnzyp7/oRLyhRaG+dWG88lPnvGx2IC22v3/QYDw8U+Z3r3erYraze9BgPDxT57dqRoCB9r0/0GB8OWC/vcBEt2ngobr/K/SgOD7k52yEN6h7IP82UxnNJ/sjRLcr4o3TzqH3d2D080N2Zq33ebvje/JMIT47Q3Yh4rd5u+KzPlNhOPpx4GQHhYxg+LlRT8/UpKMrtqFjjeD9v2J6fNSla6625OqSlwfWI/d85neoRLagZ6B8t1Njv/Lnu69EtuEr4by2U2Jzeuey5kS25ifgc78gfjpT57qmdm7lhhKg8Hpid/bmMmtEgEH3NrzisjZTYT24cGujNmf3k+K4PlNg+/BwbGx3pbrg/zVRYfd8ZKbst22hkqE2+2O5stcWcCrpN6o+q3WgebshP75Dd6tht3M643w5U00nuSV2ZyOa4b48U2J8+eZ87kS3K+CgcnlTY/a15n1rdmRrhhgNI3b+YbP1yQN3qy2Fof39IHu8IPv4Q3elLbdzeNPTYnN85nThPCH3rLOhMvop9qDz+3GoazZjv6EwPBFh9f6lYqyHhLa6eeKzPlNhcHZxpeMEt3m743vyYff8lnBpbbeqtaEyNlFh9fClYyGENmc74Tt7Ynvw5nckRLahY6B4+GGxPFPnuqZ2buWGA==');
   async function makeQuotes(from, to, onlyWho = '') {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
-    busyNow = true; render(); toast('대화를 읽는 중이에요…');
+    busyOn(); render(); toast('대화를 읽는 중이에요…');
     try {
       let t = 0; const msgs = (await readAll(chatId)).filter(m => { if (msgRole(m) === 'user') t++; return isChat(m) && t >= (from === 1 ? 0 : from) && t <= to; });
       if (!msgs.length) { toast('그 범위에 대화가 없어요.', 'info', 3000); return; }
@@ -6848,7 +6850,7 @@
       await saveQuotes(chatId, [...old, ...add]);
       toast(`명대사 ${add.length}개를 더했어요 ✨`, 'ok', 2500);
     } catch (e) { toast('명대사 뽑기 실패 · ' + e.message, 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyOff(); render(); }
   }
 
 
@@ -6922,7 +6924,7 @@
     let ans = styAns(5);
     if (ans.length < 5) { try { ans = styAns(5, liveLine(sortOld((await listPage(cid, '')).list))); } catch (e) { logErr('문체 점검', '최근 대화 받기 실패 · ' + e.message); } }
     if (ans.length < 5) { if (!auto) toast('AI 답이 5개는 있어야 점검할 수 있어요.', 'info', 3000); return; }
-    if (!auto) { busyNow = true; nav.styBusy = true; render(); toast('문체 점검 중이에요… (20~40초)'); }
+    if (!auto) { busyOn(); nav.styBusy = true; render(); toast('문체 점검 중이에요… (20~40초)'); }
     try {
       const raw = rawIn || await askModelRetry(STY_PROMPT, ans.map((t, i) => `[최근 답 ${i + 1}]\n${t.slice(0, 3000)}`).join('\n\n'), '✍문체 점검', auto);
       let data; try { data = parseJsonLoose(raw); } catch (_) { throw new Error('AI 답을 읽지 못했어요'); }
@@ -6937,7 +6939,7 @@
       if (snapshot?.note && chatIdFromPath() === cid) await rewriteNote(cid, noteMemory());
       if (!auto) toast(items.length ? `반복 ${items.length}개를 찾았어요${(e => e ? ` · 어미 ${e}개는 화면에만 보여요` : '')(items.filter(it => it.kind === '어미').length)}` : '굳어진 반복이 없어요', 'ok', 3000); else if (chatIdFromPath() === cid) render();
     } catch (e) { if (!auto) toast('문체 점검 실패 · ' + errMsg(e), 'err'); logErr('문체 점검', e.message); }
-    finally { if (!auto) { busyNow = false; nav.styBusy = false; render(); } }
+    finally { if (!auto) { busyOff(); nav.styBusy = false; render(); } }
   }
   const styHeart = () => modeHeart('styauto', styAutoOn, '문체 보정 자동 점검', ['정리할 때마다 같이 점검해요', '점검 버튼을 누를 때만 해요', '✍ 찾은 반복 안내는 웹 모드에선 내가 보내는 메시지 맨 아래에 숨겨서 들어가요(화면엔 안 보이고 AI만 읽어요) · 앱 모드에선 노트에 들어가요']);
   const styHtml = () => { const d = styFix.c === chatIdFromPath() && !styFix.d?.cleared ? styFix.d : null, left = styLeft(d), n = d?.items?.length || 0, G = nav.styG || {};
@@ -6975,7 +6977,7 @@
   async function makePhone(name, from = 0, to = 0, update = false) {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = update && phoneData[name] ? phoneData[name] : null; if (upd) { from = recUpto(upd) + 1; to = turnEnd(); if (from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; } }
-    busyNow = etcBusy = true; startGen('phone'); render(); toast(`${josa(name, '이', '가')} 폰을 꾸미는 중이에요… (30초~1분)`);
+    busyOn(true); startGen('phone'); render(); toast(`${josa(name, '이', '가')} 폰을 꾸미는 중이에요… (30초~1분)`);
     try {
       const others = Object.entries(phoneData).filter(([n]) => n !== name).map(([n, r]) => `${n}: 팔로워 ${r.data?.insta?.followers || '-'} · 잔고 ${r.data?.bank?.balance || '-'} · 씀씀이 ${r.data?.bank?.spend || '-'} · 거래처 ${(r.data?.bank?.tx || []).map(t => t.title).slice(0, 6).join('/') || '-'} · 메모 ${(r.data?.memo || []).map(t => t.title).slice(0, 8).join('/') || '-'} · 아이디 ${r.data?.insta?.id || '-'}`).join('\n');
       const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
@@ -6992,7 +6994,7 @@
       await setValue('phone:' + chatId, JSON.stringify(phoneData));
       nav.phScreen = 'home'; toast(`${name}의 폰이 열렸어요 📱`, 'ok', 2500);
     } catch (e) { toast('폰 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = etcBusy = false; render(); }
+    finally { busyOff(); render(); }
   }
   function phView(x) {
     const R = (Array.isArray(x.rows) ? x.rows : []).filter(r => r && (r.title || r.sub || r.right)).slice(0, 10), v = String(x.view || '');
@@ -7235,7 +7237,7 @@
   const NPC_PROMPT = 'RP 로그를 읽고 등장하는 NPC(AI가 연기하는 인물)의 이름만 고른다. [USER] 메시지를 쓰는 유저 캐릭터는 뺀다. 로그에 이름이 실제로 나온 인물만, 지어내지 않는다. 대사·행동이 있는 비중 큰 순서로 최대 8명. 출력은 JSON 배열 하나만: ["이름", ...]';
   async function findNpc(from, to) {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
-    busyNow = true; render(); toast('대화에서 인물을 찾는 중이에요…');
+    busyOn(); render(); toast('대화에서 인물을 찾는 중이에요…');
     try {
       const log = (await rangeLogText(chatId, from, to, `${from}~${to}턴 대화`, 120000)).trim();
       if (!log) throw new Error('그 범위에 대화가 없어요.');
@@ -7248,7 +7250,7 @@
       if (add.length) { nav.phWho = add[0]; nav.phScreen = 'home'; nav.pcScreen = 'home'; }
       toast(add.length ? `새 인물 ${add.length}명을 불러왔어요 (${add.join(', ')})` : '새로 나온 인물이 없어요. 이미 다 있어요.', 'ok', 3000);
     } catch (e) { toast('인물 찾기 실패 · ' + e.message, 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyOff(); render(); }
   }
   const turnEnd = () => (snapshot?.note?.turns || 0) + freshTurns();
   const recUpto = rec => rec ? (rec.upto || rec.to || rec.turns || 0) : 0;
@@ -7372,7 +7374,7 @@
   async function makePc(name, from = 0, to = 0, update = false) {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = update && pcData[name] ? pcData[name] : null; if (upd) { from = recUpto(upd) + 1; to = turnEnd(); if (from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; } }
-    busyNow = etcBusy = true; startGen('pc'); render(); toast(`${josa(name, '이', '가')} 컴퓨터를 켜는 중이에요… (30초~1분)`);
+    busyOn(true); startGen('pc'); render(); toast(`${josa(name, '이', '가')} 컴퓨터를 켜는 중이에요… (30초~1분)`);
     try {
       const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
       const ph = phoneData[name]?.data, phone = ph ? `[이 인물의 폰 — 같은 사람답게 이어지게] 씀씀이 ${ph.bank?.spend || '-'} · 메모 ${(ph.memo || []).map(t => t.title).slice(0, 8).join('/') || '-'} · 검색 ${(ph.search || []).map(t => t.q).slice(0, 6).join('/') || '-'}\n` : '';
@@ -7384,7 +7386,7 @@
       await setValue('pc:' + chatId, JSON.stringify(pcData));
       nav.pcScreen = 'home'; toast(`${name}의 컴퓨터가 켜졌어요 💻`, 'ok', 2500);
     } catch (e) { toast('컴퓨터 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = etcBusy = false; render(); }
+    finally { busyOff(); render(); }
   }
   function scrubPcUser(d0) {
     const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
@@ -7517,7 +7519,7 @@
       const bar = c.querySelector('.gp-bar'); bar.classList.toggle('ind', !v.pct); bar.firstElementChild.style.width = (v.pct || 35) + '%'; });
   }
   setInterval(() => { if (!busyNow || netIn > 0 || Date.now() - netLast < 180000) return;
-    busyNow = etcBusy = false; try { autoBusy = false; busyRoom = ''; autoSum.free?.(); } catch (_) {} genProg = null; logErr('정리', '3분 넘게 AI 연결 없이 멈춰 있어서 풀었어요(중간에 끊김) · 다시 눌러 주세요');
+    busyOff(); try { autoBusy = false; busyRoom = ''; autoSum.free?.(); } catch (_) {} genProg = null; logErr('정리', '3분 넘게 AI 연결 없이 멈춰 있어서 풀었어요(중간에 끊김) · 다시 눌러 주세요');
     toast('정리가 중간에 끊겨서 멈췄어요 · 다시 눌러 주세요 · 쓴 돈은 그 AI가 답한 만큼만', 'err', 6000); try { repaintInline(); } catch (_) {} if (isOpen()) render(); }, 15000);
   const etcGen = () => busyNow && !!genProg && !['summary', 'pack'].includes(genProg.kind);
   const chunkLine = () => chunkRun && busyNow && genProg?.kind === 'summary' ? `<p class="gp-info">나눠서 정리 · ${chunkRun.done + 1}번째 묶음${chunkRun.total ? ` / ${chunkRun.total}` : ''}${chunkRun.stop ? ' · 이 묶음까지 넣고 멈춰요' : ` · <button class="linkbtn" data-act="chunkstop">멈추기</button>`}</p>` : '';
@@ -7546,7 +7548,7 @@
   const etcMemory = async (chatId, from = boardData?.from, to = boardData?.to) => { if (snapshot?.note) return dropProofLines(noteMemory()); const end = freshTurns(); if (!(from && to)) { from = Math.max(1, end - 29); to = end; } return end ? (await rangeLogText(chatId, from, to, '기억 노트가 없어 대화 원문으로 대신함. 인물·관계는 여기서 읽을 것', 120000)).trim() : ''; };
   async function makeBoard(from = 0, to = 0) {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
-    busyNow = etcBusy = true; startGen('board', 12); render(); toast('커뮤니티를 여는 중이에요… (30초~1분)');
+    busyOn(true); startGen('board', 12); render(); toast('커뮤니티를 여는 중이에요… (30초~1분)');
     try {
       const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
       const who = users.length ? `[유저] ${users.join(', ')} — 이 사람이 쓴 글·댓글은 만들지 말 것` : '[유저] 노트에 표시 없음 — RP 상대로 보이는 주인공이 쓴 글은 만들지 말 것';
@@ -7559,7 +7561,7 @@
       await setValue('board:' + chatId, JSON.stringify(boardData));
       nav.bdPost = null; nav.bdBoard = ''; toast('커뮤니티가 열렸어요 🗨', 'ok', 2500);
     } catch (e) { toast('커뮤니티 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = etcBusy = false; render(); }
+    finally { busyOff(); render(); }
   }
   const BOARD_MORE = `\n\n[이번엔 '새로고침']\n- 이미 만들어진 커뮤니티에 방금 올라온 새 글만 만든다. 사이트 이름·소개·게시판·공지·핫플은 다시 만들지 않는다. 위의 개수 규칙(전체 10~14개 등)과 출력 형식은 무시하고, JSON은 {"posts":[...]} 하나만 낸다(글 모양은 위와 같다).\n- 새 글은 4~6개. 게시판은 [이미 있는 게시판] 이름 중에서만, 여러 게시판에 고루. 글마다 댓글 4~8개(대댓글 섞기). 방금 올라온 글이므로 ago는 '방금'·'3분 전'·'20분 전'·'1시간 전' 정도, 조회·추천은 아직 적은 편(hot은 대부분 false).\n- [이미 올라온 글 제목]과 겹치거나 비슷한 글은 쓰지 않는다. 같은 화제를 이어 가더라도 후속 글·반응·다른 사람의 목격담처럼 새 각도로.
 - 세 줄 요약 요구·"이게 맞냐"·주작 의심 같은 단골 멘트는 이번 새 글 전체에서 한 번 이하.`;
@@ -7577,7 +7579,7 @@
 - 방금 올라온 글이라 ago는 '방금'~'1시간 전', 조회·추천은 아직 적은 편.`;
   async function refreshBoard(only = '') {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot || !boardData?.data) return;
-    busyNow = etcBusy = true; startGen('more', 5); render(); toast('새 글을 불러오는 중이에요… (10~30초)');
+    busyOn(true); startGen('more', 5); render(); toast('새 글을 불러오는 중이에요… (10~30초)');
     try {
       const d = boardData.data, posts = d.posts || [];
       const names = (d.boards || []).map(b => typeof b === 'string' ? b : b.name).filter(Boolean);
@@ -7606,7 +7608,7 @@
       await setValue('board:' + chatId, JSON.stringify(boardData));
       nav.bdPost = null; if (only) (nav.bdPage || (nav.bdPage = {}))[only] = 1; toast(`${only ? `'${only}'에 ` : ''}새 글 ${fresh.length}개가 올라왔어요 🔄`, 'ok', 2500);
     } catch (e) { toast('새로고침 실패 · ' + e.message, 'err'); }
-    finally { busyNow = etcBusy = false; render(); }
+    finally { busyOff(); render(); }
   }
   const VIBE = {};
   const boardColors = nm => [['#FF7A59', '#FFB36B'], ['#7B61FF', '#C08CFF'], ['#13B38B', '#7EDBB8'], ['#E24A6A', '#FF9AA2'], ['#2E3A59', '#6B7FB0'], ['#F2994A', '#F2C94C']][[...String(nm || '')].reduce((a, ch) => a + ch.codePointAt(0), 0) % 6];
@@ -7709,23 +7711,23 @@
   const blockInto = (t, b) => { if (t.includes(b)) return t; const head = nfSplit(t)[0]; return head.trimEnd() + '\n\n' + b + t.slice(head.length); };
   const blockOut = (t, b) => t.includes('\n\n' + b) ? t.replace('\n\n' + b, '') : t.replace(b, '');
   const BD_ONLY = /\n*```[^\n]*\n\s*📱 커뮤니티[\s\S]*?\n```/g;
-  async function bdUnput() { const c = chatIdFromPath(); if (!c || busyNow || moving) return; busyNow = true; render(); let n = 0;
+  async function bdUnput() { const c = chatIdFromPath(); if (!c || busyNow || moving) return; busyOn(); render(); let n = 0;
     try { const ids = new Set((boardData?.data?.posts || []).map(x => x.putId).filter(Boolean)); for (const m of snapshot?.all || []) if (msgRole(m) === 'assistant' && msgText(m).includes('📱 커뮤니티')) ids.add(msgId(m));
       for (const id of ids) { if (chatIdFromPath() !== c) break; if (await aiEdit(c, id, t => t.replace(BD_ONLY, ''))) n++; }
       if (n || !ids.size) for (const x of boardData?.data?.posts || []) { delete x.putAt; delete x.putId; }  await setValue('board:' + c, JSON.stringify(boardData)); toast(n ? '답 ' + n + '개에서 커뮤 글을 뺐어요 · 크랙 화면은 새로고침하면 바뀌어요' : ids.size ? '커뮤 칸을 못 찾았어요 · 설정 › 기록 › 오류 기록을 보내 주세요' : '대화에 넣은 커뮤 글이 없어요', n || !ids.size ? 'ok' : 'err', 4000);
       if (!n && ids.size) { const id = [...ids].pop(), t = msgText(await readMessage(c, id)), k = t.indexOf('📱'); logErr('커뮤', '넣은 글 빼기: 칸을 못 찾음 · 답 ' + ids.size + '개 · ' + (k < 0 ? '📱 없음' : JSON.stringify(t.slice(Math.max(0, k - 12), k + 30))), c); } }
-    catch (e) { toast('빼기 실패 · ' + errMsg(e), 'err'); logErr('커뮤', '넣은 글 빼기 실패 · ' + errMsg(e), c); } finally { busyNow = false; refresh().catch(() => {}); } }
+    catch (e) { toast('빼기 실패 · ' + errMsg(e), 'err'); logErr('커뮤', '넣은 글 빼기 실패 · ' + errMsg(e), c); } finally { busyOff(); refresh().catch(() => {}); } }
   async function bdPut() {
     const c = chatIdFromPath(), p = boardData?.data?.posts?.[nav.bdPost], u = aiLast();
     if (!c || !p || busyNow || moving) return; if (!u) return toast('AI 답이 하나는 있어야 넣을 수 있어요', 'info');
-    busyNow = true; render();
+    busyOn(); render();
     try { const id = msgId(u), t = msgText(await readMessage(c, id)), next = bdPutInto(t, boardData.data.name || '커뮤니티', p);
       if (/```\r?\n(?:🌙|💭) /.test(t)) return toast('이 답엔 꿈·만약에가 들어 있어서 커뮤 글은 못 넣어요 · 답 하나에 한 가지만', 'info', 3500);
       if (next == null) return toast('답 하나엔 커뮤 글을 두 개까지만 넣을 수 있어요 · 다음 답이 나온 뒤에 넣어 주세요', 'info', 3500);
       if (next !== t) { if (chatIdFromPath() !== c) return; await writeRaw(c, id, next); }
       p.putAt = Date.now(); p.putId = id; await setValue('board:' + c, JSON.stringify(boardData)); toast('마지막 AI 답 아래에 붙였어요 · 크랙 화면은 새로고침하면 보여요', 'ok', 3500); }
     catch (e) { toast('넣기 실패 · ' + errMsg(e), 'err'); logErr('커뮤', '대화에 넣기 실패 · ' + errMsg(e), c); }
-    finally { busyNow = false; refresh().catch(() => {}); } }
+    finally { busyOff(); refresh().catch(() => {}); } }
   const REPLY_PROMPT = `너는 RP 세계 안 커뮤니티 게시판의 댓글러들이다. [글]과 지금까지 [댓글]을 읽고, 방금 달린 [새 댓글]에 대해 자유롭게 대댓글을 단다.
 - [이번 판 온도]는 분위기만 정해 준다. 왜·어떻게 그렇게 되는지(누가 불을 붙이는지, 싸움이 어디로 번지는지, 여론이 어떻게 움직이는지)는 이 글·이 댓글을 보고 매번 새로 만든다. 같은 전개 방식을 되풀이하지 않는다. 온도가 높아도 욕만 늘리지 않는다.
 - 개수는 상황 따라 1~5개. 그냥 지나갈 댓글이면 1개, 판이 커질 댓글이면 4~5개. 매번 같은 개수로 맞추지 않는다(무플은 없다).
@@ -7888,7 +7890,7 @@
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = update && newsData?.data ? newsData : null;
     if (upd) { from = recUpto(upd) + 1; to = turnEnd(); if (from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; } }
-    busyNow = etcBusy = true; startGen('news'); render(); toast(upd ? '새 기사를 불러오는 중이에요… (10~30초)' : '뉴스를 여는 중이에요… (30초~1분)');
+    busyOn(true); startGen('news'); render(); toast(upd ? '새 기사를 불러오는 중이에요… (10~30초)' : '뉴스를 여는 중이에요… (30초~1분)');
     try {
       const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
       const who = users.length ? `[유저] ${users.join(', ')} — 이 사람의 댓글·대사는 만들지 말 것` : '[유저] 노트에 표시 없음 — RP 상대로 보이는 주인공의 댓글·대사는 만들지 말 것';
@@ -7908,7 +7910,7 @@
       await setValue('news:' + chatId, JSON.stringify(newsData));
       nav.nwArt = null; nav.nwCat = ''; toast(upd ? '새 기사가 올라왔어요 📰' : '뉴스가 열렸어요 📰', 'ok', 2500);
     } catch (e) { toast('뉴스 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = etcBusy = false; render(); }
+    finally { busyOff(); render(); }
   }
   const photoHtml = (raw, cls) => { const t = String(raw || '').replace(/^\[사진\s*[:：]?\s*|\]$/g, '').trim(), m = t.match(/^[\p{Extended_Pictographic}\u200d\ufe0f\s]+/u), em = m ? m[0].trim() : '', cap = t.slice(m ? m[0].length : 0).trim();
     return `<p class="${cls}">${em ? `<span class="nw-em">${esc(em)}</span>` : ''}<small>${esc(cap || (em ? '' : t))}</small></p>`; };
@@ -7996,7 +7998,7 @@
     const upd = update && betData?.markets?.length ? betData : null;
     const todo = upd ? open.filter(t => !upd.markets.some(m => sqT(m.hook) === sqT(hookName(t.title)))) : open;
     if (upd && !todo.length) { toast('새 떡밥이 없어요. 고리가 새로 열리면 반영돼요.', 'info', 2500); return; }
-    busyNow = etcBusy = true; startGen('bet'); render(); toast(upd ? '새 떡밥을 올리는 중이에요… (10~30초)' : '베팅판을 여는 중이에요… (30초~1분)');
+    busyOn(true); startGen('bet'); render(); toast(upd ? '새 떡밥을 올리는 중이에요… (10~30초)' : '베팅판을 여는 중이에요… (30초~1분)');
     try {
       const hooks = todo.map(t => `- ${hookName(t.title)}: ${t.text}`).join('\n');
       const base = snapshot.note ? ['[기억 노트]', dropProofLines(noteMemory())] : [await etcMemory(chatId, from, to)];
@@ -8012,7 +8014,7 @@
       await setValue('bet:' + chatId, JSON.stringify(betData));
       toast(upd ? '새 떡밥이 올라왔어요 🎲' : '베팅판이 열렸어요 🎲', 'ok', 2500);
     } catch (e) { toast('베팅판 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = etcBusy = false; render(); }
+    finally { busyOff(); render(); }
   }
   let btTyping = -1;
   async function betComment(i) {
@@ -8076,7 +8078,7 @@
     const upd = more && talkData?.segments?.length ? talkData : null;
     if (upd) guests = upd.guests;
     if (!guests?.length) { toast('게스트를 먼저 골라 주세요.', 'info', 2500); return; }
-    busyNow = etcBusy = true; startGen('talk'); render(); toast(upd ? '다음 코너를 녹화하는 중이에요… (20~40초)' : '토크쇼를 녹화하는 중이에요… (30초~1분)');
+    busyOn(true); startGen('talk'); render(); toast(upd ? '다음 코너를 녹화하는 중이에요… (20~40초)' : '토크쇼를 녹화하는 중이에요… (30초~1분)');
     try {
       const base = snapshot.note ? ['[기억 노트]', dropProofLines(noteMemory()), ...(from && to ? [await rangeLogText(chatId, from, to, '이 장면들을 토크 화제로 특히 많이 쓸 것')] : [])] : [await etcMemory(chatId, from, to)];
       const sofar = upd ? ['', '[지금까지 대본]', upd.segments.map(s => `# ${s.title}\n` + s.lines.map(l => `${l.who}: ${l.text}`).join('\n')).join('\n\n')] : [];
@@ -8091,7 +8093,7 @@
       await setValue('talk:' + chatId, JSON.stringify(talkData));
       nav.tkSeg = upd ? upd.segments.length - segs.length : 0; toast(upd ? '다음 코너가 녹화됐어요 🎤' : '토크쇼가 녹화됐어요 🎤', 'ok', 2500);
     } catch (e) { toast('토크쇼 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = etcBusy = false; render(); }
+    finally { busyOff(); render(); }
   }
   function talkHtml() {
     const head = devSeg();
@@ -8123,7 +8125,7 @@
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = more && rvData?.places?.length ? rvData : null, to = turnEnd(), from = upd ? recUpto(upd) + 1 : 0;
     if (upd && from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; }
-    busyNow = etcBusy = true; startGen('rv'); render(); toast(upd ? '새 리뷰 모으는 중… (20~40초)' : '리뷰 모으는 중… (30초~1분)');
+    busyOn(true); startGen('rv'); render(); toast(upd ? '새 리뷰 모으는 중… (20~40초)' : '리뷰 모으는 중… (30초~1분)');
     try {
       const base = [await etcMemory(chatId, Math.max(1, to - 29), to), ...(upd && snapshot.note ? ['', await rangeLogText(chatId, from, to, '이번에 새로 생긴 장면 — 여기서 같이 간 곳을 찾을 것', 60000)] : [])];
       const raw = await askModelRetry(withRules(RV_PROMPT, ETC_KO + etcRoll(true)) + (upd ? RV_MORE : ''), [etcWho('리뷰·대사·속마음'), '[이번 진상] ' + (Math.random() < 0.35 ? '한 곳에만 1개' : '이번엔 없음'), '', ...base, ...(upd ? ['', '[이미 있는 곳] ' + upd.places.map(x => x.name).join(' / ')] : [])].join('\n'), upd ? '🔥리뷰 새 이야기' : '🔥리뷰');
@@ -8139,7 +8141,7 @@
       await setValue('rv:' + chatId, JSON.stringify(rvData));
       nav.rvAt = Math.max(0, at); toast(upd ? '새 리뷰가 올라왔어요 💞' : '리뷰를 모았어요 💞', 'ok', 2500);
     } catch (e) { toast('리뷰 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = etcBusy = false; render(); }
+    finally { busyOff(); render(); }
   }
   function rvHtml() {
     const head = devSeg();
@@ -8165,7 +8167,7 @@
     const users = etcUsers(), all = etcPeople().filter(n => !PROF.get(n)?.isUser), picked = (nav.ifPick || []).filter(n => all.includes(n)), names = picked;
     if (!all.length) { toast('노트에 인물이 아직 없어요. 정리를 한 번 하고 오세요.', 'info', 3000); return; }
     if (!names.length) { toast('보고 싶은 사람을 먼저 골라 주세요.', 'info', 2500); return; }
-    busyNow = etcBusy = true; startGen('if'); render(); toast('속마음을 보는 중이에요… (20~40초)');
+    busyOn(true); startGen('if'); render(); toast('속마음을 보는 중이에요… (20~40초)');
     try {
       const mats = (() => { try { const t = k => blocksOf(bodyOf(k)).map(b => String(b.title || '').replace(/^\[|\]$/g, '').replace(/^[\d.\s~-]+-/, '').replace(/\s*\(.*$/, '').trim()).filter(x => x && x.length <= 30);
         return pickN([...t('소지품'), ...t('장소·조직'), ...t('날짜로그').slice(0, !typed && kind[0] === '꿈' ? -8 : undefined), ...t('인지·비밀'), ...all], dice([2, 2, 3])); } catch (_) { return []; } })();
@@ -8180,7 +8182,7 @@
       await setValue('if:' + chatId, JSON.stringify(ifData));
       toast('속마음이 나왔어요 💭', 'ok', 2500);
     } catch (e) { toast('속마음 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = etcBusy = false; render(); }
+    finally { busyOff(); render(); }
   }
   const ifBlock = (r, c) => [BT, r.kind === '꿈' ? `🌙 ${bdQ(c.who)} · ${c.day ? c.day + ' 아침 꿈' : '어제 꿈'}` : `💭 ${bdQ(c.who)} · 만약에 · 실제로 일어난 일 아님 — ${bdQ(r.sit)}`, bdQ(c.act), BT].join('\n');
   async function ifNote(arg) {
@@ -8189,7 +8191,7 @@
     if (!cid || !c || (c.noted && !n)) return;
     if (busyNow) return toast('다른 작업이 끝난 뒤에 다시 눌러 주세요.', 'info', 2500);
     const one = t => String(t || '').replace(/\s+/g, ' ').trim(), redraw = () => { const m = out('main'), y = m?.scrollTop || 0; render(); if (out('main')) out('main').scrollTop = y; };
-    busyNow = true; redraw();
+    busyOn(); redraw();
     try {
       if (c.noted) {
         const secs = splitSections(noteMemory()), log = secs.find(x => x.key === '날짜로그');
@@ -8204,7 +8206,7 @@
       }
 
     }
-    catch (e) { toast('노트 고치기 실패 · ' + errMsg(e), 'err'); } finally { busyNow = false; redraw(); refresh().catch(() => {}); }
+    catch (e) { toast('노트 고치기 실패 · ' + errMsg(e), 'err'); } finally { busyOff(); redraw(); refresh().catch(() => {}); }
   }
   const onceIs = (r, ci) => !!ifData?.once && ifData.once.at === r?.at && ifData.once.ci === ci;
   async function onceTick(chatId, snap, back = 0) {
@@ -8253,10 +8255,12 @@
     `- 씨앗 ${Math.random().toString(36).slice(2, 8)} — 씨앗이 다르면 화제·드립도 달라야 한다`].join('\n'); };
   const gcOf = async chatId => { try { return JSON.parse(String(await getValue('gc:' + chatId, 'null')) || 'null'); } catch (_) { return null; } };
   let gcData = null;
+  async function etcRoomLoad(chatId) { phoneData = await phones(chatId); pcData = await pcs(chatId); boardData = await boardOf(chatId); scrubBoardUser(boardData); newsData = await newsOf(chatId); wikiData = await wikiOf(chatId); liveData = await liveOf(chatId); betData = await betOf(chatId); ifData = await ifOf(chatId); talkData = await talkOf(chatId); rvData = await rvOf(chatId); gcData = await gcOf(chatId); }
+  async function etcNamesLoad(chatId) { try { etcNames = JSON.parse(String(await getValue('etcnames:' + chatId, '[]')) || '[]'); } catch (_) { etcNames = []; } quoteStore = String(await getValue('quotes:' + chatId, '') || ''); }
   async function makeGc(from = 0, to = 0, more = false) {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = more && gcData?.rooms?.length ? gcData : null;
-    busyNow = etcBusy = true; startGen('gc'); render(); toast(upd ? '단톡방을 이어서 엿보는 중이에요… (20~40초)' : '단톡방을 엿보는 중이에요… (30초~1분)');
+    busyOn(true); startGen('gc'); render(); toast(upd ? '단톡방을 이어서 엿보는 중이에요… (20~40초)' : '단톡방을 엿보는 중이에요… (30초~1분)');
     try {
       const base = upd && !snapshot.note ? [await etcMemory(chatId, upd.from, upd.to)] : await etcBase(chatId, from, to);
       const sofar = upd ? ['', '[지금까지 대화]', upd.rooms.map(r => '# ' + r.name + ' (' + (r.members || []).join(', ') + ')\n' + r.thread.slice(-40).map(l => l.from + ': ' + (l.photo ? '[사진: ' + l.photo + '] ' : '') + (l.text || '')).join('\n')).join('\n\n')] : [];
@@ -8274,7 +8278,7 @@
       await setValue('gc:' + chatId, JSON.stringify(gcData));
       toast(upd ? '새 메시지가 왔어요 💬' : '단톡방이 열렸어요 💬', 'ok', 2500);
     } catch (e) { toast('단톡방 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = etcBusy = false; render(); }
+    finally { busyOff(); render(); }
   }
   function gcHtml() {
     const head = devSeg();
@@ -8308,6 +8312,7 @@
     const head = ltmFit(t, LTM_S), cut = Math.max(head.lastIndexOf(' / '), head.lastIndexOf('. '), head.lastIndexOf('.\n'));
     return (cut > LTM_S * 0.6 ? head.slice(0, cut + 1) : head).trim(); };
   let ltmData = null, ltmQ = null, ltmDone = [], ltmOrig = [], ltmLoading = 0;
+  async function ltmRoomLoad(chatId) { if (ltmData?.chatId !== chatId) { try { ltmData = JSON.parse(String(await getValue('ltmcache:' + chatId, '') || 'null')); } catch (_) { ltmData = null; } } try { ltmQ = JSON.parse(String(await getValue('ltmq:' + chatId, '') || 'null')); } catch (_) { ltmQ = null; } try { ltmDone = JSON.parse(String(await getValue('ltmdone:' + chatId, '[]')) || '[]'); } catch (_) { ltmDone = []; } try { ltmOrig = JSON.parse(String(await getValue('ltmorig:' + chatId, '[]')) || '[]'); } catch (_) { ltmOrig = []; } }
   async function ltmLoad() {
     const chatId = chatIdFromPath(); if (!chatId) return;
     ltmLoading++; render();
@@ -8365,7 +8370,7 @@
       const rest = ltmQ.cands.slice(LTM_BATCH); ltmQ = { ...ltmQ, cands: ltmQ.cands.slice(0, LTM_BATCH) }; ltmAdd.rest = rest;
     } else ltmAdd.rest = null;
     const batch = ltmQ.cands, turnsQ = ltmQ.turns;
-    busyNow = true; startGen('ltm'); render(); toast('장기기억으로 옮기는 중… 사건 ' + batch.length + '개' + (ltmAdd.rest ? ' (뒤에 ' + ltmAdd.rest.length + '개 더)' : ''));
+    busyOn(); startGen('ltm'); render(); toast('장기기억으로 옮기는 중… 사건 ' + batch.length + '개' + (ltmAdd.rest ? ' (뒤에 ' + ltmAdd.rest.length + '개 더)' : ''));
     try {
       const raw = given || await askModelRetry(LTM_PROMPT, ltmInput(batch), '🧠장기기억');
       let data; try { data = parseJsonLoose(raw); } catch (_) { throw new Error(given ? '붙여 넣은 글에서 카드를 못 읽었어요 · ChatGPT 답 전체를 다시 복사해 주세요' : 'AI 답을 읽지 못했어요. 한 번 더 눌러 주세요.'); }
@@ -8412,9 +8417,9 @@
       if (dropped) { await refresh(); if (nav.gsOn) gsSave(true); }
       if (postErr) throw postErr;
       if (ltmAdd.rest?.length) { ltmQ = { turns: snapshot?.note?.turns || 0, cands: ltmAdd.rest, kind: 'move' }; await setValue('ltmq:' + chatId, JSON.stringify(ltmQ));
-        if (given) { const ta = ui('[data-out="ltmpaste"]'); if (ta) ta.value = ''; toast('남은 사건 ' + ltmAdd.rest.length + '개는 ① 요청 복사부터 한 번 더 해 주세요', 'info', 6000); } else { busyNow = false; await ltmAdd(); return; } }
+        if (given) { const ta = ui('[data-out="ltmpaste"]'); if (ta) ta.value = ''; toast('남은 사건 ' + ltmAdd.rest.length + '개는 ① 요청 복사부터 한 번 더 해 주세요', 'info', 6000); } else { busyOff(); await ltmAdd(); return; } }
     } catch (e) { if (ltmAdd.rest?.length || !ltmQ) { const cands = [...(ltmQ?.cands || batch), ...(ltmAdd.rest || [])].filter(c => !ltmDone.includes(c.key));  ltmQ = cands.length ? { turns: turnsQ, cands, kind: 'move' } : null; await setValue('ltmq:' + chatId, ltmQ ? JSON.stringify(ltmQ) : ''); } toast('장기기억 옮기기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyOff(); render(); }
   }
   async function ltmDropFromNote(chatId, keys) {
     const n = snapshot?.note; if (!n || !keys.length) return 0;
@@ -8458,7 +8463,7 @@
     const name = list.length > 1 ? '카드 ' + list.length + '장' : '"' + list[0].title + '" 카드';
     if (!confirm(back ? name + '을(를) 지우고 원래 사건 ' + n + '개를 노트(날짜로그)에 되살릴까요?'
       : '장기기억 ' + name + '을(를) 지울까요? (크랙에서 지워져요' + (n ? ' · 보관한 원래 사건도 같이 지워져요' : '') + ')')) return;
-    busyNow = true; render(); const gone = [];
+    busyOn(); render(); const gone = [];
     try {
       for (const it of list) { await crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(it.id)); gone.push(it); }
     } catch (e) { toast('지우기 실패 · ' + errMsg(e) + (gone.length ? ' (' + gone.length + '장은 지워짐)' : ''), 'err'); }
@@ -8470,7 +8475,7 @@
       ltmData.items = ltmData.items.filter(x => !gone.includes(x)); nav.ltmBack = null; ltmGroups = null;
       if (back && items.length) { await refresh(); if (nav.gsOn) gsSave(true); }
     } catch (e) { toast('되살리기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); ltmLoad(); }
+    finally { busyOff(); render(); ltmLoad(); }
   }
   async function ltmSweep(chatId, keep = new Set()) { let n = 0;
     for (let i = 0; i < 25; i++) { const list = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=longTerm&orderBy=newest&filter=all'))?.data?.summaries || []).map(x => ({ id: String(x.id || x._id || ''), title: String(x.title || '') })).filter(x => x.id && !keep.has(x.title)); if (!list.length) break;
@@ -8628,12 +8633,12 @@
   const nBase = () => { const m = noteMemory(), sec = nav.nnew; if (!sec) return m; const list = splitSections(m); let s0 = list.find(x => x.key === sec); if (!s0) { s0 = { key: sec, body: '' }; list.push(s0); } s0.body = [s0.body.trim(), ...N_NEW[sec]].filter(Boolean).join('\n'); return joinSections(list); };
   async function nWriteMem(memory, secs, msg) {
     const cid = chatIdFromPath(); if (!cid || !snapshot?.note || busyNow) return;
-    nav.nedTxt = nav.nnew = null; busyNow = true; render();
+    nav.nedTxt = nav.nnew = null; busyOn(); render();
     try { await rewriteNote(cid, memory);
       const ed = await editedKeys(cid); for (const k of secs) if (!ed.includes(k)) ed.push(k); await setValue('edited:' + cid, JSON.stringify(ed));
       if (chatIdFromPath() === cid && snapshot?.note) { if (!snapshot.note.sel) snapshot = { ...snapshot, note: { ...snapshot.note, memory: fullNote?.upto === snapshot.note.upto ? fullNote.memory : memory } }; try { selectInjection(noteMemory()); } catch (_) {} }
       nav.nedit = null; toast(msg, 'ok', 2000); if (nav.gsOn) gsSave(true); }
-    catch (e) { toast('저장 실패 · ' + errMsg(e), 'err'); } finally { busyNow = false; render(); }
+    catch (e) { toast('저장 실패 · ' + errMsg(e), 'err'); } finally { busyOff(); render(); }
   }
   const PACK_PROMPT = `너는 RP 기억 노트의 지난 사건을 간추리는 편집기다.
 아래 [사건]들은 이미 끝난 일이고, 원문은 따로 보관되어 있어서 그 장면이 다시 나오면 원문이 쓰인다. 여기서 만드는 것은 평소에 들고 다닐 짧은 판이다.
@@ -8699,7 +8704,7 @@
     const mem = noteMemory(), targets = packTargets(mem, false, level), SYS = level === 2 ? PACK_PROMPT2 : PACK_PROMPT; if (!targets.length) return toast('더 간추릴 오래된 사건이 없어요 · 새 사건이 쌓이면 다시 생겨요.', 'info', 3500);
     const left = packLeft(), leftN = level === 2 ? left.n2 : left.n;
     logErr('간추리기', `시작 · ${level === 2 ? '2차' : '1차'} · 사건 ${targets.length}개 · 노트 1~${snapshot.note.turns}턴`, cid);
-    busyNow = true; startGen('pack', Math.round(targets.reduce((a, it) => a + packBody(it).join('\n').length, 0) * (level === 2 ? 0.25 : 0.75))); render(); out('main').scrollTop = 0; toast(`${level === 2 ? '2차 · 아주 오래된 사건' : '아직 안 줄인 오래된 사건'} ${leftN}개 중 ${targets.length}개를 간추리는 중이에요… (1~2분)`, 'info', 6000);
+    busyOn(); startGen('pack', Math.round(targets.reduce((a, it) => a + packBody(it).join('\n').length, 0) * (level === 2 ? 0.25 : 0.75))); render(); out('main').scrollTop = 0; toast(`${level === 2 ? '2차 · 아주 오래된 사건' : '아직 안 줄인 오래된 사건'} ${leftN}개 중 ${targets.length}개를 간추리는 중이에요… (1~2분)`, 'info', 6000);
     try { const names = namesIn(mem), text = it => [it.lines[0], ...packBody(it)].join('\n'), ask = (list, sys) => askModel(sys, '[사건]\n' + list.join('\n'), '🗜간추리기');
       let rows = packCheck(targets, await ask(targets.map(text), SYS), names, personAlias, level);
       const bad = rows.filter(r => !r.ok);
@@ -8711,7 +8716,7 @@
       catch (e) { logErr('간추리기', '걸린 사건 다시 쓰기 실패 · ' + String(e?.message || e).slice(0, 120)); }
       nav.pack = { cid, rows, level }; toast('간추리기가 끝났어요 · 맨 위에서 결과를 확인해 주세요', 'ok', 4000); }
     catch (e) { toast('간추리기 실패 · ' + errMsg(e), 'err'); logErr('간추리기', e.message); }
-    finally { busyNow = false; render(); out('main').scrollTop = 0; } }
+    finally { busyOff(); render(); out('main').scrollTop = 0; } }
   async function packApply() { const p = nav.pack, cid = chatIdFromPath(); if (!p || p.cid !== cid || busyNow || !snapshot?.note) return;
     if (autoBusy) return toast('자동 정리가 도는 중이에요 · 끝난 뒤에 적용을 눌러 주세요', 'info', 3500);
     nav.pack = null;
@@ -8722,10 +8727,10 @@
     if (!n) { toast('그 사이 노트가 바뀌어서 적용하지 않았어요.', 'info', 3000); return render(); }
     sec.body = [...b.head, ...b.items.flatMap(x => x.lines)].join('\n').trim(); const memory = joinSections(list.filter(x => x.body.trim()));
     logErr('간추리기', `적용 · ${p.level === 2 ? '2차' : '1차'} · 사건 ${n}개 · 노트 1~${snapshot.note.turns}턴`, cid);
-    nav.packWork = '적용하는 중'; busyNow = true; render();
+    nav.packWork = '적용하는 중'; busyOn(); render();
     try { await setValue('orig:' + cid, JSON.stringify(origMap)); await setValue('pack:' + cid, JSON.stringify(packSig));
       await rewriteNote(cid, memory); toast(`사건 ${n}개를 간추렸어요 · 원문은 보관함에 있어요`, 'ok', 3000); await refresh(); if (nav.gsOn) gsSave(true); }
-    catch (e) { toast('저장 실패 · ' + errMsg(e), 'err'); } finally { nav.packWork = ''; busyNow = false; render(); } }
+    catch (e) { toast('저장 실패 · ' + errMsg(e), 'err'); } finally { nav.packWork = ''; busyOff(); render(); } }
   const packDone = () => { const n = snapshot?.note; if (!n) return []; return logItems(noteMemory()).filter(it => { const k = itemKey(it.key); return origMap[k] && packIs(k, it.lines); }); };
   async function packUndo() { const cid = chatIdFromPath(); if (!cid || !snapshot?.note || busyNow) return;
     const list = splitSections(noteMemory()), sec = list.find(x => x.key === '날짜로그'); if (!sec) return; const b = itemBlocks(sec.body); let n = 0;
@@ -8733,9 +8738,9 @@
     if (!n) return toast('되돌릴 간추린 사건이 없어요.', 'info', 3000);
     sec.body = [...b.head, ...b.items.flatMap(x => x.lines)].join('\n').trim(); const memory = joinSections(list.filter(x => x.body.trim()));
     logErr('간추리기', `되돌리기 · 사건 ${n}개 · 노트 1~${snapshot.note.turns}턴`, cid);
-    nav.packWork = '되돌리는 중'; busyNow = true; render();
+    nav.packWork = '되돌리는 중'; busyOn(); render();
     try { await rewriteNote(cid, memory); await setValue('pack:' + cid, JSON.stringify(packSig)); toast(`사건 ${n}개를 원문으로 되돌렸어요`, 'ok', 3000); await refresh(); if (nav.gsOn) gsSave(true); }
-    catch (e) { toast('되돌리기 실패 · ' + errMsg(e), 'err'); } finally { nav.packWork = ''; busyNow = false; render(); } }
+    catch (e) { toast('되돌리기 실패 · ' + errMsg(e), 'err'); } finally { nav.packWork = ''; busyOff(); render(); } }
   async function packSync(cid) { if (!cid || !snapshot?.note || packSync.done?.has(cid) || !String(await getValue('gsUrl', '')).trim()) return;
     (packSync.done ||= new Set()).add(cid); nav.packSyncing = true; render();
     try { const cur = new Map(logItems(noteMemory()).map(it => [itemKey(it.key), fxH(it.lines.join('\n'))])), hit = s => Object.entries(s || {}).filter(([k, v]) => cur.get(k) === String(v).replace(/^2:/, ''));
@@ -8895,7 +8900,7 @@
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = update && wikiData?.data ? wikiData : null;
     if (upd) { from = recUpto(upd) + 1; to = turnEnd(); if (from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; } }
-    busyNow = etcBusy = true; startGen('wiki'); render(); toast(upd ? '위키를 고치는 중이에요…' : '위키를 여는 중이에요… (30초~1분)');
+    busyOn(true); startGen('wiki'); render(); toast(upd ? '위키를 고치는 중이에요…' : '위키를 여는 중이에요… (30초~1분)');
     try {
       const more = upd ? ['', '[위키] ' + (upd.data.site || ''), '[이미 있는 문서] ' + (upd.data.docs || []).map(d => d.title).join(', '), await rangeLogText(chatId, from, to, '새로 나온 대화 — 이 일을 위키에 반영', 60000)] : [];
       const base = upd && !snapshot.note ? [await etcMemory(chatId, upd.from, upd.to)] : await etcBase(chatId, from, to);
@@ -8910,7 +8915,7 @@
       await setValue('wiki:' + chatId, JSON.stringify(wikiData));
       nav.wkDoc = null; nav.wkTab = ''; toast(upd ? '위키가 고쳐졌어요 📚' : '위키가 열렸어요 📚', 'ok', 2500);
     } catch (e) { toast('위키 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = etcBusy = false; render(); }
+    finally { busyOff(); render(); }
   }
   async function makeLive(from = 0, to = 0, update = false) {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
@@ -8918,7 +8923,7 @@
     if (upd && !(from && to)) { from = recUpto(upd) + 1; to = turnEnd(); }
     if (upd && from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; }
     if (!from || !to) { to = to || turnEnd(); from = from || Math.max(1, to - 24); }
-    busyNow = etcBusy = true; startGen('live'); render(); toast(upd ? '다음 화 방송 시작…' : '방송 시작… (30초~1분)');
+    busyOn(true); startGen('live'); render(); toast(upd ? '다음 화 방송 시작…' : '방송 시작… (30초~1분)');
     try {
       const prev = upd ? ['', '[드라마] ' + upd.drama, '[지난 화] ' + upd.eps.map(e => e.no + '화 ' + e.sub).join(' / ')] : [];
       const base = snapshot.note ? ['[기억 노트]', dropProofLines(noteMemory())] : [];
@@ -8930,7 +8935,7 @@
       await setValue('live:' + chatId, JSON.stringify(liveData));
       nav.lvEp = ep.no - 1; nav.lvFresh = ep.no - 1; (nav.lvShownBy || (nav.lvShownBy = {}))[ep.no - 1] = 0; lvMoreN = 0; nav.lvPause = false; toast(ep.no + '화 방송 시작 📺', 'ok', 2500);
     } catch (e) { toast('실시간톡 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = etcBusy = false; render(); }
+    finally { busyOff(); render(); }
   }
   const LIVE_MORE = '너는 RP 드라마 실시간 채팅방의 시청자들이다. 같은 화 채팅이 계속 이어진다. [최근 채팅]과 [이번 화 장면]을 보고 그다음에 올라올 채팅 20~30줄을 쓴다.\n- 이 지침에는 예시 문장이 없다. [최근 채팅]에 나온 말·드립·닉네임을 되풀이하지 않고 새로 짓는다(다시 나온 사람은 같은 닉으로).\n- 말투는 디시·더쿠·트위터(X)·오타쿠 커뮤 등 서로 다른 커뮤 말투를 섞는다.\n- 음담패설 도배러·분탕러가 가끔 끼고(노골적 묘사 없이), 이모지를 섞고 가끔 큰 스티커 {\"sticker\":\"이모지\"}도.\n- 방금 장면 곱씹기·되감기 요청·새로 들어온 시청자·싸움 이어 가기·훈수·지 말만 하기·도배·다음 화 예측·작가 욕·커플 이름 투표. 후원 줄은 0~1개 {"donate":금액,"nick":"","text":""}. 장면 줄은 쓰지 않는다.\n- 고자극 음지 말투(서로 다른 커뮤 말투). 유저(사용자 캐릭터)도 응원·비난·조롱 대상까지 열려 있지만 유저의 채팅·대사·속마음은 쓰지 않는다. 현실 성별·지역·집단 멸칭, 노골적 성행위 묘사, 미성년자 성적 내용은 금지.\n- 아주 가끔(0~1줄) 노트 인물이 몰래 끼면 by에 정본명.\n[출력] JSON 배열 하나만: [{"nick":"","text":"","by":""}]';
   let lvTimer = 0, lvFetching = false, lvMoreN = 0;
@@ -10716,14 +10721,14 @@
     try { const L = await readAll(c, MAX_PAGES, m => { const hit = []; if (msgRole(m) === 'assistant') numFixText(msgText(m), (k, from, to, ctx) => { hit.push({ k, from, to, ctx }); return true; }); return { ...m, content: '', message: '', jmNf: hit }; });
       if (nf.chat !== c) return; let turn = 0; for (const m of L) { if (msgRole(m) === 'user') turn++; for (const h of m.jmNf || []) nf.items.push({ ...h, id: msgId(m), turn, on: true }); } }
     catch (e) { toast('지난 답을 못 읽었어요 · ' + errMsg(e), 'err', 4000); } finally { nf.busy = ''; render(); } }
-  async function numFixGo() { const c = nf.chat, pick = nf.items.filter(x => x.on); if (!pick.length || chatIdFromPath() !== c || busyNow) return; busyNow = true; nf.busy = '고치는 중';
+  async function numFixGo() { const c = nf.chat, pick = nf.items.filter(x => x.on); if (!pick.length || chatIdFromPath() !== c || busyNow) return; busyOn(); nf.busy = '고치는 중';
     const by = new Map(); for (const x of pick) by.set(x.id, [...(by.get(x.id) || []), x]); let n = 0, miss = 0, done = 0; render();
     try { for (const [id, xs] of by) { if (chatIdFromPath() !== c) break;
         try { const t = msgText(await readMessage(c, id)), want = new Map(xs.map(x => [x.k, x.from])), out = numFixText(t, (k, from) => want.get(k) === from); if (out !== t) { await writeRaw(c, id, out); n += xs.length; } else miss += xs.length; }
         catch (e) { miss += xs.length; logErr('숫자 읽기', '지난 답 고치기 실패 · ' + errMsg(e), c); }
         nf.busy = `고치는 중 ${++done}/${by.size}`; const el = ui('.nf-busy'); if (el) el.textContent = nf.busy; }
       toast(`${n}곳을 고쳤어요${miss ? ` · ${miss}곳은 그사이 글이 바뀌어 안 고침` : ''}`, 'ok', 3500); nf.items = nf.items.filter(x => !x.on); }
-    finally { busyNow = false; nf.busy = ''; render(); } }
+    finally { busyOff(); nf.busy = ''; render(); } }
   function nfSheetHtml() { const on = nf.items.filter(x => x.on).length;
     const body = nf.busy ? `<p class="nf-busy">${esc(nf.busy)}…</p>` : !nf.items.length ? '<p class="nf-busy">고칠 숫자 읽기가 없어요</p>'
       : `<p class="nf-sum">${nf.items.length}곳을 찾았어요 · 아닌 건 눌러서 빼요</p><div class="nf-list">${nf.items.map((x, i) => `<button type="button" class="nf-it${x.on ? '' : ' off'}" data-act="nftog" data-arg="${i}"><i>${x.on ? '✓' : ''}</i><span><small>${x.turn}턴 답</small>${esc(x.ctx).replace('【', '<mark>').replace('】', '</mark>')}<b>${esc(x.from.trim())} → ${esc(x.to.trim())}</b></span></button>`).join('')}</div><button class="btn" data-act="nfgo"${on ? '' : ' disabled'}>${on}곳 고치기</button>`;
@@ -10783,8 +10788,8 @@
       await readFull(); if (old()) return;
       snapshot = snap; fullNote = full0;
       crumbOn(ck, '방 읽기 · ETC·폰·게시판 자료 꺼내기'); usage = await usageOf(chatId); try { pickUse = JSON.parse(String(await getValue('usepick:' + chatId, '') || 'null')); } catch (_) { pickUse = null; }
-      phoneData = await phones(chatId); pcData = await pcs(chatId); boardData = await boardOf(chatId); scrubBoardUser(boardData); newsData = await newsOf(chatId); wikiData = await wikiOf(chatId); liveData = await liveOf(chatId); betData = await betOf(chatId); ifData = await ifOf(chatId); talkData = await talkOf(chatId); rvData = await rvOf(chatId); gcData = await gcOf(chatId); await pregLoad(chatId); await pregRewind(chatId); pregSnapNow(chatId); (pregBranch.p = pregBranch(chatId)).then(async ok => { if (ok && chatIdFromPath() === chatId) { await pregLoad(chatId); pageToast('분기하기 전 방의 임신 기록을 이 방에 복사했어요'); render(); } }).catch(e => logErr('연동', '분기 전 방 임신 기록 찾기 실패 · ' + e.message)); (loveBranch.p = loveBranch(chatId)).then(async ok => { if (chatIdFromPath() !== chatId) return; if (ok) { await loveLoad(chatId); pageToast('분기하기 전 방의 연애 기록을 이 방에 복사했어요'); render(); } else if (loveMode && love?.who && loveChat === chatId) loveScan(chatId); }).catch(e => logErr('연동', '분기 전 방 연애 기록 찾기 실패 · ' + e.message)); await loveLoad(chatId); fxChain = fxChain.then(async () => { if (chatIdFromPath() !== chatId) return; await pregAppSync(chatId); await loveAppSync(chatId); await onceAppSync(chatId); }).catch(e => logErr('노트', '뒤에서 노트 고쳐 쓰기 실패 · ' + e.message));  if (loveMode && love?.who) loveScan(chatId); settleBets();
-      try { etcNames = JSON.parse(String(await getValue('etcnames:' + chatId, '[]')) || '[]'); } catch (_) { etcNames = []; } quoteStore = String(await getValue('quotes:' + chatId, '') || ''); nav.bdNick = String(await getValue('bdNick', '') || ''); if (histList.length || ['changes', 'pick'].includes(nav.view)) await histFull(chatId); else await histLight(chatId);
+      await etcRoomLoad(chatId); await pregLoad(chatId); await pregRewind(chatId); pregSnapNow(chatId); (pregBranch.p = pregBranch(chatId)).then(async ok => { if (ok && chatIdFromPath() === chatId) { await pregLoad(chatId); pageToast('분기하기 전 방의 임신 기록을 이 방에 복사했어요'); render(); } }).catch(e => logErr('연동', '분기 전 방 임신 기록 찾기 실패 · ' + e.message)); (loveBranch.p = loveBranch(chatId)).then(async ok => { if (chatIdFromPath() !== chatId) return; if (ok) { await loveLoad(chatId); pageToast('분기하기 전 방의 연애 기록을 이 방에 복사했어요'); render(); } else if (loveMode && love?.who && loveChat === chatId) loveScan(chatId); }).catch(e => logErr('연동', '분기 전 방 연애 기록 찾기 실패 · ' + e.message)); await loveLoad(chatId); fxChain = fxChain.then(async () => { if (chatIdFromPath() !== chatId) return; await pregAppSync(chatId); await loveAppSync(chatId); await onceAppSync(chatId); }).catch(e => logErr('노트', '뒤에서 노트 고쳐 쓰기 실패 · ' + e.message));  if (loveMode && love?.who) loveScan(chatId); settleBets();
+      await etcNamesLoad(chatId); nav.bdNick = String(await getValue('bdNick', '') || ''); if (histList.length || ['changes', 'pick'].includes(nav.view)) await histFull(chatId); else await histLight(chatId);
       if (relMemoChat !== chatId) { try { relMemo = JSON.parse(String(await getValue('relkind:' + chatId, '')) || '{}') || {}; } catch (_) { relMemo = {}; } relMemoChat = chatId; }
       if (old()) return;
       try { NO_INJ = new Set(JSON.parse(String(await getValue('noinj:' + chatId, '[]')) || '[]')); } catch (_) { NO_INJ = new Set(); } try { FX_MDL = JSON.parse(String(await getValue('fxmodel:' + chatId, '{}')) || '{}') || {}; } catch (_) { FX_MDL = {}; } FX_MDL_CID = chatId; FX_AT.set(chatId, Number(await getValue('fxat:' + chatId, '0')) || 0); MEM_AT.set(chatId, Number(await getValue('memat:' + chatId, '0')) || 0); await styLoad(chatId); { let v = null; try { v = JSON.parse(String(await getValue('fixkeep:' + chatId, '') || 'null')); } catch (_) {} if (v && typeof v.b === 'string') FX_KEEP.set(chatId, v.b); else FX_KEEP.delete(chatId); }
@@ -10870,10 +10875,7 @@
       { let p = new Set(); try { p = new Set(JSON.parse(String(await getValue('pins:' + chatId, '[]')) || '[]')); } catch (_) {} if (old()) return; injPins = p; }
       crumbOn(ck, '방 읽기 · 넣을 기억 다시 고르기'); try { if (snap.note) selectInjection(noteMemory()); else lastInj = null; } catch (_) {}
       try { lastSeenMap = JSON.parse(String(await getValue('lastseen:' + chatId, '') || '{}')) || {}; } catch (_) { lastSeenMap = {}; }
-      crumbOn(ck, '방 읽기 · 장기기억 자료 꺼내기'); if (ltmData?.chatId !== chatId) { try { ltmData = JSON.parse(String(await getValue('ltmcache:' + chatId, '') || 'null')); } catch (_) { ltmData = null; } }
-      try { ltmQ = JSON.parse(String(await getValue('ltmq:' + chatId, '') || 'null')); } catch (_) { ltmQ = null; }
-      try { ltmDone = JSON.parse(String(await getValue('ltmdone:' + chatId, '[]')) || '[]'); } catch (_) { ltmDone = []; }
-      try { ltmOrig = JSON.parse(String(await getValue('ltmorig:' + chatId, '[]')) || '[]'); } catch (_) { ltmOrig = []; }
+      crumbOn(ck, '방 읽기 · 장기기억 자료 꺼내기'); await ltmRoomLoad(chatId);
       const c = snap.note;
       const mine = fullNote?.memory ? { memory: fullNote.memory, full: true, upto: fullNote.upto, turns: fullNote.turns || (was?.upto === fullNote.upto ? was.turns : 0), at: fullNote.at || (was?.upto === fullNote.upto ? was.at : ''), by: DEVICE }
         : was ? { memory: was.memory, full: false, upto: was.upto, turns: was.turns, at: was.at, by: was.by } : null;
@@ -11056,7 +11058,7 @@
     if (!chatId || busyNow) return;
     runningMode = mode;
     if (mode === 'rebuild' && !opts.pasted && !opts.chunk && !confirm('채팅 전체를 처음부터 읽어서 노트를 새로 만들어요. 대화가 길면 비용과 시간이 꽤 들어요. 할까요?')) return;
-    busyNow = true; etcBusy = false; busyRoom = chatId; render(); toast('대화를 읽는 중이에요…');
+    busyOn(); busyRoom = chatId; render(); toast('대화를 읽는 중이에요…');
     run.blocked = ''; run.err = ''; let raw0 = null, keepAway = null;
     try {
       const snap = await readSinceLastNote(chatId); if (chatIdFromPath() !== chatId) return;
@@ -11227,7 +11229,7 @@
       nav.view = 'preview'; quiet(); if (!isOpen() && !autoBusy) pageToast('정리가 끝났어요 · 조아메모리를 열어 확인하고 넣어 주세요');
     } catch (e) { toast('정리 실패 · ' + e.message, 'err'); run.err = String(e.message || '');
       if (e.blocked && chatIdFromPath() === chatId) { run.blocked = chatId + '|' + (snapshot?.note?.upto || ''); if (!autoBusy && !chunkRun) { nav.hasKey = true; nav.runBy = 'file'; nav.runMode = 'new'; nav.view = 'run'; toast('구글 안전 필터가 보낸 글을 막았어요. ①을 눌러 복사한 뒤 제미나이 같은 AI 채팅에 붙여 넣고, 그 답을 ②로 넣어 주세요.', 'err'); } } }
-    finally { busyNow = false; if (!autoBusy) busyRoom = ''; render(); }
+    finally { busyOff(); if (!autoBusy) busyRoom = ''; render(); }
   }
 
   function updatePreviewCount() {
@@ -11241,7 +11243,7 @@
     const chatId = chatIdFromPath(), n = snapshot?.note; if (!chatId || busyNow) return;
     injectOn = !injectOn; await setValue('inject', injectOn ? 'on' : 'off');
     if (!n || !!n.parked === !injectOn) { toast(injectOn ? '채팅에 넣기를 켰어요.' : '채팅에 넣기를 껐어요. 이제 채팅방은 안 건드려요.', 'ok', 2500); render(); return; }
-    busyNow = true; render();
+    busyOn(); render();
     try {
       if (n.parked) {
         const carrier = pickCarrier(snapshot.all); if (!carrier) throw new Error('노트를 붙일 AI 답변을 찾지 못했어요.');
@@ -11258,7 +11260,7 @@
     } catch (e) {
       injectOn = !injectOn; await setValue('inject', injectOn ? 'on' : 'off'); if (!n.parked) await setValue('parked:' + chatId, '');
       toast('바꾸기 실패 · ' + e.message, 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyOff(); render(); }
   }
 
   const CHUNKS = [20, 30, 50, 100];
@@ -11293,7 +11295,7 @@
     if (draft.chat && draft.chat !== chatId) { logErr('정리', '다른 방에서 만든 정리라 넣지 않음 · ' + draft.chat, chatId); toast('정리하던 방이 아니라서 넣지 않았어요 · 그 방에서 다시 정리해 주세요', 'err', 4000); draft = null; nav.view = null; render(); return; }
     const memory = joinSections(draft.sections), cleanBox = ui('[data-opt="clean"]'), cleanOld = cleanBox ? !!cleanBox.checked : true;
     if (draft.fromFile && chatId) { const fk = fxKeepOf(memory); if (fk || !FX_KEEP.get(chatId)) await fxKeepSet(chatId, fk, true); } 
-    busyNow = true; render(); toast('채팅에 넣는 중…'); let nextStep = false;
+    busyOn(); render(); toast('채팅에 넣는 중…'); let nextStep = false;
     const t0 = Date.now(), laps = [], lap = w => { const s = w + ' ' + ((Date.now() - t0) / 1000).toFixed(1) + '초'; laps.push(s); console.info('[조아메모리] 넣기 · ' + s); };
     try {
       const now = await readSinceLastNote(chatId, 6); lap('대화 확인');
@@ -11316,9 +11318,9 @@
       if (draft.carry?.etc?.on) { await putEtc(draft.carry.etc, chatId, [...(draft.carry.mode === 'regress' ? ['preg', 'caldue'] : []), ...(draft.carry.other || draft.carry.fromOther ? ['hist'] : [])]); lap('명대사·ETC'); }
       const pregWas = draft.carry?.mode === 'rback' && preg ? JSON.stringify(preg) : null;
       const loveWas = draft.carry?.mode === 'rback' && love && loveChat === chatId ? JSON.stringify(love) : null;
-      if (loveWas) { const bd = storyDay(noPast(draft.carry.base)); const x = bd != null ? loveRoll({ j: loveWas }, bd) : null; love = x ? JSON.parse(x.j) : {}; loveOut = []; loveSig = ''; loveSave(); }
-      if (draft.restore && draft.pregBack) { try { preg = JSON.parse(draft.pregBack); pregOut = []; pregSig = ''; pregSave(); } catch (_) {} }
-      if (draft.restore && draft.loveBack && loveChat === chatId) { try { love = JSON.parse(draft.loveBack); loveOut = []; loveSig = ''; loveSave(); } catch (_) {} }
+      if (loveWas) { const bd = storyDay(noPast(draft.carry.base)); const x = bd != null ? loveRoll({ j: loveWas }, bd) : null; lovePut(x ? JSON.parse(x.j) : {}); }
+      if (draft.restore && draft.pregBack) { try { pregPut(draft.pregBack); } catch (_) {} }
+      if (draft.restore && draft.loveBack && loveChat === chatId) { try { lovePut(JSON.parse(draft.loveBack)); } catch (_) {} }
       if (draft.carry?.mode === 'rback' && preg) { const bd = storyDay(noPast(draft.carry.base)); if (bd != null) pregRegress(bd, draft, await pregAt(chatId, draft.carry.T)); }
       if (!parked) await updateInjCtx(chatId, snapshot, memory, stripBlocks(msgText([...(snapshot?.all || [])].reverse().find(m => msgRole(m) === 'user') || {})), true); lap('뜻 검색·고르기');
       if (!parked) await writeMessage(chatId, msgId(carrier), stripBlocks(msgText(carrier)).trimEnd() + buildBlock(memory, draft.uptoId, draft.turns, savedAt));
@@ -11346,7 +11348,7 @@
       }
       if (String(await getValue('gsUrl', '')).trim()) gsSave(true);
     } catch (e) { toast('넣기 실패 · ' + e.message, 'err'); }
-    finally { busyNow = false; render(); if (Date.now() - t0 > 20000) logErr('넣기 느림', laps.join(' → ') + ' · 전체 ' + ((Date.now() - t0) / 1000).toFixed(0) + '초'); }
+    finally { busyOff(); render(); if (Date.now() - t0 > 20000) logErr('넣기 느림', laps.join(' → ') + ' · 전체 ' + ((Date.now() - t0) / 1000).toFixed(0) + '초'); }
     if (nextStep) { toast(`넣었어요 · 남은 ${freshTurns()}턴. ① 다음 요청 복사 → AI에 붙여 넣기 → 답 복사 → ② 답 붙여 넣기`, 'ok', 7000); ui('[data-act="extget"]')?.focus(); }
   }
 
@@ -11390,7 +11392,7 @@
     if (partOnly && nav.key !== FIXED) return toast('이 기기에 전체 기억이 없어서 고칠 수 없어요(채팅엔 장면에 맞춘 일부만 있어요). 정리한 기기에서 고쳐 주세요.', 'err', 6000);
     { const was = (splitSections(noteMemory()).find(x => x.key === nav.key)?.body || '').trim();
       if (was.length > 300 && String(body).trim().length < was.length * 0.3 && !confirm(`'${nav.key}' 칸이 ${was.length.toLocaleString()}자에서 ${String(body).trim().length.toLocaleString()}자로 크게 줄어요. 이대로 저장할까요?`)) return; }
-    busyNow = true; render(); toast('저장하는 중…');
+    busyOn(); render(); toast('저장하는 중…');
     try {
       const isFx = nav.key === FIXED; if (isFx) { await fxTouch(chatId); await fxKeepSet(chatId, body, true); }
       const list = splitSections(noteMemory()), s = list.find(x => x.key === nav.key);
@@ -11405,14 +11407,14 @@
       else await refresh();
       if (nav.gsOn) gsSave(true);
     } catch (e) { toast('저장 실패 · ' + e.message, 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyOff(); render(); }
   }
 
   async function fixTurns() {
     const chatId = chatIdFromPath(), n = snapshot?.note, v = Math.round(Number(out('fixTurns')?.value));
     if (!chatId || !n || busyNow) return;
     if (!(v >= 1 && v <= 100000)) { toast('1 이상의 숫자를 넣어 주세요.', 'err', 2500); return; }
-    busyNow = true; toast('턴 번호를 고치는 중…');
+    busyOn(); toast('턴 번호를 고치는 중…');
     try {
       if (n.parked) await park(chatId, n.memory, n.upto, v, n.at);
       else { const msg = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(n.memory, n.upto, v, n.at || undefined, n.by || '')); }
@@ -11420,7 +11422,7 @@
       await refresh();
       toast(`1~${v}턴으로 고쳤어요. 말풍선 위 번호도 같이 바뀌어요.`, 'ok', 3000);
     } catch (e) { toast('고치기 실패 · ' + e.message, 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyOff(); render(); }
   }
 
   async function saveSettings(only = '') {
@@ -11610,9 +11612,9 @@
       case 'nfixp': {
         const [sec, k] = arg.split('¦'), cid = chatIdFromPath(); if (!cid || busyNow) return;
         const olds = async () => { steps = []; const add = h => steps.push({ a: manPick(h.after, k), b: manPick(h.before, k), from: h.from, to: h.to, skip: isRg(h) || h.md === 'file' }); try { if (String(await gmGet('hist:' + cid, '') || '')) throw 0; await histEach(cid, add); } catch (_) { steps = []; (await historyOf(cid)).reverse().forEach(add); } return [...new Set(steps.flatMap(h => [h.a, h.b]).filter(Boolean))]; }, hasRel = m => manIn(m, k)?.lines.some(l => relTo(l)); let mems, steps;
-        busyNow = true; render(); try { mems = await olds();
+        busyOn(); render(); try { mems = await olds();
           if (!hasRel(noteMemory()) && !mems.some(hasRel) && nav.gsOn) { toast('드라이브에서 예전 기록을 찾는 중…'); if (await gsHistPull(cid)) mems = await olds(); }
-        } finally { busyNow = false; render(); }
+        } finally { busyOff(); render(); }
         if (chatIdFromPath() !== cid) return;
         const list = splitSections(noteMemory()), s0 = list.find(x => x.key === sec); if (!s0) return;
         const bb = itemBlocks(s0.body), it = bb.items.find(x => itemKey(x.key) === k); if (!it) return;
@@ -11628,23 +11630,23 @@
         return nWriteMem(joinSections(list.filter(x => x.body.trim())), [sec], '지웠어요.'); }
       case 'ninj': { const cid = chatIdFromPath(), n = snapshot?.note; if (!cid || !n || busyNow) return;
         const out_ = NO_INJ.has(arg); if (out_) NO_INJ.delete(arg); else NO_INJ.add(arg); await setValue('noinj:' + cid, JSON.stringify([...NO_INJ]));
-        busyNow = true; render();
+        busyOn(); render();
         try { await rewriteNote(cid, noteMemory()); toast(out_ ? '채팅에 다시 넣었어요.' : '채팅 노트에서 뺐어요. 여기엔 그대로 있어요.', 'ok', 2000); await refresh(); }
-        catch (err) { toast('반영 실패 · ' + errMsg(err), 'err'); } finally { busyNow = false; render(); } return; }
+        catch (err) { toast('반영 실패 · ' + errMsg(err), 'err'); } finally { busyOff(); render(); } return; }
       case 'unshelf': { const cid = chatIdFromPath(); if (!cid || !snapshot?.note || busyNow) return;
         const list = splitSections(noteMemory()), sh = list.find(x => x.key === SHELF); if (!sh) return;
         const b = itemBlocks(sh.body), i = b.items.findIndex(x => itemKey(x.key) === arg); if (i < 0) return toast('그 물건을 못 찾았어요. 새로고침 후 다시 해 주세요.', 'err');
         const [it] = b.items.splice(i, 1); sh.body = [...b.head, ...b.items.flatMap(x => x.lines)].join('\n').trim();
         let inv = list.find(x => x.key === '소지품'); if (!inv) { inv = { key: '소지품', body: '' }; list.push(inv); }
         inv.body = [inv.body.trim(), ...it.lines.filter(l => !/치운 때/.test(l))].filter(Boolean).join('\n');
-        busyNow = true; render();
+        busyOn(); render();
         try { await rewriteNote(cid, joinSections(list.filter(x => x.body.trim()))); toast(itemName(String(it.key)) + '을(를) 소지품으로 다시 꺼냈어요.', 'ok', 2500); await refresh(); }
-        catch (err) { toast('꺼내기 실패 · ' + errMsg(err), 'err'); } finally { busyNow = false; render(); } return; }
+        catch (err) { toast('꺼내기 실패 · ' + errMsg(err), 'err'); } finally { busyOff(); render(); } return; }
       case 'hookedit': nav.hookEdit = arg; return keepScroll(render);
       case 'hookcancel': nav.hookEdit = null; return keepScroll(render);
       case 'hookundo': { const u = nav.hookUndo, cid = chatIdFromPath(); nav.hookUndo = null; if (!u || u.cid !== cid || busyNow) return keepScroll(render);
         if (noteMemory() !== u.after) { toast('그사이 기억이 바뀌어서 되돌릴 수 없어요', 'err'); return keepScroll(render); }
-        busyNow = true; render(); try { await rewriteNote(cid, u.before); await refresh(); } catch (err) { toast('되돌리기 실패 · ' + errMsg(err), 'err'); } finally { busyNow = false; keepScroll(render); } return; }
+        busyOn(); render(); try { await rewriteNote(cid, u.before); await refresh(); } catch (err) { toast('되돌리기 실패 · ' + errMsg(err), 'err'); } finally { busyOff(); keepScroll(render); } return; }
       case 'hookdone': case 'hookdel': case 'hooksave': { const cid = chatIdFromPath(); if (!cid || !snapshot?.note || busyNow) return;
         const list = splitSections(noteMemory()), sec = list.find(x => x.key === '서사 고리'); if (!sec) return;
         const L = sec.body.split('\n'), norm = l => l.replace(/^[\s\-•▸]+/, ''), isHead = l => /^\[(열림|닫힘)\]/.test(norm(l));
@@ -11654,9 +11656,9 @@
         if (act === 'hookdone') L[i] = L[i].replace('[열림]', '[닫힘]');
         else if (act === 'hookdel') L.splice(i, j - i);
         else { const v = String(ui('[data-hookin]')?.value || '').replace(/\s*\n\s*/g, ' ').trim(); if (!v) return; L[i] = L[i].replace(/\[열림\].*$/, '[열림] ' + v); }
-        sec.body = L.join('\n').trim(); nav.hookEdit = null; busyNow = true; render(); const before = noteMemory(), after = joinSections(list.filter(x => x.body.trim()));
+        sec.body = L.join('\n').trim(); nav.hookEdit = null; busyOn(); render(); const before = noteMemory(), after = joinSections(list.filter(x => x.body.trim()));
         try { await rewriteNote(cid, after); nav.hookUndo = { cid, before, after }; await refresh(); }
-        catch (err) { toast('바꾸기 실패 · ' + errMsg(err), 'err'); } finally { busyNow = false; keepScroll(render); } return; }
+        catch (err) { toast('바꾸기 실패 · ' + errMsg(err), 'err'); } finally { busyOff(); keepScroll(render); } return; }
       case 'ncfold': { const d = el.closest('details'); if (d) { d.open = false; d.scrollIntoView({ block: 'nearest' }); } return; }
       case 'tab': histList = [];  nav.tab = arg; nav.view = null; if (arg === 'mode') nav.modeSub = null; nav.themeOpen = false; nav.fxEdit = null; nav.fxLib = false; nav.fxDel = false; quiet(); { const t0 = performance.now(); render(); const ms = performance.now() - t0; if (ms > 400) logErr('느림', `${arg} 탭 그리기 ${(ms / 1000).toFixed(1)}초`); } out('main').scrollTop = 0; return;
       case 'ltmopen': nav.view = 'ltm'; nav.key = null; if (!ltmData || ltmData.chatId !== chatIdFromPath() || Date.now() - ltmData.at > 30000) { if (ltmData?.chatId !== chatIdFromPath()) ltmData = null; ltmLoad(); } ltmBy = String(await getValue('ltmBy', '')); { const m = String(await getValue('model', DEFAULT_MODEL)); nav.ltmHasKey = !!String(await getValue(keyOf(m), '')).trim(); } render(); out('main').scrollTop = 0; return;
@@ -11754,11 +11756,11 @@
       case 'ltmrecover': { const cid = chatIdFromPath(), have = new Set((ltmData?.items || []).map(x => x.title)), lost = ltmOrig.filter(o => o.items?.length && !have.has(o.title));
         const items = lost.flatMap(o => o.items); if (!cid || !items.length || busyNow) return;
         if (!confirm('크랙 장기기억에 카드가 없는 사건 ' + items.length + '개를 노트(날짜로그)에 되살릴까요?')) return;
-        busyNow = true; render();
+        busyOn(); render();
         try { await ltmRestore(cid, items); ltmOrig = ltmOrig.filter(o => !lost.includes(o)); await setValue('ltmorig:' + cid, JSON.stringify(ltmOrig));
           ltmDone = ltmDone.filter(k => !items.some(x => x.key === k)); await setValue('ltmdone:' + cid, JSON.stringify(ltmDone)); ltmGroups = null;
           toast('사건 ' + items.length + '개를 노트에 되살렸어요.', 'ok', 3500); await refresh(); if (nav.gsOn) gsSave(true); }
-        catch (e) { toast('되살리기 실패 · ' + errMsg(e), 'err'); } finally { busyNow = false; render(); } return; }
+        catch (e) { toast('되살리기 실패 · ' + errMsg(e), 'err'); } finally { busyOff(); render(); } return; }
       case 'jump': { const k = arg.split('|').pop(); nav.tab = tabFor(k); nav.view = null;
         if (nav.tab === 'story' || nav.tab === 'now') nav.mem = k; else if (nav.tab === 'people') nav.ppl = k === '인지·비밀' ? 'know' : k === '호칭·말투' ? 'speech' : k === '관계·감정선' ? 'map' : k === '감정선' ? 'feel' : 'list';
         render(); out('main').scrollTop = 0; return; }
@@ -11770,12 +11772,12 @@
         const partOnly = n.sel && !(fullNote && fullNote.upto === n.upto), on = !PROF.get(arg)?.isUser, mem = markUser(noteMemory(), arg, on);
         if (!mem) return toast('인물 칸에서 이 사람을 못 찾았어요.', 'err');
         for (const [k, v] of PROF) v.isUser = on && k === arg; keepScroll(render);
-        busyNow = true;
+        busyOn();
         try { if (n.parked) await park(chatId, mem, n.upto, n.turns, n.at);
           else { const msg = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(mem, n.upto, n.turns, n.at || undefined, n.by || '', partOnly)); }
           if (!partOnly) await saveFull(chatId, n.upto, mem, n.turns, n.at);
           await refresh();
-        } catch (e) { toast('저장 실패 · ' + e.message, 'err'); await refresh(); } finally { busyNow = false; keepScroll(render); }
+        } catch (e) { toast('저장 실패 · ' + e.message, 'err'); await refresh(); } finally { busyOff(); keepScroll(render); }
         return; }
       case 'thread': nav.thread = arg; return keepScroll(render);
       case 'graph': nav.view = 'graph'; nav.gsel = null; render(); return;
@@ -12095,14 +12097,14 @@
         const snaps = [{ t: 0, m: '' }]; for (const h of histList || []) { if (h.before) snaps.push({ t: h.from, m: h.before }); if (h.after && !isRg(h)) snaps.push({ t: h.to, m: h.after }); }
         const s0 = snaps.filter(x => x.t <= T).sort((a, b) => b.t - a.t)[0];
         if (s0.t === T && s0.m) return rgDraft(s0.m, T, '');
-        busyNow = true; render(); let base = s0.m, said = '';
+        busyOn(); render(); let base = s0.m, said = '';
         try { const all = await readAll(chatId), end = k => { let u = 0; for (let i = 0; i < all.length; i++) if (msgRole(all[i]) === 'user' && ++u === k) { let j = i; while (all[j + 1] && msgRole(all[j + 1]) !== 'user') j++; return j; } return -1; };
           const b = end(T); if (b < 0) throw new Error(T + '턴을 대화에서 못 찾았어요'); said = stripBlocks(msgText([...all.slice(0, b + 1)].reverse().find(m => msgRole(m) === 'user') || {})).replace(/\s+/g, ' ').slice(0, 40);
           if (s0.t < T) { startGen('summary', expectSummaryChars()); render(); toast(`회귀 준비 · ${s0.t ? '1~' + s0.t + '턴 노트에 ' : ''}${s0.t + 1}~${T}턴을 정리하는 중… 끝나면 미리보기가 떠요`, 'info'); const raw = await summarize(base, all.slice(s0.t ? end(s0.t) + 1 : 0, b + 1), '', [], s0.t + 1, !!base, '', `
 
 [회귀 지점] ${T}턴까지만 정리한다. 그 뒤 일은 쓰지 않는다.`); base = base ? mergeNote(base, raw) : raw; }
-        } catch (e) { busyNow = false; render(); return toast('회귀 준비 실패 · ' + e.message, 'err', 5000); }
-        busyNow = false; rgDraft(base, T, said ? `${T}턴에 보낸 말: "${said}…"` : ''); return; }
+        } catch (e) { busyOff(); render(); return toast('회귀 준비 실패 · ' + e.message, 'err', 5000); }
+        busyOff(); rgDraft(base, T, said ? `${T}턴에 보낸 말: "${said}…"` : ''); return; }
       case 'rgundo': { const h = histList[Number(arg)]; if (!h || busyNow) return;
         draft = { chat: chatIdFromPath(), sections: splitSections(h.before), uptoId: h.beforeUpto, turns: h.from, evidence: { ok: 0, bad: 0 }, kept: [], lost: [], restore: true, pregBack: h.preg || null, loveBack: h.love || null,
           sub: '회귀하기 바로 전 노트예요. 넣으면 회귀가 취소되고 임신 기록도 그때로 돌아가요.' };
@@ -12251,7 +12253,7 @@
       case 'reledit': nav.relEdit = true; render.keepGraph = true; keepScroll(render); setTimeout(() => root.querySelector('[data-relin]')?.focus(), 30); return;
       case 'relset': case 'relsave': { const pid = decodeURIComponent(String(arg)), [a, b] = pid.split('\u0000'), cid = chatIdFromPath(); if (!cid || busyNow || !a || !b) return;
         const to = act === 'relsave' ? String(root.querySelector('[data-relin]')?.value || '').trim().slice(0, 20) : ''; if (act === 'relsave' && !to) return toast('사이를 적어 주세요', 'info', 2000);
-        busyNow = true; render(); let hit = 0; try { hit = await relNoteSet(cid, a, b, to); } catch (e) { logErr('관계 알약', '노트 관계 줄 고치기 실패 · ' + e.message); } finally { busyNow = false; }
+        busyOn(); render(); let hit = 0; try { hit = await relNoteSet(cid, a, b, to); } catch (e) { logErr('관계 알약', '노트 관계 줄 고치기 실패 · ' + e.message); } finally { busyOff(); }
         const hid = !hit && act === 'relset' && relMemoChat === cid && relMemo[pid] && relMemo[pid][0] !== '-'; if (hid) { relMemo[pid] = '-' + relMemo[pid]; await setValue('relkind:' + cid, JSON.stringify(relMemo)); }
         nav.relPick = null; nav.relEdit = false; render.keepGraph = true; toast(hid ? '알약을 뺐어요 · 노트에 두 사람 관계 줄이 없어 노트는 그대로예요' : hit > 0 ? (to ? `'${to}'(으)로 고쳤어요 · 노트·스토리도 같이` : '연인 표시를 뺐어요 · 노트·스토리도 같이') : hit < 0 ? '이 기기엔 전체 기억이 없어서 못 고쳐요 · 정리한 기기에서 해 주세요' : '노트에서 두 사람 관계 줄을 못 찾았어요 · 노트 관리 › 인물에서 고쳐 주세요', hit > 0 ? 'ok' : 'info', 4000); return keepScroll(render); }
       case 'relinline': if (arg === '') { nav.inlineRel = null; nav.part = null; nav.lines = false; } else { nav.inlineRel = Number(arg); nav.key = '인물'; nav.lines = true; nav.relMode = 's'; nav.part = Number(arg); } return keepScroll(render);
