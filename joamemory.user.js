@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.67
+// @version      6.0.68
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1272,7 +1272,7 @@
   async function pregSnapPut(c, turn, j, pre = 'pregsnap:') { let o = null; try { o = JSON.parse(String(await getValue(pre + c, '') || 'null')); } catch (_) {}
     const list = (o?.list || []).filter(x => x.turn < turn);  list.push({ turn, j }); await setValue(pre + c, JSON.stringify({ title: roomTitle(), list: list.slice(-60) })); }
   async function pregRewind(c, again) { const t = (snapshot?.note?.turns || 0) + (snapshot?.fresh || []).filter(m => msgRole(m) === 'user').length; if (!t || c !== chatIdFromPath() || pregChat !== c) return;
-    if (!again) { let o0 = null; try { o0 = JSON.parse(String(await getValue('pregsnap:' + c, '') || 'null')); } catch (_) {} if ((o0?.list || []).some(x => x.turn > t)) setTimeout(async () => { try { const s = await readSinceLastNote(c); if (chatIdFromPath() === c && !busyNow) { snapshot = s; await pregRewind(c, true); if (isOpen()) render(); } } catch (_) {} }, 3000); return; }
+    if (!again) { let o0 = null; try { o0 = JSON.parse(String(await getValue('pregsnap:' + c, '') || 'null')); } catch (_) {} if ((o0?.list || []).some(x => x.turn > t)) setTimeout(async () => { try { const s = await readSinceLastNote(c); if (chatIdFromPath() === c && !noteBusy()) { snapshot = s; await pregRewind(c, true); if (isOpen()) render(); } } catch (_) {} }, 3000); return; }
     let o = null; try { o = JSON.parse(String(await getValue('pregsnap:' + c, '') || 'null')); } catch (_) {} const list = o?.list || []; if (!list.some(x => x.turn > t)) return;
     const keep = list.filter(x => x.turn <= t), x = keep[keep.length - 1]; await setValue('pregsnap:' + c, JSON.stringify({ ...o, list: keep }));
     if (x && x.j !== JSON.stringify(preg)) { await setValue('preg:' + c, x.j); await pregLoad(c); pregSave.at = ''; logErr('임신', '지운 대화 뒤 임신 기록을 ' + x.turn + '턴 때로 되돌림'); pageToast('지운 대화에 맞춰 임신 기록을 ' + x.turn + '턴 때로 되돌렸어요'); } }
@@ -1706,7 +1706,7 @@
     return `<div class="pg pg-book">${P_TEST}${cover}${kitAsk}${preg.unaware && !preg.kit ? pregKitHtml(mem, true) : ''}${week}${baby}${mom}${scan}${log}${foot}${kitView}</div>${devImgSheet()}`;
   }
   async function pregAppSync(chatId) {
-    const n = snapshot?.note; if (sceneOn || !preg?.on || !n || n.parked || n.sel || busyNow || chatId !== chatIdFromPath()) return;
+    const n = snapshot?.note; if (sceneOn || !preg?.on || !n || n.parked || n.sel || noteBusy() || chatId !== chatIdFromPath()) return;
     pregTick(snapshot, n.memory, ''); if (pregSig === (preg.sig ?? '')) return;
     try { await rewriteNote(chatId, n.memory); preg.sig = pregSig; pregSave(); } catch (e) { logErr('임신 줄', '앱 방식 노트 고쳐 쓰기 실패 · ' + e.message); }
   }
@@ -1933,7 +1933,7 @@
     loveSig = loveOut.join('\n');
   }
   async function loveAppSync(chatId) {
-    const n = snapshot?.note; if (sceneOn || !n || n.parked || n.sel || busyNow || chatId !== chatIdFromPath() || (!loveMode && !love?.sig)) return;
+    const n = snapshot?.note; if (sceneOn || !n || n.parked || n.sel || noteBusy() || chatId !== chatIdFromPath() || (!loveMode && !love?.sig)) return;
     loveTick(chatId, snapshot); love = love || {}; if (loveSig === (love.sig ?? '')) return;
     try { await rewriteNote(chatId, n.memory); love.sig = loveSig; loveSave(); } catch (e) { logErr('연애 줄', '앱 방식 노트 고쳐 쓰기 실패 · ' + e.message); }
   }
@@ -2016,7 +2016,7 @@
   function crSheetHtml() { const s = crs, X = `<button class="hbtn" data-act="shclose" aria-label="닫기">${icon('close', 'currentColor', 18)}</button>`, dis = s?.saving ? ' disabled' : '';
     const wrap = (h, b, cls = '') => `<div class="rsheet" data-act="shclose"><div class="rbox setbox cr-box${cls}" data-act="noop"><div class="cr-h">${h}</div>${b}${s?.undo && !s.edit && s.tab === 'prof' ? `<div class="cr-bar"><span>${esc(s.undo.msg)}</span><button data-act="crundo"${dis}>되돌리기</button></div>` : ''}</div></div>`;
     if (!s || s.id !== chatIdFromPath() || !s.ok || !s.profs) return wrap(`<b class="cr-tt">프로필 · 유저노트</b><span class="sp"></span>${X}`, `<div class="cr-b">${s?.err ? `<p class="muted">못 불러왔어요 · ${esc(s.err)}</p><button class="btn" data-act="crsheet">다시 불러오기</button>` : '<p class="muted">크랙에서 불러오는 중…</p>'}</div>`);
-    if (s.edit) { const e = s.edit; return wrap(`<button class="hbtn cr-bk" data-act="crback" aria-label="뒤로">${icon('back', 'currentColor', 18)}</button><b class="cr-tt">${e.id ? '프로필 수정' : '새 프로필'}</b><span class="sp"></span><button class="cr-tx" data-act="crsave"${dis}>${s.saving ? '저장 중…' : '저장'}</button>`, `<div class="cr-b"><input class="cr-in" data-out="crname" value="${esc(e.name)}" placeholder="이름" autocomplete="off"><input class="cr-in n" data-out="crnick" maxlength="12" value="${esc(e.nick)}" placeholder="별명 · 우리 보기 편하게 · 크랙엔 안 가요" autocomplete="off"><textarea class="cr-ta" data-out="crinfo" maxlength="500" placeholder="나이, 성격, 생김새">${esc(e.info)}</textarea><p class="cr-f"><span><b data-out="crcnt">${e.info.length}</b> / 500</span><span>${e.id ? '크랙 프로필이 바뀌어요' : '크랙 프로필에 추가돼요'}</span></p></div>`, ' w'); }
+    if (s.edit) { const e = s.edit; return wrap(`<button class="hbtn cr-bk" data-act="crback" aria-label="뒤로">${icon('back', 'currentColor', 18)}</button><b class="cr-tt">${e.id ? '프로필 수정' : '새 프로필'}</b><span class="sp"></span>${e.id ? `<button class="cr-tx cr-cp" data-act="crcopy"${dis}>복사</button>` : ''}<button class="cr-tx" data-act="crsave"${dis}>${s.saving ? '저장 중…' : '저장'}</button>`, `<div class="cr-b"><input class="cr-in" data-out="crname" value="${esc(e.name)}" placeholder="이름" autocomplete="off"><input class="cr-in n" data-out="crnick" maxlength="12" value="${esc(e.nick)}" placeholder="별명 · 우리 보기 편하게 · 크랙엔 안 가요" autocomplete="off"><textarea class="cr-ta" data-out="crinfo" maxlength="500" placeholder="나이, 성격, 생김새">${esc(e.info)}</textarea><p class="cr-f"><span><b data-out="crcnt">${e.info.length}</b> / 500</span><span>${e.id ? '크랙 프로필이 바뀌어요' : '크랙 프로필에 추가돼요'}</span></p></div>`, ' w'); }
     const tabs = `<button class="cr-tb" data-act="crtab" data-arg="prof" aria-pressed="${s.tab === 'prof'}">프로필</button><button class="cr-tb" data-act="crtab" data-arg="note" aria-pressed="${s.tab === 'note'}">유저노트</button>`, sv = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
     if (s.tab === 'prof') return wrap(s.q != null ? `<span class="cr-s">${sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input data-out="crq" value="${esc(s.q)}" placeholder="이름이나 글" autocomplete="off"></span><button class="hbtn" data-act="crfind" aria-label="찾기 닫기">${icon('close', 'currentColor', 18)}</button>` : `${tabs}<span class="sp"></span><button class="hbtn" data-act="crfind" aria-label="찾기">${sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}</button><button class="hbtn" data-act="credit" data-arg="" aria-label="새 프로필">${sv('<path d="M12 5v14M5 12h14"/>')}</button>${X}`, `<div class="cr-b cr-list">${crRows()}</div>`);
     const k = s.slot, t = crText(k), nums = [0, 1, 2, 3].map(i => `${i === 1 ? '<svg class="cr-cl" viewBox="0 0 24 24" aria-label="드라이브에 저장"><path d="M7.2 18.5h9.9a4.1 4.1 0 0 0 .7-8.1 5.9 5.9 0 0 0-11.3-1.1 4.7 4.7 0 0 0 .7 9.2Z"/></svg>' : ''}<button class="cr-n${s.draft[i] != null && s.draft[i] !== crBase(i) ? ' cr-mod' : ''}" data-act="crslot" data-arg="${i}" aria-pressed="${i === k}">${i || '기본'}</button>`).join('');
@@ -2729,6 +2729,7 @@
 - 고민·향후 계획은 【이름】 블록 안에 '고민: …', '향후 계획: …'으로 한 줄씩, 번호 없이 씀. 프로필 줄에 섞지 않음.
 - 현재상태에는 다음 장면까지 이어질 상태만 씀. 곧 바뀔 순간 상태(앉은 자리·자세·손에 든 컵·잠깐의 표정)는 쓰지 않음.
 - 한 번 허락·동의한 것을 늘 허락한 것으로 넓히지 않음. 약속·합의는 실제로 정한 범위·조건까지만 씀.
+- 폭력·성적 장면: 불필요한 신체 동작의 세부 순서·감각·잔혹한 묘사는 생략함.
 - 근거 줄은 [근거]에 적힌 칸에 더해, 현재상태의 둘만의 것에도 붙임(형식 예시대로). 줄거리·이정표·세계관에는 붙이지 않음.
 - 서사 고리 줄은 '- [열림] 종류 · 누가→누구 · 제목: …' 꼴로, 종류 다음에 그 약속·예정을 꺼낸 사람→받은 사람을 쓴다(둘이 함께 정했으면 '주태정·윤희수', 혼자 품은 목표면 이름 하나). 이미 있는 고리에 이게 없으면 이번에 그 고리를 고칠 때 붙인다.
 - 서사 고리: 이미 열려 있는 고리와 같은 약속·예정·일이 진행되거나 날짜·장소가 정해지면 새 고리를 만들지 않음. 그 고리를 제목 그대로 다시 써서 바뀐 것과 '지금:'·(마지막 언급)만 고치고, 원래 있던 내용(언제·누가 제안했는지·이어진 다른 약속)은 빼지 않음(예: '공연 및 작업실 초대'가 있는데 작업실 날짜가 정해지면 그 고리를 고침 · '작업실 방문' 고리를 새로 만들지 않음). 새 고리를 쓰기 전에 열린 고리를 하나씩 대조함: 같은 사람이 같은 목적으로 하는 일이면(표현·상대·방법만 다름 — 예: 직접 캐묻다가 부하에게 조사를 시킴) 새로 만들지 않고 그 고리의 '지금:'에 새 진행을 이어 씀. 하는 사람이 다르거나 목적이 다르면 같은 사건에 얽혀 있어도 따로 둠. 새 고리를 만들더라도 이번 대화로 상황이 달라진 열린 고리(막혔던 것이 풀림·답을 들음·단서가 나옴)는 '지금:'·(마지막 언급)을 꼭 고쳐 쓰고, 하려던 일이 이뤄졌으면 [닫힘]으로 바꿈.
@@ -4925,7 +4926,7 @@
     .pg-hb p{margin:0}.nf-sub{margin:6px 0 12px;font-size:12.5px;color:var(--graphite)}.nf-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nf-opt{border:1px solid var(--rule);border-radius:16px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0}.nf-opt b{font-size:14px;font-weight:800;color:var(--ink)}.nf-opt small{display:block;margin-top:4px;font-size:12px;line-height:1.45;color:var(--graphite)}.nf-ic{display:block;font-size:18px;margin-bottom:6px}.nf-tag{font-style:normal;font-size:10.5px;font-weight:800;margin-left:5px;padding:2px 6px;border-radius:999px;background:var(--mist);color:var(--acc-ink,#5B45B0);vertical-align:2px}.nf-opt .btn{width:100%;padding:9px 0;font-size:13.5px;text-align:center}.nf-foot{margin:12px 0 0;font-size:12px;color:var(--graphite)}@media (max-width:340px){.nf-opts{grid-template-columns:1fr}}.nf-pick{margin:12px 0 0;display:flex;flex-direction:column;gap:6px}.nf-pick>small{font-size:12px;color:var(--graphite)}.nf-pi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:10px 12px;border:1px solid var(--rule);border-radius:14px;background:var(--paper);font:inherit;text-align:left;cursor:pointer}.nf-pi b{font-size:13.5px;color:var(--ink)}.nf-pi small{font-size:11.5px;color:var(--graphite)}.nf-pi:hover{border-color:var(--acc)}.thw{display:block;margin:2px 0 2px;font-size:11.5px;font-weight:600;color:var(--graphite)}.thr-foot{position:relative;margin-top:4px;min-height:26px}.hka{float:right;display:inline-flex;gap:10px;line-height:26px}.hka button{all:unset;cursor:pointer;font-size:11.5px;color:var(--graphite,#8C869C)}.hka button:hover{color:var(--acc,#7B61D9)}.hke{display:flex;gap:6px;margin-top:6px}.hke input{flex:1;min-width:0;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--rule,#E6E1F0);border-radius:8px}.hke button{all:unset;cursor:pointer;font-size:12px;font-weight:700;color:var(--acc,#7B61D9);padding:0 4px}.thr-foot .evd{margin:0}.thr-foot>.pill-st{position:absolute;top:2px;right:0}.rvd{background:var(--paper);border:1px solid var(--rule);border-radius:20px;padding:14px 16px;margin:0 0 12px}.rvd-h b{font-size:15px;font-weight:800;color:var(--ink)}.rvd-h small{display:block;font-size:12px;color:var(--graphite);margin-top:2px}.rvd-c{margin-top:14px}.rvd-t{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}.rvd-t span{font-size:11.5px;color:var(--graphite)}.rvd-t b{font-size:13.5px;color:var(--ink)}.rvd-k{font-style:normal;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--mist);color:var(--acc-ink)}.rvd-k[data-k="지움"]{background:#FBE4E2;color:#B4443F}.rvd-k[data-k="새로"]{background:#E3F4EA;color:#2F7D4F}.rvd-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rvd-b{border:1px solid var(--rule);border-radius:14px;padding:10px;min-width:0;font-size:12.5px;line-height:1.55;color:var(--ink)}.rvd-b>small{display:block;font-size:11px;font-weight:800;color:var(--graphite);margin-bottom:4px}.rvd-b p{margin:0 0 4px;padding:1px 3px;word-break:break-all}.rvd-b p.del{color:#B4443F;text-decoration:line-through;background:#FBE4E2;border-radius:4px}.rvd-b p.add{color:#2F7D4F;background:#E3F4EA;border-radius:4px}.rvd-b p.none{color:var(--pencil)}.rvd-b p.same{color:var(--pencil);font-size:11.5px}.rvd-b p.why{color:var(--graphite);background:var(--mist);border-radius:4px}@media (max-width:340px){.rvd-g{grid-template-columns:1fr}}li:has(>.tl-rv),.thr:has(>.tl-rv){position:relative;padding-right:40px}.rvbar{display:flex;margin:0 0 10px}.rvbar-b{display:flex;align-items:center;gap:10px;flex:none}.rvbar-b .btn{padding:7px 14px;font-size:13px}.rvp{position:relative}.rvp.sel{outline-style:solid}.rv-ck{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:6px;border:2px solid var(--acc);background:var(--paper);display:grid;place-items:center;font-style:normal;z-index:1}.rv-ck.on{background:var(--acc)}.rv-ck.on::after{content:'✓';color:#fff;font-size:13px;font-weight:800;line-height:1}.rvbar.on{justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:var(--mist)}.rvbar.on .linkbtn{flex:none;white-space:nowrap}.rvbar.on b{display:block;font-size:13.5px;color:var(--ink)}.rvbar.on small{display:block;font-size:11.5px;color:var(--graphite);margin-top:2px}.rvp{outline:2px dashed var(--acc);outline-offset:2px;cursor:pointer}
     .wd-tile{background:var(--paper);border:1px solid var(--rule);border-radius:20px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0}
     .cr-card{background:var(--paper);border:1px solid var(--rule);border-radius:18px;margin:0 0 14px}.cr-open{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;padding:12px 16px;font:inherit;text-align:left;color:var(--ink);cursor:pointer}.cr-ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc-ink)}.cr-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}.cr-t b em{font-style:normal;margin-left:6px;font-size:12.5px;font-weight:500;color:var(--graphite)}.cr-t{flex:1;min-width:0}.cr-t b{display:block;font-size:14px;font-weight:700}.cr-t small{display:block;margin-top:1px;font-size:12px;color:var(--graphite);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cr-open i{font-style:normal;color:var(--graphite)}.cr-st{margin:0;padding:0 16px 12px 61px;font-size:12.5px;font-weight:600;color:var(--ink2)}.cr-st.ok{color:var(--acc-ink)}.cr-st span{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--graphite);line-height:1.5}.cr-st button{margin-left:8px;border:0;background:none;padding:0;font:inherit;color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-    .setbox.cr-box{position:relative;background:var(--canvas);padding:16px 18px 18px;width:min(430px,100%)}.cr-box.w{background:var(--paper)}.cr-tb{flex:none}.cr-h{display:flex;align-items:center;gap:14px;height:38px;margin-bottom:10px}.cr-h .sp{flex:1}.cr-h .hbtn{flex:none;margin:0 -8px;color:var(--ink2)}.cr-h svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cr-tb{border:0;border-bottom:2px solid transparent;background:none;padding:5px 0;font:inherit;font-size:15.5px;font-weight:700;color:var(--graphite);cursor:pointer;white-space:nowrap}.cr-tb[aria-pressed="true"]{color:var(--ink);border-color:var(--acc)}.cr-tt{font-size:16px;font-weight:700;color:var(--ink)}.cr-tx{border:0;background:none;font:inherit;font-size:13.5px;font-weight:600;color:var(--acc-ink);cursor:pointer;padding:8px 0}.cr-s{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border-bottom:1.5px solid var(--acc);height:34px;color:var(--ink2)}.cr-s input{flex:1;min-width:0;border:0;background:none;outline:0;padding:0;font:inherit;font-size:16px;color:var(--ink);box-shadow:none;height:32px}
+    .setbox.cr-box{position:relative;background:var(--canvas);padding:16px 18px 18px;width:min(430px,100%)}.cr-box.w{background:var(--paper)}.cr-tb{flex:none}.cr-h{display:flex;align-items:center;gap:14px;height:38px;margin-bottom:10px}.cr-h .sp{flex:1}.cr-h .hbtn{flex:none;margin:0 -8px;color:var(--ink2)}.cr-h svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cr-tb{border:0;border-bottom:2px solid transparent;background:none;padding:5px 0;font:inherit;font-size:15.5px;font-weight:700;color:var(--graphite);cursor:pointer;white-space:nowrap}.cr-tb[aria-pressed="true"]{color:var(--ink);border-color:var(--acc)}.cr-tt{font-size:16px;font-weight:700;color:var(--ink)}.cr-tx{border:0;background:none;font:inherit;font-size:13.5px;font-weight:600;color:var(--acc-ink);cursor:pointer;padding:8px 0}.cr-tx.cr-cp{color:var(--graphite);margin-right:16px}.cr-s{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border-bottom:1.5px solid var(--acc);height:34px;color:var(--ink2)}.cr-s input{flex:1;min-width:0;border:0;background:none;outline:0;padding:0;font:inherit;font-size:16px;color:var(--ink);box-shadow:none;height:32px}
     .cr-ns{flex:none;display:flex;align-items:center;gap:1px;margin-left:-9px}.cr-h .cr-cl{width:15px;height:15px;stroke-width:1.9;color:var(--graphite);margin:0 1px 0 5px}.cr-n{flex:none;position:relative;display:inline-grid;place-items:center;min-width:26px;height:26px;border:0;border-radius:13px;background:none;padding:0 8px;line-height:1;font:inherit;font-size:12.5px;font-weight:600;color:var(--graphite);cursor:pointer;white-space:nowrap}.cr-n[aria-pressed="true"]{background:var(--acc);color:#fff}.cr-n.cr-mod::after{content:"";position:absolute;right:2px;top:1px;width:6px;height:6px;border-radius:50%;background:#F2A33A}
     .cr-b{height:min(430px,calc(var(--vvh,100vh) - 150px));scrollbar-width:thin;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}.cr-list{margin:0 -4px;padding:0 4px;display:block}.cr-p{display:flex;align-items:flex-start;background:var(--paper);border:1px solid var(--rule);border-radius:16px;margin-bottom:8px}.cr-p.on{border-color:var(--acc);box-shadow:inset 0 0 0 .5px var(--acc)}.cr-pk{flex:1;min-width:0;border:0;background:none;padding:12px 4px 12px 14px;font:inherit;text-align:left;color:var(--ink);cursor:pointer}.cr-pk b{display:flex;align-items:center;gap:7px;font-size:14.5px;font-weight:700}.cr-p:not(.on) em{display:none}.cr-pk em{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--acc);border-radius:99px;padding:2px 8px}.cr-pk small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;font-size:12.5px;line-height:1.5;color:var(--graphite)}.cr-pk b i{font-style:normal;font-size:12.5px;font-weight:500;color:var(--graphite)}.cr-r{flex:none;display:flex;align-items:center;padding:5px 6px 0 0}.cr-fv{border:0;background:none;padding:9px 7px;font-size:16px;line-height:1;color:var(--rule);cursor:pointer}.cr-fv[aria-pressed="true"]{color:var(--acc)}.cr-e{border:0;background:none;padding:10px 8px;font:inherit;font-size:12px;font-weight:600;color:var(--graphite);cursor:pointer}.cr-e.del{color:#D7263D}
     .cr-in{border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;outline:0;box-shadow:none;padding:6px 0 10px;margin-bottom:10px;font:inherit;font-size:16px;font-weight:600;color:var(--ink);width:100%}.cr-in.n{font-weight:500;color:var(--ink2)}@media (hover:hover) and (pointer:fine){.cr-in.n{font-size:14px}}.cr-ta{flex:1;min-height:120px;width:100%;border:0;background:none;outline:0;box-shadow:none;resize:none;padding:2px 8px 2px 0;margin:0;font:inherit;font-size:16px;line-height:1.75;color:var(--ink);scrollbar-width:thin;border-radius:0}.cr-box input:focus,.cr-box textarea:focus{outline:0;box-shadow:none}.cr-box .cr-in:focus{border-color:var(--acc)}@media (hover:hover) and (pointer:fine){.cr-ta{font-size:14.5px}}.cr-f{flex:none;display:flex;justify-content:space-between;margin:8px 0 0;font-size:12px;color:var(--graphite)}.cr-f{align-items:center}.cr-f b{font-size:12px;font-weight:600}.cr-f .over{color:#D7263D}.cr-bs{flex:none;display:grid;grid-template-columns:108px 1fr;gap:8px;margin-top:12px}.cr-bs button{height:46px;border:0;border-radius:14px;padding:0;white-space:nowrap;font:inherit;font-size:14px;font-weight:600;background:var(--mist);color:var(--ink2);cursor:pointer}.cr-bs button:disabled{opacity:.55}.cr-bs .p{background:var(--acc);color:#fff}.cr-bar{display:flex;justify-content:space-between;align-items:center;position:absolute;left:16px;right:16px;bottom:16px;background:var(--ink);color:var(--paper);border-radius:14px;box-shadow:0 8px 22px rgba(30,20,60,.2);padding:4px 6px 4px 16px;font-size:13px}.cr-bar button{border:0;background:none;padding:10px;font:inherit;font-weight:600;color:#CBBDFF;cursor:pointer}
@@ -5232,6 +5233,7 @@
   }
   const openSheet = on => { host.classList.toggle('open', on); lockPage(on); if (on) { fitScreen(); if (ui('.cr-card') && crs?.id !== chatIdFromPath()) crsLoad(); } else crFlush(); };
 
+  let etcBusy = false; const noteBusy = () => busyNow && !etcBusy;
   let snapshot = null, draft = null, cycle = 20, busyNow = false, loading = false, movedInfo = '', usage = [];
   const fresh = () => ({ tab: 'home', view: null, key: null, mem: '현재상태', ppl: 'list', thread: 'open' });
   let nav = fresh();
@@ -5699,7 +5701,7 @@
   const fxMdChip = g => { const m = FX_MODELS.find(x => x[0] === g); return m ? `<span class="fx-md${g === crkMdl() ? ' now' : ''}" style="--c:${m[2]}"><i></i>${m[1]}</span>` : ''; };
   const fxMdQ = '<details class="pg-hq qi"><summary class="nf-q" aria-label="모델 설명">?</summary><span class="pg-hb"><span>고르면 그 모델일 때만 넣어요</span><span>안 고르면 항상 넣어요</span></span></details>';
   const fxMdPills = (v, act) => FX_MODELS.map(([g, l]) => `<button data-act="${act}" data-arg="${g}" aria-pressed="${(v || '') === g}">${l}</button>`).join('');
-  async function fxMdlSync(only) { const cid = chatIdFromPath(), m = crkMdl(); if (!cid || !m || FX_MDL_CID !== cid || !Object.keys(FX_MDL).some(k => k !== '@') || (!only && FX_MDL['@'] === m) || !snapshot?.note || busyNow) return;
+  async function fxMdlSync(only) { const cid = chatIdFromPath(), m = crkMdl(); if (!cid || !m || FX_MDL_CID !== cid || !Object.keys(FX_MDL).some(k => k !== '@') || (!only && FX_MDL['@'] === m) || !snapshot?.note || noteBusy()) return;
     if (!only) { FX_MDL['@'] = m; await fxMdlSave(cid); } const ch = [];
     for (const it of fixItems(editBody(FIXED))) { const g = it.head && (!only || only(it)) && fxMdlOf(it); if (!g) continue; const key = FIXED + '|' + itemKey(it.head), off = g !== m; if (off !== NO_INJ.has(key)) ch.push([key, off]); }
     if (!ch.length) return only && keepView(); const on = ch.filter(x => !x[1]).length, off = ch.length - on;
@@ -5789,9 +5791,20 @@
   }
   async function fixSaveAll(text) {
     if (snapshot?.note) return fxSaveBody(text, '');
-    nav.prevView = nav.view; nav.prevKey = nav.key; nav.view = 'edit'; nav.key = FIXED; nav.part = null; nav.fxEdit = null; nav.lines = false;
-    const ta = document.createElement('textarea'); ta.hidden = true; ta.dataset.out = 'editor'; ta.value = text; ui('main').appendChild(ta);
-    await saveEdit(); nav.view = null; nav.tab = 'fixed'; render();
+    const chatId = chatIdFromPath();
+    if (busyNow) toast('정리하는 중이라 아직 저장 못 했어요 · 끝나고 다시 눌러 주세요(쓰던 글은 그대로 있어요)', 'info', 4000);
+    else if (chatId && await fxSaveFirst(chatId, text) != null) await refresh();
+    nav.view = null; nav.tab = 'fixed'; render();
+  }
+  async function fxSaveFirst(chatId, body, paint) {
+    const all = snapshot?.all || [], chat = all.filter(isChat), carrier = pickCarrier(all);
+    if (!carrier || !chat.length) { toast('AI 첫 답이 있어야 넣을 수 있어요. 대화를 한 번 시작한 뒤 넣어 주세요.', 'info', 4000); return null; }
+    busyNow = true; paint?.(); toast('저장하는 중…');
+    try { const memory = '■ ' + FIXED + '\n' + String(body).trim(), upto = msgId(chat[0]), at = new Date().toISOString(); await fxTouch(chatId); await fxKeepSet(chatId, body, true);
+      const msg = await readMessage(chatId, msgId(carrier)); await writeMessage(chatId, msgId(carrier), stripBlocks(msgText(msg)).trimEnd() + buildBlock(memory, upto, 0, at, DEVICE));
+      await saveFull(chatId, upto, memory, 0, at);
+      toast('저장했어요. 바로 채팅에 들어가고, 첫 정리 때도 이 설정은 그대로 둬요.', 'ok', 3500); return true;
+    } catch (e) { toast('저장 실패 · ' + e.message, 'err'); return false; } finally { busyNow = false; }
   }
   let fxOps = [], fxPend = [];
   function fxInjLater(cid, op) { op(); fxOps.push([cid, op]); const my = fxOps.length, keepY = () => { const y = out('main')?.scrollTop || 0; render(); if (out('main')) out('main').scrollTop = y; };
@@ -6962,7 +6975,7 @@
   async function makePhone(name, from = 0, to = 0, update = false) {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = update && phoneData[name] ? phoneData[name] : null; if (upd) { from = recUpto(upd) + 1; to = turnEnd(); if (from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; } }
-    busyNow = true; startGen('phone'); render(); toast(`${josa(name, '이', '가')} 폰을 꾸미는 중이에요… (30초~1분)`);
+    busyNow = etcBusy = true; startGen('phone'); render(); toast(`${josa(name, '이', '가')} 폰을 꾸미는 중이에요… (30초~1분)`);
     try {
       const others = Object.entries(phoneData).filter(([n]) => n !== name).map(([n, r]) => `${n}: 팔로워 ${r.data?.insta?.followers || '-'} · 잔고 ${r.data?.bank?.balance || '-'} · 씀씀이 ${r.data?.bank?.spend || '-'} · 거래처 ${(r.data?.bank?.tx || []).map(t => t.title).slice(0, 6).join('/') || '-'} · 메모 ${(r.data?.memo || []).map(t => t.title).slice(0, 8).join('/') || '-'} · 아이디 ${r.data?.insta?.id || '-'}`).join('\n');
       const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
@@ -6979,7 +6992,7 @@
       await setValue('phone:' + chatId, JSON.stringify(phoneData));
       nav.phScreen = 'home'; toast(`${name}의 폰이 열렸어요 📱`, 'ok', 2500);
     } catch (e) { toast('폰 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyNow = etcBusy = false; render(); }
   }
   function phView(x) {
     const R = (Array.isArray(x.rows) ? x.rows : []).filter(r => r && (r.title || r.sub || r.right)).slice(0, 10), v = String(x.view || '');
@@ -7359,7 +7372,7 @@
   async function makePc(name, from = 0, to = 0, update = false) {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = update && pcData[name] ? pcData[name] : null; if (upd) { from = recUpto(upd) + 1; to = turnEnd(); if (from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; } }
-    busyNow = true; startGen('pc'); render(); toast(`${josa(name, '이', '가')} 컴퓨터를 켜는 중이에요… (30초~1분)`);
+    busyNow = etcBusy = true; startGen('pc'); render(); toast(`${josa(name, '이', '가')} 컴퓨터를 켜는 중이에요… (30초~1분)`);
     try {
       const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
       const ph = phoneData[name]?.data, phone = ph ? `[이 인물의 폰 — 같은 사람답게 이어지게] 씀씀이 ${ph.bank?.spend || '-'} · 메모 ${(ph.memo || []).map(t => t.title).slice(0, 8).join('/') || '-'} · 검색 ${(ph.search || []).map(t => t.q).slice(0, 6).join('/') || '-'}\n` : '';
@@ -7371,7 +7384,7 @@
       await setValue('pc:' + chatId, JSON.stringify(pcData));
       nav.pcScreen = 'home'; toast(`${name}의 컴퓨터가 켜졌어요 💻`, 'ok', 2500);
     } catch (e) { toast('컴퓨터 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyNow = etcBusy = false; render(); }
   }
   function scrubPcUser(d0) {
     const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
@@ -7504,7 +7517,7 @@
       const bar = c.querySelector('.gp-bar'); bar.classList.toggle('ind', !v.pct); bar.firstElementChild.style.width = (v.pct || 35) + '%'; });
   }
   setInterval(() => { if (!busyNow || netIn > 0 || Date.now() - netLast < 180000) return;
-    busyNow = false; try { autoBusy = false; busyRoom = ''; autoSum.free?.(); } catch (_) {} genProg = null; logErr('정리', '3분 넘게 AI 연결 없이 멈춰 있어서 풀었어요(중간에 끊김) · 다시 눌러 주세요');
+    busyNow = etcBusy = false; try { autoBusy = false; busyRoom = ''; autoSum.free?.(); } catch (_) {} genProg = null; logErr('정리', '3분 넘게 AI 연결 없이 멈춰 있어서 풀었어요(중간에 끊김) · 다시 눌러 주세요');
     toast('정리가 중간에 끊겨서 멈췄어요 · 다시 눌러 주세요 · 쓴 돈은 그 AI가 답한 만큼만', 'err', 6000); try { repaintInline(); } catch (_) {} if (isOpen()) render(); }, 15000);
   const etcGen = () => busyNow && !!genProg && !['summary', 'pack'].includes(genProg.kind);
   const chunkLine = () => chunkRun && busyNow && genProg?.kind === 'summary' ? `<p class="gp-info">나눠서 정리 · ${chunkRun.done + 1}번째 묶음${chunkRun.total ? ` / ${chunkRun.total}` : ''}${chunkRun.stop ? ' · 이 묶음까지 넣고 멈춰요' : ` · <button class="linkbtn" data-act="chunkstop">멈추기</button>`}</p>` : '';
@@ -7533,7 +7546,7 @@
   const etcMemory = async (chatId, from = boardData?.from, to = boardData?.to) => { if (snapshot?.note) return dropProofLines(noteMemory()); const end = freshTurns(); if (!(from && to)) { from = Math.max(1, end - 29); to = end; } return end ? (await rangeLogText(chatId, from, to, '기억 노트가 없어 대화 원문으로 대신함. 인물·관계는 여기서 읽을 것', 120000)).trim() : ''; };
   async function makeBoard(from = 0, to = 0) {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
-    busyNow = true; startGen('board', 12); render(); toast('커뮤니티를 여는 중이에요… (30초~1분)');
+    busyNow = etcBusy = true; startGen('board', 12); render(); toast('커뮤니티를 여는 중이에요… (30초~1분)');
     try {
       const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
       const who = users.length ? `[유저] ${users.join(', ')} — 이 사람이 쓴 글·댓글은 만들지 말 것` : '[유저] 노트에 표시 없음 — RP 상대로 보이는 주인공이 쓴 글은 만들지 말 것';
@@ -7546,7 +7559,7 @@
       await setValue('board:' + chatId, JSON.stringify(boardData));
       nav.bdPost = null; nav.bdBoard = ''; toast('커뮤니티가 열렸어요 🗨', 'ok', 2500);
     } catch (e) { toast('커뮤니티 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyNow = etcBusy = false; render(); }
   }
   const BOARD_MORE = `\n\n[이번엔 '새로고침']\n- 이미 만들어진 커뮤니티에 방금 올라온 새 글만 만든다. 사이트 이름·소개·게시판·공지·핫플은 다시 만들지 않는다. 위의 개수 규칙(전체 10~14개 등)과 출력 형식은 무시하고, JSON은 {"posts":[...]} 하나만 낸다(글 모양은 위와 같다).\n- 새 글은 4~6개. 게시판은 [이미 있는 게시판] 이름 중에서만, 여러 게시판에 고루. 글마다 댓글 4~8개(대댓글 섞기). 방금 올라온 글이므로 ago는 '방금'·'3분 전'·'20분 전'·'1시간 전' 정도, 조회·추천은 아직 적은 편(hot은 대부분 false).\n- [이미 올라온 글 제목]과 겹치거나 비슷한 글은 쓰지 않는다. 같은 화제를 이어 가더라도 후속 글·반응·다른 사람의 목격담처럼 새 각도로.
 - 세 줄 요약 요구·"이게 맞냐"·주작 의심 같은 단골 멘트는 이번 새 글 전체에서 한 번 이하.`;
@@ -7564,7 +7577,7 @@
 - 방금 올라온 글이라 ago는 '방금'~'1시간 전', 조회·추천은 아직 적은 편.`;
   async function refreshBoard(only = '') {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot || !boardData?.data) return;
-    busyNow = true; startGen('more', 5); render(); toast('새 글을 불러오는 중이에요… (10~30초)');
+    busyNow = etcBusy = true; startGen('more', 5); render(); toast('새 글을 불러오는 중이에요… (10~30초)');
     try {
       const d = boardData.data, posts = d.posts || [];
       const names = (d.boards || []).map(b => typeof b === 'string' ? b : b.name).filter(Boolean);
@@ -7593,7 +7606,7 @@
       await setValue('board:' + chatId, JSON.stringify(boardData));
       nav.bdPost = null; if (only) (nav.bdPage || (nav.bdPage = {}))[only] = 1; toast(`${only ? `'${only}'에 ` : ''}새 글 ${fresh.length}개가 올라왔어요 🔄`, 'ok', 2500);
     } catch (e) { toast('새로고침 실패 · ' + e.message, 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyNow = etcBusy = false; render(); }
   }
   const VIBE = {};
   const boardColors = nm => [['#FF7A59', '#FFB36B'], ['#7B61FF', '#C08CFF'], ['#13B38B', '#7EDBB8'], ['#E24A6A', '#FF9AA2'], ['#2E3A59', '#6B7FB0'], ['#F2994A', '#F2C94C']][[...String(nm || '')].reduce((a, ch) => a + ch.codePointAt(0), 0) % 6];
@@ -7875,7 +7888,7 @@
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = update && newsData?.data ? newsData : null;
     if (upd) { from = recUpto(upd) + 1; to = turnEnd(); if (from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; } }
-    busyNow = true; startGen('news'); render(); toast(upd ? '새 기사를 불러오는 중이에요… (10~30초)' : '뉴스를 여는 중이에요… (30초~1분)');
+    busyNow = etcBusy = true; startGen('news'); render(); toast(upd ? '새 기사를 불러오는 중이에요… (10~30초)' : '뉴스를 여는 중이에요… (30초~1분)');
     try {
       const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
       const who = users.length ? `[유저] ${users.join(', ')} — 이 사람의 댓글·대사는 만들지 말 것` : '[유저] 노트에 표시 없음 — RP 상대로 보이는 주인공의 댓글·대사는 만들지 말 것';
@@ -7895,7 +7908,7 @@
       await setValue('news:' + chatId, JSON.stringify(newsData));
       nav.nwArt = null; nav.nwCat = ''; toast(upd ? '새 기사가 올라왔어요 📰' : '뉴스가 열렸어요 📰', 'ok', 2500);
     } catch (e) { toast('뉴스 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyNow = etcBusy = false; render(); }
   }
   const photoHtml = (raw, cls) => { const t = String(raw || '').replace(/^\[사진\s*[:：]?\s*|\]$/g, '').trim(), m = t.match(/^[\p{Extended_Pictographic}\u200d\ufe0f\s]+/u), em = m ? m[0].trim() : '', cap = t.slice(m ? m[0].length : 0).trim();
     return `<p class="${cls}">${em ? `<span class="nw-em">${esc(em)}</span>` : ''}<small>${esc(cap || (em ? '' : t))}</small></p>`; };
@@ -7983,7 +7996,7 @@
     const upd = update && betData?.markets?.length ? betData : null;
     const todo = upd ? open.filter(t => !upd.markets.some(m => sqT(m.hook) === sqT(hookName(t.title)))) : open;
     if (upd && !todo.length) { toast('새 떡밥이 없어요. 고리가 새로 열리면 반영돼요.', 'info', 2500); return; }
-    busyNow = true; startGen('bet'); render(); toast(upd ? '새 떡밥을 올리는 중이에요… (10~30초)' : '베팅판을 여는 중이에요… (30초~1분)');
+    busyNow = etcBusy = true; startGen('bet'); render(); toast(upd ? '새 떡밥을 올리는 중이에요… (10~30초)' : '베팅판을 여는 중이에요… (30초~1분)');
     try {
       const hooks = todo.map(t => `- ${hookName(t.title)}: ${t.text}`).join('\n');
       const base = snapshot.note ? ['[기억 노트]', dropProofLines(noteMemory())] : [await etcMemory(chatId, from, to)];
@@ -7999,7 +8012,7 @@
       await setValue('bet:' + chatId, JSON.stringify(betData));
       toast(upd ? '새 떡밥이 올라왔어요 🎲' : '베팅판이 열렸어요 🎲', 'ok', 2500);
     } catch (e) { toast('베팅판 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyNow = etcBusy = false; render(); }
   }
   let btTyping = -1;
   async function betComment(i) {
@@ -8063,7 +8076,7 @@
     const upd = more && talkData?.segments?.length ? talkData : null;
     if (upd) guests = upd.guests;
     if (!guests?.length) { toast('게스트를 먼저 골라 주세요.', 'info', 2500); return; }
-    busyNow = true; startGen('talk'); render(); toast(upd ? '다음 코너를 녹화하는 중이에요… (20~40초)' : '토크쇼를 녹화하는 중이에요… (30초~1분)');
+    busyNow = etcBusy = true; startGen('talk'); render(); toast(upd ? '다음 코너를 녹화하는 중이에요… (20~40초)' : '토크쇼를 녹화하는 중이에요… (30초~1분)');
     try {
       const base = snapshot.note ? ['[기억 노트]', dropProofLines(noteMemory()), ...(from && to ? [await rangeLogText(chatId, from, to, '이 장면들을 토크 화제로 특히 많이 쓸 것')] : [])] : [await etcMemory(chatId, from, to)];
       const sofar = upd ? ['', '[지금까지 대본]', upd.segments.map(s => `# ${s.title}\n` + s.lines.map(l => `${l.who}: ${l.text}`).join('\n')).join('\n\n')] : [];
@@ -8078,7 +8091,7 @@
       await setValue('talk:' + chatId, JSON.stringify(talkData));
       nav.tkSeg = upd ? upd.segments.length - segs.length : 0; toast(upd ? '다음 코너가 녹화됐어요 🎤' : '토크쇼가 녹화됐어요 🎤', 'ok', 2500);
     } catch (e) { toast('토크쇼 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyNow = etcBusy = false; render(); }
   }
   function talkHtml() {
     const head = devSeg();
@@ -8110,7 +8123,7 @@
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = more && rvData?.places?.length ? rvData : null, to = turnEnd(), from = upd ? recUpto(upd) + 1 : 0;
     if (upd && from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; }
-    busyNow = true; startGen('rv'); render(); toast(upd ? '새 리뷰 모으는 중… (20~40초)' : '리뷰 모으는 중… (30초~1분)');
+    busyNow = etcBusy = true; startGen('rv'); render(); toast(upd ? '새 리뷰 모으는 중… (20~40초)' : '리뷰 모으는 중… (30초~1분)');
     try {
       const base = [await etcMemory(chatId, Math.max(1, to - 29), to), ...(upd && snapshot.note ? ['', await rangeLogText(chatId, from, to, '이번에 새로 생긴 장면 — 여기서 같이 간 곳을 찾을 것', 60000)] : [])];
       const raw = await askModelRetry(withRules(RV_PROMPT, ETC_KO + etcRoll(true)) + (upd ? RV_MORE : ''), [etcWho('리뷰·대사·속마음'), '[이번 진상] ' + (Math.random() < 0.35 ? '한 곳에만 1개' : '이번엔 없음'), '', ...base, ...(upd ? ['', '[이미 있는 곳] ' + upd.places.map(x => x.name).join(' / ')] : [])].join('\n'), upd ? '🔥리뷰 새 이야기' : '🔥리뷰');
@@ -8126,7 +8139,7 @@
       await setValue('rv:' + chatId, JSON.stringify(rvData));
       nav.rvAt = Math.max(0, at); toast(upd ? '새 리뷰가 올라왔어요 💞' : '리뷰를 모았어요 💞', 'ok', 2500);
     } catch (e) { toast('리뷰 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyNow = etcBusy = false; render(); }
   }
   function rvHtml() {
     const head = devSeg();
@@ -8152,7 +8165,7 @@
     const users = etcUsers(), all = etcPeople().filter(n => !PROF.get(n)?.isUser), picked = (nav.ifPick || []).filter(n => all.includes(n)), names = picked;
     if (!all.length) { toast('노트에 인물이 아직 없어요. 정리를 한 번 하고 오세요.', 'info', 3000); return; }
     if (!names.length) { toast('보고 싶은 사람을 먼저 골라 주세요.', 'info', 2500); return; }
-    busyNow = true; startGen('if'); render(); toast('속마음을 보는 중이에요… (20~40초)');
+    busyNow = etcBusy = true; startGen('if'); render(); toast('속마음을 보는 중이에요… (20~40초)');
     try {
       const mats = (() => { try { const t = k => blocksOf(bodyOf(k)).map(b => String(b.title || '').replace(/^\[|\]$/g, '').replace(/^[\d.\s~-]+-/, '').replace(/\s*\(.*$/, '').trim()).filter(x => x && x.length <= 30);
         return pickN([...t('소지품'), ...t('장소·조직'), ...t('날짜로그').slice(0, !typed && kind[0] === '꿈' ? -8 : undefined), ...t('인지·비밀'), ...all], dice([2, 2, 3])); } catch (_) { return []; } })();
@@ -8167,7 +8180,7 @@
       await setValue('if:' + chatId, JSON.stringify(ifData));
       toast('속마음이 나왔어요 💭', 'ok', 2500);
     } catch (e) { toast('속마음 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyNow = etcBusy = false; render(); }
   }
   const ifBlock = (r, c) => [BT, r.kind === '꿈' ? `🌙 ${bdQ(c.who)} · ${c.day ? c.day + ' 아침 꿈' : '어제 꿈'}` : `💭 ${bdQ(c.who)} · 만약에 · 실제로 일어난 일 아님 — ${bdQ(r.sit)}`, bdQ(c.act), BT].join('\n');
   async function ifNote(arg) {
@@ -8203,7 +8216,7 @@
     return o ? d : null;
   }
   async function onceAppSync(chatId) {
-    const n = snapshot?.note; if (sceneOn || !n || n.parked || busyNow || chatId !== chatIdFromPath()) return;
+    const n = snapshot?.note; if (sceneOn || !n || n.parked || noteBusy() || chatId !== chatIdFromPath()) return;
     const d = await onceTick(chatId, snapshot), cur = String(msgText((snapshot.all || []).find(m => msgId(m) === n.carrierId) || {}) || ''), has = /※ 꿈 메모\(/.test(cur);
     if (onceOut.length ? has : !has) return;
     try { await rewriteNote(chatId, n.memory); await onceDone(chatId, d); } catch (e) { logErr('꿈 줄', '앱 방식 노트 고쳐 쓰기 실패 · ' + e.message); }
@@ -8243,7 +8256,7 @@
   async function makeGc(from = 0, to = 0, more = false) {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = more && gcData?.rooms?.length ? gcData : null;
-    busyNow = true; startGen('gc'); render(); toast(upd ? '단톡방을 이어서 엿보는 중이에요… (20~40초)' : '단톡방을 엿보는 중이에요… (30초~1분)');
+    busyNow = etcBusy = true; startGen('gc'); render(); toast(upd ? '단톡방을 이어서 엿보는 중이에요… (20~40초)' : '단톡방을 엿보는 중이에요… (30초~1분)');
     try {
       const base = upd && !snapshot.note ? [await etcMemory(chatId, upd.from, upd.to)] : await etcBase(chatId, from, to);
       const sofar = upd ? ['', '[지금까지 대화]', upd.rooms.map(r => '# ' + r.name + ' (' + (r.members || []).join(', ') + ')\n' + r.thread.slice(-40).map(l => l.from + ': ' + (l.photo ? '[사진: ' + l.photo + '] ' : '') + (l.text || '')).join('\n')).join('\n\n')] : [];
@@ -8261,7 +8274,7 @@
       await setValue('gc:' + chatId, JSON.stringify(gcData));
       toast(upd ? '새 메시지가 왔어요 💬' : '단톡방이 열렸어요 💬', 'ok', 2500);
     } catch (e) { toast('단톡방 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyNow = etcBusy = false; render(); }
   }
   function gcHtml() {
     const head = devSeg();
@@ -8438,6 +8451,7 @@
     catch (e) { toast('고치기 실패 · ' + errMsg(e), 'err'); }
   }
   async function ltmDel(ids, back = false) {
+    if (busyNow) return toast('다른 작업이 끝난 뒤에 다시 눌러 주세요.', 'info', 2500);
     const chatId = chatIdFromPath(), list = (ltmData?.items || []).filter(x => [].concat(ids).includes(x.id));
     const origOf = it => ltmOrig.find(x => x.title === it.title && x.items?.length), os = list.map(origOf).filter(Boolean), n = os.reduce((a, o) => a + o.items.length, 0);
     if (!chatId || !list.length || (back && !n)) return;
@@ -8881,7 +8895,7 @@
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
     const upd = update && wikiData?.data ? wikiData : null;
     if (upd) { from = recUpto(upd) + 1; to = turnEnd(); if (from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; } }
-    busyNow = true; startGen('wiki'); render(); toast(upd ? '위키를 고치는 중이에요…' : '위키를 여는 중이에요… (30초~1분)');
+    busyNow = etcBusy = true; startGen('wiki'); render(); toast(upd ? '위키를 고치는 중이에요…' : '위키를 여는 중이에요… (30초~1분)');
     try {
       const more = upd ? ['', '[위키] ' + (upd.data.site || ''), '[이미 있는 문서] ' + (upd.data.docs || []).map(d => d.title).join(', '), await rangeLogText(chatId, from, to, '새로 나온 대화 — 이 일을 위키에 반영', 60000)] : [];
       const base = upd && !snapshot.note ? [await etcMemory(chatId, upd.from, upd.to)] : await etcBase(chatId, from, to);
@@ -8896,7 +8910,7 @@
       await setValue('wiki:' + chatId, JSON.stringify(wikiData));
       nav.wkDoc = null; nav.wkTab = ''; toast(upd ? '위키가 고쳐졌어요 📚' : '위키가 열렸어요 📚', 'ok', 2500);
     } catch (e) { toast('위키 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyNow = etcBusy = false; render(); }
   }
   async function makeLive(from = 0, to = 0, update = false) {
     const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
@@ -8904,7 +8918,7 @@
     if (upd && !(from && to)) { from = recUpto(upd) + 1; to = turnEnd(); }
     if (upd && from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; }
     if (!from || !to) { to = to || turnEnd(); from = from || Math.max(1, to - 24); }
-    busyNow = true; startGen('live'); render(); toast(upd ? '다음 화 방송 시작…' : '방송 시작… (30초~1분)');
+    busyNow = etcBusy = true; startGen('live'); render(); toast(upd ? '다음 화 방송 시작…' : '방송 시작… (30초~1분)');
     try {
       const prev = upd ? ['', '[드라마] ' + upd.drama, '[지난 화] ' + upd.eps.map(e => e.no + '화 ' + e.sub).join(' / ')] : [];
       const base = snapshot.note ? ['[기억 노트]', dropProofLines(noteMemory())] : [];
@@ -8916,7 +8930,7 @@
       await setValue('live:' + chatId, JSON.stringify(liveData));
       nav.lvEp = ep.no - 1; nav.lvFresh = ep.no - 1; (nav.lvShownBy || (nav.lvShownBy = {}))[ep.no - 1] = 0; lvMoreN = 0; nav.lvPause = false; toast(ep.no + '화 방송 시작 📺', 'ok', 2500);
     } catch (e) { toast('실시간톡 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { busyNow = false; render(); }
+    finally { busyNow = etcBusy = false; render(); }
   }
   const LIVE_MORE = '너는 RP 드라마 실시간 채팅방의 시청자들이다. 같은 화 채팅이 계속 이어진다. [최근 채팅]과 [이번 화 장면]을 보고 그다음에 올라올 채팅 20~30줄을 쓴다.\n- 이 지침에는 예시 문장이 없다. [최근 채팅]에 나온 말·드립·닉네임을 되풀이하지 않고 새로 짓는다(다시 나온 사람은 같은 닉으로).\n- 말투는 디시·더쿠·트위터(X)·오타쿠 커뮤 등 서로 다른 커뮤 말투를 섞는다.\n- 음담패설 도배러·분탕러가 가끔 끼고(노골적 묘사 없이), 이모지를 섞고 가끔 큰 스티커 {\"sticker\":\"이모지\"}도.\n- 방금 장면 곱씹기·되감기 요청·새로 들어온 시청자·싸움 이어 가기·훈수·지 말만 하기·도배·다음 화 예측·작가 욕·커플 이름 투표. 후원 줄은 0~1개 {"donate":금액,"nick":"","text":""}. 장면 줄은 쓰지 않는다.\n- 고자극 음지 말투(서로 다른 커뮤 말투). 유저(사용자 캐릭터)도 응원·비난·조롱 대상까지 열려 있지만 유저의 채팅·대사·속마음은 쓰지 않는다. 현실 성별·지역·집단 멸칭, 노골적 성행위 묘사, 미성년자 성적 내용은 금지.\n- 아주 가끔(0~1줄) 노트 인물이 몰래 끼면 by에 정본명.\n[출력] JSON 배열 하나만: [{"nick":"","text":"","by":""}]';
   let lvTimer = 0, lvFetching = false, lvMoreN = 0;
@@ -10477,8 +10491,8 @@
     if (!copy && ((t.match(V3_RE) || []).length || t.search(MORE_RE) >= 0) || chatIdFromPath() !== chatId) return;
     const i = t.search(LEAK_RE); if (i < 0 && t === raw) return; const next = (i < 0 ? t : t.slice(0, i)).trimEnd(); if (!next.trim()) return logErr('노트', '답 전체가 노트 안내라 안 지움 · 다시 생성해 주세요', chatId);
     await writeRaw(chatId, id, next); logErr('노트', 'AI가 따라 쓴 노트 안내를 답에서 지움 · ' + (raw.length - next.length) + '자', chatId); }
-  async function moveSty(chatId, old) { if (moveSty.busy || moving || busyNow || chatIdFromPath() !== chatId) return; moveSty.busy = true;
-    try { if (moveSty.off = String(await getValue('styMove', '')) === 'off') return; for (const m of old) { const id = msgId(m); if (chatIdFromPath() !== chatId || moving || busyNow || (moveSty.done ||= new Set()).has(id)) continue; moveSty.done.add(id);
+  async function moveSty(chatId, old) { if (moveSty.busy || moving || noteBusy() || chatIdFromPath() !== chatId) return; moveSty.busy = true;
+    try { if (moveSty.off = String(await getValue('styMove', '')) === 'off') return; for (const m of old) { const id = msgId(m); if (chatIdFromPath() !== chatId || moving || noteBusy() || (moveSty.done ||= new Set()).has(id)) continue; moveSty.done.add(id);
       const t = msgText(await readMessage(chatId, id)), next = t.replace(STY_RE, ''); if (next !== t && next.trim() && chatIdFromPath() === chatId) { await pagePatch(editUrls(chatId, id)[0], next, false); if (!sameText(msgText(await readMessage(chatId, id)), next)) throw new Error('저장했는데 글이 안 바뀜'); } } }
     catch (e) { moveSty.off = true; await setValue('styMove', 'off'); logErr('문체 보정', '앞 메시지에서 떼기 실패(이 기기에선 더 안 해요) · ' + e.message, chatId); }  finally { moveSty.busy = false; } }
   let moving = false, injectOn = true;
@@ -10568,7 +10582,7 @@
     finally { autoBusy = false; busyRoom = ''; await setValue('autoRun:' + chatId, ''); repaintInline(); if (isOpen() && !nav.view && !nav.fxEdit) render(); }
   }
   async function reinject(cid) {
-    if (!cid || !sceneOn || busyNow || moving) return;
+    if (!cid || !sceneOn || noteBusy() || moving) return;
     moving = true;
     try { await prepareSend(cid, '', 'manual'); } catch (e) { toast('다시 넣기 실패 · ' + errMsg(e), 'err'); } finally { moving = false; }
     await refresh(); render();
@@ -10584,7 +10598,7 @@
   }
   async function prepareSend(chatId, said, kind, ctl = {}) { crumbOn('send', '보내기 전 기억 고르기·노트 쓰기'); try { return await prepareSend0(chatId, said, kind, ctl); } finally { crumbOff('send'); } }
   async function prepareSend0(chatId, said, kind, ctl = {}) {
-    if ((busyNow || autoBusy) && (!busyRoom || busyRoom === chatId)) return 'busy';
+    if ((noteBusy() || autoBusy) && (!busyRoom || busyRoom === chatId)) return 'busy';
     if (kind === 'send' && said) for (const [k, title] of [...injSkip]) {
       const ws = (title.replace(/^\[?[^\]]*?\d\s*-\s*/, '').match(/[가-힣A-Za-z0-9]{2,}/g) || []).map(w => w.length > 2 && /[가-힣]$/.test(w) ? w.slice(0, -1) : w).filter(w => w.length >= 3 || /^[0-9]/.test(w));
       if (ws.some(w => /^[0-9]/.test(w) ? new RegExp('(?<![0-9])' + w).test(said) : said.includes(w))) injSkip.delete(k); }
@@ -10617,7 +10631,7 @@
     const cur = msgId(carrier) === n.carrierId && !msgText(carrier) ? await readMessage(chatId, msgId(carrier)) : carrier;
     const next = stripBlocks(msgText(cur)).trimEnd() + buildBlock(whole, n.upto, n.turns, n.at || undefined, n.by || '');
     if (next === msgText(cur)) { await onceDone(chatId, once); return 'same'; }
-    if (ctl.dead || chatIdFromPath() !== chatId || busyNow) return 'moved';
+    if (ctl.dead || chatIdFromPath() !== chatId || noteBusy()) return 'moved';
     await writeMessage(chatId, msgId(carrier), next); lap(); if (preg) { preg.sig = pregSig; pregSave(); } if (love) { love.sig = loveSig; loveSave(); } await onceDone(chatId, once);
     if (msgId(carrier) !== n.carrierId) { const seen = msgText(snap.all.find(m => msgId(m) === n.carrierId)); setTimeout(() => dropOldNote(chatId, n.carrierId, seen).catch(() => {}), 1500); }
     console.info('[조아메모리 실험판] 고르기 단계 · 읽기/고르기/쓰기 ' + laps());
@@ -10752,7 +10766,7 @@
       for (const [, k] of OPTIONAL) String(await getValue(k, 'on')) === 'off' ? secOff.add(k) : secOff.delete(k);
       injectOn = String(await getValue('inject', 'on')) !== 'off'; autoSumOn = String(await getValue('autoSum', 'on')) !== 'off'; ltmWipeOn = String(await getValue('ltmWipe', 'off')) === 'on'; relPillOn = String(await getValue('relPill', 'on')) !== 'off'; pregMode = String(await getValue('pregMode', 'on')) !== 'off'; { const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL; pregHasKey = !!String(await getValue(keyOf(m), '')).trim(); } ltmBy = String(await getValue('ltmBy', '')); { const m = String(await getValue('model', DEFAULT_MODEL)); nav.ltmHasKey = !!String(await getValue(keyOf(m), '')).trim(); }
       crumbOn(ck, '방 읽기 · 보낼 기억 고르기'); if (injectOn && snap.note && !snap.note.parked && behind !== 0) { const t = Date.now(); await updateInjCtx(chatId, snap, wholeFrom(await readFull(), snap.note) || snap.note.memory, stripBlocks(msgText([...snap.all].reverse().find(m => msgRole(m) === 'user') || {}))); rPick = Date.now() - t; }
-      if (injectOn && !moving && !busyNow && snap.note && !snap.note.parked && !(snap.note.web && !sceneOn) && behind !== 0) {
+      if (injectOn && !moving && !noteBusy() && snap.note && !snap.note.parked && !(snap.note.web && !sceneOn) && behind !== 0) {
         moving = true;
         try {
           crumbOn(ck, '방 읽기 · 노트 옮기기'); const tm = Date.now(), moved = await moveNote(chatId, snap, wholeFrom(await readFull(), snap.note)); rMove = Date.now() - tm;
@@ -10780,7 +10794,7 @@
           if (a && a !== b && chatShape(a) !== chatShape(fx(stripProof(fullNote.memory))) && fxNewer(c, chatId)) { await fxTouch(chatId, c.fx);
             const inA = new Set(fixItems(a).map(it => itemKey(it.head || ''))), offs = await fxOffKeep(chatId, b, inA);
             const list = splitSections(fullNote.memory), sec = list.find(x => x.key === FIXED), body = offs.length ? a + '\n' + fixJoin(offs) : a; if (sec) sec.body = body; else list.unshift({ key: FIXED, body }); await fxKeepSet(chatId, body); await saveFull(chatId, fullNote.upto, joinSections(list), fullNote.turns, fullNote.at); }
-          else if (a && chatShape(a) !== chatShape(fx(stripProof(fullNote.memory))) && !busyNow && !fxRepair.has(chatId + '|' + chatShape(a))) {
+          else if (a && chatShape(a) !== chatShape(fx(stripProof(fullNote.memory))) && !noteBusy() && !fxRepair.has(chatId + '|' + chatShape(a))) {
             fxRepair.add(chatId + '|' + chatShape(a)); const mem = fullNote.memory;
             fxChain = fxChain.then(() => chatIdFromPath() === chatId && rewriteNote(chatId, mem)).then(() => logErr('고정 설정', '채팅 노트가 예전 고정 설정이라 이 기기 글로 다시 씀')).catch(e => logErr('고정 설정', '채팅 노트 다시 쓰기 실패 · ' + e.message)); } } }
       { const c = snap.note; if (c?.fx && !c.parked && fxNewer(c, chatId)) { const a = fxKeepOf(c.memory), inA = new Set(fixItems(a).map(it => itemKey(it.head || ''))),
@@ -10814,13 +10828,13 @@
         if (c?.sel && !c.parked && !(fullNote && fullNote.upto === c.upto) && fx(c.memory) && (!fullNote || fx(fullNote.memory))) await saveFull(chatId, c.upto, c.memory, c.turns, c.at);
         else if (c && !c.parked && c.at && fullNote?.memory && fullNote.at && fullNote.upto !== c.upto && c.at === fullNote.at) await saveFull(chatId, c.upto, fullNote.memory, c.turns || fullNote.turns, fullNote.at); }
       crumbOn(ck, '방 읽기 · 옛 노트 지우기'); { const c = snap.note;
-        if (c && !c.parked && injectOn && !busyNow) for (const m of snap.all || []) { const id = msgId(m), o = id !== c.carrierId && parseNote(m);  if (!o || o.parked || o.upto === c.upto || Date.parse(o.at) > Date.parse(c.at) || parseMore(m)?.of === c.carrierId || (refresh.oldNote ||= new Set()).has(id)) continue;
+        if (c && !c.parked && injectOn && !noteBusy()) for (const m of snap.all || []) { const id = msgId(m), o = id !== c.carrierId && parseNote(m);  if (!o || o.parked || o.upto === c.upto || Date.parse(o.at) > Date.parse(c.at) || parseMore(m)?.of === c.carrierId || (refresh.oldNote ||= new Set()).has(id)) continue;
           refresh.oldNote.add(id); dropOldNote(chatId, id, msgText(m)).then(() => logErr('노트', '앞 답에 남은 옛 노트를 지움')).catch(() => {}); } }
-      { const L = snap.all || [], end = L[L.length - 1], id = msgId(end); if (end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && !(refresh.stale ||= new Set()).has(chatId + id)) { refresh.stale.add(chatId + id); setTimeout(() => { if (chatIdFromPath() !== chatId || busyNow) return; const els = document.querySelectorAll('[data-message-group-id],[data-message-id]'); if (els.length < 2 || document.querySelector('[data-message-group-id="' + id + '"],[data-message-id="' + id + '"]')) return; const hd = m => (msgText(m).match(/#\d+/) || [''])[0], seenIds = new Set([...els].map(e => e.dataset.messageGroupId || e.dataset.messageId)), shown = L.filter(m => seenIds.has(msgId(m))).pop(), gap = shown ? L.filter(m => msgRole(m) === 'user' && L.indexOf(m) > L.indexOf(shown)).length : '?'; if (gap === 0) return;  logErr('화면', (IS_STAY ? '사파리' : '브라우저') + '와 크랙 사이 문제로 예전 화면이 뜸 · 화면 마지막 ' + (shown ? hd(shown) || msgId(shown).slice(-4) : '모름') + ' · 조아가 받은 마지막 ' + (hd(end) || id.slice(-4)) + ' · ' + gap + '턴 차이 · 서버엔 그대로 있어요(새로고침하면 돌아와요)', chatId); staleWhy(chatId, id).then(w => logErr('화면', '옛 화면 진단 · ' + w, chatId)).catch(() => {}); }, 8000); } }
+      { const L = snap.all || [], end = L[L.length - 1], id = msgId(end); if (end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && !(refresh.stale ||= new Set()).has(chatId + id)) { refresh.stale.add(chatId + id); setTimeout(() => { if (chatIdFromPath() !== chatId || noteBusy()) return; const els = document.querySelectorAll('[data-message-group-id],[data-message-id]'); if (els.length < 2 || document.querySelector('[data-message-group-id="' + id + '"],[data-message-id="' + id + '"]')) return; const hd = m => (msgText(m).match(/#\d+/) || [''])[0], seenIds = new Set([...els].map(e => e.dataset.messageGroupId || e.dataset.messageId)), shown = L.filter(m => seenIds.has(msgId(m))).pop(), gap = shown ? L.filter(m => msgRole(m) === 'user' && L.indexOf(m) > L.indexOf(shown)).length : '?'; if (gap === 0) return;  logErr('화면', (IS_STAY ? '사파리' : '브라우저') + '와 크랙 사이 문제로 예전 화면이 뜸 · 화면 마지막 ' + (shown ? hd(shown) || msgId(shown).slice(-4) : '모름') + ' · 조아가 받은 마지막 ' + (hd(end) || id.slice(-4)) + ' · ' + gap + '턴 차이 · 서버엔 그대로 있어요(새로고침하면 돌아와요)', chatId); staleWhy(chatId, id).then(w => logErr('화면', '옛 화면 진단 · ' + w, chatId)).catch(() => {}); }, 8000); } }
       { const L = snap.all || [], end = L[L.length - 1], seen = leakSeen.c === chatId && Date.now() - leakSeen.at < 6e5;
-        if (end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && (seen || injectOn && !busyNow && !(cutLeak.seen ||= new Set()).has(msgId(end)) && LEAK_RE.test(msgText(end)))) { if (seen) leakSeen.c = ''; (cutLeak.seen ||= new Set()).add(msgId(end)); cutLeak(chatId, end, snap.note?.carrierId).catch(e => logErr('노트', '따라 쓴 노트 안내 지우기 실패 · ' + e.message, chatId)); }
-        const k = snap.note?.copyId, cm = k && L.find(x => msgId(x) === k); if (cm && injectOn && !busyNow && !moving && !(cutLeak.seen ||= new Set()).has('c' + k)) { cutLeak.seen.add('c' + k); cutLeak(chatId, cm, snap.note.carrierId, true).catch(e => logErr('노트', '따라 쓴 노트 지우기 실패 · ' + e.message, chatId)); } }
-      { const L = snap.all || [], end = L[L.length - 1], id = msgId(end); if (numFixOn && end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && !busyNow && !moving && !(numFix.seen ||= new Set()).has(id)) { numFix.seen.add(id); if (numFixText(msgText(end)) !== msgText(end)) numFix(chatId, id).catch(e => logErr('숫자 읽기', '고치기 실패 · ' + errMsg(e), chatId)); } }
+        if (end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && (seen || injectOn && !noteBusy() && !(cutLeak.seen ||= new Set()).has(msgId(end)) && LEAK_RE.test(msgText(end)))) { if (seen) leakSeen.c = ''; (cutLeak.seen ||= new Set()).add(msgId(end)); cutLeak(chatId, end, snap.note?.carrierId).catch(e => logErr('노트', '따라 쓴 노트 안내 지우기 실패 · ' + e.message, chatId)); }
+        const k = snap.note?.copyId, cm = k && L.find(x => msgId(x) === k); if (cm && injectOn && !noteBusy() && !moving && !(cutLeak.seen ||= new Set()).has('c' + k)) { cutLeak.seen.add('c' + k); cutLeak(chatId, cm, snap.note.carrierId, true).catch(e => logErr('노트', '따라 쓴 노트 지우기 실패 · ' + e.message, chatId)); } }
+      { const L = snap.all || [], end = L[L.length - 1], id = msgId(end); if (numFixOn && end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && !noteBusy() && !moving && !(numFix.seen ||= new Set()).has(id)) { numFix.seen.add(id); if (numFixText(msgText(end)) !== msgText(end)) numFix(chatId, id).catch(e => logErr('숫자 읽기', '고치기 실패 · ' + errMsg(e), chatId)); } }
       { const L = snap.all || [], end = L[L.length - 1]; if (sceneOn && injectOn && !IS_STAY && !moveSty.off && sentHere(chatId) && end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end')) { const old = L.filter(m => msgRole(m) === 'user').slice(0, -1).filter(m => msgText(m).includes('MEMO_STY ')).slice(-2); if (old.length) setTimeout(() => moveSty(chatId, old), 5000); } }
       const talked = snap.all.some(m => msgRole(m) === 'user');
       const early = talked && !gsTried.has('sync|' + chatId) && String(await getValue('gsUrl', '')).trim() ? (gsTried.add('sync|' + chatId), gsModeFetch(chatId)) : null;
@@ -11042,7 +11056,7 @@
     if (!chatId || busyNow) return;
     runningMode = mode;
     if (mode === 'rebuild' && !opts.pasted && !opts.chunk && !confirm('채팅 전체를 처음부터 읽어서 노트를 새로 만들어요. 대화가 길면 비용과 시간이 꽤 들어요. 할까요?')) return;
-    busyNow = true; busyRoom = chatId; render(); toast('대화를 읽는 중이에요…');
+    busyNow = true; etcBusy = false; busyRoom = chatId; render(); toast('대화를 읽는 중이에요…');
     run.blocked = ''; run.err = ''; let raw0 = null, keepAway = null;
     try {
       const snap = await readSinceLastNote(chatId); if (chatIdFromPath() !== chatId) return;
@@ -11366,14 +11380,8 @@
     }
     const chatId = chatIdFromPath(), n = snapshot?.note;
     if (chatId && !n && !busyNow && nav.key === FIXED) {
-      const all = snapshot?.all || [], chat = all.filter(isChat), carrier = pickCarrier(all);
-      if (!carrier || !chat.length) return toast('AI 첫 답이 있어야 넣을 수 있어요. 대화를 한 번 시작한 뒤 넣어 주세요.', 'info', 4000);
-      busyNow = true; render(); toast('저장하는 중…');
-      try { const memory = '■ ' + FIXED + '\n' + String(body).trim(), upto = msgId(chat[0]), at = new Date().toISOString(); await fxTouch(chatId); await fxKeepSet(chatId, body, true);
-        const msg = await readMessage(chatId, msgId(carrier)); await writeMessage(chatId, msgId(carrier), stripBlocks(msgText(msg)).trimEnd() + buildBlock(memory, upto, 0, at, DEVICE));
-        await saveFull(chatId, upto, memory, 0, at); nav.view = nav.prevView || null; nav.key = nav.prevKey || null; nav.fxEdit = null;
-        toast('저장했어요. 바로 채팅에 들어가고, 첫 정리 때도 이 설정은 그대로 둬요.', 'ok', 3500);
-      } catch (e) { toast('저장 실패 · ' + e.message, 'err'); } finally { busyNow = false; }
+      const ok = await fxSaveFirst(chatId, body, render); if (ok == null) return;
+      if (ok) { nav.view = nav.prevView || null; nav.key = nav.prevKey || null; nav.fxEdit = null; }
       await refresh(); render(); return;
     }
     if (busyNow) return toast('정리하는 중이라 아직 저장 못 했어요 · 끝나고 다시 눌러 주세요(쓰던 글은 그대로 있어요)', 'info', 4000);
@@ -11847,6 +11855,7 @@
       case 'crslot': if (!crs) return; crs.slot = Number(arg) || 0; crs.undo = null; return crPaint();
       case 'crfind': if (!crs) return; crs.q = crs.q == null ? '' : null; crPaint(); ui('[data-out="crq"]')?.focus(); return;
       case 'crback': if (crs) crs.edit = null; return crPaint();
+      case 'crcopy': if (crs?.edit) { crs.edit = { ...crs.edit, id: '' }; crPaint(); toast('복사했어요 · 고치고 저장하면 새 프로필이 돼요', 'ok', 2500); } return;
       case 'credit': { if (!crs?.profs) return; const p = crs.profs.find(x => x.id === arg); crs.undo = null; crs.edit = { id: p?.id || '', name: p?.name || '', info: p?.info || '', nick: p ? crM(p.id).n || '' : '' }; return crPaint(); }
       case 'crsave': return crDo(async s => { const e = s.edit, name = e.name.trim(), body = { name, information: e.info.trim() }; if (!name) throw new Error('이름을 적어 주세요');
         const old = crAll?.find(x => x.id === e.id), had = new Set((crAll || []).map(x => x.id)), nick = e.nick.trim(); if (!old || old.name !== name || old.info !== body.information) { await crack(e.id ? 'PATCH' : 'POST', CR_PROF + '/' + crPid + '/chat-profiles' + (e.id ? '/' + e.id : ''), body); await crList(s); }
