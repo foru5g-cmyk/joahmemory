@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.68
+// @version      6.0.69
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -5793,8 +5793,8 @@
     if (snapshot?.note) return fxSaveBody(text, '');
     const chatId = chatIdFromPath();
     if (busyNow) toast('정리하는 중이라 아직 저장 못 했어요 · 끝나고 다시 눌러 주세요(쓰던 글은 그대로 있어요)', 'info', 4000);
-    else if (chatId && await fxSaveFirst(chatId, text) != null) await refresh();
-    nav.view = null; nav.tab = 'fixed'; render();
+    const ok = !busyNow && !!chatId && await fxSaveFirst(chatId, text); if (ok != null && !busyNow && chatId) await refresh();
+    nav.view = null; nav.tab = 'fixed'; render(); return ok === true;
   }
   async function fxSaveFirst(chatId, body, paint) {
     const all = snapshot?.all || [], chat = all.filter(isChat), carrier = pickCarrier(all);
@@ -5816,7 +5816,7 @@
   let fxChain = Promise.resolve();
   async function fxSaveBody(body, msg = '지웠어요.') {
     const chatId = chatIdFromPath(), n = snapshot?.note, keepY = () => { const y = out('main')?.scrollTop || 0; render(); if (out('main')) out('main').scrollTop = y; };
-    if (!chatId || !n) { await fixSaveAll(body); return; }
+    if (!chatId || !n) return fixSaveAll(body);
     const partOnly = n.sel && !(fullNote && fullNote.upto === n.upto), list = splitSections(noteMemory()), sec = list.find(x => x.key === FIXED), was = { full: fullNote, note: snapshot.note };
     if (sec) sec.body = body; else list.push({ key: FIXED, body });
     const memory = joinSections(list), fxWas = FX_AT.get(chatId) || 0, kWas = FX_KEEP.has(chatId) ? FX_KEEP.get(chatId) : null; await fxTouch(chatId); await fxKeepSet(chatId, body, true);
@@ -5830,7 +5830,7 @@
       if (nav.gsOn) gsSave(true);
     } catch (e) {
       if (!partOnly) { if (was.full) await saveFull(chatId, was.full.upto, was.full.memory, was.full.turns, was.full.at); else { fullNote = null; fullGen++; await setValue('full:' + chatId, ''); } } else snapshot.note = was.note;
-      await fxTouch(chatId, fxWas); if (kWas != null) await fxKeepSet(chatId, kWas, true); toast('저장 실패 · ' + e.message, 'err'); keepY();
+      await fxTouch(chatId, fxWas); if (kWas != null) await fxKeepSet(chatId, kWas, true); toast('저장 실패 · ' + e.message, 'err'); keepY(); return false;
     }
   }
   async function fixMerge(add) {
@@ -5838,7 +5838,7 @@
     let added = 0, changed = 0;
     for (const it of add) { const i = cur.findIndex(x => key(x) === key(it)); if (i < 0) { cur.push(it); added++; } else if (cur[i].text.trim() !== it.text.trim()) { cur[i] = it; changed++; } }
     if (!added && !changed) return toast('이미 똑같이 들어 있어요.', 'info', 2500);
-    await fixSaveAll(fixJoin(cur)); toast([added && added + '개 넣었어요', changed && changed + '개는 새 내용으로 바꿨어요'].filter(Boolean).join(' · '), 'ok', 3500);
+    if (await fixSaveAll(fixJoin(cur)) === false) return; toast([added && added + '개 넣었어요', changed && changed + '개는 새 내용으로 바꿨어요'].filter(Boolean).join(' · '), 'ok', 3500);
   }
   async function fxLibPut(items) {
     let lib = []; try { lib = JSON.parse(String(await getValue('fixlib', '[]')) || '[]'); } catch (_) {}
@@ -6128,7 +6128,7 @@
       for (const it of fixItems(fx?.body || '')) { const i = now.findIndex(x => k(x) === k(it)); if (i >= 0) now[i] = it; else now.push(it); } return fixJoin(now); };
     if (!rest.length) {
       if (!fx) return '';
-      await fixSaveAll(mergeFx(cur.find(x => x.key === FIXED)?.body || ''));
+      if (await fixSaveAll(mergeFx(cur.find(x => x.key === FIXED)?.body || '')) === false) return '';
       toast(`기타·OOC ${fixItems(fx.body).length}개를 고정 설정에 넣었어요${note.off.length ? ` · 원래 꺼 둔 ${note.off.length}개는 미주입으로` : ''}`, 'ok', 4500); return ''; }
     if (!cur.length) return note.memory;
     const out = cur.map(s => s.key === FIXED ? { ...s, body: mergeFx(s.body) } : s), skipped = [];
