@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.75
+// @version      6.0.76
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1484,7 +1484,7 @@
   const pDad = (who, mem) => { if (!who) return [1, '']; const key = who + '|' + mem.length; if ((pDad.c ||= new Map()).has(key)) return pDad.c.get(key); if (pDad.c.size > 50) pDad.c.clear();
     const secs = splitSections(mem), fx = fixItems(secs.find(x => x.key === FIXED)?.body || '').filter(it => it.cat !== '유저 설정' && it.title && (nameIn(it.title, who) || nameIn(who, it.title.trim()))).map(it => it.title + '\n' + it.text).join('\n');
     const blk = (secs.find(x => x.key === '인물')?.body || '').split('【').find(b => b.split('】')[0].includes(who)) || '', t = fx + '\n' + blk;
-    const v = /무정자|정관\s*수술|불임|씨가?\s*없|생식\s*능력(?:이)?\s*없|아이를?\s*(?:가질|만들|낳게\s*할)\s*수\s*없/.test(t) ? [0, who + ' 불임'] : /정자\s*(?:수가?|가|이)?\s*(?:적|약|부족)|난임|(?:아이|임신)(?:가|이)?\s*잘\s*안\s*생기/.test(t) ? [0.35, who + ' 난임'] : [1, ''];
+    const v = /무정자|정관\s*수술(?![^\n.!?·,]{0,14}?(?:맹세|약속|다짐|예정|계획|고민|제안|권유|하겠|받겠|할\s*(?:것|생각|거|게)|받을|하기로|받기로|하려|받으려|안\s*(?:함|했|받)|(?:하|받)지\s*않|복원|풀))|불임|씨가?\s*없|생식\s*능력(?:이)?\s*없|아이를?\s*(?:가질|만들|낳게\s*할)\s*수\s*없/.test(t) ? [0, who + ' 불임'] : /정자\s*(?:수가?|가|이)?\s*(?:적|약|부족)|난임|(?:아이|임신)(?:가|이)?\s*잘\s*안\s*생기/.test(t) ? [0.35, who + ' 난임'] : [1, ''];
     pDad.c.set(key, v); return v; };
   function kitOdds(t) {
     t = String(t || ''); const why = [];
