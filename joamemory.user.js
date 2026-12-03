@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.70
+// @version      6.0.71
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1413,7 +1413,7 @@
   const P_REL_RANK = ['피임약', '사후피임약', '콘돔', '질외사정', '모름', '콘돔 찢어짐', '피임 안 함', '질내사정'];
   const P_GRP = /^(?:[두세네]|둘|셋|넷|여러|모든|모두)\s*(?:사람|명|남자)?$/;
   const P_REL_TXT = {콘돔: '콘돔을 끼고', '콘돔 찢어짐': '콘돔이 찢어짐', 피임약: '피임약을 먹음', 사후피임약: '사후피임약', 질외사정: '질외 사정', 질내사정: '피임 없이 질내 사정', '피임 안 함': '피임 없이' };
-  const pRelWho = (t, mem) => { const w = (String(t).match(/^([^\n·]+?)와 관계/) || [])[1]?.trim(); if (w) return w; if (pRelWho.m !== mem) { pRelWho.m = mem; pRelWho.p = pPeople(mem).filter(p => !p.me); } return (pRelWho.p.find(p => nameIn(t, p.name)) || {}).name || ''; };
+  const pRelWho = (t, mem) => { const w = (String(t).match(/^([^\n·]+?)와 관계/) || [])[1]?.trim(); if (pRelWho.m !== mem) { pRelWho.m = mem; pRelWho.p = pPeople(mem).filter(p => !p.me); } if (w) return (pRelWho.p.find(p => p.name === w || personAlias(p.name).includes(w)) || {}).name || w; return (pRelWho.p.find(p => nameIn(t, p.name)) || {}).name || ''; };
   const relAiText = (r, src) => [`${r.with || ''}와 관계`, P_REL_TXT[r.prot] || '', r.times > 1 ? `여러 번(${r.times}번)` : '', r.in > 0 ? `질내 ${r.in}번` : '', (src.match(/배란일|배란기|가임기|생리\s*중|생리하는\s*날|생리\s*기간|안전한\s*날|안전일/) || [''])[0]].filter(Boolean).join(' · ');
   const P_GENE_PROMPT = '두 사람(엄마·아빠)의 인물 설정을 읽고, 아기에게 핏줄로 이어질 수 있는 타고난 특징만 고른다: 종족(수인·엘프·뱀파이어·혼혈 등)과 그 종족의 귀·꼬리·눈 같은 특징, 혈통으로 이어지는 능력·체질, 집안 대대로 이어지는 외모(머리색·눈색). 나중에 생긴 것과 성격은 고르지 않는다. 두 사람이 다른 종족이면 아기가 어느 쪽 종족을 받는지를 특징 하나로 적는다. p는 그 세계관에서 아기에게 이어질 확률(설정에 없으면 상식대로). JSON 하나만: {"genes":[{"from":"엄마|아빠","t":"짧은 특징","p":0.5}]} · 없으면 {"genes":[]}';
   async function pregGeneAsk(mem) {
