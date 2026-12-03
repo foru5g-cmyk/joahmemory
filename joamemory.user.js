@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.71
+// @version      6.0.72
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -771,7 +771,7 @@
     } catch (e) { console.info('[조아메모리 실험판] 의미 검색 건너뜀 · ' + e.message); if (/\b40[1-4]\b/.test(String(e?.message))) { await setValue('embNo', String(Date.now())); logErr('뜻 검색', '키가 막혀서(' + String(e.message).slice(0, 80) + ') 하루 동안 낱말 검색만 써요 · 크레딧·결제를 확인해 주세요'); } else logErr('뜻 검색', '건너뜀 · ' + e.message); }
   }
   let onceOut = [], onceChat = '', onceStale = false;
-  let preg = null, pregChat = '', pregOut = [], pregSig = '', pregMode = true, pregHasKey = false;
+  let preg = null, pregChat = '', pregOut = [], pregSig = '', pregMode = true, pregDef = true, pregHeartV = null, pregHasKey = false;
   const P_UTC = (y, m, d) => { const t = new Date(Date.UTC(2000, 0, 1)); t.setUTCFullYear(y, m - 1, d); return Math.round(t / 864e5); };
   const YY_RE = /(?<![\d.\/:-])['‘’]?(\d{2})(?:\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일|(\/)\s?(\d{1,2})\/\s?(\d{1,2})|([.-])\s?(\d{2})\7\s?(\d{2}))(?![.\/:-]?\d)/g;
   const yy4 = t => { t = String(t || ''); if (t.search(YY_RE) < 0) return t;
@@ -1315,7 +1315,7 @@
     await setValue('preg:' + chatId, x.j); await setValue('pbchk:' + chatId, '1'); logErr('연동', '분기한 방 · ' + ctx.from.slice(0, 8) + '… 방의 ' + x.turn + '턴 임신 기록을 복사'); return true;
   }
   function pregPut(j) { preg = JSON.parse(j); pregOut = []; pregSig = ''; pregSave(); }
-  async function pregLoad(chatId) { let p0 = null; try { p0 = JSON.parse(String(await getValue('preg:' + chatId, '') || 'null')); } catch (_) {} pregChat = chatId; preg = p0; pregSave.body = chatId + JSON.stringify(p0 && { ...p0, saved: 0 }); pregSave.base = { c: chatId, s: p0?.saved || 0 };
+  async function pregLoad(chatId) { let p0 = null; try { p0 = JSON.parse(String(await getValue('preg:' + chatId, '') || 'null')); } catch (_) {} pregHeartV = { on: true, off: false }[String(await getValue('pregHeart:' + chatId, ''))] ?? null; pregMode = pregHeartV ?? pregDef; pregChat = chatId; preg = p0; pregSave.body = chatId + JSON.stringify(p0 && { ...p0, saved: 0 }); pregSave.base = { c: chatId, s: p0?.saved || 0 };
     if (preg && preg.after != null && !preg.afterV2) { delete preg.after; delete preg.afterTurn; }
     if (preg?.log && !preg.logAi1) { const sym = new Set(P_SYM.map(s => s[2].split(' — ')[0].replace(/\(NPC가[^)]*\)/, ''))); preg.log = preg.log.filter(x => x.ai || x.res || !sym.has(x.t)); preg.logAi1 = true; } }
   function pregEnsure(mem, snap = snapshot) {
@@ -2868,7 +2868,7 @@
     return rest;
   }
   function recTails() {
-    const pregOn = !!preg && pregChat === chatIdFromPath() && preg.start != null && !preg.ended && preg.on !== false;
+    const pregOn = pregMode && !!preg && pregChat === chatIdFromPath() && preg.start != null && !preg.ended && preg.on !== false;
     const p = (pregOn ? `\n\n[임신 기록 — 노트와 따로] 새 대화 지문에서 ${preg.who || '유저 캐릭터'}의 임신과 관련해 실제로 일어난 일(몸의 변화·증상·검진과 결과·주변 인물이 알아챈 것·새로 알게 된 사실)만 골라, 답 맨 끝에 한 줄에 하나씩 "%%임신 날짜 | 있었던 일" 꼴로 적는다. 날짜는 그 일이 있던 이야기 속 날짜. 지문에 없는 일은 적지 않고, 없으면 아무것도 적지 않는다. 이 줄은 노트 칸 안에 넣지 않는다.` : pregMode && preg?.start == null && !(preg?.userOff && !preg?.on) ? `\n\n[임신 확인 — 노트와 따로] 새 대화 지문에서 유저 캐릭터가 이야기 속에서 실제로 임신한 것이 정해졌으면(어떤 말로 나오든) 답 맨 끝에 "%%임신시작 | 그 근거 문장" 한 줄만 적는다. 다른 인물의 임신·추측·걱정·농담·지난 일이면 적지 않는다. 이 줄은 노트 칸 안에 넣지 않는다.` : '') + (pregMode && !(preg?.userOff && !preg?.on) ? `\n\n[관계 기록 — 노트와 따로] 새 대화 지문에서 유저 캐릭터 본인이 실제로 성관계를 했으면(어떤 말로 나오든) 그 일마다 답 맨 끝에 "%%관계 날짜 | 상대 이름 · 피임 · 횟수" 한 줄을 적는다. 날짜는 이야기 속 날짜, 피임은 콘돔|콘돔 찢어짐|피임약|사후피임약|질외|질내|피임 안 함|모름 중 하나. 유저 캐릭터가 실제로 아기를 낳았으면(시간을 건너뛴 경우도) "%%출산 날짜 | 그 근거 문장" 한 줄을 적는다. 날짜는 낳은 이야기 속 날짜. 이 줄들은 노트 칸 안에 넣지 않는다.` : '');
     const loveOn = loveMode && !!love?.who && love.stage !== 'married' && loveChat === chatIdFromPath();
     return p + (loveOn ? `\n\n[연애 기록 — 노트와 따로] 새 대화 지문에서 유저 캐릭터와 ${love.who}${love.side ? `(그리고 바람 상대 ${love.side})` : ''} 사이에 실제로 있었던 일 중 두 사람 관계에 남는 일만 골라(싸움·화해·서운함·질투·권태·이별·재회, 고백·첫 데이트·첫 키스·첫 관계·기념일·청혼(프로포즈)·결혼 준비 같은 두 사람의 날 · 안부·모임·평범한 데이트처럼 별일 없던 일, 그 밖의 인물끼리의 일은 적지 않음), 답 맨 끝에 한 줄에 하나씩 "%%연애 날짜 | 있었던 일" 꼴로 짧게 적는다. 다툼·서운함이 풀리지 않고 남았으면 끝에 "(안 풀림)"을 붙이고, 예전에 안 풀린 일이 이번에 풀렸으면 "%%연애풀림 | 번호"를 적는다.${(o => o.length ? ' 지금 안 풀린 일: ' + o.map((x, i) => (i + 1) + ') ' + x.t.slice(0, 40)).join(' / ') + '.' : '')((love.log || []).filter(x => x.open && (!x.w || x.w === love.who)))} 두 사람이 사귀기 시작한 날이 지문에 나오면 "%%연애시작 | 날짜" 한 줄. 두 사람이 같이 살게 됐거나 따로 살게 됐으면 "%%연애동거 | 함께" 또는 "%%연애동거 | 따로" 한 줄.${love.phase ? ` 새 대화에 ${love.who}의 생활에 며칠 이어지는 일이 나왔으면 "%%연애요즘 | 그 일(짧게)" 한 줄${love.phase.what ? `(지금 적힌 것: ${love.phase.what} · 그대로면 안 씀)` : ''}, 그 일이 이야기에서 끝났으면 "%%연애요즘 | 끝".` : ''} 지문에 없는 일은 적지 않고, 없으면 아무것도 적지 않는다. 이 줄은 노트 칸 안에 넣지 않는다.` : '');
@@ -10769,7 +10769,7 @@
       }
       const behind = behindOf(snap);
       for (const [, k] of OPTIONAL) String(await getValue(k, 'on')) === 'off' ? secOff.add(k) : secOff.delete(k);
-      injectOn = String(await getValue('inject', 'on')) !== 'off'; autoSumOn = String(await getValue('autoSum', 'on')) !== 'off'; ltmWipeOn = String(await getValue('ltmWipe', 'off')) === 'on'; relPillOn = String(await getValue('relPill', 'on')) !== 'off'; pregMode = String(await getValue('pregMode', 'on')) !== 'off'; { const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL; pregHasKey = !!String(await getValue(keyOf(m), '')).trim(); } ltmBy = String(await getValue('ltmBy', '')); { const m = String(await getValue('model', DEFAULT_MODEL)); nav.ltmHasKey = !!String(await getValue(keyOf(m), '')).trim(); }
+      injectOn = String(await getValue('inject', 'on')) !== 'off'; autoSumOn = String(await getValue('autoSum', 'on')) !== 'off'; ltmWipeOn = String(await getValue('ltmWipe', 'off')) === 'on'; relPillOn = String(await getValue('relPill', 'on')) !== 'off'; pregDef = String(await getValue('pregMode', 'on')) !== 'off'; pregMode = pregHeartV ?? pregDef; { const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL; pregHasKey = !!String(await getValue(keyOf(m), '')).trim(); } ltmBy = String(await getValue('ltmBy', '')); { const m = String(await getValue('model', DEFAULT_MODEL)); nav.ltmHasKey = !!String(await getValue(keyOf(m), '')).trim(); }
       crumbOn(ck, '방 읽기 · 보낼 기억 고르기'); if (injectOn && snap.note && !snap.note.parked && behind !== 0) { const t = Date.now(); await updateInjCtx(chatId, snap, wholeFrom(await readFull(), snap.note) || snap.note.memory, stripBlocks(msgText([...snap.all].reverse().find(m => msgRole(m) === 'user') || {}))); rPick = Date.now() - t; }
       if (injectOn && !moving && !noteBusy() && snap.note && !snap.note.parked && !(snap.note.web && !sceneOn) && behind !== 0) {
         moving = true;
@@ -11841,7 +11841,7 @@
       case 'qdel': { const cid = chatIdFromPath(), list = quotes(); list.splice(Number(arg), 1); if (cid) await saveQuotes(cid, list); nav.qOpen = true; return keepScroll(render); }
       case 'phwho': nav.phWho = arg; nav.phScreen = 'home'; nav.pcScreen = 'home'; return keepScroll(render);
       case 'dev': nav.dev = arg; return keepScroll(render);
-      case 'pregmode': { if (pregLive()) pregMode = false; else { pregMode = true; preg = preg || { on: false }; pregChat = pregChat || chatIdFromPath(); if (preg.start != null) preg.on = true; preg.userOff = false; await pregSave(); } await setValue('pregMode', pregMode ? 'on' : 'off'); toast(pregMode ? '임신 기능을 켰어요' : '임신 기능을 껐어요 · 저절로 켜지지 않고 채팅에도 안 들어가요', 'ok', 3000); keepScroll(render); const cid = chatIdFromPath(); if (cid) { if (sceneOn) reinject(cid); else pregAppSync(cid).then(() => refresh()).then(render).catch(() => {}); } return; }
+      case 'pregmode': { if (pregLive()) pregMode = false; else { pregMode = true; preg = preg || { on: false }; pregChat = pregChat || chatIdFromPath(); if (preg.start != null) preg.on = true; preg.userOff = false; await pregSave(); } { const c = pregChat || chatIdFromPath(); if (c) { pregHeartV = pregMode; await setValue('pregHeart:' + c, pregMode ? 'on' : 'off'); } else { pregDef = pregMode; await setValue('pregMode', pregMode ? 'on' : 'off'); } } toast(pregMode ? '이 방 임신 기능을 켰어요' : '이 방 임신 기능을 껐어요 · 저절로 켜지지 않고 채팅에도 안 들어가요', 'ok', 3000); keepScroll(render); const cid = chatIdFromPath(); if (cid) { if (sceneOn) reinject(cid); else pregAppSync(cid).then(() => refresh()).then(render).catch(() => {}); } return; }
       case 'pregfix': {
         if (!preg) preg = { on: true }; const mem = noteMemory() || '', day = pregDay(mem, snapshot); if (day == null) return toast('이야기 속 날짜를 못 찾았어요. AI 답 머리말에 날짜가 있거나 정리를 한 번 하면 돼요.', 'err', 4000);
         if (preg.start == null) { const ws = pregWhoDefault(mem), rel = pregKitRel(mem), ok = rel && day - rel.d >= 0 && day - rel.d <= 280, st = ok ? rel.d - 14 : day - 35, wk = Math.max(3, Math.floor((day - st) / 7));
