@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.84
+// @version      6.0.85
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2882,6 +2882,9 @@
         if (preg.start == null) { const w = pregWhoDefault(noteMemory() || ''); Object.assign(preg, { who: w.name || '유저 캐릭터', me: w.me, start: dn - 273, w0: 39, father: preg.father ?? '' }); pregArchive('출산', dn, '임신 기록 없이 출산이 나와서 출산 날만 적었어요'); }
         else if (dn - preg.start >= 140) preg.endNext = { kind: '출산', dayN: dn, why: '', turn: -1 }; pregSave(); } }
     text = String(text).replace(/^\s*%%\s*출산\s+[^|\n]*\|.*$/gm, '');
+    const fin = String(text).match(/^\s*%%\s*임신\s*끝\s+([^|\n]*?)\s*\|\s*(유산|사산|중단)/m);
+    if (fin && preg && preg.start != null && !preg.ended && !preg.endNext && !(preg.noLoss && fin[2] !== '중단')) { preg.endNext = { kind: fin[2], dayN: P_DAY(fin[1]) ?? storyDay(noteMemory() || ''), why: '이야기에서 ' + fin[2], turn: -1 }; pregSave(); }
+    text = String(text).replace(/^\s*%%\s*임신\s*끝[^|\n]*\|.*$/gm, '');
     const got = [], rest = String(text).split('\n').filter(l => { const m = l.match(/^\s*%%\s*(?:임신\s+)?([^|]*?)\s*\|\s*(.+)$/); if (!m) return true; got.push([m[1], m[2].trim()]); return false; }).join('\n');
     if (got.length && preg && preg.start != null) {
       preg.log = preg.log || [];
@@ -2891,7 +2894,7 @@
   }
   function recTails() {
     const pregOn = pregMode && !!preg && pregChat === chatIdFromPath() && preg.start != null && !preg.ended && preg.on !== false;
-    const p = (pregOn ? `\n\n[임신 기록 — 노트와 따로] 새 대화 지문에서 ${preg.who || '유저 캐릭터'}의 임신과 관련해 실제로 일어난 일(몸의 변화·증상·검진과 결과·주변 인물이 알아챈 것·새로 알게 된 사실)만 골라, 답 맨 끝에 한 줄에 하나씩 "%%임신 날짜 | 있었던 일" 꼴로 적는다. 날짜는 그 일이 있던 이야기 속 날짜. 지문에 없는 일은 적지 않고, 없으면 아무것도 적지 않는다. 이 줄은 노트 칸 안에 넣지 않는다.` : pregMode && preg?.start == null && !(preg?.userOff && !preg?.on) ? `\n\n[임신 확인 — 노트와 따로] 새 대화 지문에서 유저 캐릭터가 이야기 속에서 실제로 임신한 것이 정해졌으면(어떤 말로 나오든) 답 맨 끝에 "%%임신시작 | 그 근거 문장" 한 줄만 적는다. 다른 인물의 임신·추측·걱정·농담·지난 일이면 적지 않는다. 이 줄은 노트 칸 안에 넣지 않는다.` : '') + (pregMode && !(preg?.userOff && !preg?.on) ? `\n\n[관계 기록 — 노트와 따로] 새 대화 지문에서 유저 캐릭터 본인이 실제로 성관계를 했으면(어떤 말로 나오든) 그 일마다 답 맨 끝에 "%%관계 날짜 | 상대 이름 · 피임 · 횟수" 한 줄을 적는다. 날짜는 이야기 속 날짜, 피임은 콘돔|콘돔 찢어짐|피임약|사후피임약|질외|질내|피임 안 함|모름 중 하나. 유저 캐릭터가 실제로 아기를 낳았으면(시간을 건너뛴 경우도) "%%출산 날짜 | 그 근거 문장" 한 줄을 적는다. 날짜는 낳은 이야기 속 날짜. 이 줄들은 노트 칸 안에 넣지 않는다.` : '');
+    const p = (pregOn ? `\n\n[임신 기록 — 노트와 따로] 새 대화 지문에서 ${preg.who || '유저 캐릭터'}의 임신과 관련해 실제로 일어난 일(몸의 변화·증상·검진과 결과·주변 인물이 알아챈 것·새로 알게 된 사실)만 골라, 답 맨 끝에 한 줄에 하나씩 "%%임신 날짜 | 있었던 일" 꼴로 적는다. 날짜는 그 일이 있던 이야기 속 날짜. 이 임신이 이야기에서 실제로 끝났으면(유산·사산·중절이 확정된 때만) "%%임신끝 날짜 | 유산" 꼴로 한 줄(유산·사산·중단 중 하나). 지문에 없는 일은 적지 않고, 없으면 아무것도 적지 않는다. 이 줄은 노트 칸 안에 넣지 않는다.` : pregMode && preg?.start == null && !(preg?.userOff && !preg?.on) ? `\n\n[임신 확인 — 노트와 따로] 새 대화 지문에서 유저 캐릭터가 이야기 속에서 실제로 임신한 것이 정해졌으면(어떤 말로 나오든) 답 맨 끝에 "%%임신시작 | 그 근거 문장" 한 줄만 적는다. 다른 인물의 임신·추측·걱정·농담·지난 일이면 적지 않는다. 이 줄은 노트 칸 안에 넣지 않는다.` : '') + (pregMode && !(preg?.userOff && !preg?.on) ? `\n\n[관계 기록 — 노트와 따로] 새 대화 지문에서 유저 캐릭터 본인이 실제로 성관계를 했으면(어떤 말로 나오든) 그 일마다 답 맨 끝에 "%%관계 날짜 | 상대 이름 · 피임 · 횟수" 한 줄을 적는다. 날짜는 이야기 속 날짜, 피임은 콘돔|콘돔 찢어짐|피임약|사후피임약|질외|질내|피임 안 함|모름 중 하나. 유저 캐릭터가 실제로 아기를 낳았으면(시간을 건너뛴 경우도) "%%출산 날짜 | 그 근거 문장" 한 줄을 적는다. 날짜는 낳은 이야기 속 날짜. 이 줄들은 노트 칸 안에 넣지 않는다.` : '');
     const loveOn = loveMode && !!love?.who && love.stage !== 'married' && loveChat === chatIdFromPath();
     return p + (loveOn ? `\n\n[연애 기록 — 노트와 따로] 새 대화 지문에서 유저 캐릭터와 ${love.who}${love.side ? `(그리고 바람 상대 ${love.side})` : ''} 사이에 실제로 있었던 일 중 두 사람 관계에 남는 일만 골라(싸움·화해·서운함·질투·권태·이별·재회, 고백·첫 데이트·첫 키스·첫 관계·기념일·청혼(프로포즈)·결혼 준비 같은 두 사람의 날 · 안부·모임·평범한 데이트처럼 별일 없던 일, 그 밖의 인물끼리의 일은 적지 않음), 답 맨 끝에 한 줄에 하나씩 "%%연애 날짜 | 있었던 일" 꼴로 짧게 적는다. 다툼·서운함이 풀리지 않고 남았으면 끝에 "(안 풀림)"을 붙이고, 예전에 안 풀린 일이 이번에 풀렸으면 "%%연애풀림 | 번호"를 적는다.${(o => o.length ? ' 지금 안 풀린 일: ' + o.map((x, i) => (i + 1) + ') ' + x.t.slice(0, 40)).join(' / ') + '.' : '')((love.log || []).filter(x => x.open && (!x.w || x.w === love.who)))} 두 사람이 사귀기 시작한 날이 지문에 나오면 "%%연애시작 | 날짜" 한 줄. 두 사람이 같이 살게 됐거나 따로 살게 됐으면 "%%연애동거 | 함께" 또는 "%%연애동거 | 따로" 한 줄.${love.phase ? ` 새 대화에 ${love.who}의 생활에 며칠 이어지는 일이 나왔으면 "%%연애요즘 | 그 일(짧게)" 한 줄${love.phase.what ? `(지금 적힌 것: ${love.phase.what} · 그대로면 안 씀)` : ''}, 그 일이 이야기에서 끝났으면 "%%연애요즘 | 끝".` : ''} 지문에 없는 일은 적지 않고, 없으면 아무것도 적지 않는다. 이 줄은 노트 칸 안에 넣지 않는다.` : '');
   }
