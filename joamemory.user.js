@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.91
+// @version      6.0.92
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -5257,7 +5257,7 @@
     <div data-out="bottom"></div>
   </div>
   <div class="ptoast" data-out="ptoast" role="status"></div>
-  <div class="amiss" data-out="automiss" role="status"></div>`;
+  <div class="amiss" data-out="automiss" role="status"></div><div class="amiss" data-out="sumbox" role="status"></div>`;
 
   const ui = sel => root.querySelector(sel);
   const out = name => ui(`[data-out="${name}"]`);
@@ -6599,7 +6599,7 @@
       ${sRow('ETC 모델', `<select data-set="etcModel">${etcOpts()}</select>`, '키를 넣은 회사 모델만 나와요')}
       </details></div><div${tab === 'sum' ? '' : ' inert'}>
       ${sRow('정리 주기', `<select data-out="cyclepick">${CYCLES.map(c => opt(c, `${c}턴마다`, cycle)).join('')}</select>`)}
-      ${sceneOn ? sRow('채팅에 넣기', sw('inject', injectOn)) + sRow('자동 정리', sw('autosum', autoSumOn)) + sRow('AI로 한 번 더 고르기', sw('injai', injSet.ai === 'on', injSet.ai === 'on' ? 'off' : 'on'), '떠올린 기억이 장면에 맞는지 AI가 봐요') + sRow('장기기억 자동 지우기', sw('ltmwipe', ltmWipeOn), '정리할 때 크랙 카드를 지워요 · 못 되돌려요') : sRow('줄인 사건 묻기', '<input type="checkbox" class="switch" data-set="ltmAsk">', '짧아진 사건을 장기기억에 넣을지 물어요')}</div></div>`);
+      ${sceneOn ? sRow('채팅에 넣기', sw('inject', injectOn)) + sRow('자동 정리', sw('autosum', autoSumOn)) + sRow('AI로 한 번 더 고르기', sw('injai', injSet.ai === 'on', injSet.ai === 'on' ? 'off' : 'on'), '떠올린 기억이 장면에 맞는지 AI가 봐요') + sRow('장기기억 자동 지우기', sw('ltmwipe', ltmWipeOn), '정리할 때 크랙 카드를 지워요 · 못 되돌려요') + sRow('단기 기억·관계도·목표도 지우기', sw('sumwipe', sumWipeOn), '크랙이 요약 메모리를 새로 쓰면 그 턴에 바로 지워요(크랙이 그때만 지우게 해 줘요) · 예전에 잠긴 칸은 못 지울 수 있어요 · 못 되돌려요') : sRow('줄인 사건 묻기', '<input type="checkbox" class="switch" data-set="ltmAsk">', '짧아진 사건을 장기기억에 넣을지 물어요')}</div></div>`);
   }
   root.addEventListener('toggle', e => { if (e.target.dataset?.k === 'gsguide') nav.gsGuide = e.target.open; }, true);
   var tlOld = null;
@@ -8544,6 +8544,21 @@
     for (let i = 0; i < 25; i++) { const list = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=longTerm&orderBy=newest&filter=all'))?.data?.summaries || []).map(x => ({ id: String(x.id || x._id || ''), title: String(x.title || '') })).filter(x => x.id && !keep.has(x.title)); if (!list.length) break;
       for (let k = 0; k < list.length; k += 5) await Promise.all(list.slice(k, k + 5).map(x => crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(x.id)))); n += list.length; }
     return n; }
+  // 크랙 요약 메모리의 나머지 칸(단기 기억·관계도·목표)도 비움: 크랙 기억이 남아 있으면 조아 기억과 따로 놀아서
+  //   크랙 규칙(사이트 글귀로 확인): "단기 기억 · 관계도 · 목표는 이번 턴만 수정 가능해요" = 크랙이 방금 새로 쓴 칸(isNew)만, 다음 메시지를 보내기 전까지 지울 수 있음
+  //   → 답이 끝나고 3초·12초 뒤에 보고 새 칸만 지움(newOnly) · 그 전에 채팅을 보내도 보내기 직전에 한 번 더 지움 · 스위치를 켤 때·정리 때는 다 지워 보고, 크랙이 안 받아 준 이유를 기록에 남김
+  function sumWipe(say, newOnly) { return sumWipe.p = (sumWipe.p || Promise.resolve()).then(() => sumWipe0(say, newOnly)).catch(() => {}); } // 줄 세워서 하나씩 · 보내기 쪽이 끝나길 기다릴 수 있게
+  async function sumWipe0(say = false, newOnly = false) {
+    const chatId = chatIdFromPath(); if (!sumWipeOn || !sceneOn || !chatId || sumWipe.busy) return;
+    sumWipe.busy = true; const res = []; let left = false;
+    try { for (const [type, name] of [['shortTerm', '단기 기억'], ['relationship', '관계도'], ['goal', '목표']]) { let n = 0, why = '';
+        for (let i = 0; i < 25 && !why; i++) { const ids = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=' + type + '&orderBy=newest&filter=all'))?.data?.summaries || []).filter(x => !newOnly || x.isNew).map(x => String(x.id || x._id || '')).filter(Boolean); if (!ids.length) break;
+          for (let k = 0; k < ids.length && !why; k += 5) for (const r of await Promise.allSettled(ids.slice(k, k + 5).map(id => crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(id))))) { if (r.status === 'fulfilled') n++; else why = errMsg(r.reason); } }
+        if (why) left = true; if (n || (why && !newOnly)) res.push(name + ' ' + n + '개 지움' + (why ? '(나머지는 크랙이 안 받아 줌 · ' + String(why).slice(0, 60) + ')' : '')); }
+      if (res.length) logErr('요약 메모리', res.join(' · '), chatId); if (newOnly && res.length) { const b = out('sumbox'); if (b) { b.innerHTML = `<b>크랙 요약 메모리를 지웠어요</b><small>${esc(res.map(x => x.replace(' 지움', '')).join(' · '))}</small>`; b.classList.add('on'); clearTimeout(sumWipe.box); sumWipe.box = setTimeout(() => b.classList.remove('on'), 3000); } }
+      if (!left && chatIdFromPath() === chatId) for (const e of document.querySelectorAll('main span')) if (!e.children.length && e.textContent.trim() === '요약 메모리 업데이트 완료' && e.parentElement) e.parentElement.style.display = 'none'; // 지울 게 안 남았으면 크랙의 "업데이트 완료 · 확인하기" 줄도 숨김 if (say) toast(res.length ? res.join(' · ') : '지울 칸이 없어요', 'ok', 6000);
+    } catch (e) { logErr('요약 메모리', '지우기 실패 · ' + errMsg(e), chatId); if (say) toast('지우기 실패 · ' + errMsg(e), 'err', 5000); } finally { sumWipe.busy = false; }
+  }
   async function ltmWipe() {
     const chatId = chatIdFromPath(); if (!ltmWipeOn || !sceneOn || !chatId || ltmWipe.busy) return;
     ltmWipe.busy = true;
@@ -10592,7 +10607,7 @@
   root.addEventListener('click', e => { if (!e.target.closest?.('.pg-hq,.nf-help')) root.querySelectorAll('.pg-hq[open],.nf-help[open]').forEach(d => { d.open = false; }); if (!e.target.closest?.('.pg-hq')) nav.pcHelp = false; });
   let busyRoom = '';
   const busyHere = () => busyNow && (!busyRoom || busyRoom === chatIdFromPath()), autoHere = () => autoBusy && busyRoom === chatIdFromPath();
-  let autoBusy = false, autoSumOn = true, ltmWipeOn = false;
+  let autoBusy = false, autoSumOn = true, ltmWipeOn = false, sumWipeOn = false;
   const sendSeen = { on: false, c: '', said: null, ...(() => { try { return JSON.parse(sessionStorage.getItem('jm_sent')); } catch (_) {} })() };
   const sentHere = chatId => { if (!sendSeen.on) return true; if (sendSeen.c !== chatId) return false; if (sendSeen.said == null) return true;
     const sq = t => String(t || '').replace(/\s+/g, ''), u = [...(snapshot?.all || [])].reverse().find(m => msgRole(m) === 'user'); return !!u && sq(stripBlocks(msgText(u))) === sq(sendSeen.said); };
@@ -10735,7 +10750,7 @@
       const job = { sock, data, sent: false }; held.add(job); if (document.visibilityState === 'hidden') { flushHeld(); return; }
       const slow = setTimeout(() => pageToast('기억 넣는 중… 곧 보내요'), 3000);
       const before = sendQ.get(chatId) || Promise.resolve();
-      const task = before.then(() => { moving = true; injPicking = true; repaintInline(); if (isOpen()) { ui('.wd')?.classList.add('picking'); const lv = ui('.wd-status'); if (lv && !lv.querySelector('.wd-live')) lv.insertAdjacentHTML('beforeend', '<span class="wd-live">기억 고르는 중…</span>'); } const ctl = job.ctl = { dead: false }; return Promise.race([prepareSend(chatId, said, f.event, ctl), new Promise(r => setTimeout(() => { ctl.dead = true; r('timeout'); }, Math.max(1000, 20000 - (Date.now() - t0))))]); })
+      const task = before.then(() => { moving = true; injPicking = true; repaintInline(); if (isOpen()) { ui('.wd')?.classList.add('picking'); const lv = ui('.wd-status'); if (lv && !lv.querySelector('.wd-live')) lv.insertAdjacentHTML('beforeend', '<span class="wd-live">기억 고르는 중…</span>'); } const ctl = job.ctl = { dead: false }; return Promise.race([(sumWipeOn && f.event === 'send' ? Promise.race([sumWipe(false, true), new Promise(r => setTimeout(r, 4000))]) : Promise.resolve()).then(() => prepareSend(chatId, said, f.event, ctl)), new Promise(r => setTimeout(() => { ctl.dead = true; r('timeout'); }, Math.max(1000, 20000 - (Date.now() - t0))))]); })
         .then(r => { console.info('[조아메모리 실험판] 보내기 전 기억 고르기 · ' + r + ' · ' + (Date.now() - t0) + 'ms'); if (['timeout', 'no-full', 'no-carrier'].includes(r)) logErr('주입', { timeout: '기억 넣기가 오래 걸려(' + Math.round((Date.now() - t0) / 1000) + '초) 이번 메시지는 지난 기억 그대로 보냄', 'no-full': '이 기기에 전체 기억이 없어 채팅 속 일부 그대로 보냄(정리한 기기·구글 백업 필요)', 'no-carrier': '노트를 넣을 AI 답이 없어 그대로 보냄' }[r]); return logInj(chatId, f.event, said, r, Date.now() - t0); }, e => { console.info('[조아메모리 실험판] 보내기 전 기억 고르기 실패 · ' + e.message); logErr('주입', '기억 넣기 실패 · ' + e.message); return logInj(chatId, f.event, said, 'fail', Date.now() - t0); })
         .finally(() => { clearTimeout(slow); moving = false; injPicking = false; repaintInline(); if (isOpen()) refresh().then(render).catch(() => {}); 
           held.delete(job); if (job.sent) return; job.sent = true;
@@ -10835,7 +10850,7 @@
       }
       const behind = behindOf(snap);
       for (const [, k] of OPTIONAL) String(await getValue(k, 'on')) === 'off' ? secOff.add(k) : secOff.delete(k);
-      injectOn = String(await getValue('inject', 'on')) !== 'off'; autoSumOn = String(await getValue('autoSum', 'on')) !== 'off'; ltmWipeOn = String(await getValue('ltmWipe', 'off')) === 'on'; relPillOn = String(await getValue('relPill', 'on')) !== 'off'; pregDef = String(await getValue('pregMode', 'on')) !== 'off'; pregMode = pregHeartV ?? pregDef; { const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL; pregHasKey = !!String(await getValue(keyOf(m), '')).trim(); } ltmBy = String(await getValue('ltmBy', '')); { const m = String(await getValue('model', DEFAULT_MODEL)); nav.ltmHasKey = !!String(await getValue(keyOf(m), '')).trim(); }
+      injectOn = String(await getValue('inject', 'on')) !== 'off'; autoSumOn = String(await getValue('autoSum', 'on')) !== 'off'; ltmWipeOn = String(await getValue('ltmWipe', 'off')) === 'on'; sumWipeOn = String(await getValue('sumWipe', 'off')) === 'on'; relPillOn = String(await getValue('relPill', 'on')) !== 'off'; pregDef = String(await getValue('pregMode', 'on')) !== 'off'; pregMode = pregHeartV ?? pregDef; { const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL; pregHasKey = !!String(await getValue(keyOf(m), '')).trim(); } ltmBy = String(await getValue('ltmBy', '')); { const m = String(await getValue('model', DEFAULT_MODEL)); nav.ltmHasKey = !!String(await getValue(keyOf(m), '')).trim(); }
       crumbOn(ck, '방 읽기 · 보낼 기억 고르기'); if (injectOn && snap.note && !snap.note.parked && behind !== 0) { const t = Date.now(); await updateInjCtx(chatId, snap, wholeFrom(await readFull(), snap.note) || snap.note.memory, stripBlocks(msgText([...snap.all].reverse().find(m => msgRole(m) === 'user') || {}))); rPick = Date.now() - t; }
       if (injectOn && !moving && !noteBusy() && snap.note && !snap.note.parked && !(snap.note.web && !sceneOn) && behind !== 0) {
         moving = true;
@@ -10911,6 +10926,7 @@
         if (end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && (seen || injectOn && !noteBusy() && !(cutLeak.seen ||= new Set()).has(msgId(end)) && LEAK_RE.test(msgText(end)))) { if (seen) leakSeen.c = ''; (cutLeak.seen ||= new Set()).add(msgId(end)); cutLeak(chatId, end, snap.note?.carrierId).catch(e => logErr('노트', '따라 쓴 노트 안내 지우기 실패 · ' + e.message, chatId)); }
         const k = snap.note?.copyId, cm = k && L.find(x => msgId(x) === k); if (cm && injectOn && !noteBusy() && !moving && !(cutLeak.seen ||= new Set()).has('c' + k)) { cutLeak.seen.add('c' + k); cutLeak(chatId, cm, snap.note.carrierId, true).catch(e => logErr('노트', '따라 쓴 노트 지우기 실패 · ' + e.message, chatId)); } }
       { const L = snap.all || [], end = L[L.length - 1], id = msgId(end); if (numFixOn && end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && !noteBusy() && !moving && !(numFix.seen ||= new Set()).has(id)) { numFix.seen.add(id); if (numFixText(msgText(end)) !== msgText(end)) numFix(chatId, id).catch(e => logErr('숫자 읽기', '고치기 실패 · ' + errMsg(e), chatId)); } }
+      { const L = snap.all || [], end = L[L.length - 1], id = msgId(end); if (sumWipeOn && sceneOn && end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && !(sumWipe.seen ||= new Set()).has(id)) { sumWipe.seen.add(id); for (const ms of [3000, 12000]) setTimeout(() => { if (chatIdFromPath() === chatId) sumWipe(false, true); }, ms); } }
       { const L = snap.all || [], end = L[L.length - 1]; if (sceneOn && injectOn && !IS_STAY && !moveSty.off && sentHere(chatId) && end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end')) { const old = L.filter(m => msgRole(m) === 'user').slice(0, -1).filter(m => msgText(m).includes('MEMO_STY ')).slice(-2); if (old.length) setTimeout(() => moveSty(chatId, old), 5000); } }
       const talked = snap.all.some(m => msgRole(m) === 'user');
       const early = talked && !gsTried.has('sync|' + chatId) && String(await getValue('gsUrl', '')).trim() ? (gsTried.add('sync|' + chatId), gsModeFetch(chatId)) : null;
@@ -11397,7 +11413,7 @@
       if (!parked) await writeMessage(chatId, msgId(carrier), stripBlocks(msgText(carrier)).trimEnd() + buildBlock(memory, draft.uptoId, draft.turns, savedAt));
       ownUpto = draft.uptoId; lap('채팅에 쓰기');
       if (sceneOn && draft.before?.memory && !draft.restore && !draft.carry) await origKeep(chatId, [[draft.before.memory, memory]]);
-      await saveFull(chatId, draft.uptoId, memory, draft.turns, savedAt); ltmWipe(); if (styAutoOn) { const sr = summarize.sty || ''; summarize.sty = '';  setTimeout(() => styleCheck(true, 0, sr).catch(() => {}), 8000); }
+      await saveFull(chatId, draft.uptoId, memory, draft.turns, savedAt); ltmWipe(); sumWipe(); if (styAutoOn) { const sr = summarize.sty || ''; summarize.sty = '';  setTimeout(() => styleCheck(true, 0, sr).catch(() => {}), 8000); }
       if (draft.lastSeen) { lastSeenMap = draft.lastSeen; await setValue('lastseen:' + chatId, JSON.stringify(lastSeenMap)); }
       if (draft.restore) { const k = now.all.findIndex(m => msgId(m) === draft.uptoId); await setValue('autoHold:' + chatId, JSON.stringify({ upto: draft.uptoId, fresh: k < 0 ? cycle : now.all.slice(k + 1).filter(m => isChat(m) && msgRole(m) === 'user').length })); }
       if (draft.before && !draft.restore) await pushHistory(chatId, { at: Date.now(), ...(m => m && m !== 'new' ? { md: m } : {})(draft.fromFile ? 'file' : draft.mode), from: draft.before.turns, to: draft.turns, before: draft.before.memory, beforeUpto: draft.before.upto, after: memory, afterUpto: draft.uptoId, ...(draft.carry?.mode === 'rback' ? { rg: 1, preg: pregWas, love: loveWas } : {}), ...(preg && pregChat === chatId ? { pregA: JSON.stringify(preg) } : {}), ...(love && loveChat === chatId && (love.who || love.log?.length) ? { loveA: JSON.stringify(love) } : {}) });
@@ -11753,6 +11769,8 @@
         injSet = { ...injSet, secs: { ...injSet.secs, [k]: v } };
         await setValue('injset:' + cid, JSON.stringify(injSet)); keepScroll(render); return reinject(cid); }
       case 'relpill': relPillOn = !relPillOn; await setValue('relPill', relPillOn ? 'on' : 'off'); render.keepGraph = true; return keepScroll(render);
+      case 'sumwipe': if (el.checked && !confirm('크랙 요약 메모리의 단기 기억·관계도·목표를 생길 때마다 지울까요?\n\n· 크랙은 방금 새로 쓴 칸만, 그 턴에만 지우게 해 줘요 → AI 답이 끝나면 조아가 바로 지워요\n· 예전에 잠긴 칸은 못 지울 수 있어요(결과는 기록에 남아요)\n· 지운 건 되돌릴 수 없어요\n· 웹 모드인 방에서만 지워요')) { el.checked = false; return; }
+        sumWipeOn = !!el.checked; await setValue('sumWipe', sumWipeOn ? 'on' : 'off'); toast(sumWipeOn ? '단기 기억·관계도·목표 지우기를 켰어요 · 지금 한 번 지워 볼게요' : '단기 기억·관계도·목표 지우기를 껐어요', 'ok', 3000); render(); if (sumWipeOn) sumWipe(true); return;
       case 'ltmwipe': if (el.checked && !confirm('정리할 때마다 크랙 장기기억 카드를 같이 지울까요?\n\n· 이 방에 지금 있는 카드도 지워져요\n· 지운 카드는 되돌릴 수 없어요\n· 웹 모드인 방에서만 지워요')) { el.checked = false; return; }
         ltmWipeOn = !!el.checked; await setValue('ltmWipe', ltmWipeOn ? 'on' : 'off'); toast(ltmWipeOn ? '장기기억 자동 지우기를 켰어요' : '장기기억 자동 지우기를 껐어요', 'ok', 3000); render(); if (ltmWipeOn) ltmWipe(); return;
       case 'autosum': autoSumOn = !!el.checked; await setValue('autoSum', autoSumOn ? 'on' : 'off');
