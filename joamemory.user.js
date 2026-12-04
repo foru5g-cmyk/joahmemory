@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.92
+// @version      6.0.93
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -376,7 +376,8 @@
     if (!p) { p = document.createElement('span'); p.className = 'jm-msc'; at.appendChild(p); } if (p.textContent !== txt) p.textContent = txt; if (p.style.cssText !== css) p.style.cssText = css; };
   const mdlScore = async () => { if (!mdlScOn || mdlScBusy || !chatIdFromPath()) return; const rows = [...document.querySelectorAll('[role="dialog"] button')].filter(b => b.querySelector('img[src*="model-icon/"]')).map(b => [b, mdlScId(b.innerText), b.querySelector('span.truncate')]).filter(x => x[2] && /^[a-z0-9.-]+$/.test(x[1]));
     let ch = false; for (const [, id, nm] of rows) { const k = nm.textContent.trim(); if (k && MDL_MAP[k] !== id) { MDL_MAP[k] = id; ch = true; } } if (ch) setValue('mdlScMap', JSON.stringify(MDL_MAP));
-    const btn = [...document.querySelectorAll('button[aria-haspopup="dialog"]')].find(b => b.querySelector('img[src*="model-icon/"]')), cur = btn && MDL_MAP[[...btn.childNodes].filter(n => !n.classList?.contains('jm-msc')).map(n => n.textContent).join('').trim()], want = [...new Set([...rows.map(x => x[1]), cur, ...Object.values(MDL_MAP)].filter(Boolean))]; // 아는 모델은 방에 들어올 때 미리 받아 둬서 모델 창을 열면 바로 뜸 { const nm = btn?.querySelector('span.truncate'); if (nm && nm.style.fontSize !== '12px') nm.style.fontSize = '12px'; } // 버튼의 모델 이름을 조금 작게(폰에서 자리 차지 줄이기)
+    const btn = [...document.querySelectorAll('button[aria-haspopup="dialog"]')].find(b => b.querySelector('img[src*="model-icon/"]')), cur = btn && MDL_MAP[[...btn.childNodes].filter(n => !n.classList?.contains('jm-msc')).map(n => n.textContent).join('').trim()], want = [...new Set([...rows.map(x => x[1]), cur, ...Object.values(MDL_MAP)].filter(Boolean))]; // 아는 모델은 방에 들어올 때 미리 받아 둬서 모델 창을 열면 바로 뜸
+    { const nm = btn?.querySelector('span.truncate'); if (nm && nm.style.fontSize !== '12px') nm.style.fontSize = '12px'; } // 버튼의 모델 이름을 조금 작게(폰에서 자리 차지 줄이기)
     if (!want.length) return; mdlScBusy = true;
     try { const stale = Date.now() - MDL_SC.at > 3e5; if ((stale || want.some(id => (!mdlScOk || mdlScOk.has(mdlScFix(id))) && !(mdlScFix(id) in MDL_SC.d))) && Date.now() - mdlScTry > 6e4) { if (!mdlScOk) { const m = await mdlScGet('models'); if (m?.success) mdlScOk = new Set(m.data); }
         const ids = mdlScOk ? [...new Set([...Object.keys(MDL_SC.d), ...want.map(mdlScFix)])].filter(id => mdlScOk.has(id)) : [], j = ids.length ? await mdlScGet('simple/bulk?models=' + ids.join(',')) : null; if (j?.success) MDL_SC = { at: Date.now(), d: j.data }; else if (ids.length || !mdlScOk) mdlScTry = Date.now(); } // 받기에 실패하면 1분은 다시 안 물음
@@ -3778,7 +3779,7 @@
       if (id) loadTurnMap(id, snapshot, miss.filter(x => x.el.getBoundingClientRect().top < low).map(x => x.id)); }
   }
   let badgeTimer = null;
-  new MutationObserver(() => { if (!badgeTimer && turnMap.size) badgeTimer = setTimeout(() => { badgeTimer = null; paintBadges(); }, 400); })
+  new MutationObserver(() => { if (!badgeTimer && turnMap.size) badgeTimer = setTimeout(() => { badgeTimer = null; paintBadges(); sumHide(); }, 400); })
     .observe(document.documentElement, { childList: true, subtree: true });
 
   const ICON = {
@@ -8548,6 +8549,8 @@
   //   크랙 규칙(사이트 글귀로 확인): "단기 기억 · 관계도 · 목표는 이번 턴만 수정 가능해요" = 크랙이 방금 새로 쓴 칸(isNew)만, 다음 메시지를 보내기 전까지 지울 수 있음
   //   → 답이 끝나고 3초·12초 뒤에 보고 새 칸만 지움(newOnly) · 그 전에 채팅을 보내도 보내기 직전에 한 번 더 지움 · 스위치를 켤 때·정리 때는 다 지워 보고, 크랙이 안 받아 준 이유를 기록에 남김
   function sumWipe(say, newOnly) { return sumWipe.p = (sumWipe.p || Promise.resolve()).then(() => sumWipe0(say, newOnly)).catch(() => {}); } // 줄 세워서 하나씩 · 보내기 쪽이 끝나길 기다릴 수 있게
+  // 크랙의 "요약 메모리 업데이트 완료 · 확인하기" 줄 숨김: 크랙이 늦게 그리거나 다시 그려도 숨게 화면이 바뀔 때마다 부름 · 못 지운 칸이 남았으면 그대로 둠
+  function sumHide() { if (!sumWipeOn || !sceneOn || sumWipe.left || !chatIdFromPath()) return; for (const e of document.querySelectorAll('main span')) if (!e.children.length && e.textContent.trim() === '요약 메모리 업데이트 완료' && e.parentElement && e.parentElement.style.display !== 'none') e.parentElement.style.display = 'none'; }
   async function sumWipe0(say = false, newOnly = false) {
     const chatId = chatIdFromPath(); if (!sumWipeOn || !sceneOn || !chatId || sumWipe.busy) return;
     sumWipe.busy = true; const res = []; let left = false;
@@ -8555,8 +8558,10 @@
         for (let i = 0; i < 25 && !why; i++) { const ids = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=' + type + '&orderBy=newest&filter=all'))?.data?.summaries || []).filter(x => !newOnly || x.isNew).map(x => String(x.id || x._id || '')).filter(Boolean); if (!ids.length) break;
           for (let k = 0; k < ids.length && !why; k += 5) for (const r of await Promise.allSettled(ids.slice(k, k + 5).map(id => crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(id))))) { if (r.status === 'fulfilled') n++; else why = errMsg(r.reason); } }
         if (why) left = true; if (n || (why && !newOnly)) res.push(name + ' ' + n + '개 지움' + (why ? '(나머지는 크랙이 안 받아 줌 · ' + String(why).slice(0, 60) + ')' : '')); }
-      if (res.length) logErr('요약 메모리', res.join(' · '), chatId); if (newOnly && res.length) { const b = out('sumbox'); if (b) { b.innerHTML = `<b>크랙 요약 메모리를 지웠어요</b><small>${esc(res.map(x => x.replace(' 지움', '')).join(' · '))}</small>`; b.classList.add('on'); clearTimeout(sumWipe.box); sumWipe.box = setTimeout(() => b.classList.remove('on'), 3000); } }
-      if (!left && chatIdFromPath() === chatId) for (const e of document.querySelectorAll('main span')) if (!e.children.length && e.textContent.trim() === '요약 메모리 업데이트 완료' && e.parentElement) e.parentElement.style.display = 'none'; // 지울 게 안 남았으면 크랙의 "업데이트 완료 · 확인하기" 줄도 숨김 if (say) toast(res.length ? res.join(' · ') : '지울 칸이 없어요', 'ok', 6000);
+      // 한 턴에 3초·12초·보내기 직전 세 번 지워 봄 → 알림은 그 턴에 처음 지운 한 번만
+      if (res.length) logErr('요약 메모리', res.join(' · '), chatId); { const turn = sumWipe.seen?.size || 0; if (newOnly && res.length && sumWipe.said !== turn) { sumWipe.said = turn; const b = out('sumbox'); if (b) { b.innerHTML = `<b>크랙 요약 메모리를 지웠어요</b><small>${esc(res.map(x => x.replace(' 지움', '')).join(' · '))}</small>`; b.classList.add('on'); clearTimeout(sumWipe.box); sumWipe.box = setTimeout(() => b.classList.remove('on'), 3000); } } }
+      sumWipe.left = left; if (chatIdFromPath() === chatId) sumHide();
+      if (say) toast(res.length ? res.join(' · ') : '지울 칸이 없어요', 'ok', 6000);
     } catch (e) { logErr('요약 메모리', '지우기 실패 · ' + errMsg(e), chatId); if (say) toast('지우기 실패 · ' + errMsg(e), 'err', 5000); } finally { sumWipe.busy = false; }
   }
   async function ltmWipe() {
