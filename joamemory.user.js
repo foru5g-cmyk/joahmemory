@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.90
+// @version      6.0.91
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2169,9 +2169,7 @@
         ...((k, extra) => k < 0 ? [...lines, ...extra] : [...lines.slice(0, k), ...extra, ...lines.slice(k)])(lines.findIndex(l => /^\s*■\s*고정 설정\s*$/.test(l)), extra), '※ END OF NOTE. NEVER copy/output. Continue RP as usual.', 'MEMO_NOTE_END")'].map(l => '    ' + l),
     ].join('\n');
   }
-  const buildBlockNew = buildBlock;
-  buildBlock = (...a) => { const b = buildBlockNew(...a); if (b.length > 24000 || Date.now() > Date.UTC(2027, 0, 1)) return b;
-    const old = b.replace('[ ](# "MEMO_NOTE v3', '[//]: # "MEMO_NOTE v3').replace(/MEMO_NOTE_END"\)$/, 'MEMO_NOTE_END"'); return old === b ? b : b + old; };
+  // 6.0.91: 옛 꼴 사본([//]: # "…")을 더는 같이 안 넣음 — 5.9.5 이하 판이 노트를 찾으라고 11월에 넣었던 것 · AI는 원래 못 읽는 줄이지만 크랙 글자 수가 두 배로 보여 '두 번 주입'으로 오해됨 · 읽는 쪽(V3_RE)은 옛 꼴도 계속 읽음
 
   const secKey = name => { const raw = String(name).replace(/\*+/g, '').replace(/\s*[(（][^)）]*[)）]\s*$/, '').trim(), sq = raw.replace(/\s+/g, '');
     if (ALIAS[raw]) return ALIAS[raw]; const hit = [...SECTIONS.map(x => x.key), FIXED, SHELF, PAST, '직전 장면', '메모'].find(k => k.replace(/\s+/g, '') === sq);
@@ -3435,7 +3433,7 @@
   addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.textContent.trim() !== '수정 완료') return;
     let box = b; while (box && !box.querySelector?.('[contenteditable="true"]')) box = box.parentElement;
     const t = box?.querySelector('[contenteditable="true"]')?.innerText || '';
-    if (/MEMO_NOTE(_MORE)?_END"/.test(t) && !/\[\/\/\]: # "MEMO_NOTE/.test(t)) { e.preventDefault(); e.stopImmediatePropagation(); pageToast('이 답은 너무 길어서 크랙 수정창에 뒷부분만 보여요 · 저장하면 답 글과 기억이 지워져서 막았어요. 취소를 눌러 주세요'); } }, true);
+    if ((t.match(/MEMO_NOTE(?:_MORE)?_END"/g) || []).length > (t.match(/(?:\[\/\/\]: # "|\[ \]\(# ")MEMO_NOTE(?:_MORE)? /g) || []).length) { e.preventDefault(); e.stopImmediatePropagation(); pageToast('이 답은 너무 길어서 크랙 수정창에 뒷부분만 보여요 · 저장하면 답 글과 기억이 지워져서 막았어요. 취소를 눌러 주세요'); } }, true);
   const mask = { on: false, raw: [], names: [], mode: 'box', color: '#1F1D27', emoji: '💜', ranges: [], t: 0 };
   const MASK_OK = typeof CSS !== 'undefined' && !!CSS.highlights && typeof Highlight === 'function';
   const MASK_BOX = '.jm-mask-l{position:absolute;inset:0;pointer-events:none}.jm-mask-l>i{position:absolute}', maskCss = document.createElement('style'), maskCss2 = document.createElement('style'); maskCss.textContent = MASK_BOX;
@@ -10698,9 +10696,7 @@
     const picked = selectInjection(whole);
     const noteTxt = ((msgText(carrier).match(V3_RE) || []).pop() || '') + ((msgText((snapshot?.all || []).find(m => parseMore(m)?.of === msgId(carrier)) || {}).match(MORE_RE) || []).pop() || '');
     const styOk = ((l, t) => l.length ? l.every(x => t.includes(x.slice(0, 40))) && (t.match(/※ - /g) || []).length === l.length - 1 : !t.includes('※ 문체 보정'))(sceneOn ? [] : styLines(), noteTxt);
-    const dupN = (msgText(carrier).match(/MEMO_NOTE v3 /g) || []).length; // 한 답에 노트가 두 번 들어 있으면(두 배 주입 제보) '그대로'로 넘기지 않고 다시 써서 하나로 만듦
-    if (dupN > 1) logErr('주입', '한 답에 노트가 ' + dupN + '번 들어 있어서 하나로 고쳐요');
-    if (dupN < 2 && styOk && !pregNew && !n.moreLost && msgId(carrier) === n.carrierId && chatShape(stripProof(picked)) === chatShape(n.memory) && !!n.sel === !lastInj.all && !!n.web === sceneOn) return 'same';
+    if (!msgText(carrier).includes('[//]: # "MEMO_NOTE v3') && styOk && !pregNew && !n.moreLost && msgId(carrier) === n.carrierId && chatShape(stripProof(picked)) === chatShape(n.memory) && !!n.sel === !lastInj.all && !!n.web === sceneOn) return 'same';
     const cur = msgId(carrier) === n.carrierId && !msgText(carrier) ? await readMessage(chatId, msgId(carrier)) : carrier;
     const next = stripBlocks(msgText(cur)).trimEnd() + buildBlock(whole, n.upto, n.turns, n.at || undefined, n.by || '');
     if (next === msgText(cur)) { await onceDone(chatId, once); return 'same'; }
