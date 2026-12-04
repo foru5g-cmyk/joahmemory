@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.86
+// @version      6.0.87
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -376,7 +376,7 @@
     if (!p) { p = document.createElement('span'); p.className = 'jm-msc'; at.appendChild(p); } if (p.textContent !== txt) p.textContent = txt; if (p.style.cssText !== css) p.style.cssText = css; };
   const mdlScore = async () => { if (!mdlScOn || mdlScBusy || !chatIdFromPath()) return; const rows = [...document.querySelectorAll('[role="dialog"] button')].filter(b => b.querySelector('img[src*="model-icon/"]')).map(b => [b, mdlScId(b.innerText), b.querySelector('span.truncate')]).filter(x => x[2] && /^[a-z0-9.-]+$/.test(x[1]));
     let ch = false; for (const [, id, nm] of rows) { const k = nm.textContent.trim(); if (k && MDL_MAP[k] !== id) { MDL_MAP[k] = id; ch = true; } } if (ch) setValue('mdlScMap', JSON.stringify(MDL_MAP));
-    const btn = [...document.querySelectorAll('button[aria-haspopup="dialog"]')].find(b => b.querySelector('img[src*="model-icon/"]')), cur = btn && MDL_MAP[[...btn.childNodes].filter(n => !n.classList?.contains('jm-msc')).map(n => n.textContent).join('').trim()], want = [...new Set([...rows.map(x => x[1]), cur].filter(Boolean))]; { const nm = btn?.querySelector('span.truncate'); if (nm && nm.style.fontSize !== '12px') nm.style.fontSize = '12px'; } // 버튼의 모델 이름을 조금 작게(폰에서 자리 차지 줄이기)
+    const btn = [...document.querySelectorAll('button[aria-haspopup="dialog"]')].find(b => b.querySelector('img[src*="model-icon/"]')), cur = btn && MDL_MAP[[...btn.childNodes].filter(n => !n.classList?.contains('jm-msc')).map(n => n.textContent).join('').trim()], want = [...new Set([...rows.map(x => x[1]), cur, ...Object.values(MDL_MAP)].filter(Boolean))]; // 아는 모델은 방에 들어올 때 미리 받아 둬서 모델 창을 열면 바로 뜸 { const nm = btn?.querySelector('span.truncate'); if (nm && nm.style.fontSize !== '12px') nm.style.fontSize = '12px'; } // 버튼의 모델 이름을 조금 작게(폰에서 자리 차지 줄이기)
     if (!want.length) return; mdlScBusy = true;
     try { const stale = Date.now() - MDL_SC.at > 3e5; if ((stale || want.some(id => (!mdlScOk || mdlScOk.has(mdlScFix(id))) && !(mdlScFix(id) in MDL_SC.d))) && Date.now() - mdlScTry > 6e4) { if (!mdlScOk) { const m = await mdlScGet('models'); if (m?.success) mdlScOk = new Set(m.data); }
         const ids = mdlScOk ? [...new Set([...Object.keys(MDL_SC.d), ...want.map(mdlScFix)])].filter(id => mdlScOk.has(id)) : [], j = ids.length ? await mdlScGet('simple/bulk?models=' + ids.join(',')) : null; if (j?.success) MDL_SC = { at: Date.now(), d: j.data }; else if (ids.length || !mdlScOk) mdlScTry = Date.now(); } // 받기에 실패하면 1분은 다시 안 물음
@@ -384,7 +384,7 @@
       if (btn?.isConnected) mdlScPaint(btn, cur && MDL_SC.d[mdlScFix(cur)], true);
     } finally { mdlScBusy = false; } };
   getValue('mdlScMap', '{}').then(v => { try { MDL_MAP = JSON.parse(v) || {}; } catch (_) {} }); getValue('mdlSc', 'on').then(v => { mdlScOn = String(v) !== 'off'; }).catch(() => {});
-  addEventListener('click', e => { if (e.target.closest?.('button[aria-haspopup="dialog"],[role="dialog"]') || Date.now() - MDL_SC.at > 3e5) { setTimeout(mdlScore, 400); setTimeout(mdlScore, 1300); } }, true);
+  addEventListener('click', e => { if (e.target.closest?.('button[aria-haspopup="dialog"],[role="dialog"]') || Date.now() - MDL_SC.at > 3e5) { setTimeout(mdlScore, 150); setTimeout(mdlScore, 1300); } }, true);
   const dayOf = t => { const m = String(t).replace(/^\[/, '').match(/^((?:\d+년차\s*)?\d{1,4}[./]\d{1,2}(?:[./]\d{1,2})?)(?![\d./])(?!\s*~)/); return m ? m[1].replace(/\s+/g, ' ') : ''; };
   function stripProof(memory, keepMiles = false) {
     const S = splitSections(memory), logB = blocksOf(S.find(x => x.key === '날짜로그')?.body || '').filter(b => !/\(요약\)/.test(b.title));
