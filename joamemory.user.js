@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.89
+// @version      6.0.90
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -10698,7 +10698,9 @@
     const picked = selectInjection(whole);
     const noteTxt = ((msgText(carrier).match(V3_RE) || []).pop() || '') + ((msgText((snapshot?.all || []).find(m => parseMore(m)?.of === msgId(carrier)) || {}).match(MORE_RE) || []).pop() || '');
     const styOk = ((l, t) => l.length ? l.every(x => t.includes(x.slice(0, 40))) && (t.match(/※ - /g) || []).length === l.length - 1 : !t.includes('※ 문체 보정'))(sceneOn ? [] : styLines(), noteTxt);
-    if (styOk && !pregNew && !n.moreLost && msgId(carrier) === n.carrierId && chatShape(stripProof(picked)) === chatShape(n.memory) && !!n.sel === !lastInj.all && !!n.web === sceneOn) return 'same';
+    const dupN = (msgText(carrier).match(/MEMO_NOTE v3 /g) || []).length; // 한 답에 노트가 두 번 들어 있으면(두 배 주입 제보) '그대로'로 넘기지 않고 다시 써서 하나로 만듦
+    if (dupN > 1) logErr('주입', '한 답에 노트가 ' + dupN + '번 들어 있어서 하나로 고쳐요');
+    if (dupN < 2 && styOk && !pregNew && !n.moreLost && msgId(carrier) === n.carrierId && chatShape(stripProof(picked)) === chatShape(n.memory) && !!n.sel === !lastInj.all && !!n.web === sceneOn) return 'same';
     const cur = msgId(carrier) === n.carrierId && !msgText(carrier) ? await readMessage(chatId, msgId(carrier)) : carrier;
     const next = stripBlocks(msgText(cur)).trimEnd() + buildBlock(whole, n.upto, n.turns, n.at || undefined, n.by || '');
     if (next === msgText(cur)) { await onceDone(chatId, once); return 'same'; }
