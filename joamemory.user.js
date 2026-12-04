@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.85
+// @version      6.0.86
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -365,6 +365,26 @@
   let FX_MDL = {}, FX_MDL_CID = '';
   const crkMdl = () => (document.querySelector('button[aria-haspopup="dialog"] img[src*="model-icon/"]')?.src.split('model-icon/')[1] || '').replace(/\.\w+$/, '').replace(/^(hyperchat|superchat|fablechat).*/, '$1');
   addEventListener('click', e => { if (FX_MDL_CID && e.target.closest?.('[role="dialog"]')?.querySelector('img[src*="model-icon/"]')) { setTimeout(fxMdlSync, 400); setTimeout(fxMdlSync, 1500); } }, true);
+  // 크랙 모델 점수: 모델 창의 이름 옆과 보내기 옆 모델 버튼에 rs.igx.kr(모델 상태 사이트) 점수를 작은 알약으로 · 방에 들어올 때·누를 때만 보고 5분 안엔 다시 안 받음 · 보내는 건 모델 이름뿐
+  //   버튼엔 "울트라챗 1.0"만 적혀 있어서, 모델 창을 한 번 열었을 때 본 "이름 → 실제 모델"을 적어 뒀다가(mdlScMap) 씀
+  let mdlScOn = true, MDL_SC = { at: 0, d: {} }, MDL_MAP = {}, mdlScBusy = false, mdlScTry = 0, mdlScOk = null; // mdlScOk = 그 사이트가 아는 모델 이름(모르는 이름이 하나라도 섞이면 요청이 통째로 실패함)
+  const mdlScGet = path => fetch('https://rs.igx.kr/api/v2/' + path, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).catch(() => null); // 그 사이트가 어디서든 받게 열어 둬서 그냥 fetch(크랙 화면에서 되는 것 확인)
+  const mdlScId = t => { const s = String(t).split('·').pop().trim().toLowerCase().replace(/\s+/g, '-').replace(/([a-z])(\d)/, '$1-$2'); return s === 'gemini-4' ? 'gemini-4-argon' : /^(fable|opus|sonnet|haiku)-/.test(s) ? 'claude-' + s : s; };
+  const mdlScFix = id => !mdlScOk || mdlScOk.has(id) ? id : [...mdlScOk].find(x => x.startsWith(id + '-')) || id; // 크랙은 "Gemini 3.1 Pro", 그 사이트는 gemini-3.1-pro-preview
+  const mdlScPaint = (at, v, small) => { let p = [...at.children].find(c => c.classList.contains('jm-msc')); if (!v || !Number.isFinite(v.score)) return p?.remove(); const n = Math.round(v.score), c = n >= 80 ? ['#DDF3E1', '#1E6B34', '#2FA24F'] : n >= 50 ? ['#FFF0C2', '#7A5600', '#D49A00'] : ['#FFDAD4', '#A1271A', '#E0533C'], txt = small ? String(n) : n + '점', // 보내기 옆 버튼은 자리가 좁아 바탕 없이 색 숫자만
+      css = small ? `flex:none;margin-left:3px;font-size:11px;line-height:1;font-weight:700;color:${c[2]}` : `flex:none;padding:2px 7px;border-radius:999px;font-size:11px;line-height:1.2;font-weight:600;background:${c[0]};color:${c[1]}`;
+    if (!p) { p = document.createElement('span'); p.className = 'jm-msc'; at.appendChild(p); } if (p.textContent !== txt) p.textContent = txt; if (p.style.cssText !== css) p.style.cssText = css; };
+  const mdlScore = async () => { if (!mdlScOn || mdlScBusy || !chatIdFromPath()) return; const rows = [...document.querySelectorAll('[role="dialog"] button')].filter(b => b.querySelector('img[src*="model-icon/"]')).map(b => [b, mdlScId(b.innerText), b.querySelector('span.truncate')]).filter(x => x[2] && /^[a-z0-9.-]+$/.test(x[1]));
+    let ch = false; for (const [, id, nm] of rows) { const k = nm.textContent.trim(); if (k && MDL_MAP[k] !== id) { MDL_MAP[k] = id; ch = true; } } if (ch) setValue('mdlScMap', JSON.stringify(MDL_MAP));
+    const btn = [...document.querySelectorAll('button[aria-haspopup="dialog"]')].find(b => b.querySelector('img[src*="model-icon/"]')), cur = btn && MDL_MAP[[...btn.childNodes].filter(n => !n.classList?.contains('jm-msc')).map(n => n.textContent).join('').trim()], want = [...new Set([...rows.map(x => x[1]), cur].filter(Boolean))]; { const nm = btn?.querySelector('span.truncate'); if (nm && nm.style.fontSize !== '12px') nm.style.fontSize = '12px'; } // 버튼의 모델 이름을 조금 작게(폰에서 자리 차지 줄이기)
+    if (!want.length) return; mdlScBusy = true;
+    try { const stale = Date.now() - MDL_SC.at > 3e5; if ((stale || want.some(id => (!mdlScOk || mdlScOk.has(mdlScFix(id))) && !(mdlScFix(id) in MDL_SC.d))) && Date.now() - mdlScTry > 6e4) { if (!mdlScOk) { const m = await mdlScGet('models'); if (m?.success) mdlScOk = new Set(m.data); }
+        const ids = mdlScOk ? [...new Set([...Object.keys(MDL_SC.d), ...want.map(mdlScFix)])].filter(id => mdlScOk.has(id)) : [], j = ids.length ? await mdlScGet('simple/bulk?models=' + ids.join(',')) : null; if (j?.success) MDL_SC = { at: Date.now(), d: j.data }; else if (ids.length || !mdlScOk) mdlScTry = Date.now(); } // 받기에 실패하면 1분은 다시 안 물음
+      for (const [b, id, nm] of rows) if (b.isConnected) mdlScPaint(nm.parentElement, MDL_SC.d[mdlScFix(id)]);
+      if (btn?.isConnected) mdlScPaint(btn, cur && MDL_SC.d[mdlScFix(cur)], true);
+    } finally { mdlScBusy = false; } };
+  getValue('mdlScMap', '{}').then(v => { try { MDL_MAP = JSON.parse(v) || {}; } catch (_) {} }); getValue('mdlSc', 'on').then(v => { mdlScOn = String(v) !== 'off'; }).catch(() => {});
+  addEventListener('click', e => { if (e.target.closest?.('button[aria-haspopup="dialog"],[role="dialog"]') || Date.now() - MDL_SC.at > 3e5) { setTimeout(mdlScore, 400); setTimeout(mdlScore, 1300); } }, true);
   const dayOf = t => { const m = String(t).replace(/^\[/, '').match(/^((?:\d+년차\s*)?\d{1,4}[./]\d{1,2}(?:[./]\d{1,2})?)(?![\d./])(?!\s*~)/); return m ? m[1].replace(/\s+/g, ' ') : ''; };
   function stripProof(memory, keepMiles = false) {
     const S = splitSections(memory), logB = blocksOf(S.find(x => x.key === '날짜로그')?.body || '').filter(b => !/\(요약\)/.test(b.title));
@@ -3490,8 +3510,8 @@
     for (let e = a?.parentElement; e; e = e.parentElement) if (e.matches('.stick-to-bottom div.items-center.px-5')) on.add(e);
     document.querySelectorAll('.jm-nv').forEach(e => { if (!on.has(e)) e.classList.remove('jm-nv'); });
     on.forEach(e => { if (!e.classList.contains('jm-nv')) e.classList.add('jm-nv'); }); }
-  let thBarOn = false; // 이름 알약 안의 짝대기(| ｜ │)·쌍점(: ：)만 폭 없는 빈 글자로 그리는 글꼴 · 글을 읽거나 고치지 않음
-  const thBar = () => { if (thBarOn) return; thBarOn = true; try { document.fonts.add(new FontFace('jmbar', Uint8Array.from(atob('AAEAAAALAIAAAwAwR1BPU6/9vgIAAAKEAAAARk9TLzJNK0D5AAABOAAAAGBjbWFw/7AlFwAAAaAAAABUZ2x5ZgAAAAAAAAH8AAAAAWhlYWQthawuAAAAvAAAADZoaGVhAyH/OgAAAPQAAAAkaG10eAAAAAAAAAGYAAAACGxvY2EAAAAAAAAB9AAAAAhtYXhwAAQAAgAAARgAAAAgbmFtZSwFXOYAAAIAAAAAWnBvc3QAZAAdAAACXAAAACgAAQAAAAEAAKpq8LtfDzz1AAMD6AAAAADnN7WnAAAAAOc3tacAAAAAAAAAAAAAAAMAAgAAAAAAAAABAAADIP84AAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQABAAAAAwAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAMAAAGQAAUABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAACAAAAAAQAAAAAD8/Pz8AAAA6/1wDIP84AAADIADIAAAAAAAAAAAAAAAAAAAAIAABAAAAAAAAAAAAAAACAAAAAwAAABQAAwABAAAAFAAEAEAAAAAMAAgAAgAEADoAfCUC/xr/XP//AAAAOgB8JQL/Gv9c////yP+F2v8A6AClAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEADYAAQAAAAAAAQAFAAAAAQAAAAAAAgAHAAUAAwABBAkAAQAKAAwAAwABBAkAAgAOABZqbWJhclJlZ3VsYXIAagBtAGIAYQByAFIAZQBnAHUAbABhAHIAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAABfAB0AAQAAAAoAHgAsAAFERkxUAAgABAAAAAD//wABAAAAAWtlcm4ACAAAAAEAAAABAAQAAQAAAAEACAABAAgABP8GAAEAAQABAAA='), c => c.charCodeAt(0)).buffer, { unicodeRange: 'U+7C,U+FF5C,U+2502,U+3A,U+FF1A' })); } catch (_) {} };
+  let thBarOn = false; // 이름 알약 안에서 '띄어쓰기 + 짝대기(| ｜ │)'만 폭 없는 빈 글자로 바꾸는 글꼴(희수 | → 희수) · 붙어 있는 짝대기(상태창 줄)는 그대로 보임 · 글을 읽거나 고치지 않음
+  const thBar = () => { if (thBarOn) return; thBarOn = true; try { document.fonts.add(new FontFace('jmbar', Uint8Array.from(atob('AAEAAAALAIAAAwAwR1NVQrNYtWIAAAL4AAAA0k9TLzJNEUN2AAABOAAAAGBjbWFw2qhK4QAAAbAAAABMZ2x5ZpI97WIAAAIMAAAATmhlYWQwAk7OAAAAvAAAADZoaGVhBZ0DiwAAAPQAAAAkaG10eAnsBAsAAAGYAAAAGGxvY2EAQQA0AAAB/AAAAA5tYXhwAAgABgAAARgAAAAgbmFtZSwFXOYAAAJcAAAAWnBvc3TmPUcgAAACuAAAAD0AAQAAAAEAAN916fxfDzz1AAMD6AAAAADnOAWZAAAAAOc4BZkAZP8GAhcDtgAAAAMAAgAAAAAAAAABAAADIP84AAAD6ABkAGQCFwABAAAAAAAAAAAAAAAAAAAABgABAAAABgAEAAEAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAMCewGQAAUABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAACAAAAAAQAAAAAD8/Pz8AAAAg/1wDIP84AAADIADIAAAAAAAAAAAAAAAAAAAAIAADAAAAAAEOAAABDgBkA+gB0QPoAdYAAAAAAAAAAgAAAAMAAAAUAAMAAQAAABQABAA4AAAACgAIAAIAAgAgAHwlAv9c//8AAAAgAHwlAv9c////4f+G2wIApwABAAAAAAAAAAAAAAAAAAAAAAANABoAJwAnAAAAAQBk/zgAqgMgAAMAABcRMxFkRsgD6PwYAAABAdH/agIXA1IAAwAABREzEQHRRpYD6PwYAAEB1v8GAhIDtgADAAAFETMRAdY8+gSw+1AAAAAAAAQANgABAAAAAAABAAUAAAABAAAAAAACAAcABQADAAEECQABAAoADAADAAEECQACAA4AFmptYmFyUmVndWxhcgBqAG0AYgBhAHIAUgBlAGcAdQBsAGEAcgAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgAAAAMAXwECAQMBBAVmd2JhcgNib3gEZ29uZQAAAAABAAAACgAeACwAAURGTFQACAAEAAAAAP//AAEAAAABbGlnYQAIAAAAAQAAAAIABgB2AAYAAAAEAA4AKABAAFgAAwAAAAIAcgAQAAEAcgAAAAEAAwACAAMABAADAAAAAgBYABIAAAABAAAAAQABAAEAAgADAAAAAgBAABIAAAABAAAAAQABAAEAAwADAAAAAgAoABIAAAABAAAAAQABAAEABAAEAAAAAQAIAAEACAABAA4AAQABAAEAAwAIAA4AFAAFAAIAAgAFAAIAAwAFAAIABAAA'), c => c.charCodeAt(0)).buffer, { unicodeRange: 'U+20,U+7C,U+FF5C,U+2502' })); } catch (_) {} };
   let penChg = new Set(), penChk = true;
   let penBox = new WeakMap(), penDirty = new Set(), penAll = true;
   async function themeLoad() {
@@ -10345,7 +10365,7 @@
     toast(`${r.done.length}개 되돌렸어요${r.miss ? ` · ${r.miss}개는 그사이 글이 바뀌어서 그대로 둠` : ''}`, 'ok', 4500); hyPaint(true); }
 
   const swVal = {};
-  (async () => { for (const [k, d] of [['ltmAsk', 'on'], ['wideChat', 'on'], ['hideHead', 'on'], ['badges', 'on'], ['numFix', 'on']]) swVal[k] = String(await getValue(k, d)) !== 'off'; swVal.tapEdit = String(await getValue('tapEdit', 'off')) === 'on'; })().catch(() => {});
+  (async () => { for (const [k, d] of [['ltmAsk', 'on'], ['wideChat', 'on'], ['hideHead', 'on'], ['badges', 'on'], ['numFix', 'on'], ['mdlSc', 'on']]) swVal[k] = String(await getValue(k, d)) !== 'off'; swVal.tapEdit = String(await getValue('tapEdit', 'off')) === 'on'; })().catch(() => {});
   function settingsHtml() {
     const sw = key => `<input type="checkbox" class="switch" data-set="${key}"${swVal[key] ? ' checked' : ''}>`;
     const cur = ['mem', 'view', 'log'].includes(nav.setTab) ? nav.setTab : 'mem';
@@ -10360,7 +10380,8 @@
           <button type="button" class="srow throw" data-act="themeopen"><div><b>테마</b><small>${theme.bub || theme.pen ? 'AI 말풍선 색 · 대사 형광펜 · 켜짐' : 'AI 말풍선 색 · 대사 형광펜 · 꺼짐'}</small></div><span class="thmini">${theme.bub ? `<i style="background:${theme.bub}"></i>` : ''}${theme.pen ? `<i style="background:${theme.penc}"></i>` : ''}›</span></button></div>
         <div class="st-card"><div class="st-h">📱 폰 화면</div>
           ${sRow('폰에서 채팅 넓게', sw('wideChat'), '크랙 채팅 양옆 여백을 줄여요')}
-          ${sRow('폰에서 위 메뉴 숨기기', sw('hideHead'), '채팅을 밀면 맨 위 ☰ 크랙 줄이 숨어요 · 방 제목 줄 빈 곳을 누르면 다시 나와요')}</div>
+          ${sRow('폰에서 위 메뉴 숨기기', sw('hideHead'), '채팅을 밀면 맨 위 ☰ 크랙 줄이 숨어요 · 방 제목 줄 빈 곳을 누르면 다시 나와요')}
+          ${sRow('모델별 서버 상태', sw('mdlSc'), '모델 고르는 창과 보내기 옆 모델 버튼에 지금 점수가 떠요 · 초록 좋음 · 노랑 간당간당 · 빨강 위험 · rs.igx.kr 점수')}</div>
         <div class="st-card"><div class="st-h">📸 캡처</div>
           ${sRow('말풍선 캡처 버튼', sw('capShow'), '입력창 ✳ / ☰ 옆 카메라 · 끄면 버튼이 안 보여요')}
           ${sRow('캡처할 때 이름 가리기', sw('maskOn'), '채팅창 하트를 꾹 누르면 켜지고(하트에 🙈) 다시 꾹 누르면 꺼져요 · 짧게 누르면 조아메모리가 열려요')}${maskOptsHtml()}</div>
@@ -11463,7 +11484,7 @@
   }
 
   async function saveSettings(only = '') {
-    const SW = ['ltmAsk', 'badges', 'wideChat', 'maskOn', 'tapEdit', 'hideHead', 'numFix', 'capShow'], want = k => !SW.includes(only) || only === k, all = !SW.includes(only);
+    const SW = ['ltmAsk', 'badges', 'wideChat', 'maskOn', 'tapEdit', 'hideHead', 'numFix', 'capShow', 'mdlSc'], want = k => !SW.includes(only) || only === k, all = !SW.includes(only);
     if (all) { const c = Number(out('cyclepick')?.value); if (c && c !== cycle) { cycle = c; await setValue(sceneOn ? 'webCycle' : 'cycle', String(c)); repaintInline(); } }
     if (all) {
     const cleanKey = v => String(v || '').trim().replace(/^["'`]+|["'`]+$/g, '').replace(/\s+/g, '');
@@ -11479,6 +11500,7 @@
     if (want('tapEdit')) { const w = ui('[data-set="tapEdit"]'); if (w) { await setValue('tapEdit', w.checked ? 'on' : 'off'); tapEditOn = w.checked; document.documentElement.classList.toggle('jm-tap', w.checked); } }
     if (want('hideHead')) { const w = ui('[data-set="hideHead"]'); if (w) { await setValue('hideHead', w.checked ? 'on' : 'off'); document.documentElement.classList.toggle('jm-hh', w.checked); } }
     if (want('numFix')) { const w = ui('[data-set="numFix"]'); if (w) { await setValue('numFix', w.checked ? 'on' : 'off'); numFixOn = w.checked; } }
+    if (want('mdlSc')) { const w = ui('[data-set="mdlSc"]'); if (w) { await setValue('mdlSc', w.checked ? 'on' : 'off'); mdlScOn = w.checked; if (mdlScOn) mdlScore(); else { document.querySelectorAll('.jm-msc').forEach(x => x.remove()); document.querySelectorAll('button[aria-haspopup="dialog"] span.truncate').forEach(x => { x.style.fontSize = ''; }); } } }
     if (want('capShow')) { const w = ui('[data-set="capShow"]'); if (w) { await setValue('capShow', w.checked ? 'on' : 'off'); capShow = w.checked; if (!capShow) { if (cap.on) capOff(); capBtn.remove(); } else placeCapBtn(); } }
     if (all) { for (const k of ['firebaseProject', 'firebaseAppId', 'firebaseDebugToken']) { const el = ui(`[data-set="${k}"]`); if (el) await setValue(k, el.value.trim()); }
     turnMapAt = 0; turnBase = null; const cid = chatIdFromPath(); if (cid) loadTurnMap(cid, snapshot); }
@@ -11495,6 +11517,7 @@
     const wc = ui('[data-set="wideChat"]'); if (wc && !wc.dataset.filled) { wc.checked = String(await getValue('wideChat', 'on')) !== 'off'; wc.dataset.filled = '1'; }
     const mo = ui('[data-set="maskOn"]'); if (mo) mo.checked = mask.on;
     const nf = ui('[data-set="numFix"]'); if (nf && !nf.dataset.filled) { nf.checked = numFixOn; nf.dataset.filled = '1'; }
+    const ms = ui('[data-set="mdlSc"]'); if (ms && !ms.dataset.filled) { ms.checked = mdlScOn; ms.dataset.filled = '1'; }
     const cs = ui('[data-set="capShow"]'); if (cs && !cs.dataset.filled) { cs.checked = capShow; cs.dataset.filled = '1'; }
     const te = ui('[data-set="tapEdit"]'); if (te && !te.dataset.filled) { te.checked = String(await getValue('tapEdit', 'off')) === 'on'; te.dataset.filled = '1'; }
     const hh = ui('[data-set="hideHead"]'); if (hh && !hh.dataset.filled) { hh.checked = String(await getValue('hideHead', 'on')) !== 'off'; hh.dataset.filled = '1'; }
@@ -12787,7 +12810,7 @@
   let lastPath = '';
   setInterval(() => {
     const nowChat = chatIdFromPath() || location.pathname; if (nowChat === lastPath) return;
-    lastPath = nowChat; document.documentElement.classList.toggle('jm-chat', !!chatIdFromPath()); autoAttend();
+    lastPath = nowChat; document.documentElement.classList.toggle('jm-chat', !!chatIdFromPath()); setTimeout(mdlScore, 1500); setTimeout(mdlScore, 4000); autoAttend();
     openSheet(false);
     snapshot = null; draft = null; nav = { ...fresh(), gsOn: nav.gsOn }; histList = []; histLast = null; histN = 0;
     fullNote = null; origMap = {}; packSig = {}; OWC.clear(); PKH.clear(); tlOld = tlCalDraw = null; tlDu = { c: '', v: { o: {}, m: [] } }; injPins = new Set(); refresh.n = (refresh.n || 0) + 1; loading = false;
