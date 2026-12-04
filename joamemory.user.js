@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.83
+// @version      6.0.84
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3509,7 +3509,7 @@
       : `${NV}>div{background:${b}!important;padding-inline:12px}${A} *:not(pre,pre *){color:#2E2C3A!important}${A} em:not(pre *),${A} em *:not(pre *){color:#6E6982!important}${A} :not(pre)>code{background:#ECE8F5!important;color:#A0522D!important}`;
     if (b) { const EI = `${TH_AI} .rounded-lg.transition-colors,${NV} .break-all .rounded-lg.transition-colors`; css += `${NV} .break-all.bg-surface_tertiary{background:${b}!important}${EI}{background:${thMix(b, '#ffffff', dark ? 0.1 : 0.6)}!important}` + (dark ? `${EI} .ProseMirror,${EI} .ProseMirror *{color:#DEDAE8!important}` : ''); }
     css += dark ? `::highlight(jm-pen){background-color:color-mix(in srgb,${p} 30%,transparent);color:color-mix(in srgb,${p} 55%,#ffffff)}` : `::highlight(jm-pen){background-color:${p};color:#2B2418}`;
-    if (theme.on && theme.pill && theme.skin !== 'mac') css += `:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p>strong:first-child{display:inline-block;padding:1px 10px;margin-right:2px;border-radius:999px;background:${theme.pillc || (theme.bub && !thDark(theme.bub) ? `color-mix(in srgb,${theme.bub} 75%,#fff)` : 'color-mix(in srgb,currentColor 12%,transparent)')};${theme.pillc ? `color:${thDark(theme.pillc) ? '#fff' : '#3A3355'}!important;` : ''}font-size:.88em}`;
+    if (theme.on && theme.pill && theme.skin !== 'mac') css += `:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p>strong:first-child{display:inline-block;padding:1px 10px;margin-right:2px;border-radius:999px;background:${theme.pillc || (theme.skin === 'excel' ? (theme.bub && thDark(theme.bub) ? `color-mix(in srgb,${theme.bub} 22%,#fff)` : 'color-mix(in srgb,var(--jm-xl,#E2EFDA) 75%,#fff)') : theme.bub && !thDark(theme.bub) ? `color-mix(in srgb,${theme.bub} 75%,#fff)` : 'color-mix(in srgb,currentColor 12%,transparent)')};${theme.pillc ? `color:${thDark(theme.pillc) ? '#fff' : '#3A3355'}!important;` : ''}font-size:.88em}`;
     if (theme.on && (theme.pill || theme.skin === 'mac')) { thBar(); css += `:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p>strong:first-child{font-family:jmbar,${getComputedStyle(document.querySelector('.wrtn-markdown') || document.body).fontFamily}}`; }
     if (themeCss.textContent !== css) { themeCss.textContent = css; maskSoon(); }
     const dq = ([o, c]) => /^["“”]$/.test(o) && /^["“”]$/.test(c);
