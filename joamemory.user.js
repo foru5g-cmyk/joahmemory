@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.87
+// @version      6.0.88
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2448,7 +2448,10 @@
     if (endKeep) { const ends = out.map((l, k) => /\(끝남\)\s*$/.test(l) ? k : -1).filter(k => k > 0); for (const k of ends.slice(0, -6).reverse()) out.splice(k, 1); }
     return { lines: out, miss };
   }
+  // 예전 판에서 '메모' 칸에 들어간 정리 AI의 거절 말은 다음 정리 때 지움
+  const dropRefused = note => { const list = splitSections(note), sec = list.find(x => x.key === '메모'); if (!sec) return note; const keep = String(sec.body).split('\n').filter(l => !REFUSED.test(l.trim())); if (keep.length === String(sec.body).split('\n').length) return note; sec.body = keep.join('\n'); return joinSections(list.filter(x => String(x.body).trim())); };
   function mergeNote(base, delta, noGuard = false) {
+    base = dropRefused(base);
     const list = splitSections(base);
     const size = stripProof(base).length, lim = NOTE_LIMIT, roomy = size < lim * 0.85, noPack = size < lim * 0.9;
     const isPack = it => /\(요약\)/.test(it.key);
@@ -2942,10 +2945,16 @@
     if (chatIdFromPath() === cid) out.text = pregTake(loveTake(out.text));
     { const i = out.text.search(/^\s*%%\s*문체/m); if (i >= 0) { const t = out.text.slice(i), a = t.indexOf('{'), b = t.lastIndexOf('}'); if (styOn && a >= 0 && b > a) summarize.sty = t.slice(a, b + 1); out.text = out.text.slice(0, i).trimEnd(); } }
     if (cut.hidden.size) console.info('[조아메모리] 정리 · 날짜로그 ' + cut.hidden.size + '개는 제목만 보냄(6만 자 넘어서)');
-    const answer = dropSkipped(cleanOut(out.text), cut.hidden);
+    let answer = dropSkipped(cleanOut(out.text), cut.hidden);
+    // 정리 답은 늘 머리말(■·##)로 시작함 → 머리말 앞에 온 글(거절 말 "I cannot fulfill…"·인사말 등)은 노트가 아니라서 버림(전엔 '메모' 칸으로 노트에 들어갔음) · 머리말이 하나도 없으면 노트를 안 건드리고 알림
+    //   고치기·이어 쓰기처럼 다른 꼴로 답하는 요청(inputOverride·tail)은 거절 말일 때만 막음
+    { const L = answer.split('\n'), k = L.findIndex(l => /^(?:##(?!#)|■)/.test(l)), head = (k < 0 ? L : L.slice(0, k)).join('\n').trim(), plain = !inputOverride && !tail && /^\s*(?:##(?!#)|■)/.test(String(prevMemory || '')); // 이 방 노트가 머리말로 시작할 때만 엄격하게 · 머리말 없이 시작하는 노트를 쓰는 방·첫 정리는 거절 말만 막음
+      if (head && (plain || (REFUSED.test(head) && head.length < 1500))) { answer = k < 0 ? '' : L.slice(k).join('\n').trim(); logErr('정리', '머리말 없이 온 글은 노트에 안 넣었어요 · ' + head.slice(0, 120));
+        if (!answer) throw new Error(REFUSED.test(head) ? '정리 AI가 이 대화는 정리 못 한다고 거절했어요 · 노트는 그대로예요 · 다시 눌러 보거나 정리 모델을 바꿔 주세요' : '정리 AI가 노트 꼴이 아닌 답을 보냈어요 · 노트는 그대로예요 · 다시 눌러 주세요'); } }
     const dropLogProof = t => { const list = splitSections(t), sec = list.find(x => x.key === '날짜로그'); if (!sec) return t; sec.body = dropProofLines(sec.body); return joinSections(list.filter(x => x.body.trim())); };
     return delta ? answer : dropLogProof(dropPeopleProof(answer));
   }
+  const REFUSED = /^[^\p{L}]{0,10}(?:I(?:['’]m| am)? (?:cannot|can['’]t|can not|won['’]t|will not|unable|not able|sorry|apologi[sz]e)|(?:I['’]m )?Sorry,? (?:but )?I|As an AI|죄송(?:하지만|합니다|해요)|(?:이|해당|요청하신)[^.\n]{0,40}(?:할 수 없|도와드릴 수 없|수행할 수 없|처리할 수 없|응할 수 없)|요청[^.\n]{0,30}(?:수행|이행|처리)[^.\n]{0,10}(?:수 없|못))/iu;
   const AI_BG = /^(🍼|💞|✍)/;
   async function askModel(system, input, label, json = false) {
     if (!AI_BG.test(label || '')) return askModel1(system, input, label, json, false);
@@ -10891,8 +10900,9 @@
         if (c?.sel && !c.parked && !(fullNote && fullNote.upto === c.upto) && fx(c.memory) && (!fullNote || fx(fullNote.memory))) await saveFull(chatId, c.upto, c.memory, c.turns, c.at);
         else if (c && !c.parked && c.at && fullNote?.memory && fullNote.at && fullNote.upto !== c.upto && c.at === fullNote.at) await saveFull(chatId, c.upto, fullNote.memory, c.turns || fullNote.turns, fullNote.at); }
       crumbOn(ck, '방 읽기 · 옛 노트 지우기'); { const c = snap.note;
-        if (c && !c.parked && injectOn && !noteBusy()) for (const m of snap.all || []) { const id = msgId(m), o = id !== c.carrierId && parseNote(m);  if (!o || o.parked || o.upto === c.upto || Date.parse(o.at) > Date.parse(c.at) || parseMore(m)?.of === c.carrierId || (refresh.oldNote ||= new Set()).has(id)) continue;
-          refresh.oldNote.add(id); dropOldNote(chatId, id, msgText(m)).then(() => logErr('노트', '앞 답에 남은 옛 노트를 지움')).catch(() => {}); } }
+        if (c && !c.parked && injectOn && !noteBusy()) { const L0 = snap.all || [], ci = L0.findIndex(x => msgId(x) === c.carrierId); // 같은 정리본(upto 같음)이 앞 답에 그대로 남은 것도 지움: 노트를 새 답으로 옮긴 뒤 옛 것 지우기가 실패하면(화면을 바로 떠남·연결 끊김) 기억이 두 번 들어갔음 · 옮기는 중(moving)이거나 지금 노트보다 뒤에 있는 건 안 건드림
+        for (const m of L0) { const id = msgId(m), o = id !== c.carrierId && parseNote(m);  if (!o || o.parked || (o.upto === c.upto && (moving || ci < 0 || L0.indexOf(m) > ci)) || Date.parse(o.at) > Date.parse(c.at) || parseMore(m)?.of === c.carrierId || (refresh.oldNote ||= new Set()).has(id)) continue;
+          refresh.oldNote.add(id); dropOldNote(chatId, id, msgText(m)).then(() => logErr('노트', '앞 답에 남은 옛 노트를 지움')).catch(() => {}); } } }
       { const L = snap.all || [], end = L[L.length - 1], id = msgId(end); if (end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && !(refresh.stale ||= new Set()).has(chatId + id)) { refresh.stale.add(chatId + id); setTimeout(() => { if (chatIdFromPath() !== chatId || noteBusy()) return; const els = document.querySelectorAll('[data-message-group-id],[data-message-id]'); if (els.length < 2 || document.querySelector('[data-message-group-id="' + id + '"],[data-message-id="' + id + '"]')) return; const hd = m => (msgText(m).match(/#\d+/) || [''])[0], seenIds = new Set([...els].map(e => e.dataset.messageGroupId || e.dataset.messageId)), shown = L.filter(m => seenIds.has(msgId(m))).pop(), gap = shown ? L.filter(m => msgRole(m) === 'user' && L.indexOf(m) > L.indexOf(shown)).length : '?'; if (gap === 0) return;  logErr('화면', (IS_STAY ? '사파리' : '브라우저') + '와 크랙 사이 문제로 예전 화면이 뜸 · 화면 마지막 ' + (shown ? hd(shown) || msgId(shown).slice(-4) : '모름') + ' · 조아가 받은 마지막 ' + (hd(end) || id.slice(-4)) + ' · ' + gap + '턴 차이 · 서버엔 그대로 있어요(새로고침하면 돌아와요)', chatId); staleWhy(chatId, id).then(w => logErr('화면', '옛 화면 진단 · ' + w, chatId)).catch(() => {}); }, 8000); } }
       { const L = snap.all || [], end = L[L.length - 1], seen = leakSeen.c === chatId && Date.now() - leakSeen.at < 6e5;
         if (end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && (seen || injectOn && !noteBusy() && !(cutLeak.seen ||= new Set()).has(msgId(end)) && LEAK_RE.test(msgText(end)))) { if (seen) leakSeen.c = ''; (cutLeak.seen ||= new Set()).add(msgId(end)); cutLeak(chatId, end, snap.note?.carrierId).catch(e => logErr('노트', '따라 쓴 노트 안내 지우기 실패 · ' + e.message, chatId)); }
