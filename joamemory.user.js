@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.141
+// @version      6.0.142
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2211,6 +2211,7 @@
   const itemsOf = body => blocksOf(body).flatMap(b => (b.title ? [b.title, ...b.lines] : b.lines));
   const ITEM_CLOTH = /양말|슬리퍼|신발|운동화|구두|부츠|반다나|손수건|수건|티셔츠|셔츠|후드|맨투맨|바지|청바지|치마|원피스|재킷|자켓|점퍼|코트|패딩|모자|장갑|목도리|점프슈트|잠옷|가운|속옷/;
   const ITEM_PERISH = /꽃|민들레|데이지|장미|튤립|백합|국화|해바라기|부케|케이크|과자|사탕|초콜릿|빵|도시락|음식|음료|커피|술|와인|맥주|담배|약$|진통제|테스트기|생수|휴지/;
+  const ITEM_WEAR = /반지|목걸이|팔찌|귀걸이|이어링|피어싱|발찌|브로치|머리핀|헤어핀|비녀|노리개|가락지|뒤꽂이|떨잠|산호잠|옥잠|은장도|향낭|댕기|시계|안경/, ITEM_STAY = /입양|반려|강아지|고양이|착용|차고 있|끼고 있|걸고 있|하고 다님|지니|가지고 다|갖고 다|들고 다|차고 다|메고 다/;
   const ITEM_STALE = 20, ITEM_KEEP = /반납|처분|돌려줌|돌려줬|돌려받|입양|반려|강아지|고양이|선물|증거|증표|추억|유품|약속|열쇠|무기|편지|계약|분실|도난|빼앗|훔|신분|목걸이|반지|팔찌|귀걸이|이어링|피어싱|발찌|브로치|머리핀|헤어핀|비녀|노리개|가락지|뒤꽂이|떨잠|산호잠|옥잠|은장도|향낭|댕기|시계|안경|착용|차고 있|끼고 있|걸고 있|하고 다님/;
   const ITEM_WORN = /착용|입고\s*있|입은\s*채|입었|입음|신고\s*있|신었|쓰고\s*있|걸치고|걸쳤|두르고|둘렀|차고\s*있|끼고\s*있/g, ITEM_OFF = /벗었|벗음|벗어|벗고|벗긴|갈아\s*입|바꿔\s*입|갈아\s*신|버렸|버림/g;
   const itemKept = it => { const name = String(it.key).replace(/\s*\(삭제\)\s*$/, '').replace(/\s*\(.*\)\s*$/, '').trim(), text = it.lines.join('\n'), at = re => Math.max(-1, ...[...text.matchAll(re)].map(m => m.index));
@@ -2219,6 +2220,9 @@
     const list = splitSections(memory), sec = list.find(x => x.key === '소지품'), seen = {}, expired = [], gone = [];
     if (!sec) return { memory, seen, expired };
     const sq = t => String(t).replace(/\s+/g, ''), fresh = sq(freshText), n = itemBlocks(sec.body);
+    let today; const yearOld = text => { if (today === undefined) { const nb = list.find(x => x.key === '현재상태')?.body; today = (P_DAY(nb) ?? P_DAY2(nb)) == null ? null : storyDay(memory) ?? null; }
+      const ds = (text.match(/\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|\d{4}\.\d{1,2}\.\d{1,2}/g) || []).map(d => P_GAP(P_DAY(d), today)).filter(g => g != null);
+      return ds.length > 0 && Math.min(...ds) >= 365; };
     n.items = n.items.filter(it => {
       const name = String(it.key).replace(/\s*\(삭제\)\s*$/, '').replace(/\s*\(.*\)\s*$/, '').trim(), key = '▸' + sq(name), tail = name.split(/[\s·]+/).pop() || '';
       const text = it.lines.join('\n'), hit = fresh.includes(sq(name)) || ([...tail].length >= 2 && fresh.includes(tail));
@@ -2229,9 +2233,10 @@
       const at = re => Math.max(-1, ...[...text.matchAll(re)].map(m => m.index)), wi = at(ITEM_WORN), wo = at(ITEM_OFF);
       if (wi > wo) return true;
       if (ITEM_CLOTH.test(name) && wo > wi && !/선물/.test(text)) { expired.push(name); it.why = '벗음·갈아입음'; gone.push(it); return false; }
-      if (!ITEM_PERISH.test(name) && ITEM_KEEP.test(text)) return true;
-      if ((sceneOn && !ITEM_PERISH.test(name)) || turns - last < ITEM_STALE) return true;
-      expired.push(name); it.why = ITEM_PERISH.test(name) ? '시들거나 쓰는 물건 · ' + ITEM_STALE + '턴 안 나옴' : ITEM_STALE + '턴 안 나옴'; gone.push(it); return false;
+      if (turns - last < ITEM_STALE) return true;
+      const held = !ITEM_PERISH.test(name) && (ITEM_KEEP.test(text) || ITEM_STAY.test(text) || sceneOn);
+      if (held && (ITEM_WEAR.test(name) || ITEM_STAY.test(text) || !yearOld(text))) return true;
+      expired.push(name); it.why = held ? '극중 1년 넘게 안 나옴' : ITEM_PERISH.test(name) ? '시들거나 쓰는 물건 · ' + ITEM_STALE + '턴 안 나옴' : ITEM_STALE + '턴 안 나옴'; gone.push(it); return false;
     });
     sec.body = [...n.head, ...n.items.flatMap(x => x.lines)].join('\n').trim();
     if (gone.length) { let sh = list.find(x => x.key === SHELF); if (!sh) { sh = { key: SHELF, body: '' }; list.push(sh); }
@@ -2244,9 +2249,13 @@
     if (!inv || !sh) return { memory, moved: [] };
     const nm = k => String(k || '').replace(/\s*\(삭제\)\s*$/, '').replace(/\s*\(.*\)\s*$/, '').replace(/\s+/g, '');
     const have = itemBlocks(inv.body).items.filter(it => !it.del).map(it => nm(it.key)).filter(Boolean), moved = [];
-    const sb = itemBlocks(sh.body);
-    sb.items = sb.items.filter(it => { const n = nm(it.key); if (n && have.includes(n)) { moved.push(String(it.key).replace(/\s*\(.*\)\s*$/, '')); return false; } return true; });
+    const sb = itemBlocks(sh.body), ib = itemBlocks(inv.body), hist = /^\s*-?\s*내력\s*[:：]\s*/, sq = t => String(t).replace(/\s+/g, '');
+    sb.items = sb.items.filter(it => { const n = nm(it.key); if (!n || !have.includes(n)) return true;
+      const cur = ib.items.find(x => !x.del && nm(x.key) === n), old = it.lines.find(l => hist.test(l)), i = cur ? cur.lines.findIndex(l => hist.test(l)) : -1;
+      if (cur && old) { if (i < 0) cur.lines.push(old); else { const add = old.replace(hist, '').split(/\s*→\s*/).filter(s => s.trim() && !sq(cur.lines[i]).includes(sq(s))); if (add.length) cur.lines[i] = cur.lines[i].replace(hist, m => m + add.join(' → ') + ' → '); } }
+      moved.push(String(it.key).replace(/\s*\(.*\)\s*$/, '')); return false; });
     if (!moved.length) return { memory, moved };
+    inv.body = [...ib.head, ...ib.items.flatMap(x => x.lines)].join('\n').trim();
     sh.body = [...sb.head, ...sb.items.flatMap(x => x.lines)].join('\n').trim();
     return { memory: joinSections(list.filter(x => x.body.trim())), moved };
   }
@@ -2627,22 +2636,22 @@
       if (note.me) ME_SEEN.set(chatId, Math.max(ME_SEEN.get(chatId) || 0, note.me));
     }
     const all = liveLine(sortOld(newestFirst));
-    let fresh = all;
+    let fresh = all, redoAt = null;
     if (note) {
-      let idx = all.findIndex(m => msgId(m) === note.upto);
+      let idx = all.findIndex(m => msgId(m) === note.upto), redo = false;
       const at = Date.parse(note.at);
-      if (idx < 0) { const u = newestFirst.find(m => msgId(m) === note.upto); if (u?.parentTurnId) idx = all.findIndex(m => String(m.parentTurnId) === String(u.parentTurnId) && msgRole(m) === msgRole(u)); }
+      if (idx < 0) { const u = newestFirst.find(m => msgId(m) === note.upto); if (u?.parentTurnId) { idx = all.findIndex(m => String(m.parentTurnId) === String(u.parentTurnId) && msgRole(m) === msgRole(u)); redo = idx >= 0 && msgRole(u) === 'assistant'; } }
       if (idx < 0 && reachedStart && note.turns) {
         const chat = all.filter(isChat); let users = 0, cut = -1;
         for (let i = 0; i < chat.length; i++) if (msgRole(chat[i]) === 'user' && ++users === note.turns) { cut = i; break; }
         if (cut >= 0) { while (chat[cut + 1] && msgRole(chat[cut + 1]) !== 'user') cut++; idx = all.indexOf(chat[cut]); }
       }
-      if (idx >= 0) fresh = all.slice(idx + 1);
+      if (idx >= 0) { fresh = all.slice(redo ? idx : idx + 1); if (redo) redoAt = all[idx]; }
       else if (at && all.every(m => m.createdAt)) fresh = all.filter(m => Date.parse(m.createdAt) > at);
       else fresh = all.slice(all.findIndex(m => msgId(m) === note.carrierId) + 1);
     }
     fresh = fresh.filter(isChat);
-    return { room: chatId, note, fresh, all, first, reachedStart, complete: !!note || reachedStart, covered: reachedStart || hitUpto };
+    return { room: chatId, note, fresh, all, first, reachedStart, complete: !!note || reachedStart, covered: reachedStart || hitUpto, redo: fresh.length > 0 && redoAt === fresh[0] };
   }
 
   function keepMissingPeople(newMem, oldMem) {
@@ -2926,9 +2935,12 @@
     const model = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;
     const cut = delta ? trimLogForSummary(prevMemory, freshMessages) : { memory: prevMemory, hidden: new Set() };
     const fixHint = (freshMessages || []).some(m => msgRole(m) === 'user' && /OOC|[(][(]|정정|틀렸|잘못 (적|기록|정리)|사실은|그게 아니라|고쳐 ?줘|바로잡/.test(msgText(m).replace(/["“][^"”\n]*["”]/g, '')))
-      ? '\n\n[정정] 새 대화에 유저가 예전 기록을 바로잡은 말(OOC·"사실은 ~였다"·"그게 아니라"·"틀렸다")이 있다. 그 말이 가리키는 기존 사건·항목을 찾아 고친 내용으로 다시 쓴다. 그 사실이 들어 있는 모든 칸(인물·날짜로그·이정표·소지품 등)을 같이 고친다. 제목은 되도록 그대로 두고(제목에 틀린 말이 있으면 같은 날짜로 고친 제목), 새 사건으로 따로 만들지 않는다. 정정은 「바뀐 것만」 규칙의 예외다: 틀린 말이 들어 있는 옛 날짜로그 사건도 고친 글로 그 사건 전체를 다시 써서 출력한다. 가리키는 항목이 확실하지 않으면 고치지 않는다.' : '';
+      ? '\n\n[정정] 새 대화에 유저가 예전 기록을 바로잡은 말(OOC·"사실은 ~였다"·"그게 아니라"·"틀렸다")이 있다. 그 말이 가리키는 기존 사건·항목을 찾아 고친 내용으로 다시 쓴다. 그 사실이 들어 있는 모든 칸(인물·날짜로그·이정표·소지품·인지·비밀 등)을 같이 고친다. 제목은 되도록 그대로 두고(제목에 틀린 말이 있으면 같은 날짜로 고친 제목), 새 사건으로 따로 만들지 않는다. 정정은 「바뀐 것만」 규칙의 예외다: 틀린 말이 들어 있는 옛 날짜로그 사건도 고친 글로 그 사건 전체를 다시 써서 출력한다. 가리키는 항목이 확실하지 않으면 고치지 않는다.' : '';
+    const redoHint = snapshot?.redo && from > 1 && msgRole((freshMessages || [])[0]) === 'assistant' ? `
+
+[다시 받은 답] 새 RP 로그 맨 앞의 [${from - 1}턴 · AI]는 그 턴의 답을 다시 받은 것이다. 기존 기억의 맨 끝 장면에 그 턴의 예전 답으로 적힌 내용은 버려진 답이라 사실이 아니다. 이 답에 맞게 고쳐 쓰고, 이 답에 없는 예전 답의 사건·물건·말은 지운다. 「바뀐 것만」 규칙의 예외로, 고친 사건은 전체를 다시 써서 출력한다.` : '';
     proofsHidden = delta && !inputOverride && !tail && !fixHint;
-    const input = inputOverride || buildInput(proofsHidden ? dropProofLines(cut.memory) : cut.memory, freshMessages, fixed, edited, from, prevMemory) + fixHint + (!inputOverride && !tail && timeJump(prevMemory, freshMessages) ? TIME_JUMP : '') + (cut.hidden.size ? `\n\n[날짜로그 목차] '${LOG_SKIP}'이 붙은 사건 ${cut.hidden.size}개는 본문을 안 보냈을 뿐 그대로 있다. 그 사건은 출력하지 않는다(고치지도 지우지도 않음). 새 대화의 일이 그 사건과 같은 일이면 새 사건으로 만들지 않는다.` : '') + (inputOverride ? '' : tail), system = await buildSystem(delta, prevMemory);
+    const input = inputOverride || buildInput(proofsHidden ? dropProofLines(cut.memory) : cut.memory, freshMessages, fixed, edited, from, prevMemory) + fixHint + redoHint + (!inputOverride && !tail && timeJump(prevMemory, freshMessages) ? TIME_JUMP : '') + (cut.hidden.size ? `\n\n[날짜로그 목차] '${LOG_SKIP}'이 붙은 사건 ${cut.hidden.size}개는 본문을 안 보냈을 뿐 그대로 있다. 그 사건은 출력하지 않는다(고치지도 지우지도 않음). 새 대화의 일이 그 사건과 같은 일이면 새 사건으로 만들지 않는다.` : '') + (inputOverride ? '' : tail), system = await buildSystem(delta, prevMemory);
     const think = inputOverride || tail ? 'low' : thinkLevel;
     const recs = inputOverride || tail ? '' : recTails(), inputL = input + recs;
     const lastAi = [...(snapshot?.all || [])].reverse().find(m => msgRole(m) === 'assistant' && !isErrMsg(m));
@@ -11403,9 +11415,9 @@
           if (end < msgs.length) { msgs = msgs.slice(0, end); capped = true; } }
         base = oldList.length ? prev : ''; uptoId = msgId(msgs[msgs.length - 1]);
         from = (n?.turns || 0) + 1; turns = (n?.turns || 0) + msgs.filter(m => msgRole(m) === 'user').length;
-        sub = n ? `이전 기억(1~${n.turns}턴) + 새 대화(${from}~${turns}턴)를 합쳤어요. 칸을 누르면 고칠 수 있어요.` : `처음부터 ${turns}턴을 정리했어요. 칸을 누르면 고칠 수 있어요.`;
+        sub = n ? `이전 기억(1~${n.turns}턴) + ${turns < from ? `다시 받은 ${turns}턴 답` : `새 대화(${from}~${turns}턴)`}${turns < from ? '을' : '를'} 합쳤어요. 칸을 누르면 고칠 수 있어요.` : `처음부터 ${turns}턴을 정리했어요. 칸을 누르면 고칠 수 있어요.`;
         if (capped) sub += ` 새 대화가 길어서 ${turns}턴까지만 정리했어요. 넣은 뒤 남은 턴은 정리하기 › '나눠서 이어 정리'로 끝까지 이어서 해요.`;
-        toast(snapshot.complete ? `새 대화 ${turns - from + 1}턴을 정리하는 중이에요… (1~2분)` : '대화가 길어서 최근 2만 개 메시지까지만 읽었어요. 정리 중…');
+        toast(snapshot.complete ? turns < from ? `다시 받은 ${turns}턴 답을 정리하는 중이에요… (1~2분)` : `새 대화 ${turns - from + 1}턴을 정리하는 중이에요… (1~2분)` : '대화가 길어서 최근 2만 개 메시지까지만 읽었어요. 정리 중…');
       }
       let delta = (mode === 'new' || mode === 'review' || mode === 'tidy') && !!base;
       const tidyNote = mode === 'tidy' ? TIDY_RULE : '';
