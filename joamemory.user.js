@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.118
+// @version      6.0.119
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6336,15 +6336,16 @@
     const raw = it => ((it.lines[0].match(/【([^】]+)】/) || [])[1] || '').trim(), isN = (it, n) => raw(it) === n || cleanName(raw(it)) === n;
     const alias = it => [...new Set([cleanName(raw(it)), ...heirAlias(raw(it)), ...((it.lines[0].match(/별명\s*[:：]\s*([^·]+)/) || [])[1] || '').split(/[,，/]/).map(x => x.trim())])].filter(a => a && a.length >= 2);
     const keepN = [heir, ...(h.keep || [])], kept = pb.items.filter(it => keepN.some(n => isN(it, n))), KA = [...kept.flatMap(alias), ...heirAlias(heir)], GA = pb.items.filter(it => !kept.includes(it)).flatMap(alias).filter(a => !KA.includes(a));
-    const has = (t, A) => A.some(a => heirIn(t, a)), stay = t => !has(t, GA) || has(t, KA), goneOnly = t => has(t, GA) && !has(t, KA), cont = /^\s*-?\s*(?:근거|번역|전환)\s*[:：]/;
+    const has = (t, A) => { const O = A === KA ? GA : KA; return A.some(a => heirIn(O.filter(o => o !== a && o.includes(a)).reduce((x, o) => x.split(o).join(' '), t), a)); }, stay = t => !has(t, GA) || has(t, KA), goneOnly = t => has(t, GA) && !has(t, KA), cont = /^\s*-?\s*(?:근거|번역|전환)\s*[:：]/;
+    const older = x => x.replace(/^((?:만\s*)?)(\d+)(\s*(?:세|살))/, (_, a, n, u) => a + (+n + G) + u).replace(/^(\d+)\s*대(?:\s*(초반|중반|후반|초|중|말))?/, (_, n, q) => Math.floor((+n + ({ 초반: 2, 초: 2, 후반: 8, 말: 8 }[q] ?? 5) + G) / 10) * 10 + '대').replace(/^(결혼\s*)(\d+)(\s*년\s*차)/, (_, a, n, u) => a + (+n + G) + u);
     const person = it => { const me = isN(it, heir), m = it.lines[0].match(/^(\s*【[^】]+】)\s*(.*?)\s*$/), then = [], out = []; let parts = m ? m[2].split(/\s+·\s+/).filter(Boolean) : [], drop = false, hadPf = false, story = -1;
-      if (me && age != null) parts = [age + '세' + (bd != null ? '(' + P_STR(bd) + '생)' : ''), ...parts.filter(x => !HEIR_BABY.test(x))];
-      else if (G) parts = parts.map(x => x.replace(/^((?:만\s*)?)(\d+)(\s*(?:세|살))/, (_, a, n, u) => a + (+n + G) + u).replace(/^(\d+)\s*대(?:\s*(초반|중반|후반|초|중|말))?/, (_, n, q) => Math.floor((+n + ({ 초반: 2, 초: 2, 후반: 8, 말: 8 }[q] ?? 5) + G) / 10) * 10 + '대').replace(/^(결혼\s*)(\d+)(\s*년\s*차)/, (_, a, n, u) => a + (+n + G) + u)).filter(x => !HEIR_THEN.test(x) || (then.push(x), false));
+      if (me && age != null) parts = [age + '세' + (bd != null ? '(' + P_STR(bd) + '생)' : ''), ...parts.filter(x => !HEIR_BABY.test(x) && (!G || !HEIR_THEN.test(x) || (then.push(x), false)))];
+      else if (G) parts = parts.map(older).filter(x => !HEIR_THEN.test(x) || (then.push(x), false));
       if (me && book) for (const t of String((book.log || []).find(x => /^출산/.test(x.t))?.t || '').split(/\s+·\s+/).slice(1)) if (!/^아빠/.test(t) && !it.lines.join('\n').includes(t.replace(/[(（].*$/, '').trim())) parts.push(t);
       for (const l of it.lines.slice(1)) {
         if (cont.test(l)) { if (!drop) out.push(l); continue; }
         drop = false; const p = l.match(/^(\s*-?\s*프로필\s*[:：]\s*)(.*)$/);
-        if (p) { const ps = p[2].split(/\s*·\s*/).filter(x => x && !USER_MARK.test(x.trim())); if (me) ps.push('유저(PC)'); hadPf = true; if (ps.length) out.push(p[1] + ps.join(' · ')); continue; }
+        if (p) { const ps = p[2].split(/\s*·\s*/).filter(x => x && !USER_MARK.test(x.trim())).map(x => me && age != null ? x : G ? older(x) : x).filter(x => !(me && age != null && HEIR_BABY.test(x))); if (me) ps.push('유저(PC)'); hadPf = true; if (ps.length) out.push(p[1] + ps.join(' · ')); continue; }
         if (G && /^\s*-?\s*복장\s*[:：]/.test(l)) { drop = true; continue; }
         const r = l.match(/^\s*-?\s*(?:[^→:：]+?\s*)?(?:→|->)\s*(.+?)\s*[:：]/); if (r && goneOnly(r[1])) { drop = true; continue; }
         if (/^\s*-?\s*사연\s*[:：]/.test(l)) story = out.length;
@@ -6353,11 +6354,11 @@
       if (me && book?.who && !out.some(l => /^\s*-?\s*가족\s*[:：]/.test(l))) out.push('- 가족: 엄마 ' + book.who + (book.father ? ' · 아빠 ' + book.father : ''));
       if (me && !hadPf) out.unshift('- 프로필: 유저(PC)');
       return [m ? [m[1], parts.join(' · ')].filter(Boolean).join(' ') : it.lines[0], ...out]; };
-    const filt = b => { const B = itemBlocks(b), out = []; let drop = false;
-      for (const l of B.head) { if (/^\s+\S/.test(l) || cont.test(l)) { if (!drop) out.push(l); continue; } drop = !stay(l); if (!drop) out.push(l); }
-      for (const it of B.items) if (stay(it.lines.join('\n'))) out.push(...it.lines.filter((l, k) => !k || !(m => m && goneOnly(m[1]))(l.match(/^\s*-\s*([^:：→]{1,24}?)\s*[:：]\s*(?:알고 있음|모름|일부만 앎|의심|전해 들음|부정|오해|잊음)/))));
+    const filt = (b, pair, own) => { const B = itemBlocks(b), out = [], ok = t => pair ? !has(t, GA) : stay(t); let drop = false;
+      for (const l of B.head) { if (/^\s+\S/.test(l) || cont.test(l)) { if (!drop) out.push(l); continue; } drop = !ok(l); if (!drop) out.push(l); }
+      for (const it of B.items) if (ok(pair ? it.lines[0] : it.lines.join('\n')) && !(own && goneOnly(it.lines[0]))) out.push(...it.lines.filter((l, k) => !k || !(m => m && goneOnly(m[1]))(l.match(/^\s*-\s*([^:：→]{1,24}?)\s*[:：]\s*(?:알고 있음|모름|일부만 앎|의심|전해 들음|부정|오해|잊음)/))));
       return out.join('\n'); };
-    const res = L.filter(x => x.key !== '현재상태').map(x => x.key === '인물' ? { key: x.key, body: [...pb.head, ...kept.flatMap(person)].join('\n') } : [FIXED, '세계관', '장소·조직'].includes(x.key) ? x : { key: x.key, body: filt(x.body) });
+    const res = L.filter(x => x.key !== '현재상태').map(x => x.key === '인물' ? { key: x.key, body: [...pb.head, ...kept.flatMap(person)].join('\n') } : [FIXED, '세계관', '장소·조직'].includes(x.key) ? x : { key: x.key, body: filt(x.body, ['관계·감정선', '감정선', '호칭·말투'].includes(x.key), ['인지·비밀', '소지품'].includes(x.key)) });
     const add = (key, text) => { const s = res.find(x => x.key === key); if (s) s.body = (s.body.trim() + '\n' + text).trim(); else res.push({ key, body: text }); };
     if (h.pk) { const s = res.find(x => x.key === '날짜로그'); if (s) { const B = itemBlocks(s.body); s.body = [...B.head, ...B.items.flatMap(it => h.pk[itemKey(it.key)] || it.lines)].join('\n'); } }
     if (d1 != null) res.unshift({ key: '현재상태', body: '▸ 기준 시점·장소\n- ' + P_STR(d1) });
