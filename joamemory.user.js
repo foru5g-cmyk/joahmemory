@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.170
+// @version      6.0.171
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6420,7 +6420,7 @@
       if (me) { const fi = out.findIndex(l => /^\s*-?\s*가족\s*[:：]/.test(l)), fl = fi >= 0 ? out[fi] : '', par = [...fl.matchAll(/(?:엄마|아빠|어머니|아버지)\s+([^·]+?)\s*(?=·|$)/g)].map(m => m[1].trim());
         const KID = /딸|아들|자녀|자식|첫째|둘째|셋째|막내|아기/, parAl = par.flatMap(p => [p, cleanName(p), ...heirAlias(cleanName(p))]).filter(a => a && a.length >= 2);
         const sib = par.length ? kept.filter(o => { if (isN(o, heir) || par.some(p => isN(o, p))) return false; const t = o.lines.join('\n'), n = raw(o);
-          return o.lines.some(l => /^\s*-?\s*가족\s*[:：]/.test(l) && parAl.some(p => l.includes(p))) || (KID.test(o.lines[0]) && parAl.some(p => o.lines[0].includes(p))) || kept.some(q => par.some(p => isN(q, p)) && q.lines.some(l => { const m = l.match(/^\s*-?\s*(?:[^→:：]+?\s*)?(?:→|->)\s*(.+?)\s*[:：](.*)$/); return m && (isN({ lines: ['【' + m[1].trim() + '】'] }, n) || m[1].trim() === n || cleanName(m[1].trim()) === cleanName(n)) && KID.test(m[2]); })); }).map(raw).filter(n => n && !fl.includes(n)) : [];
+          return o.lines.some(l => /^\s*-?\s*가족\s*[:：]/.test(l) && parAl.some(p => l.includes(p))) || (KID.test(o.lines[0]) && parAl.some(p => o.lines[0].includes(p))) || /(?:부부|두 사람|두사람|부모|엄마\s*아빠)(?:의)?\s*(?:첫|둘|셋|넷|막내)?\s*(?:째)?\s*(?:딸|아들|자녀|자식|아이)/.test(t) || kept.some(q => par.some(p => isN(q, p)) && q.lines.some(l => { const m = l.match(/^\s*-?\s*(?:[^→:：]+?\s*)?(?:→|->)\s*(.+?)\s*[:：](.*)$/); return m && (isN({ lines: ['【' + m[1].trim() + '】'] }, n) || m[1].trim() === n || cleanName(m[1].trim()) === cleanName(n)) && KID.test(m[2]); })); }).map(raw).filter(n => n && !fl.includes(n)) : [];
         if (sib.length && fi >= 0) out[fi] = out[fi].trimEnd() + ' · 형제자매 ' + sib.join(', '); }
       if (me && !hadPf) out.unshift('- 프로필: 유저(PC)');
       return [m ? [m[1], parts.join(' · ')].filter(Boolean).join(' ') : it.lines[0], ...out]; };
