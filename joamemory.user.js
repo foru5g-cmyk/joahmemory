@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.135
+// @version      6.0.136
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6311,7 +6311,7 @@
   const rgWho = mem => { if (mem === rgWhoAt) return rgWhoV; rgWhoAt = mem; const f = itemBlocks(splitSections(mem || '').find(x => x.key === '인지·비밀')?.body || '').items.find(it => /^회귀 전 일/.test(it.key));
     return rgWhoV = { n: f ? Math.max(1, pastRound(mem)) : 0, who: new Set((f?.lines || []).map(l => (l.match(/^\s*-\s*(.+?)\s*[:：]\s*알고 있음/) || [])[1]).filter(Boolean)) }; };
   const HEIR_THEN = new RegExp('^(?:(?:중|고)\\s*[1-3]|(?:(?:초등|중|고등|대)학교?\\s*)?\\d\\s*학년|신혼|약혼\\s*중|임신\\s*(?:중|\\d+\\s*주\\S*)|임산부|만삭|.*(?:학생|원생|수험생|재수생|연습생|알바생|인턴))' + RG_PAR);
-  const heirTiny = x => { const c = String(x).match(/(\d+(?:\.\d+)?)\s*(?:cm|㎝|센티|센치)/i), k = String(x).match(/(\d+(?:\.\d+)?)\s*(?:kg|㎏|킬로|키로)/i); return !!(c && +c[1] < 100) || !!(k && +k[1] < 15) || /\d{3,4}\s*g(?![a-z])/i.test(String(x)) || /배냇|신생아|갓난/.test(String(x)); };
+  const heirTiny = x => { const c = String(x).match(/(\d+(?:\.\d+)?)\s*(?:cm|㎝|센티|센치)/i), k = String(x).match(/(\d+(?:\.\d+)?)\s*(?:kg|㎏|킬로|키로)/i); return !!(c && +c[1] < 100) || !!(k && +k[1] < 15) || /\d{3,4}\s*g(?![a-z])/i.test(String(x)) || /배냇|신생아|갓난|분유|젖병|기저귀|옹알이|이유식|쪽쪽이|배밀이|걸음마|유모차|모유|수유/.test(String(x)); };
   const heirGrow = l => { const m = String(l).match(/^(-\s*[^:：→「」]{1,10}[:：]\s*)(.*)$/); if (!m || /^-\s*(가족|사연|관계)/.test(l)) return l; if (!heirTiny(m[2]) && !/(^|·\s*)(신생아|갓난|아기)(\s*·|$)/.test(m[2])) return l; const p = m[2].split(/\s+·\s+|\s*,\s*|\s*\/\s*/).filter(x => x && !heirTiny(x) && !HEIR_BABY.test(x)); return p.length ? m[1] + p.join(' · ') : ''; };
   const heirProfName = n => { n = String(n || '').trim(); if (n.length <= 12) return n; const t = n.split(/\s+/); return t.length > 1 && (t[0] + ' ' + t[t.length - 1]).length <= 12 ? t[0] + ' ' + t[t.length - 1] : t[0].slice(0, 12); };
   const HEIR_BABY = new RegExp('^(?:신생아|갓난\\s*(?:아기|아이|애)|아기|영아|유아|젖먹이|태아|(?:생후\\s*)?\\d+\\s*(?:개월|일|주)(?:\\s*차)?|(?:만\\s*)?\\d+\\s*(?:세|살))' + RG_PAR);
@@ -6411,7 +6411,7 @@
     '- 외형 조각은 10~13개. 다음을 빠짐없이 하나씩 넣는다: ①눈(색·눈매) ②머리(색·결) ③피부 ④얼굴의 세부(점·보조개·주근깨·덧니 같은 것, 위치까지) ⑤몸의 특징(부위별 살집·선) ⑥향·체취 ⑦"○○상" ⑧매력·미모를 이름 붙인 꼬리표 ⑨키(cm) ⑩체형. 남는 자리는 손·목소리·버릇 같은 것으로 채운다.',
     '- 유전: 부위마다 엄마를 닮게, 아빠를 닮게, 둘 사이로, 또는 누구와도 다르게(돌연변이처럼) 정한다. 엄마 쪽과 아빠 쪽이 각각 3가지 이상 들어가고, 누구와도 다른 것도 1~2가지 있어야 한다. 한쪽만 닮게 하지 않는다. 외형 줄과 성격 줄에는 "엄마", "아빠", "닮은"이라는 말을 쓰지 않는다(어디서 왔는지는 풀이 줄에만).',
     '- 부모 카드에 적힌 세부(점·보조개·주근깨·덧니·손 모양·향 같은 것)는 한두 가지만 물려주고, 흉터·문신·염색·피어싱처럼 살면서 생긴 것은 물려주지 않는다.',
-    '- [아이]에 이미 적힌 외형·성격은 살려서 넣고, 그것과 어긋나는 조각은 쓰지 않는다.',
+    '- [아이]에 이미 적힌 타고난 생김새(눈·머리 색, 점 같은 것)는 살려서 넣는다. [아이] 카드가 아기 때 기록이면 아기 때 버릇·성격(먹이기·잠·울음·기저귀에 얽힌 것)은 옮기지 않고, 지금 나이의 사람다운 성격으로 새로 쓴다.',
     '- [아이]에 적힌 나이의 지금 모습을 쓴다. 아기 때 모습(배냇머리·신생아·아기 체형·아기 키)은 그 나이에 맞게 자란 모습으로 바꿔 쓴다.',
     '- 키는 하나 넣는다: 엄마 키와 아빠 키를 적당히 섞어, 그 나이와 성별에 자연스러운 cm 숫자로 정한다. 꼭 가운데일 필요는 없고 한쪽을 더 닮거나 둘보다 크거나 작아도 된다.',
     '- 몸의 특징은 [아이]의 나이와 성별에 맞춘다. 성인이면 부모 카드에 있는 몸매 항목(가슴·골반·어깨·살집 같은 것)을 그 성별에 맞게 물려받아 쓴다. 미성년이면 몸매 항목은 쓰지 않는다. 성적인 기능이나 성감에 대한 묘사는 부모 카드에 있어도 옮기지 않는다.',
@@ -6442,7 +6442,8 @@
       toast('엄마·아빠를 보고 ' + h.heir + ' 외형 · 성격을 만드는 중이에요…', 'info', 6000);
       let raw = String(await askModel(LOOK_PROMPT, input, '🧬외형') || ''); const why = ((raw.match(/^\s*풀이\s*[:：]\s*(.+)$/m) || [])[1] || '').trim().slice(0, 600), got = lookParse(raw.replace(/^\s*풀이\s*[:：].*$/m, '')).map(x => x.replace(/^(엄마|아빠|부모)(와\s*아빠|\s*사이)?(를|을)?\s*닮(은|아)\s*/, '').replace(/\s*[(（]\s*(엄마|아빠|부모)[^)）]*[)）]\s*$/, '').trim()).filter(x => x && !/엄마|아빠|부모|닮/.test(x)).filter((x, i, l) => l.indexOf(x) === i).filter(x => k.age <= 3 || !(heirTiny(x) || /아기/.test(x))).filter(x => !(k.age >= 18 && cmOf(x) && cmOf(x) < 145));
       if (k.age >= 18 && sex && !got.some(cmOf)) { const mom = ps.map((n, i) => ({ n, v: tall(n), s: sexOf(blk(n)) })), a = mom.find(p => p.s === '여자' && p.v)?.v, b = mom.find(p => p.s === '남자' && p.v)?.v; if (a && b) got.splice(Math.min(got.length, 6), 0, Math.round((a + b + (sex === '여자' ? -13 : 13)) / 2) + 'cm'); } if (draft?.carry !== c) return; if (got.length < 3) throw new Error('외형을 못 읽었어요 · 다시 눌러 주세요');
-      h.look = got; h.lookWhy = why; toast(h.heir + ' 외형 · 성격 ' + got.length + '가지를 넣었어요 · 미리보기 인물 칸에서 고칠 수 있어요', 'ok', 4500); }
+      const whyL = why.split(/\s+·\s+/).filter(w => got.includes(w.split(/\s*[=＝]\s*/)[0].trim())), tallFix = got.find(x => /^\d{3}cm$/.test(x)); if (tallFix && /\d\s*(?:cm|㎝|센티|센치)\s*[=＝]/i.test(why) && !whyL.some(w => w.startsWith(tallFix))) whyL.push(tallFix + '=둘 사이');
+      h.look = got; h.lookWhy = whyL.join(' · '); toast(h.heir + ' 외형 · 성격 ' + got.length + '가지를 넣었어요 · 미리보기 인물 칸에서 고칠 수 있어요', 'ok', 4500); }
     catch (e) { toast('외형 만들기 실패 · ' + errMsg(e), 'err'); }
     finally { heirWait.stop(h); busyOff(); if (draft?.carry === c) draft.sections = splitSections(carryNote(c.base, c.mode, c.who, c.now, heirOf(c))); render(); } }
   async function heirProfAdd() { const c = draft?.carry, h = c?.h; if (!h?.heir || c.mode !== 'heir' || busyNow) return; const info = heirGen(c).info; if (!info) return toast('프로필에 넣을 글이 없어요', 'info', 3000);
