@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.158
+// @version      6.0.159
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1190,6 +1190,7 @@
     if (!cur) {
       const b = big.filter(e => e.w <= wk && preg.fired[e.k] == null && !(preg.unaware && /병원|의사|검진|검사|초음파|진찰|진맥|산부인과|의원|치유사|연락이 옴/.test(e.t))).sort((x, y) => x.w - y.w)[0];
       let ev = b ? { k: b.k, t: b.t, kw: b.kw.source, big: b.res ? 1 : 0, wait: 0 } : null;
+      if (b?.k === 'loss' && !preg.silent && !preg.hit?.lpre && (preg.lpreTry || 0) < 2) { const lp = big.find(e => e.k === 'lpre'); if (lp) { preg.lpreTry = (preg.lpreTry || 0) + 1; ev = { k: 'lpre', t: lp.t, kw: lp.kw.source, big: 0, wait: 0 }; } }
       if (!ev && !preg.silent && preg.lastRoll !== turn && pR('sym' + turn) < 0.3) {
         const recent = preg.recent || [], pool = P_SYM.filter(s => wk >= s[0] && wk <= s[1] && (p.sick || !/입덧/.test(s[2])) && (s[4] !== 'm' || world === 'modern') && !(me && P_INNER.test(s[2])) && !((preg.secret || preg.unaware) && P_KNOW.test(s[2])) && !(preg.unaware && /산모수첩|모르던 사람/.test(s[2])) && !recent.includes(s[2]));
         const at = preg.symAt || {}, fresh = pool.filter(x => !(preg.seenSym || []).includes(x[2])), pick = fresh.length ? fresh : pool.slice().sort((a, b) => (at[a[2]] || 0) - (at[b[2]] || 0)).slice(0, Math.max(1, Math.ceil(pool.length / 3)));
@@ -1197,7 +1198,7 @@
           ev = { k: 't' + turn, t: s[2], kw: s[3].source, wait: 0, soc: P_SYM.indexOf(s) >= P_SOC ? 1 : 0 }; preg.recent = [...recent, s[2]].slice(-10); preg.seenSym = [...new Set([...(preg.seenSym || []), s[2]])]; preg.symAt = { ...at, [s[2]]: turn }; preg.symDay = day; preg.symW = { ...(preg.symW || {}), [wk]: (preg.symW?.[wk] || 0) + 1 }; }
       }
       preg.lastRoll = turn;
-      if (ev) { preg.fired[ev.k] = turn + ev.wait; if (b) (preg.firedW ||= {})[b.k] = wk; preg.cur = cur = { ...ev, from: turn + ev.wait, until: turn + ev.wait + (ev.big ? 5 : 4) }; }
+      if (ev) { preg.fired[ev.k] = turn + ev.wait; if (b && b.k === ev.k) (preg.firedW ||= {})[b.k] = wk; preg.cur = cur = { ...ev, from: turn + ev.wait, until: turn + ev.wait + (ev.big ? 5 : 4) }; }
       if (ev?.k === 'loss') { const L = big.find(e => e.k === 'loss'); preg.endNext = { kind: L?.end || '유산', dayN: day, why: L?.why || '', turn: turn + 6 }; }
     }
     const res = [];
