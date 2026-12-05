@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.165
+// @version      6.0.166
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6503,7 +6503,7 @@
       toast('엄마·아빠를 보고 ' + h.heir + ' 외형 · 성격을 만드는 중이에요…', 'info', 6000);
       const vP = h.voice ? null : heirVoice(c).catch(e => logErr('말투', '남는 사람 말투 못 만듦 · ' + errMsg(e)));
       const bornSrc = [blk(h.heir), String((k.book?.log || []).find(x => /^출산/.test(x.t))?.t || '')].join(' · '), COL = '(?:녹색|초록|에메랄드|파란|푸른|하늘색|회색|은회색|연회색|잿빛|갈색|밤색|호박색|검은|흑|금|백금|은|붉은|빨간|분홍|보라)';
-      const born = [...new Set((bornSrc.match(new RegExp('[^·,/\\n]*' + COL + '[^·,/\\n]*?(?:눈동자|눈|홍채|머리카락|머리|모발|발)(?![가-힣])', 'g')) || []).map(x => x.replace(/^.*닮(?:은|아)\s*/, '').replace(/^[\s\-–]+|\s+$/g, '').replace(/\s*(?:와|과)\s*눈매$/, '')).filter(x => x && x.length <= 16))];
+      const born = [...new Set((bornSrc.match(new RegExp('[^·,/\\n]*' + COL + '[^·,/\\n]*?(?:눈동자|눈|홍채|머리카락|머리|모발|발)(?![가-힣])', 'g')) || []).map(x => x.replace(/^.*닮(?:은|아)\s*/, '').replace(/^[\s\-–]+|\s+$/g, '').replace(/\s*(?:와|과)\s*눈매$/, '')).map(x => k.age > 3 ? x.replace(/배냇\s*머리/, '머리').replace(/^풍성한\s*/, '') : x).filter(x => x && x.length <= 16))];
       const eyeOf = x => /눈|홍채/.test(x), hairOf = x => /머리|모발|발$/.test(x);
       let raw = String(await askModel(LOOK_PROMPT, input + (born.length ? '\n[태어날 때 정해진 것 · 바꾸지 말 것] ' + born.join(' · ') : ''), '🧬외형') || ''); if (vP) await vP; const why = ((raw.match(/^\s*풀이\s*[:：]\s*(.+)$/m) || [])[1] || '').trim().slice(0, 600), got = lookParse(raw.replace(/^\s*풀이\s*[:：].*$/m, '')).map(x => x.replace(/^(엄마|아빠|부모)(와\s*아빠|\s*사이)?(를|을)?\s*닮(은|아)\s*/, '').replace(/\s*[(（]\s*(엄마|아빠|부모)[^)）]*[)）]\s*$/, '').trim()).filter(x => x && !/엄마|아빠|부모|닮/.test(x)).filter((x, i, l) => l.indexOf(x) === i).filter(x => k.age <= 3 || !(heirTiny(x) || /아기/.test(x))).filter(x => !(k.age >= 18 && cmOf(x) && cmOf(x) < 145));
       if (k.age >= 18 && sex && !got.some(cmOf)) { const mom = ps.map((n, i) => ({ n, v: tall(n), s: sexOf(blk(n)) })), a = mom.find(p => p.s === '여자' && p.v)?.v, b = mom.find(p => p.s === '남자' && p.v)?.v; if (a && b) got.splice(Math.min(got.length, 6), 0, Math.round((a + b + (sex === '여자' ? -13 : 13)) / 2) + 'cm'); } if (draft?.carry !== c) return; if (got.length < 3) throw new Error('외형을 못 읽었어요 · 다시 눌러 주세요');
@@ -10282,7 +10282,7 @@
     return `<div class="phero">${avB(name)}<div style="min-width:0;flex:1">${pr.isUser || !meName ? `<span class="pg-hw pcw"><button class="pcchk" data-act="pcset" data-arg="${esc(name)}" aria-pressed="${!!pr.isUser}">유저</button>${pr.isUser && pregMode && pregWhoDefault(noteMemory() || '').male ? `<button class="pcchk" data-act="pregmale" aria-pressed="${!!preg?.maleOk}" aria-label="남성 임신 허용">남성 임신</button>` : ''}<details class="pg-hq"${nav.pcHelp ? ' open' : ''}><summary class="nf-q" data-act="pchelp" aria-label="유저 설명">?</summary><div class="pg-hb"><b>내 캐릭터 표시</b><p>켜면 임테기·임신이 이 사람 기준</p></div></details></span>` : ''}${heroPill}<b>${esc(name)}</b>${pr.tag ? `<em>${esc(pr.tag)}</em>` : ''}${pills ? `<div class="ppills">${pills}</div>` : ''}${(d => { if (!d) return '<p>인물 칸에 설명이 없어요</p>';
       const nz = s => String(s).replace(/[(（][^)）]*[)）]/g, '').replace(/[\s·,]/g, ''), tags = String(pr.tag || '').split(/\s*·\s*/).map(nz).filter(t => t.length >= 3);
       const tail = (String(pr.tag || '').trim().match(/(?:^|\s)([가-힣]{2,})$/) || [])[1] || '';
-      const ps = d.split(/\s+·\s+(?![^(（]*[)）])|,\s+(?![^(（]*[)）])/).filter(x => x && !tags.some(t => nz(x).includes(t) || (nz(x).length >= 3 && t.includes(nz(x)))) && !(tail && /의\s/.test(x) && nz(x).endsWith(tail))), sh = ps.filter(x => x.length <= 28), lg = ps.filter(x => x.length > 28);
+      const ps = d.split(/\s+·\s+(?![^(（]*[)）])|,\s+(?![^(（]*[)）])/).flatMap(x => x.length > 28 && /·/.test(x) && !/[(（]/.test(x) ? x.split(/\s*·\s*/) : [x]).filter(x => x && !tags.some(t => nz(x).includes(t) || (nz(x).length >= 3 && t.includes(nz(x)))) && !(tail && /의\s/.test(x) && nz(x).endsWith(tail))), sh = ps.filter(x => x.length <= 28), lg = ps.filter(x => x.length > 28);
       return (sh.length ? `<p class="pchips">${sh.map(x => `<span>${esc(x)}</span>`).join('')}</p>` : '') + (lg.length ? `<p>${esc(lg.join(' · '))}</p>` : ''); })(ppl.get(name))}${pr.family ? `<p class="pnt"><i>가족</i>${esc(pr.family)}</p>` : ''}${pr.story ? `<p class="pnt"><i>사연</i>${esc(pr.story)}</p>` : ''}${pr.worry ? `<p class="pnt"><i>고민</i>${esc(pr.worry)}</p>` : ''}${pr.plan ? `<p class="pnt"><i>계획</i>${esc(pr.plan)}</p>` : ''}</div></div>
       ${
         cat('', '관계 · 마음 · 호칭', relRows.length ? ['<div class="pl-card">' + relRows.join('') + '</div>'] : []) || emptyBox('아직 정리된 관계가 없어요.')}
