@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.172
+// @version      6.0.173
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6362,10 +6362,11 @@
   const rgWho = mem => { if (mem === rgWhoAt) return rgWhoV; rgWhoAt = mem; const f = itemBlocks(splitSections(mem || '').find(x => x.key === '인지·비밀')?.body || '').items.find(it => /^회귀 전 일/.test(it.key));
     return rgWhoV = { n: f ? Math.max(1, pastRound(mem)) : 0, who: new Set((f?.lines || []).map(l => (l.match(/^\s*-\s*(.+?)\s*[:：]\s*알고 있음/) || [])[1]).filter(Boolean)) }; };
   const HEIR_MEMS = 12, HEIR_KEYMEM = /처음\s*(?:만|마주|봄|본)|첫\s*(?:만남|데이트|키스|입맞춤|날|여행|고백)|고백|사귀(?:기|게|자)|교제\s*(?:를\s*)?시작|연인이\s*됨|청혼|프러포즈|약혼|결혼|신혼|임신(?:\s*(?:확인|사실|을\s*알))|출산|탄생|태어/;
-  const HEIR_RANK = /(?:^|[\s(（])(?:소위|중위|생도|후보생|이병|일병|상병|병장|하사|신병|훈련병|신입(?:사원)?|인턴|수습|막내|사원|레지던트|전공의)(?:[\s)）]|$)/;
+  const HEIR_RANK = /(?:^|[\s(（])(?:소위|중위|생도|후보생|이병|일병|상병|병장|하사|신병|훈련병|신입(?:사원)?|인턴|수습|막내|사원|레지던트|전공의)(?:[\s()（）]|$)/;
   const HEIR_THEN = new RegExp('^(?:(?:중|고)\\s*[1-3]|(?:(?:초등|중|고등|대)학교?\\s*)?\\d\\s*학년|신혼|약혼\\s*중|임신\\s*(?:중|\\d+\\s*주\\S*)|임산부|만삭|.*(?:학생|원생|수험생|재수생|연습생|알바생|인턴))' + RG_PAR);
   const heirTiny = x => { const c = String(x).match(/(\d+(?:\.\d+)?)\s*(?:cm|㎝|센티|센치)/i), k = String(x).match(/(\d+(?:\.\d+)?)\s*(?:kg|㎏|킬로|키로)/i); return !!(c && +c[1] < 100) || !!(k && +k[1] < 15) || /\d{3,4}\s*g(?![a-z])/i.test(String(x)) || /배냇|신생아|갓난|분유|젖병|기저귀|옹알이|이유식|쪽쪽이|배밀이|걸음마|유모차|모유|수유/.test(String(x)); };
-  const heirGrow = l => { const m = String(l).match(/^(-\s*[^:：→「」]{1,10}[:：]\s*)(.*)$/); if (!m || /^-\s*(가족|사연|관계)/.test(l)) return l; if (!heirTiny(m[2]) && !/(^|·\s*)(신생아|갓난|아기)(\s*·|$)/.test(m[2])) return l; const p = m[2].split(/\s+·\s+|\s*,\s*|\s*\/\s*/).filter(x => x && !heirTiny(x) && !HEIR_BABY.test(x)); return p.length ? m[1] + p.join(' · ') : ''; };
+  const heirSplit = (s, tight) => { const o = []; let d = 0, c = ''; s = String(s); for (let i = 0; i < s.length; i++) { const ch = s[i]; if ('(（[「『'.includes(ch)) d++; else if (')）]」』'.includes(ch)) d = Math.max(0, d - 1); if (!d && ch === '·' && (tight || (/\s/.test(s[i - 1] || '') && /\s/.test(s[i + 1] || '')))) { o.push(c); c = ''; continue; } c += ch; } o.push(c); return o.map(x => x.trim()).filter(Boolean); };
+const heirGrow = l => { const m = String(l).match(/^(-\s*[^:：→「」]{1,10}[:：]\s*)(.*)$/) || (/^\s*-\s+/.test(l) && !/→|->/.test(l) ? String(l).match(/^(\s*-\s+)(.*)$/) : null); if (!m || /^-\s*(가족|사연|관계)/.test(l)) return l; if (!heirTiny(m[2]) && !/(^|·\s*)(신생아|갓난|아기)(\s*·|$)/.test(m[2])) return l; const p = m[2].split(/\s+·\s+|\s*,\s*|\s*\/\s*/).filter(x => x && !heirTiny(x) && !HEIR_BABY.test(x)); return p.length ? m[1] + p.join(' · ') : ''; };
   const heirProfName = n => { n = String(n || '').trim(); if (n.length <= 12) return n; const t = n.split(/\s+/); return t.length > 1 && (t[0] + ' ' + t[t.length - 1]).length <= 12 ? t[0] + ' ' + t[t.length - 1] : t[0].slice(0, 12); };
   const HEIR_BABY = new RegExp('^(?:신생아|갓난\\s*(?:아기|아이|애)|아기|영아|유아|젖먹이|태아|(?:생후\\s*)?\\d+\\s*(?:개월|일|주)(?:\\s*차)?|(?:만\\s*)?\\d+\\s*(?:세|살))' + RG_PAR);
   const heirYears = (a, b) => { const A = new Date(a * 864e5), B = new Date(b * 864e5); return B.getUTCFullYear() - A.getUTCFullYear() - (B.getUTCMonth() < A.getUTCMonth() || (B.getUTCMonth() === A.getUTCMonth() && B.getUTCDate() < A.getUTCDate()) ? 1 : 0); };
@@ -6400,10 +6401,11 @@
     const has = (t, A) => { const O = A === KA ? GA : KA; return A.some(a => heirIn(O.filter(o => o !== a && o.includes(a)).reduce((x, o) => x.split(o).join(' '), t), a)); }, stay = t => !has(t, GA) || has(t, KA), goneOnly = t => has(t, GA) && !has(t, KA), cont = /^\s*-?\s*(?:근거|번역|전환)\s*[:：]/;
     const older = x => { const b = x.match(/^(?:만\s*)?\d+\s*(?:세|살)\s*[(（]\s*(\d{4}\.\d{1,2}\.\d{1,2})\s*생\s*[)）]/), bn = b ? heirDay(b[1]) : null; return bn != null && d1 != null && P_GAP(bn, d1) >= 0 ? heirYears(bn, d1) + '세(' + b[1] + '생)' + x.slice(b[0].length) : older0(x); };
     const older0 = x => x.replace(/^((?:만\s*)?)(\d+)(\s*(?:세|살))/, (_, a, n, u) => a + (+n + G) + u).replace(/^(\d+)\s*대(?:\s*(초반|중반|후반|초|중|말))?/, (_, n, q) => Math.floor((+n + ({ 초반: 2, 초: 2, 후반: 8, 말: 8 }[q] ?? 5) + G) / 10) * 10 + '대').replace(/^(결혼\s*)(\d+)(\s*년\s*차)/, (_, a, n, u) => a + (+n + G) + u);
-    const person = it => { const me = isN(it, heir), m = it.lines[0].match(/^(\s*【[^】]+】)\s*(.*?)\s*$/), then = [], out = []; let parts = m ? m[2].split(/\s+·\s+/).filter(Boolean) : [], drop = false, hadPf = false, story = -1, descAged = false; const bi = parts.findIndex(x => HEIR_BABY.test(x)), tot = !me && G > 3 && bi >= 0 && (n => !n || +n[1] <= 3)(parts[bi].match(/^(?:만\s*)?(\d+)\s*(?:세|살)/));
+    const person = it => { const me = isN(it, heir), m = it.lines[0].match(/^(\s*【[^】]+】)\s*(.*?)\s*$/), then = [], out = []; let parts = m ? heirSplit(m[2]) : [], drop = false, hadPf = false, story = -1, descAged = false; const bi = parts.findIndex(x => HEIR_BABY.test(x)), pfl = it.lines.find(l => /^\s*-?\s*프로필\s*[:：]/.test(l)) || '', tot = !me && G > 3 && ((bi >= 0 && (n => !n || +n[1] <= 3)(parts[bi].match(/^(?:만\s*)?(\d+)\s*(?:세|살)/))) || /(?:^|[\s(（·】])(?:생후\s*\d+\s*(?:개월|일|주)|(?:만\s*)?[0-3]\s*(?:세|살)(?![가-힣]))/.test(it.lines[0] + ' ' + pfl));
       if (me && age != null) parts = [age + '세' + (bd != null && !set ? '(' + P_STR(bd) + '생)' : ''), ...parts.filter(x => !HEIR_BABY.test(x) && !(age > 3 && heirTiny(x)) && (!G || !HEIR_THEN.test(x) || (then.push(x), false)))];
-      else if (G) { if (tot && !/^(?:만\s*)?\d+\s*(?:세|살)/.test(parts[bi])) parts[bi] = '0세'; parts = parts.map(older).filter(x => !(HEIR_THEN.test(x) || (G >= 5 && HEIR_RANK.test(x))) || (then.push(x), false)); if (tot) parts = parts.filter(x => !heirTiny(x)); }
-      if (me && book) for (const t of String((book.log || []).find(x => /^출산/.test(x.t))?.t || '').split(/\s+·\s+/).slice(1).filter(t => !/^.+의\s*(?:첫|둘째|셋째|넷째|막내)?\s*(?:딸|아들)$/.test(t))) if (!/^아빠/.test(t) && !(age > 3 && heirTiny(t)) && !(h.look || []).some(l => /닮/.test(t) && (t.includes(l) || String(l).split(/\s+/).some(w => w.length >= 2 && !/^\d/.test(w) && t.includes(w)))) && !parts.includes(t) && !it.lines.join('\n').includes(t.replace(/[(（].*$/, '').trim())) parts.push(t);
+      else if (G) { if (tot && !/^(?:만\s*)?\d+\s*(?:세|살)/.test(parts[bi])) parts[bi] = '0세'; parts = parts.map(older).filter(x => !(HEIR_THEN.test(x) || (G >= 5 && HEIR_RANK.test(x))) || (then.push(x), false)); if (tot) parts = parts.filter(x => !heirTiny(x) && !/^(?:생후|신생아|갓난|아기|영아|젖먹이)/.test(x));
+        if (!parts.some(x => /^(?:만\s*)?\d+\s*(?:세|살)/.test(x))) { const b = it.lines.join(' ').match(/(\d{4}\.\d{1,2}\.\d{1,2})\s*(?:출생|생|에\s*태어)/), bn = b ? heirDay(b[1]) : null; if (bn != null && d1 != null && P_GAP(bn, d1) >= 0) { parts = parts.filter(x => !x.startsWith(b[1])); parts.unshift(heirYears(bn, d1) + '세(' + b[1] + '생)'); } } }
+      if (me && book) for (const t of heirSplit(String((book.log || []).find(x => /^출산/.test(x.t))?.t || '')).slice(1).filter(t => !(age > 3 && HEIR_BABY.test(t))).filter(t => !/^.+의\s*(?:첫|둘째|셋째|넷째|막내)?\s*(?:딸|아들)$/.test(t))) if (!/^아빠/.test(t) && !(age > 3 && heirTiny(t)) && !(h.look || []).some(l => /닮/.test(t) && (t.includes(l) || String(l).split(/\s+/).some(w => w.length >= 2 && !/^\d/.test(w) && t.includes(w)))) && !parts.includes(t) && !it.lines.join('\n').includes(t.replace(/[(（].*$/, '').trim())) parts.push(t);
       const lookHit = x => /닮/.test(x) && (h.look || []).some(l => x.includes(l) || String(l).split(/\s+/).some(w => w.length >= 2 && !/^\d/.test(w) && x.includes(w)));
       if (me) parts = parts.filter(x => !lookHit(x));
       if (me) parts = [...new Set(parts.filter(x => !/^.+의\s*(?:첫|둘째|셋째|넷째|막내)?\s*(?:딸|아들)$/.test(x)))];
@@ -6412,11 +6414,11 @@
       for (let l of ((me && age > 3) || tot ? it.lines.slice(1).map(heirGrow).filter(Boolean) : it.lines.slice(1))) {
         if (cont.test(l)) { if (!drop) out.push(l); continue; }
         drop = false; const p = l.match(/^(\s*-?\s*프로필\s*[:：]\s*)(.*)$/);
-        if (p) { const ps = p[2].split(/\s*·\s*/).filter(x => x && !USER_MARK.test(x.trim())).map(x => me && age != null ? x : G ? older(x) : x).filter(x => !(me && age != null && (HEIR_BABY.test(x) || (age > 3 && heirTiny(x))))); if (me) ps.push('유저(PC)'); hadPf = true; if (ps.length) out.push(p[1] + ps.join(' · ')); continue; }
+        if (p) { const ps = heirSplit(p[2], true).filter(x => x && !USER_MARK.test(x.trim())).map(x => me && age != null ? x : G ? older(x) : x).filter(x => !(me && age != null && (HEIR_BABY.test(x) || (age > 3 && heirTiny(x)))) && !(tot && (heirTiny(x) || /^(?:신생아|갓난|아기|영아|젖먹이|생후)/.test(x)))); if (me) ps.push('유저(PC)'); hadPf = true; if (ps.length) out.push(p[1] + ps.join(' · ')); continue; }
         if (G && /^\s*-?\s*복장\s*[:：]/.test(l)) { drop = true; continue; }
         const r = l.match(/^\s*-?\s*(?:[^→:：]+?\s*)?(?:→|->)\s*(.+?)\s*[:：]/); if (r && goneOnly(r[1])) { drop = true; continue; }
         if (/^\s*-?\s*사연\s*[:：]/.test(l)) story = out.length;
-        if (!me && G && !parts.length && !descAged && /^\s*-\s+/.test(l) && !/^\s*-\s*[^\s:：→·]{1,10}\s*[:：]/.test(l)) { descAged = true; const dp = l.replace(/^\s*-\s+/, '').split(/\s+·\s+/).map(older).filter(x => !(HEIR_THEN.test(x) || (G >= 5 && HEIR_RANK.test(x))) || (then.push(x), false)); if (!dp.length) continue; l = l.match(/^\s*-\s+/)[0] + dp.join(' · '); }
+        if (!me && G && !parts.length && !descAged && /^\s*-\s+/.test(l) && !/^\s*-\s*[^\s:：→·]{1,10}\s*[:：]/.test(l)) { descAged = true; const dp = heirSplit(l.replace(/^\s*-\s+/, '')).map(older).filter(x => !(HEIR_THEN.test(x) || (G >= 5 && HEIR_RANK.test(x))) || (then.push(x), false)); if (!dp.length) continue; l = l.match(/^\s*-\s+/)[0] + dp.join(' · '); }
         out.push(l); }
       if (then.length) { if (story >= 0) out[story] += ' · (예전) ' + then.join(' · '); else out.push('- 사연: (예전) ' + then.join(' · ')); }
       { const vo = !me && Object.entries(h.voice || {}).find(([n]) => isN(it, n))?.[1]; if (vo) { const i = out.findIndex(l => /^\s*-?\s*말투\s*[:：]/.test(l)); if (i >= 0) out[i] = '- 말투: ' + vo; else out.push('- 말투: ' + vo); } }
