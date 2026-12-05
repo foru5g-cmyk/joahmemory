@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.128
+// @version      6.0.129
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6311,6 +6311,7 @@
   const rgWho = mem => { if (mem === rgWhoAt) return rgWhoV; rgWhoAt = mem; const f = itemBlocks(splitSections(mem || '').find(x => x.key === '인지·비밀')?.body || '').items.find(it => /^회귀 전 일/.test(it.key));
     return rgWhoV = { n: f ? Math.max(1, pastRound(mem)) : 0, who: new Set((f?.lines || []).map(l => (l.match(/^\s*-\s*(.+?)\s*[:：]\s*알고 있음/) || [])[1]).filter(Boolean)) }; };
   const HEIR_THEN = new RegExp('^(?:(?:중|고)\\s*[1-3]|(?:(?:초등|중|고등|대)학교?\\s*)?\\d\\s*학년|신혼|약혼\\s*중|임신\\s*(?:중|\\d+\\s*주\\S*)|임산부|만삭|.*(?:학생|원생|수험생|재수생|연습생|알바생|인턴))' + RG_PAR);
+  const heirTiny = x => { const c = String(x).match(/(\d+(?:\.\d+)?)\s*(?:cm|센티)/i), k = String(x).match(/(\d+(?:\.\d+)?)\s*(?:kg|킬로)/i); return !!(c && +c[1] < 100) || !!(k && +k[1] < 15) || /\d{3,4}\s*g(?![a-z])/i.test(String(x)) || /배냇|신생아|갓난/.test(String(x)); };
   const HEIR_BABY = new RegExp('^(?:신생아|갓난\\s*(?:아기|아이|애)|아기|영아|유아|젖먹이|태아|(?:생후\\s*)?\\d+\\s*(?:개월|일|주)(?:\\s*차)?|(?:만\\s*)?\\d+\\s*(?:세|살))' + RG_PAR);
   const heirYears = (a, b) => { const A = new Date(a * 864e5), B = new Date(b * 864e5); return B.getUTCFullYear() - A.getUTCFullYear() - (B.getUTCMonth() < A.getUTCMonth() || (B.getUTCMonth() === A.getUTCMonth() && B.getUTCDate() < A.getUTCDate()) ? 1 : 0); };
   const heirDay = t => { t = String(t || '').trim(); const m = t.match(/^(\d{4})(?:\s*[.\-/]\s*(\d{1,2}))?\.?$/); return m ? P_UTC(+m[1], +(m[2] || 1), 1) : /\d{4}|년차/.test(t) ? P_DAY2(t) : null; };
@@ -6341,9 +6342,9 @@
     const older = x => { const b = x.match(/^(?:만\s*)?\d+\s*(?:세|살)\s*[(（]\s*(\d{4}\.\d{1,2}\.\d{1,2})\s*생\s*[)）]/), bn = b ? heirDay(b[1]) : null; return bn != null && d1 != null && P_GAP(bn, d1) >= 0 ? heirYears(bn, d1) + '세(' + b[1] + '생)' + x.slice(b[0].length) : older0(x); };
     const older0 = x => x.replace(/^((?:만\s*)?)(\d+)(\s*(?:세|살))/, (_, a, n, u) => a + (+n + G) + u).replace(/^(\d+)\s*대(?:\s*(초반|중반|후반|초|중|말))?/, (_, n, q) => Math.floor((+n + ({ 초반: 2, 초: 2, 후반: 8, 말: 8 }[q] ?? 5) + G) / 10) * 10 + '대').replace(/^(결혼\s*)(\d+)(\s*년\s*차)/, (_, a, n, u) => a + (+n + G) + u);
     const person = it => { const me = isN(it, heir), m = it.lines[0].match(/^(\s*【[^】]+】)\s*(.*?)\s*$/), then = [], out = []; let parts = m ? m[2].split(/\s+·\s+/).filter(Boolean) : [], drop = false, hadPf = false, story = -1;
-      if (me && age != null) parts = [age + '세' + (bd != null && !set ? '(' + P_STR(bd) + '생)' : ''), ...parts.filter(x => !HEIR_BABY.test(x) && (!G || !HEIR_THEN.test(x) || (then.push(x), false)))];
+      if (me && age != null) parts = [age + '세' + (bd != null && !set ? '(' + P_STR(bd) + '생)' : ''), ...parts.filter(x => !HEIR_BABY.test(x) && !(age > 3 && heirTiny(x)) && (!G || !HEIR_THEN.test(x) || (then.push(x), false)))];
       else if (G) parts = parts.map(older).filter(x => !HEIR_THEN.test(x) || (then.push(x), false));
-      if (me && book) for (const t of String((book.log || []).find(x => /^출산/.test(x.t))?.t || '').split(/\s+·\s+/).slice(1)) if (!/^아빠/.test(t) && !it.lines.join('\n').includes(t.replace(/[(（].*$/, '').trim())) parts.push(t);
+      if (me && book) for (const t of String((book.log || []).find(x => /^출산/.test(x.t))?.t || '').split(/\s+·\s+/).slice(1)) if (!/^아빠/.test(t) && !(age > 3 && heirTiny(t)) && !it.lines.join('\n').includes(t.replace(/[(（].*$/, '').trim())) parts.push(t);
       if (me) for (const t of h.look || []) if (!parts.includes(t)) parts.push(t);
       for (const l of it.lines.slice(1)) {
         if (cont.test(l)) { if (!drop) out.push(l); continue; }
@@ -6396,7 +6397,9 @@
     return '<div class="pg" style="margin-top:14px"><div class="pg-sec"><h3>🌳 가족 이야기<em>대를 이어 온 기록</em></h3>' + (past.length > 3 ? '<details><summary style="cursor:pointer;font-size:12px;color:var(--graphite);padding:6px 0">이전 ' + (past.length - 3) + '대 보기</summary>' + past.slice(0, -3).join('') + '</details>' : '') + past.slice(-3).join('') + cur + (last.info && !(crAll || []).some(p => p.name === last.kid) ? '<button class="btn ghost" data-act="heirprof" style="width:100%;margin-top:8px">👤 ' + esc(last.kid) + ' 크랙 프로필 만들기 · 이름·외형이 채워져 있어요</button>' : '') + '</div></div>'; }
   const heirLeft = c => logItems(heirNote(c.base, { ...heirOf(c), pk: null })).filter(it => { const k = itemKey(it.key); return packBody(it).join('\n').length >= 150 && !c.h.pk?.[k] && !c.h.pkNo?.[k]; });
   const LOOK_PROMPT = ['부모의 외형과 성격을 물려받은 자녀의 외형과 성격을 정한다. 출력은 두 줄뿐이다. 첫 줄은 "외형: " 뒤에 외형 조각, 둘째 줄은 "성격: " 뒤에 성격 조각을 " · "로 이어 쓴다. 설명·이름·옷은 쓰지 않는다.',
-    '- 성격 조각은 3~5개. 엄마와 아빠 카드에 적힌 성격·말버릇·태도에서 골라 섞고, 둘이 부딪치면 한쪽을 고르거나 그 사이로 정한다. [아이]에 이미 적힌 성격은 그대로 살린다. 직업·과거 사건에서 나온 것(군인 말투, 상처)은 물려주지 않는다. 예: 무뚝뚝한 다정함 · 엉뚱함 · 고집 · 낯가림',
+    '- 성격 조각은 5~7개, 하나에 15자 이내. 엄마 카드에 적힌 성격 표현에서 2개 이상, 아빠 카드에 적힌 성격 표현에서 2개 이상을 카드의 낱말 그대로(또는 거의 그대로) 가져온다. 나머지는 둘이 섞여 나온 것으로 정한다.',
+    '- 성격은 두루뭉술한 낱말(다정함·활발함·착함·밝음·유쾌함)만 쓰지 않는다. 언제 어떻게 드러나는지 보이게 쓴다. 예: 낯선 사람 앞 무뚝뚝 · 좋아하면 직진 · 화나면 입 꾹 · 엉뚱순수 · 속정 깊음. 부모의 말버릇이나 습관이 카드에 있으면 하나를 물려준다.',
+    '- [아이]에 이미 적힌 성격은 그대로 살린다. 직업·과거 사건에서 나온 것(군인 말투, 상처)은 물려주지 않는다.',
     '- 외형 조각은 8~12개, 하나에 10자 이내의 꼬리표, 명사로 끝낸다. 문장·서술어(~하다, ~이다, ~함)와 이유 설명은 쓰지 않고 꾸밈말은 하나만 붙인다. 예: 은회색 생머리 · 녹색 눈 · 백옥 피부 · 깊은 보조개 · 입꼬리 옆 작은 점 · 토끼상 · 168cm · 아담한 체형',
     '- 머리색·머릿결, 눈 색·눈매, 피부 톤, 얼굴형·인상, 키, 체형을 차례로 정한다. 부위마다 엄마나 아빠 한쪽을 닮게 하거나 둘 사이로 정한다.',
     '- 누구를 닮았는지는 쓰지 않는다. "엄마", "아빠", "닮은"이라는 말 없이 생김새만 쓴다. 예: 은회색 머리 · 녹색 눈 · 또렷한 눈매 · 흰 피부 · 양볼 보조개',
@@ -6407,7 +6410,7 @@
     '- 엄마 쪽 특징과 아빠 쪽 특징이 각각 3가지 이상 들어가게 고르게 섞는다. 한쪽만 닮게 하지 않는다.',
     '- 성적인 기능이나 성감에 대한 묘사는 부모 카드에 있어도 옮기지 않는다.',
     '- 부모 카드에 없는 종족·능력·설정을 지어내지 않는다.'].join('\n');
-  const lookParse = t => [...new Set(String(t || '').replace(/^[^\n]*[:：]\s*\n/, '').split(/\s+·\s+|\n+/).map(x => x.replace(/^[-▸•*\s]+|[.。\s]+$/g, '').replace(/^(외형|성격)\s*[:：]\s*/, '').trim()).filter(x => x && x.length <= 30 && !/[【】「」]/.test(x)))].slice(0, 18);
+  const lookParse = t => [...new Set(String(t || '').replace(/^[^\n]*[:：]\s*\n/, '').split(/\s+·\s+|\n+/).map(x => x.replace(/^[-▸•*\s]+|[.。\s]+$/g, '').replace(/^(외형|성격)\s*[:：]\s*/, '').trim()).filter(x => x && x.length <= 30 && !/[【】「」]/.test(x)))].slice(0, 20);
   async function heirLook() { const c = draft?.carry, h = c?.h; if (!h?.heir || c.mode !== 'heir' || busyNow) return;
     const k = heirCalc(c.base, heirOf(c)), body = splitSections(c.base).find(x => x.key === '인물')?.body || '', items = itemBlocks(body).items, nameOf = it => ((it.lines[0].match(/【([^】]+)】/) || [])[1] || '').trim();
     const tok = x => cleanName(x).split(/\s+/).filter(t => t.length >= 2), same = (a, b) => a === b || cleanName(a) === cleanName(b) || heirAlias(cleanName(a)).includes(cleanName(b)) || heirAlias(cleanName(b)).includes(cleanName(a)) || tok(a).some(t => tok(b).includes(t));
@@ -6416,12 +6419,12 @@
     const pick = l => [...new Set(l.filter(n => n && !same(n, h.heir) && blk(n)).map(n => nameOf(card(n))))].slice(0, 2), fromBook = pick(k.book ? [k.book.who, k.book.father] : []), ps = fromBook.length === 2 ? fromBook : pick([...fromBook, ...fam, ...users]);
     if (!ps.length) return toast('엄마·아빠 인물 카드를 못 찾았어요 · 인물 칸에 원래 유저 카드가 있어야 해요', 'info', 4500);
     if (k.age == null) return toast('③에서 날짜와 생일(또는 나이)을 넣고 [적용]을 먼저 눌러 주세요 · 나이를 알아야 그 나이 외형을 만들어요', 'info', 4500);
-    const grown = t => k.age > 3 ? t.split('\n').map((l, i) => i ? l : l.replace(/】\s*(.*)$/, (m, p) => '】 ' + p.split(/\s+·\s+/).filter(x => !HEIR_BABY.test(x) && !/신생아|배냇|갓난/.test(x)).join(' · '))).join('\n') : t;
+    const grown = t => k.age > 3 ? t.split('\n').map((l, i) => i ? l : l.replace(/】\s*(.*)$/, (m, p) => '】 ' + p.split(/\s+·\s+/).filter(x => !HEIR_BABY.test(x) && !heirTiny(x)).join(' · '))).join('\n') : t;
     busyOn(); render();
     try { try { if (!crAll) await crList({}); } catch (_) {} const prof = n => crAll?.find(p => p.name === n)?.info || '';
       const input = '[아이] ' + h.heir + (k.age != null ? ' · ' + k.age + '세' + (k.age < 19 ? '(미성년)' : '(성인)') : '') + '\n' + (grown(blk(h.heir)) || '(적힌 것 없음)') + ps.map((n, i) => '\n\n[' + (k.book && same(n, k.book.who) ? '엄마' : k.book && same(n, k.book.father || '') ? '아빠' : '부모') + '] ' + n + '\n' + (blk(n) || '(카드 없음)') + (prof(n) ? '\n(프로필) ' + prof(n).slice(0, 1500) : '')).join('');
       toast('엄마·아빠를 보고 ' + h.heir + ' 외형 · 성격을 만드는 중이에요…', 'info', 6000);
-      const got = lookParse(await askModel(LOOK_PROMPT, input, '🧬외형')).map(x => x.replace(/^(엄마|아빠|부모)(와\s*아빠|\s*사이)?(를|을)?\s*닮(은|아)\s*/, '').replace(/\s*[(（]\s*(엄마|아빠|부모)[^)）]*[)）]\s*$/, '').trim()).filter(x => x && !/엄마|아빠|부모|닮/.test(x)).filter((x, i, l) => l.indexOf(x) === i).filter(x => k.age <= 3 || !/신생아|배냇|갓난|아기/.test(x)); if (draft?.carry !== c) return; if (got.length < 3) throw new Error('외형을 못 읽었어요 · 다시 눌러 주세요');
+      const got = lookParse(await askModel(LOOK_PROMPT, input, '🧬외형')).map(x => x.replace(/^(엄마|아빠|부모)(와\s*아빠|\s*사이)?(를|을)?\s*닮(은|아)\s*/, '').replace(/\s*[(（]\s*(엄마|아빠|부모)[^)）]*[)）]\s*$/, '').trim()).filter(x => x && !/엄마|아빠|부모|닮/.test(x)).filter((x, i, l) => l.indexOf(x) === i).filter(x => k.age <= 3 || !(heirTiny(x) || /아기/.test(x))); if (draft?.carry !== c) return; if (got.length < 3) throw new Error('외형을 못 읽었어요 · 다시 눌러 주세요');
       h.look = got; toast(h.heir + ' 외형 · 성격 ' + got.length + '가지를 넣었어요 · 미리보기 인물 칸에서 고칠 수 있어요', 'ok', 4500); }
     catch (e) { toast('외형 만들기 실패 · ' + errMsg(e), 'err'); }
     finally { busyOff(); if (draft?.carry === c) draft.sections = splitSections(carryNote(c.base, c.mode, c.who, c.now, heirOf(c))); render(); } }
