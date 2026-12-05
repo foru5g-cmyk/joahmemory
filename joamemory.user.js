@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.162
+// @version      6.0.163
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -10892,7 +10892,7 @@
   async function autoSum(force = false) { const c = chatIdFromPath(); if (!c) return; if (!navigator.locks) return autoSum1(force); let got = false;
     try { return await navigator.locks.request('joamemory-auto:' + c, { ifAvailable: true }, l => { got = true; return l ? Promise.race([autoSum1(force), new Promise(ok => { autoSum.free = ok; })]) : undefined; }); } catch (e) { if (got) throw e; return autoSum1(force); } }
   const openAuto = () => autoSum('open');
-  async function autoSum1(force) { let packAfter = false;
+  async function autoSum1(force) {
     const open = force === 'open'; if (open) force = false;
     const chatId = chatIdFromPath();
     if (!sceneOn || autoBusy || busyNow || hy.busy || !chatId || !snapshot || snapshot.note?.parked || nav.view === 'preview') return;
@@ -10930,19 +10930,13 @@
           const it = b.items.find(y => itemKey(y.key) === itemKey(x.key) || (x.sec === '인물' && sameName(y.key, x.key))); if (!it) continue;
           putBack(it, x.lines, x.was); s.body = [...b.head, ...b.items.flatMap(y => y.lines)].join('\n').trim(); x.done = true; }
         const w = [(draft.lost || []).length && '빠진 인물 ' + draft.lost.slice(0, 3).join('·'), (draft.dropped || []).length && '빠진 줄 ' + draft.dropped.length + '개' + (draft.dropped.every(x => x.done) ? '는 되살림' : ''), (draft.gone || []).length && '빠진 소지품·고리 ' + draft.gone.length + '개', (draft.askNames || []).length && '같은 사람인지 헷갈리는 이름 ' + draft.askNames.length + '쌍'].filter(Boolean);
-        apply.auto = true; try { await apply(); } finally { apply.auto = false; } if (!draft) packAfter = true;
+        apply.auto = true; try { await apply(); } finally { apply.auto = false; }
         if (draft && nav.view === 'preview') { logErr('자동 정리', '정리는 됐는데 채팅에 못 넣어서 확인 화면에 남김 · 열어서 [채팅에 넣기]나 [버리기]를 눌러 주세요', chatId); await rest(3, '정리한 걸 채팅에 못 넣었어요'); }
         else if (w.length) { logErr('자동 정리', '그대로 넣음 · ' + w.join(' · '), chatId); pageToast('기억을 갱신했어요 · ' + w.join(' · ') + ' · 이상하면 설정 › 기록 › 정리 기록에서 되돌려요'); } }
     } catch (e) { console.info('[조아메모리 실험판] 자동 정리 실패 · ' + e.message); logErr('자동 정리', e.message, chatId); await rest(3, '자동 정리가 안 됐어요');
       if (autoSum.failed !== chatId + '|' + e.message) { autoSum.failed = chatId + '|' + e.message; pageToast('자동 정리가 안 됐어요 · ' + String(e.message).slice(0, 80) + ' · 조아메모리 › 설정 › 기록 › 오류 기록에서 확인'); } }
     finally { autoBusy = false; busyRoom = ''; await setValue('autoRun:' + chatId, ''); repaintInline(); if (isOpen() && !nav.view && !nav.fxEdit) render(); }
-    if (packAfter) await autoPack(chatId).catch(e => logErr('간추리기', '자동 간추리기 실패 · ' + errMsg(e), chatId));
   }
-  const AUTO_PACK_AT = 40000;
-  async function autoPack(cid) { if (!sceneOn || chatIdFromPath() !== cid || busyNow || autoBusy || nav.view || !snapshot?.note) return;
-    const mem = noteMemory(), log = (splitSections(mem).find(x => x.key === '날짜로그')?.body || '').split('\n').filter(l => !PROOF_LINE.test(l)).join('\n'); if (log.length < AUTO_PACK_AT || !packTargets(mem).length) return;
-    const k = 'autopack:' + cid, upto = snapshot.note.upto; if (String(await getValue(k, '')) === upto) return; await setValue(k, upto);
-    await packOld(1); if (nav.pack?.cid === cid && nav.pack.rows.some(r => r.ok)) await packApply(); else nav.pack = null; }
   async function reinject(cid) {
     if (!cid || !sceneOn || noteBusy() || moving) return;
     moving = true;
