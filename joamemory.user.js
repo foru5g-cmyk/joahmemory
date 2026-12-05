@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.146
+// @version      6.0.147
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -221,6 +221,7 @@
     if (!c) throw new Error('크랙 로그인 정보를 찾지 못했어요. 로그인 후 새로고침해 주세요.');
     return decodeURIComponent(c.slice('access_token='.length));
   }
+  let gDownUntil = 0; const netDown = url => { if (/googleapis.com/.test(String(url))) gDownUntil = Date.now() + 300000; };
   const netHost = url => { try { return ' · ' + new URL(url).host; } catch (_) { return ''; } };
   function requestRaw(method, url, { body, headers = {}, timeout = 30000, onProgress, idle0 = false } = {}) {
     return new Promise((res0, rej0) => {
@@ -235,7 +236,7 @@
         onload: r => { if (r.status >= 200 && r.status < 300) return resolve(r.responseText || '');
           let msg = ''; try { const j = JSON.parse(r.responseText); msg = (Array.isArray(j) ? j[0] : j)?.error?.message || ''; } catch (_) {}
           reject(new Error(`HTTP ${r.status}${msg ? ' · ' + msg : ''}`)); },
-        ontimeout: () => reject(new Error('응답 시간이 초과됐어요.')), onerror: r => reject(new Error('네트워크 요청에 실패했어요.' + (r?.error || r?.statusText ? ' (' + String(r.error || r.statusText).slice(0, 80) + ')' : '') + netHost(url))), onabort: () => reject(new Error('요청이 끊겼어요.')) });
+        ontimeout: () => reject(new Error('응답 시간이 초과됐어요.')), onerror: r => { netDown(url); reject(new Error('네트워크 요청에 실패했어요.' + (r?.error || r?.statusText ? ' (' + String(r.error || r.statusText).slice(0, 80) + ')' : '') + netHost(url))); }, onabort: () => reject(new Error('요청이 끊겼어요.')) });
     });
   }
   const httpWhy = (status, text) => { let why = ''; try { const j = JSON.parse(text); const x = Array.isArray(j) ? j[0] : j; why = [x?.error?.message, x?.message, typeof x?.error === 'string' ? x.error : '', x?.detail, x?.code].filter(v => typeof v === 'string' && v.trim()).join(' · '); } catch (_) { why = String(text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -254,7 +255,7 @@
           else reject(httpWhy(r.status, r.responseText));
         },
         ontimeout: () => reject(new Error('응답 시간이 초과됐어요.')),
-        onerror: () => reject(new Error('네트워크 요청에 실패했어요.' + netHost(url))),
+        onerror: () => { netDown(url); reject(new Error('네트워크 요청에 실패했어요.' + netHost(url))); },
         onabort: () => reject(new Error('요청이 끊겼어요.')),
       });
     });
@@ -706,7 +707,7 @@
     injCtx = { text: (chat.map(m => stripBlocks(msgText(m))).join('\n') + (said ? '\n' + said : '')).slice(-8000), said: String(said || ''), sim: {}, gap: {}, scene: stripBlocks(msgText([...chat].reverse().find(m => msgRole(m) === 'assistant') || {})).slice(-4000), lastAi: msgId([...(snap?.all || [])].reverse().find(m => msgRole(m) === 'assistant') || {}) || '' };
     try {
       memory = memory || (snap?.note ? (await wholeOf(chatId, snap.note)) || snap.note.memory : '');
-      if (!sceneOn || !memory || String(await getValue('semSearch', 'on')) === 'off') return;
+      if (!sceneOn || !memory || String(await getValue('semSearch', 'on')) === 'off' || Date.now() < gDownUntil) return;
       const key = String(await getValue('apiKey', '')).trim(); injGemKey = !!key; let alts = [], headers = { 'x-goog-api-key': key }, getHdr = async () => headers, genUrl = m => 'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent';
       if (!key) { const fk = String(await getValue('firebaseKey', '')).trim(), fp = String(await getValue('firebaseProject', '')).trim(), vk = String(await getValue('vertexKey', '')).trim();
         alts = [...(fk && fp ? [{ kind: 'fb', fk, fp }] : []), ...(vk ? [{ kind: 'vx', vk }] : [])];
