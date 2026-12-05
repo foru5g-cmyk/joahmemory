@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.117
+// @version      6.0.118
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6317,7 +6317,7 @@
   const heirAlias = n => [n, ...(/\s/.test(n) || /^[가-힣]{3}$/.test(n) ? [nameNick(n)] : [])].filter(a => a && a.length >= 2);
   const heirIn = (t, a) => { for (let i = t.indexOf(a); i >= 0; i = t.indexOf(a, i + 1)) if (!i || !/[가-힣]/.test(t[i - 1])) return true; return false; };
   const heirEnd = b => heirDay((String(b?.line || '').match(/~\s*(\d{4}\.\d{1,2}\.\d{1,2})/) || [])[1]);
-  const heirRoomDay = () => { for (const m of [...(snapshot?.all || [])].reverse().filter(m => msgRole(m) === 'assistant').slice(0, 3)) { const hd = headTxt(stripBlocks(msgText(m))), x = /년차|d{4}s*(?:[.-/·]|[년年])/.test(hd) ? P_DAY2(hd) : null; if (x != null) return x; } return null; };
+  const heirRoomDay = () => { for (const m of [...(snapshot?.all || [])].reverse().filter(m => msgRole(m) === 'assistant').slice(0, 3)) { const hd = headTxt(stripBlocks(msgText(m))), x = /년차|\d{4}\s*(?:[.\-/·]|[년年])/.test(hd) ? P_DAY2(hd) : null; if (x != null) return x; } return null; };
   function heirCalc(memory, { heir = '', date = '', born = '', preg = '' } = {}) {
     const L = splitSections(memory), body = k => L.find(x => x.key === k)?.body || '', ev = ['이정표', '날짜로그'].flatMap(k => itemBlocks(body(k)).items).filter(it => !it.del);
     const nb = body('현재상태'), n0 = P_DAY(nb) ?? P_DAY2(nb), d0 = [n0, ...ev.map(it => P_DAY(it.lines[0]))].filter(x => x != null && (n0 == null || P_GAP(n0, x) != null)).reduce((a, x) => a == null || x > a ? x : a, null);
@@ -6359,11 +6359,25 @@
       return out.join('\n'); };
     const res = L.filter(x => x.key !== '현재상태').map(x => x.key === '인물' ? { key: x.key, body: [...pb.head, ...kept.flatMap(person)].join('\n') } : [FIXED, '세계관', '장소·조직'].includes(x.key) ? x : { key: x.key, body: filt(x.body) });
     const add = (key, text) => { const s = res.find(x => x.key === key); if (s) s.body = (s.body.trim() + '\n' + text).trim(); else res.push({ key, body: text }); };
+    if (h.pk) { const s = res.find(x => x.key === '날짜로그'); if (s) { const B = itemBlocks(s.body); s.body = [...B.head, ...B.items.flatMap(it => h.pk[itemKey(it.key)] || it.lines)].join('\n'); } }
     if (d1 != null) res.unshift({ key: '현재상태', body: '▸ 기준 시점·장소\n- ' + P_STR(d1) });
     if (G && d0 != null) add('이정표', `▸ [${P_STR(d1)}-${G}년 뒤]\n- ${P_STR(d0)} → ${P_STR(d1)}: ${G}년이 흐름 · 이제 ${heir}의 이야기`);
     add('인지·비밀', `▸ ${heir} 출생 전 일: ${bd != null ? P_STR(bd) + ' 전의' : '태어나기 전의'} 일은 ${heir} 본인이 겪지 않았다.\n- ${heir}: 전해 들음`);
     return joinSections(res.filter(x => x.body.trim()));
   }
+  const heirOf = c => ({ ...c.h, preg: c.etc?.store?.preg });
+  const heirLeft = c => logItems(heirNote(c.base, { ...heirOf(c), pk: null })).filter(it => { const k = itemKey(it.key); return packBody(it).join('\n').length >= 150 && !c.h.pk?.[k] && !c.h.pkNo?.[k]; });
+  async function heirPack() { const c = draft?.carry, h = c?.h; if (!h?.heir || c.mode !== 'heir' || busyNow) return;
+    const left = heirLeft(c); if (!left.length) return toast('더 접을 사건이 없어요', 'info', 3000);
+    const names = namesIn(c.base), text = it => [it.lines[0], ...packBody(it)].join('\n'), groups = []; let sum = 0, done = 0;
+    for (const it of left) { const n = packBody(it).join('\n').length; if (!groups.length || sum + n > PACK_ONCE) { groups.push([]); sum = 0; } groups[groups.length - 1].push(it); sum += n; }
+    h.pk ||= {}; h.pkNo ||= {}; busyOn(); render();
+    try { for (const [i, g] of groups.entries()) { toast(`지난 사건을 한 줄씩으로 접는 중이에요… (${i + 1}/${groups.length})`, 'info', 6000); startGen('pack', Math.round(g.reduce((a, it) => a + packBody(it).join('\n').length, 0) * 0.25));
+        const rows = packCheck(g, await askModel(PACK_PROMPT2, '[사건]\n' + g.map(text).join('\n'), '🗜간추리기'), names, personAlias, 2); if (draft?.carry !== c) return;
+        for (const r of rows) { if (r.ok) { h.pk[r.k] = r.lines; done++; } else h.pkNo[r.k] = 1; } }
+      toast('사건 ' + done + '개를 한 줄씩으로 접었어요' + (left.length - done ? ' · ' + (left.length - done) + '개는 확인에 걸려 그대로 둬요' : ''), 'ok', 4000); }
+    catch (e) { toast('간추리기 실패 · ' + errMsg(e) + (done ? ' · ' + done + '개는 접혔어요' : ''), 'err'); }
+    finally { busyOff(); if (draft?.carry === c) draft.sections = splitSections(carryNote(c.base, c.mode, c.who, c.now, heirOf(c))); render(); } }
   function carryNote(memory, mode, who = [], now = '', h = null) {
     if (mode === 'same' || mode === 'back') return memory;
     if (mode === 'heir') return heirNote(memory, h || {});
@@ -10352,11 +10366,13 @@
     if (c.mode === 'regress' || c.mode === 'rback') { const names = personsIn(splitSections(c.base).find(x => x.key === '인물')?.body || '').map(p => p.name).filter(Boolean);
       rows.push('<div class="srow srow-col"><div><b>기억하는 사람' + qa('기억하는 사람', ['고른 사람은 회귀 전 일(아이를 낳은 일 등)과 지금 일을 다 기억해요.', '안 고른 사람은 처음 겪는 것처럼 반응해요.', '나중에 기억이 돌아오는 장면이 나오면 정리 때 고쳐져요.']) + '</b><small>회귀 전 일을 기억해요 · 여러 명 고를 수 있어요</small></div>'
         + pills(names.map(n => pill('carrywho', n, c.who.includes(n), n))) + '</div>'); }
-    if (c.mode === 'heir') { const h = c.h || {}, names = personsIn(splitSections(c.base).find(x => x.key === '인물')?.body || '').map(p => p.name).filter(Boolean), k = h.heir ? heirCalc(c.base, { ...h, preg: c.etc?.store?.preg }) : null;
+    if (c.mode === 'heir') { const h = c.h || {}, names = personsIn(splitSections(c.base).find(x => x.key === '인물')?.body || '').map(p => p.name).filter(Boolean), k = h.heir ? heirCalc(c.base, heirOf(c)) : null;
       const inp = (o, ph, v) => '<input type="text" data-out="' + o + '" placeholder="' + ph + '" value="' + esc(v) + '" autocomplete="off" style="flex:1;min-width:120px;border:1px solid var(--rule);border-radius:10px;padding:8px 10px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px"' + dis + '>';
       rows.push('<div class="srow srow-col"><div><b>새 주인공' + qa('새 주인공', ['고른 사람이 유저(PC)가 되고, 원래 유저는 NPC로 남아요.', '성격·외형·관계는 그대로 따라와요.']) + '</b><small>' + (h.heir ? esc(h.heir) + ' · 이제 이 사람으로 이야기해요' : '이야기를 이어받을 아이를 골라 주세요') + '</small></div>' + pills(names.map(n => pill('carryheir', n, h.heir === n, n))) + '</div>');
       if (h.heir) { rows.push('<div class="srow srow-col"><div><b>남길 인물' + qa('남길 인물', ['고른 사람만 인물 칸에 남아요.', '안 고른 사람만 나오는 사건·비밀·물건은 같이 빠져요.', '원래 방 노트는 그대로예요.']) + '</b><small>' + (h.keep || []).length + '명 남김 · 여러 명 고를 수 있어요</small></div>' + pills(names.filter(n => n !== h.heir).map(n => pill('carrykeep', n, (h.keep || []).includes(n), n))) + '</div>');
-        rows.push('<div class="srow srow-col"><div><b>날짜' + qa('날짜', ['이 방 대화에 날짜가 있으면 알아서 채워요 · 없으면 연도만 넣어도 돼요.', '지난 햇수만큼 남긴 사람 나이를 올려요.', '새 주인공 나이는 태어난 날부터 세요 · 산모수첩·이정표에서 찾아 두고, 틀리면 고쳐 주세요.']) + '</b><small>' + (k.d1 == null ? '이 방 대화에 아직 날짜가 없어요 · 연도만(2027) 넣고 [나이 맞추기]를 눌러도 돼요' : esc([k.G ? k.G + '년 지남' : '', k.age != null ? h.heir + ' ' + k.age + '세' : h.heir + ' 태어난 날을 넣어 주세요', k.G ? '남긴 사람 +' + k.G + '세' : ''].filter(Boolean).join(' · '))) + '</small></div><div style="display:flex;gap:6px;flex-wrap:wrap">' + inp('heirdate', '지금 2027.03.02', h.date || '') + inp('heirborn', '생일 2006.05.02', h.born || (k.bd != null ? P_STR(k.bd) : '')) + '<button class="btn ghost" data-act="carrydate"' + dis + '>나이 맞추기</button></div></div>'); } }
+        rows.push('<div class="srow srow-col"><div><b>날짜' + qa('날짜', ['이 방 대화에 날짜가 있으면 알아서 채워요 · 없으면 연도만 넣어도 돼요.', '지난 햇수만큼 남긴 사람 나이를 올려요.', '새 주인공 나이는 태어난 날부터 세요 · 산모수첩·이정표에서 찾아 두고, 틀리면 고쳐 주세요.']) + '</b><small>' + (k.d1 == null ? '이 방 대화에 아직 날짜가 없어요 · 연도만(2027) 넣고 [나이 맞추기]를 눌러도 돼요' : esc([k.G ? k.G + '년 지남' : '', k.age != null ? h.heir + ' ' + k.age + '세' : h.heir + ' 태어난 날을 넣어 주세요', k.G ? '남긴 사람 +' + k.G + '세' : ''].filter(Boolean).join(' · '))) + '</small></div><div style="display:flex;gap:6px;flex-wrap:wrap">' + inp('heirdate', '지금 2027.03.02', h.date || '') + inp('heirborn', '생일 2006.05.02', h.born || (k.bd != null ? P_STR(k.bd) : '')) + '<button class="btn ghost" data-act="carrydate"' + dis + '>나이 맞추기</button></div></div>');
+        const left = heirLeft(c), pkN = Object.keys(h.pk || {}).length, len = joinSections(draft.sections || []).length;
+        rows.push('<div class="srow srow-col"><div><b>추억 줄이기' + qa('추억 줄이기', ['넘어올 지난 사건을 하나씩 한 줄로 접어요 · 누가 무엇을 했고 어떻게 끝났는지만 남아요.', '확인에 걸린 사건은 그대로 둬요.', '원래 방 노트는 그대로예요.']) + '</b><small>지금 ' + fmt(len) + '자' + (pkN ? ' · ' + pkN + '개 접음' : '') + (left.length ? ' · 접을 사건 ' + left.length + '개 · AI ' + Math.max(1, Math.ceil(left.reduce((a, it) => a + packBody(it).join('\n').length, 0) / PACK_ONCE)) + '번' : '') + '</small></div>' + (left.length ? '<div><button class="btn ghost" data-act="carrypack"' + dis + '>🗜 한 줄씩으로 접기</button></div>' : '') + '</div>'); } }
     if (c.etc && c.mode !== 'heir') rows.push('<label class="srow"><div><b>명대사 · ETC · 정리 기록도 불러오기</b><small>' + (c.other || c.fromOther ? '켜면 이 방 ETC가 백업 것으로 바뀌어요' + (c.mode === 'regress' ? ' · 임신 기록은 안 가져와요' : '') : '폰·커뮤니티·정리 기록까지 백업 것으로') + '</small></div><input type="checkbox" class="switch" data-act="carryetc"' + (c.etc.on ? ' checked' : '') + dis + '></label>');
     if (rows.length) rows[rows.length - 1] = rows[rows.length - 1].replace(/^<(div|label) class="srow/, '<$1 style="border-bottom:0" class="srow');
     return rows.length ? '<section class="nf" style="padding:4px 16px">' + rows.join('') + '</section>' : '';
@@ -12458,13 +12474,14 @@
         else nav.view = null;
         return render();
       case 'saveEdit': return saveEdit();
+      case 'carrypack': return heirPack();
       case 'carrymode': case 'carrywho': case 'carryetc': case 'carryheir': case 'carrykeep': case 'carrydate': { const c = draft?.carry; if (!c || busyNow) return; const h = c.h || (c.h = { heir: '', keep: [], date: '', born: '' });
         for (const k of ['date', 'born']) { const el = out('heir' + k); if (el) h[k] = el.value.trim(); }
         if (act === 'carrydate' && h.date && heirDay(h.date) == null) toast('날짜는 2027.03.02처럼 넣어 주세요', 'err', 3000);
         if (act === 'carryetc') { if (c.etc) c.etc.on = !c.etc.on; return render(); }
         if ((act === 'carryheir' || arg === 'heir') && !h.date) { const d = heirRoomDay(); if (d != null) h.date = P_STR(d); }
         if (act === 'carrymode') c.mode = arg; else if (act === 'carryheir') { h.heir = h.heir === arg ? '' : arg; h.keep = h.keep.filter(n => n !== arg); h.born = ''; } else if (act === 'carrykeep') h.keep = h.keep.includes(arg) ? h.keep.filter(n => n !== arg) : [...h.keep, arg]; else if (act === 'carrywho') c.who = c.who.includes(arg) ? c.who.filter(n => n !== arg) : [...c.who, arg];
-        draft.sections = splitSections(carryNote(c.base, c.mode, c.who, c.now, { ...h, preg: c.etc?.store?.preg })); return keepScroll(render); }
+        draft.sections = splitSections(carryNote(c.base, c.mode, c.who, c.now, heirOf(c))); return keepScroll(render); }
       case 'apply': return apply();
     }
   });
