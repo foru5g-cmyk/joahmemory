@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.160
+// @version      6.0.161
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1213,6 +1213,7 @@
       }
       const miss = [], skip = c => { preg.shown['c' + c[0]] = -1; if (c[0] >= 21) miss.push(...c[2].split(' · ').filter(x => !P_CK_OK.test(x))); };
       checks.filter(c => c[0] < wk - 4 && preg.shown['c' + c[0]] == null).forEach(skip);
+      { const seenW = Math.max(-1, ...(preg.log || []).filter(x => x.ai && x.w != null && /검진|검사|초음파|진찰|진맥/.test(x.t)).map(x => +x.w)); for (const c of checks) if (c[0] <= seenW && preg.shown['c' + c[0]] == null) preg.shown['c' + c[0]] = -1; }
       const due = checks.filter(c => c[0] <= wk && c[0] >= wk - 4 && !(p.loss != null && preg.fired.loss != null && c[0] >= p.loss) && (preg.shown['c' + c[0]] == null || preg.shown['c' + c[0]] === turn)).slice(-1);
       checks.filter(c => c[0] < (due[0]?.[0] ?? 0) && preg.shown['c' + c[0]] == null).forEach(skip);
       const lpre = p.loss != null && preg.fired.loss == null && (wk >= p.loss - 2 || /자라지 않음/.test(big.find(e => e.k === 'loss')?.why || '')) && big.find(e => e.k === 'lpre'), ckR = c => lpre ? lpre.res : c[2];
@@ -1235,6 +1236,7 @@
     if (preg.shown.sex == null && preg.sexAt != null && turn > preg.sexAt && P_SEXQ.test(lastAi)) {
       preg.shown.sex = turn; preg.sexFix = p.sex; if (!pSexLogged()) preg.log.push({ w: wk, t: '성별을 알게 됨: ' + p.sex.map(x => x === '남' ? '아들' : '딸').join('·'), at: turn, res: 1 });
     }
+    if (preg.shown.sex == null) { const lg = (preg.log || []).find(x => x.ai && /성별/.test(x.t) && /딸|아들|여아|남아/.test(x.t)); if (lg) { preg.shown.sex = turn; preg.sexFix = /아들|남아/.test(lg.t) && !/딸|여아/.test(lg.t) ? ['남'] : /딸|여아/.test(lg.t) && !/아들|남아/.test(lg.t) ? ['여'] : p.sex; } }
     if (preg.shown.sex == null && p.n === 1 && wk >= 12) { const sx = pSexSaid(lastAi); if (sx) { preg.shown.sex = turn; preg.sexFix = [sx]; if (!pSexLogged()) preg.log.push({ w: wk, t: '성별을 알게 됨: ' + (sx === '남' ? '아들' : '딸'), at: turn, res: 1 }); } }
     if (!preg.csSaid && /제왕\s*절개|수술\s*날짜/.test(lastAi + '\n' + said) && !/제왕\s*절개\S*\s*(?:안|않|말고|필요\s*없)/.test(lastAi + '\n' + said)) preg.csSaid = 1;
     const bornAi = chat.filter(m => msgRole(m) === 'assistant').slice(-3).map(m => stripBlocks(msgText(m))).filter(t => !/꿈|악몽|상상|회상|떠올|기억\s*속|\bdream/i.test(t)).join('\n');
