@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.119
+// @version      6.0.120
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6318,28 +6318,29 @@
   const heirIn = (t, a) => { for (let i = t.indexOf(a); i >= 0; i = t.indexOf(a, i + 1)) if (!i || !/[가-힣]/.test(t[i - 1])) return true; return false; };
   const heirEnd = b => heirDay((String(b?.line || '').match(/~\s*(\d{4}\.\d{1,2}\.\d{1,2})/) || [])[1]);
   const heirRoomDay = () => { for (const m of [...(snapshot?.all || [])].reverse().filter(m => msgRole(m) === 'assistant').slice(0, 3)) { const hd = headTxt(stripBlocks(msgText(m))), x = /년차|\d{4}\s*(?:[.\-/·]|[년年])/.test(hd) ? P_DAY2(hd) : null; if (x != null) return x; } return null; };
-  function heirCalc(memory, { heir = '', date = '', born = '', preg = '' } = {}) {
+  function heirCalc(memory, { heir = '', date = '', born = '', age: want = '', preg = '' } = {}) {
     const L = splitSections(memory), body = k => L.find(x => x.key === k)?.body || '', ev = ['이정표', '날짜로그'].flatMap(k => itemBlocks(body(k)).items).filter(it => !it.del);
     const nb = body('현재상태'), n0 = P_DAY(nb) ?? P_DAY2(nb), d0 = [n0, ...ev.map(it => P_DAY(it.lines[0]))].filter(x => x != null && (n0 == null || P_GAP(n0, x) != null)).reduce((a, x) => a == null || x > a ? x : a, null);
-    const d1 = heirDay(date), G = d0 != null && d1 != null && P_GAP(d0, d1) > 0 ? heirYears(d0, d1) : 0;
+    const d1 = heirDay(date), G0 = d0 != null && d1 != null && P_GAP(d0, d1) > 0 ? heirYears(d0, d1) : 0, set = /^\d{1,3}$/.test(String(want).trim()) ? +want : null;
     let books = []; try { books = (JSON.parse(preg || '{}').books || []).filter(b => b && b.kind === '출산' && heirEnd(b) != null); } catch (_) {}
     const al = heirAlias(heir), births = ev.filter(it => /출산|출생|태어났|태어남|낳았|낳음|해산|분만/.test(it.lines.join('\n')) && P_DAY(it.lines[0]) != null), mine = births.find(it => al.some(a => heirIn(it.lines.join('\n'), a)));
-    const own = (itemBlocks(body('인물')).items.find(it => (r => r === heir || cleanName(r) === heir)(((it.lines[0].match(/【([^】]+)】/) || [])[1] || '').trim()))?.lines.join('\n').match(/(\d{4}\.\d{1,2}\.\d{1,2})\s*(?:생|출생|에?\s*태어)/) || [])[1];
+    const mine0 = itemBlocks(body('인물')).items.find(it => (r => r === heir || cleanName(r) === heir)(((it.lines[0].match(/【([^】]+)】/) || [])[1] || '').trim())), cur = +((mine0?.lines[0].match(/】(?:.*?[\s·])?(?:만\s*)?(\d{1,3})\s*(?:세|살)/) || [])[1] ?? 0);
+    const own = (mine0?.lines.join('\n').match(/(\d{4}\.\d{1,2}\.\d{1,2})\s*(?:생|출생|에?\s*태어)/) || [])[1];
     const near = d => d != null && books.find(b => Math.abs(heirEnd(b) - d) <= 31);
     const bd = heirDay(born) ?? (own ? heirDay(own) : null) ?? (mine ? P_DAY(mine.lines[0]) : null) ?? (books.length === 1 ? heirEnd(books[0]) : null) ?? (births.length === 1 && !books.length ? P_DAY(births[0].lines[0]) : null);
-    const end = d1 ?? d0, age = bd != null && end != null && P_GAP(bd, end) >= 0 ? heirYears(bd, end) : null;
-    return { d0, d1, G, bd, age, book: near(bd) || null };
+    const end = d1 ?? d0, at = e => bd != null && e != null && P_GAP(bd, e) >= 0 ? heirYears(bd, e) : null, G = set != null && d1 == null ? Math.max(0, set - (at(d0) ?? cur)) : G0;
+    return { d0, d1, G, bd, age: set ?? at(end), set: set != null, book: near(bd) || null };
   }
   function heirNote(memory, h = {}) {
     const heir = h.heir || ''; if (!heir) return memory;
-    const { d0, d1, G, bd, age, book } = heirCalc(memory, h), L = splitSections(memory), pb = itemBlocks(L.find(x => x.key === '인물')?.body || '');
+    const { d0, d1, G, bd, age, set, book } = heirCalc(memory, h), L = splitSections(memory), pb = itemBlocks(L.find(x => x.key === '인물')?.body || '');
     const raw = it => ((it.lines[0].match(/【([^】]+)】/) || [])[1] || '').trim(), isN = (it, n) => raw(it) === n || cleanName(raw(it)) === n;
     const alias = it => [...new Set([cleanName(raw(it)), ...heirAlias(raw(it)), ...((it.lines[0].match(/별명\s*[:：]\s*([^·]+)/) || [])[1] || '').split(/[,，/]/).map(x => x.trim())])].filter(a => a && a.length >= 2);
     const keepN = [heir, ...(h.keep || [])], kept = pb.items.filter(it => keepN.some(n => isN(it, n))), KA = [...kept.flatMap(alias), ...heirAlias(heir)], GA = pb.items.filter(it => !kept.includes(it)).flatMap(alias).filter(a => !KA.includes(a));
     const has = (t, A) => { const O = A === KA ? GA : KA; return A.some(a => heirIn(O.filter(o => o !== a && o.includes(a)).reduce((x, o) => x.split(o).join(' '), t), a)); }, stay = t => !has(t, GA) || has(t, KA), goneOnly = t => has(t, GA) && !has(t, KA), cont = /^\s*-?\s*(?:근거|번역|전환)\s*[:：]/;
     const older = x => x.replace(/^((?:만\s*)?)(\d+)(\s*(?:세|살))/, (_, a, n, u) => a + (+n + G) + u).replace(/^(\d+)\s*대(?:\s*(초반|중반|후반|초|중|말))?/, (_, n, q) => Math.floor((+n + ({ 초반: 2, 초: 2, 후반: 8, 말: 8 }[q] ?? 5) + G) / 10) * 10 + '대').replace(/^(결혼\s*)(\d+)(\s*년\s*차)/, (_, a, n, u) => a + (+n + G) + u);
     const person = it => { const me = isN(it, heir), m = it.lines[0].match(/^(\s*【[^】]+】)\s*(.*?)\s*$/), then = [], out = []; let parts = m ? m[2].split(/\s+·\s+/).filter(Boolean) : [], drop = false, hadPf = false, story = -1;
-      if (me && age != null) parts = [age + '세' + (bd != null ? '(' + P_STR(bd) + '생)' : ''), ...parts.filter(x => !HEIR_BABY.test(x) && (!G || !HEIR_THEN.test(x) || (then.push(x), false)))];
+      if (me && age != null) parts = [age + '세' + (bd != null && !set ? '(' + P_STR(bd) + '생)' : ''), ...parts.filter(x => !HEIR_BABY.test(x) && (!G || !HEIR_THEN.test(x) || (then.push(x), false)))];
       else if (G) parts = parts.map(older).filter(x => !HEIR_THEN.test(x) || (then.push(x), false));
       if (me && book) for (const t of String((book.log || []).find(x => /^출산/.test(x.t))?.t || '').split(/\s+·\s+/).slice(1)) if (!/^아빠/.test(t) && !it.lines.join('\n').includes(t.replace(/[(（].*$/, '').trim())) parts.push(t);
       for (const l of it.lines.slice(1)) {
@@ -6362,8 +6363,8 @@
     const add = (key, text) => { const s = res.find(x => x.key === key); if (s) s.body = (s.body.trim() + '\n' + text).trim(); else res.push({ key, body: text }); };
     if (h.pk) { const s = res.find(x => x.key === '날짜로그'); if (s) { const B = itemBlocks(s.body); s.body = [...B.head, ...B.items.flatMap(it => h.pk[itemKey(it.key)] || it.lines)].join('\n'); } }
     if (d1 != null) res.unshift({ key: '현재상태', body: '▸ 기준 시점·장소\n- ' + P_STR(d1) });
-    if (G && d0 != null) add('이정표', `▸ [${P_STR(d1)}-${G}년 뒤]\n- ${P_STR(d0)} → ${P_STR(d1)}: ${G}년이 흐름 · 이제 ${heir}의 이야기`);
-    add('인지·비밀', `▸ ${heir} 출생 전 일: ${bd != null ? P_STR(bd) + ' 전의' : '태어나기 전의'} 일은 ${heir} 본인이 겪지 않았다.\n- ${heir}: 전해 들음`);
+    if (G && d0 != null && d1 != null) add('이정표', `▸ [${P_STR(d1)}-${G}년 뒤]\n- ${P_STR(d0)} → ${P_STR(d1)}: ${G}년이 흐름 · 이제 ${heir}의 이야기`);
+    add('인지·비밀', `▸ ${heir} 출생 전 일: ${bd != null && !set ? P_STR(bd) + ' 전의' : '태어나기 전의'} 일은 ${heir} 본인이 겪지 않았다.\n- ${heir}: 전해 들음`);
     return joinSections(res.filter(x => x.body.trim()));
   }
   const heirOf = c => ({ ...c.h, preg: c.etc?.store?.preg });
@@ -10371,7 +10372,7 @@
       const inp = (o, ph, v) => '<input type="text" data-out="' + o + '" placeholder="' + ph + '" value="' + esc(v) + '" autocomplete="off" style="flex:1;min-width:120px;border:1px solid var(--rule);border-radius:10px;padding:8px 10px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px"' + dis + '>';
       rows.push('<div class="srow srow-col"><div><b>새 주인공' + qa('새 주인공', ['고른 사람이 유저(PC)가 되고, 원래 유저는 NPC로 남아요.', '성격·외형·관계는 그대로 따라와요.']) + '</b><small>' + (h.heir ? esc(h.heir) + ' · 이제 이 사람으로 이야기해요' : '이야기를 이어받을 아이를 골라 주세요') + '</small></div>' + pills(names.map(n => pill('carryheir', n, h.heir === n, n))) + '</div>');
       if (h.heir) { rows.push('<div class="srow srow-col"><div><b>남길 인물' + qa('남길 인물', ['고른 사람만 인물 칸에 남아요.', '안 고른 사람만 나오는 사건·비밀·물건은 같이 빠져요.', '원래 방 노트는 그대로예요.']) + '</b><small>' + (h.keep || []).length + '명 남김 · 여러 명 고를 수 있어요</small></div>' + pills(names.filter(n => n !== h.heir).map(n => pill('carrykeep', n, (h.keep || []).includes(n), n))) + '</div>');
-        rows.push('<div class="srow srow-col"><div><b>날짜' + qa('날짜', ['이 방 대화에 날짜가 있으면 알아서 채워요 · 없으면 연도만 넣어도 돼요.', '지난 햇수만큼 남긴 사람 나이를 올려요.', '새 주인공 나이는 태어난 날부터 세요 · 산모수첩·이정표에서 찾아 두고, 틀리면 고쳐 주세요.']) + '</b><small>' + (k.d1 == null ? '이 방 대화에 아직 날짜가 없어요 · 연도만(2027) 넣고 [나이 맞추기]를 눌러도 돼요' : esc([k.G ? k.G + '년 지남' : '', k.age != null ? h.heir + ' ' + k.age + '세' : h.heir + ' 태어난 날을 넣어 주세요', k.G ? '남긴 사람 +' + k.G + '세' : ''].filter(Boolean).join(' · '))) + '</small></div><div style="display:flex;gap:6px;flex-wrap:wrap">' + inp('heirdate', '지금 2027.03.02', h.date || '') + inp('heirborn', '생일 2006.05.02', h.born || (k.bd != null ? P_STR(k.bd) : '')) + '<button class="btn ghost" data-act="carrydate"' + dis + '>나이 맞추기</button></div></div>');
+        rows.push('<div class="srow srow-col"><div><b>날짜' + qa('날짜', ['이 방 대화에 날짜가 있으면 알아서 채워요 · 없으면 연도만 넣어도 돼요.', '지난 햇수만큼 남긴 사람 나이를 올려요.', '새 주인공 나이는 태어난 날부터 세요 · 산모수첩·이정표에서 찾아 두고, 틀리면 고쳐 주세요.', '나이 칸에 숫자를 넣으면 날짜와 상관없이 그 나이로 해요 · 날짜를 비워 두면 남긴 사람도 그만큼 나이를 먹어요.']) + '</b><small>' + (k.d1 == null && !k.set ? '이 방 대화에 아직 날짜가 없어요 · 연도만(2027) 넣거나 나이만 넣고 [나이 맞추기]를 눌러도 돼요' : esc([k.G ? k.G + '년 지남' : '', k.age != null ? h.heir + ' ' + k.age + '세' : h.heir + ' 태어난 날을 넣어 주세요', k.G ? '남긴 사람 +' + k.G + '세' : ''].filter(Boolean).join(' · '))) + '</small></div><div style="display:flex;gap:6px;flex-wrap:wrap">' + inp('heirdate', '지금 2027.03.02', h.date || '') + inp('heirborn', '생일 2006.05.02', h.born || (k.bd != null ? P_STR(k.bd) : '')) + inp('heirage', '나이(비우면 생일부터)', h.age || '') + '<button class="btn ghost" data-act="carrydate"' + dis + '>나이 맞추기</button></div></div>');
         const left = heirLeft(c), pkN = Object.keys(h.pk || {}).length, len = joinSections(draft.sections || []).length;
         rows.push('<div class="srow srow-col"><div><b>추억 줄이기' + qa('추억 줄이기', ['넘어올 지난 사건을 하나씩 한 줄로 접어요 · 누가 무엇을 했고 어떻게 끝났는지만 남아요.', '확인에 걸린 사건은 그대로 둬요.', '원래 방 노트는 그대로예요.']) + '</b><small>지금 ' + fmt(len) + '자' + (pkN ? ' · ' + pkN + '개 접음' : '') + (left.length ? ' · 접을 사건 ' + left.length + '개 · AI ' + Math.max(1, Math.ceil(left.reduce((a, it) => a + packBody(it).join('\n').length, 0) / PACK_ONCE)) + '번' : '') + '</small></div>' + (left.length ? '<div><button class="btn ghost" data-act="carrypack"' + dis + '>🗜 한 줄씩으로 접기</button></div>' : '') + '</div>'); } }
     if (c.etc && c.mode !== 'heir') rows.push('<label class="srow"><div><b>명대사 · ETC · 정리 기록도 불러오기</b><small>' + (c.other || c.fromOther ? '켜면 이 방 ETC가 백업 것으로 바뀌어요' + (c.mode === 'regress' ? ' · 임신 기록은 안 가져와요' : '') : '폰·커뮤니티·정리 기록까지 백업 것으로') + '</small></div><input type="checkbox" class="switch" data-act="carryetc"' + (c.etc.on ? ' checked' : '') + dis + '></label>');
@@ -12477,7 +12478,7 @@
       case 'saveEdit': return saveEdit();
       case 'carrypack': return heirPack();
       case 'carrymode': case 'carrywho': case 'carryetc': case 'carryheir': case 'carrykeep': case 'carrydate': { const c = draft?.carry; if (!c || busyNow) return; const h = c.h || (c.h = { heir: '', keep: [], date: '', born: '' });
-        for (const k of ['date', 'born']) { const el = out('heir' + k); if (el) h[k] = el.value.trim(); }
+        for (const k of ['date', 'born', 'age']) { const el = out('heir' + k); if (el) h[k] = el.value.trim(); }
         if (act === 'carrydate' && h.date && heirDay(h.date) == null) toast('날짜는 2027.03.02처럼 넣어 주세요', 'err', 3000);
         if (act === 'carryetc') { if (c.etc) c.etc.on = !c.etc.on; return render(); }
         if ((act === 'carryheir' || arg === 'heir') && !h.date) { const d = heirRoomDay(); if (d != null) h.date = P_STR(d); }
