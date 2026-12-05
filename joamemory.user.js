@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.168
+// @version      6.0.169
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6429,7 +6429,7 @@
     const res = L.filter(x => x.key !== '현재상태').map(x => x.key === '인물' ? { key: x.key, body: [...pb.head, ...kept.flatMap(person)].join('\n') } : [FIXED, '세계관', '장소·조직'].includes(x.key) ? x : { key: x.key, body: filt(x.body, ['관계·감정선', '감정선', '호칭·말투'].includes(x.key), ['인지·비밀', '소지품'].includes(x.key)) });
     const add = (key, text) => { const s = res.find(x => x.key === key); if (s) s.body = (s.body.trim() + '\n' + text).trim(); else res.push({ key, body: text }); };
     { const HA = heirAlias(heir), mine = t => HA.some(a => heirIn(t, a));
-      for (const s of res) { if (!['소지품', '인지·비밀', '서사 고리', '장소·조직'].includes(s.key)) continue; const B = itemBlocks(s.body); s.body = [...B.head, ...B.items.filter(it => mine(it.lines.join('\n')) || (s.key === '소지품' && (ITEM_WEAR.test(it.lines[0]) || ITEM_STAY.test(it.lines.join('\n')) || /늘\s*(?:낌|끼고|차고|걸고|지니)/.test(it.lines.join('\n'))))).flatMap(it => it.lines)].join('\n'); }
+      for (const s of res) { if (!['소지품', SHELF, '인지·비밀', '서사 고리', '장소·조직'].includes(s.key)) continue; const B = itemBlocks(s.body); s.body = [...B.head, ...B.items.filter(it => mine(it.lines.join('\n')) || (s.key === '소지품' && (ITEM_WEAR.test(it.lines[0]) || ITEM_STAY.test(it.lines.join('\n')) || /늘\s*(?:낌|끼고|차고|걸고|지니)/.test(it.lines.join('\n'))))).flatMap(it => it.lines)].join('\n'); }
       const marks = new Set(itemBlocks(res.find(x => x.key === '이정표')?.body || '').items.map(it => P_DAY(it.lines[0])).filter(x => x != null));
       const s = res.find(x => x.key === '날짜로그'); if (s) { const B = itemBlocks(s.body), key = it => HEIR_KEYMEM.test(it.lines[0]), cand = B.items.filter(it => key(it) || mine(it.lines.join(' ')) || marks.has(P_DAY(it.lines[0]))), top = new Set([...cand.filter(key), ...cand.filter(it => !key(it)).reverse()].slice(0, HEIR_MEMS)), keep = cand.filter(it => top.has(it)); s.body = [...B.head, ...keep.map(it => it.lines[0])].join('\n'); } }
     if (d1 != null) res.unshift({ key: '현재상태', body: '▸ 기준 시점·장소\n- ' + P_STR(d1) });
