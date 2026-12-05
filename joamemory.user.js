@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.145
+// @version      6.0.146
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -11033,7 +11033,10 @@
   const natVal = (t, u, one) => t ? NT.indexOf(t === '스무' ? '스물' : t) * 10 + (u ? NU.indexOf(u) : 0) : NU.indexOf(one), sinVal = (t, u) => (t ? SD.indexOf(t) : 1) * 10 + (u ? SD.indexOf(u) : 0);
   const NF_MIN = /^(?:간(?![의에가-힣])|\s*(?:동안|만에|(?:뒤|후|전)(?:에|부터|쯤|까지|[^가-힣]|$)|이\s*(?:지나|지났|흘러|흘렀|걸려|걸렸|걸린|남았)))/;
   const NF_DAYS = ['', '하루', '이틀', '사흘', '나흘', '닷새', '엿새', '이레', '여드레', '아흐레'];
+  const NF_MIL = (s => { const D = '일이삼사오육칠팔구', d = c => D.indexOf(c) + 1; const m = s.match(/^(?:[공영]\s*)?(?:([이]?)천)?(?:([일이삼사오육칠팔구]?)백)?(?:([이삼사오]?)십)?([일이삼사오육칠팔구]?)$/); if (!m || !/[천백]/.test(s)) return -1;
+    return (/천/.test(s) ? (m[1] ? d(m[1]) : 1) * 1000 : 0) + (/백/.test(s) ? (m[2] ? d(m[2]) : 1) * 100 : 0) + (/십/.test(s) ? (m[3] ? d(m[3]) : 1) * 10 : 0) + (m[4] ? d(m[4]) : 0); });
   const NF_RULES = [
+    [/(^|[^가-힣])((?:[공영]\s*)?(?:이?천)?\s*(?:[일이삼사오육칠팔구]?백)?(?:[이삼사오]?십)?[일이삼사오육칠팔구]?)(\s*)시(?![간작절선체점키장청각계민인집험경골설식도대])/g, (m, pre, n, sp) => { const v = NF_MIL(n.replace(/\s+/g, '')), h = Math.floor(v / 100), mi = v % 100; return v >= 100 && h <= 24 && mi < 60 ? pre + h + '시' + (mi ? ' ' + mi + '분' : '') : m; }],
     [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(년)', 'g'), (m, pre, t, u, one, sp, k) => t ? pre + sinoOf(natVal(t, u, one)) + sp + k : m],
     [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(개월)', 'g'), (m, pre, t, u, one, sp, k) => pre + sinoOf(natVal(t, u, one)) + sp + k],
     [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(분)(?![들께])', 'g'), (m, pre, t, u, one, sp, k, off, str) => t || NF_MIN.test(str.slice(off + m.length, off + m.length + 8)) ? pre + sinoOf(natVal(t, u, one)) + sp + k : m],
