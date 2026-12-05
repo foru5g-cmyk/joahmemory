@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.174
+// @version      6.0.175
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -13139,7 +13139,7 @@ const heirGrow = l => { const m = String(l).match(/^(-\s*[^:：→「」]{1,10}[
   setTimeout(autoAttend, 4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoAttend(); });
   const dkSave = () => { try { if (draft?.chat && (draft.fromFile || draft.carry) && !draft.restore) GM_setValue('dk:' + draft.chat, JSON.stringify({ at: Date.now(), d: draft })); } catch (_) {} };
   const dkDrop = c => { try { if (c) GM_setValue('dk:' + c, ''); } catch (_) {} };
-  const dkLoad = c => { try { const k = JSON.parse(String(GM_getValue('dk:' + c, '') || 'null')); if (!k?.d || Date.now() - k.at > 864e5 || draft || chatIdFromPath() !== c) return; draft = k.d; nav.view = 'preview'; render(); toast('아까 만들던 결과를 다시 띄웠어요 · [채팅에 넣기]를 눌러야 저장돼요', 'info', 6000); } catch (_) {} };
+  const dkLoad = async c => { try { const k = JSON.parse(String(await gmGet('dk:' + c, '') || 'null')); if (!k?.d || Date.now() - k.at > 864e5 || draft || chatIdFromPath() !== c) return; draft = k.d; nav.view = 'preview'; render(); toast('아까 만들던 결과를 다시 띄웠어요 · [채팅에 넣기]를 눌러야 저장돼요', 'info', 6000); } catch (_) {} };
   addEventListener('pagehide', dkSave);
   let lastPath = '';
   setInterval(() => {
