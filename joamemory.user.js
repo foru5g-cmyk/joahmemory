@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.125
+// @version      6.0.126
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6381,7 +6381,8 @@
     if (k.bd != null && !marks.some(m => BORN.test(m.t))) marks.push({ n: k.bd, t: h.heir + ' 탄생' });
     if (who.length === 1) { const wed = marks.filter(m => /결혼|약혼/.test(m.t)).map(m => m.t).join(' '), mate = ppl.map(p => p.name).find(nm => nm !== who[0] && nm !== h.heir && heirAlias(nm).some(a => heirIn(wed, a))); if (mate) who.push(mate); }
     const mine2 = itemBlocks(splitSections(heirNote(c.base, h)).find(x => x.key === '인물')?.body || '').items.find(it => (it.lines[0].match(/【([^】]+)】/) || [])[1]?.trim() === h.heir), sex = (mine2?.lines.find(l => /^-\s*프로필:/.test(l)) || '').split(/\s*·\s*/).map(x => x.trim()).find(x => /^(여|남|여성|남성|여자|남자)$/.test(x)) || '';
-    const info = mine2 ? [[sex, ...mine2.lines[0].replace(/^.*】\s*/, '').split(/\s+·\s+/)].filter(Boolean).join(' · '), ...mine2.lines.slice(1).filter(l => /^-\s*(가족|사연):/.test(l)).map(l => l.replace(/^-\s*/, ''))].join('\n') : '';
+    const tags = mine2 ? mine2.lines[0].replace(/^.*】\s*/, '').split(/\s+·\s+/).map(x => x.trim()).filter(Boolean) : [], born = k.bd != null && !k.set ? P_STR(k.bd).slice(0, 4) + '년생' : '';
+    const info = mine2 ? [[sex === '여성' || sex === '여자' ? '여자' : sex === '남성' || sex === '남자' ? '남자' : sex === '여' ? '여자' : sex === '남' ? '남자' : '', ...tags.map((x, i) => !i && /^\d+\s*(세|살)/.test(x) ? born || x.replace(/[(（].*$/, '').replace(/세$/, '살') : x)].filter(Boolean).join('/'), ...mine2.lines.slice(1).filter(l => /^-\s*가족:/.test(l)).map(l => l.replace(/^-\s*/, ''))].join('\n') : '';
     return { info, who, mom: k.book?.who || '', dad: k.book?.father || '', kid: h.heir, from: days.length ? P_STR(Math.min(...days)) : '', to: k.d0 != null ? P_STR(k.d0) : '', turns: c.srcTurns || 0, events: logItems(c.base).filter(it => since == null || mine(P_DAY(it.lines[0]))).length, start: k.d1 != null ? P_STR(k.d1) : '',
       marks: marks.sort((a, b) => a.n - b.n).slice(0, 4).map(m => ({ d: P_STR(m.n), t: m.t })) }; }
   function lineageHtml() { const cid = chatIdFromPath(), g = lineage.c === cid ? lineage.v : []; if (!g.length) return '';
@@ -6395,11 +6396,15 @@
     return '<div class="pg" style="margin-top:14px"><div class="pg-sec"><h3>🌳 가족 이야기<em>대를 이어 온 기록</em></h3>' + (past.length > 3 ? '<details><summary style="cursor:pointer;font-size:12px;color:var(--graphite);padding:6px 0">이전 ' + (past.length - 3) + '대 보기</summary>' + past.slice(0, -3).join('') + '</details>' : '') + past.slice(-3).join('') + cur + (last.info && !(crAll || []).some(p => p.name === last.kid) ? '<button class="btn ghost" data-act="heirprof" style="width:100%;margin-top:8px">👤 ' + esc(last.kid) + ' 크랙 프로필 만들기 · 이름·외형이 채워져 있어요</button>' : '') + '</div></div>'; }
   const heirLeft = c => logItems(heirNote(c.base, { ...heirOf(c), pk: null })).filter(it => { const k = itemKey(it.key); return packBody(it).join('\n').length >= 150 && !c.h.pk?.[k] && !c.h.pkNo?.[k]; });
   const LOOK_PROMPT = ['부모의 외형을 물려받은 자녀의 외형을 정한다. 출력은 외형 조각만, 한 줄에 " · "로 이어 쓴다. 설명·머리말·이름·성격·옷은 쓰지 않는다.',
-    '- 조각은 8~14개, 하나에 20자 이내, 명사로 끝낸다. 문장·서술어(~하다, ~이다, ~함)와 이유 설명은 쓰지 않고 꾸밈말은 하나만 붙인다. 예: 흑발 직모 · 엄마를 닮은 옅은 갈색 눈 · 왼쪽 눈 밑 점',
-    '- 머리색·머릿결, 눈 색·눈매, 피부 톤, 얼굴형·인상, 키, 체형을 차례로 정한다. 부위마다 엄마나 아빠 한쪽을 닮게 하거나 둘 사이로 정하고, 누구를 닮았는지 드러나게 쓴다.',
+    '- 조각은 8~14개, 하나에 10자 이내의 꼬리표, 명사로 끝낸다. 문장·서술어(~하다, ~이다, ~함)와 이유 설명은 쓰지 않고 꾸밈말은 하나만 붙인다. 예: 은회색 생머리 · 녹색 눈 · 백옥 피부 · 깊은 보조개 · 입꼬리 옆 작은 점 · 토끼상 · 168cm · 아담한 체형',
+    '- 머리색·머릿결, 눈 색·눈매, 피부 톤, 얼굴형·인상, 키, 체형을 차례로 정한다. 부위마다 엄마나 아빠 한쪽을 닮게 하거나 둘 사이로 정한다.',
+    '- 누구를 닮았는지는 쓰지 않는다. "엄마", "아빠", "닮은"이라는 말 없이 생김새만 쓴다. 예: 은회색 머리 · 녹색 눈 · 또렷한 눈매 · 흰 피부 · 양볼 보조개',
+    '- [아이]에 적힌 나이의 지금 모습을 쓴다. 아기 때 모습(배냇머리·신생아·아기 체형)은 그 나이에 맞게 자란 모습으로 바꿔 쓴다. 키는 그 나이·성별에 맞는 cm로 쓴다.',
     '- 부모 카드에 적힌 세부(점·보조개·주근깨·덧니·손 모양 같은 것)는 한두 가지만 물려준다. 흉터·문신·염색·피어싱처럼 살면서 생긴 것은 물려주지 않는다.',
     '- [아이]에 이미 적힌 외형은 그대로 살려서 넣고, 그것과 어긋나는 조각은 쓰지 않는다.',
     '- 키와 체형은 [아이]의 나이와 성별에 맞춘다. 가슴·골반 같은 몸매 치수는 성인이고 부모 카드에 그런 항목이 적혀 있을 때만 쓴다. 미성년이면 쓰지 않는다.',
+    '- 엄마 쪽 특징과 아빠 쪽 특징이 각각 3가지 이상 들어가게 고르게 섞는다. 한쪽만 닮게 하지 않는다.',
+    '- 성적인 기능이나 성감에 대한 묘사는 부모 카드에 있어도 옮기지 않는다.',
     '- 부모 카드에 없는 종족·능력·설정을 지어내지 않는다.'].join('\n');
   const lookParse = t => [...new Set(String(t || '').replace(/^[^\n]*[:：]\s*\n/, '').split(/\s+·\s+|\n+/).map(x => x.replace(/^[-▸•*\s]+|[.。\s]+$/g, '').replace(/^외형\s*[:：]\s*/, '').trim()).filter(x => x && x.length <= 30 && !/[【】「」]/.test(x)))].slice(0, 14);
   async function heirLook() { const c = draft?.carry, h = c?.h; if (!h?.heir || c.mode !== 'heir' || busyNow) return;
@@ -6409,14 +6414,18 @@
     const fam = String((card(h.heir)?.lines || []).find(l => /^-\s*가족:/.test(l)) || '').replace(/^-\s*가족:/, '').split(/\s*·\s*/).map(x => x.replace(/^(엄마|아빠|어머니|아버지|모|부)\s*/, '').trim()), users = personsIn(body).filter(p => p.isUser).map(p => p.name);
     const pick = l => [...new Set(l.filter(n => n && !same(n, h.heir) && blk(n)).map(n => nameOf(card(n))))].slice(0, 2), fromBook = pick(k.book ? [k.book.who, k.book.father] : []), ps = fromBook.length === 2 ? fromBook : pick([...fromBook, ...fam, ...users]);
     if (!ps.length) return toast('엄마·아빠 인물 카드를 못 찾았어요 · 인물 칸에 원래 유저 카드가 있어야 해요', 'info', 4500);
+    if (k.age == null) return toast('③에서 날짜와 생일(또는 나이)을 넣고 [적용]을 먼저 눌러 주세요 · 나이를 알아야 그 나이 외형을 만들어요', 'info', 4500);
+    const grown = t => k.age > 3 ? t.split('\n').map((l, i) => i ? l : l.replace(/】\s*(.*)$/, (m, p) => '】 ' + p.split(/\s+·\s+/).filter(x => !HEIR_BABY.test(x) && !/신생아|배냇|갓난/.test(x)).join(' · '))).join('\n') : t;
     busyOn(); render();
     try { try { if (!crAll) await crList({}); } catch (_) {} const prof = n => crAll?.find(p => p.name === n)?.info || '';
-      const input = '[아이] ' + h.heir + (k.age != null ? ' · ' + k.age + '세' + (k.age < 19 ? '(미성년)' : '(성인)') : '') + '\n' + (blk(h.heir) || '(적힌 것 없음)') + ps.map((n, i) => '\n\n[' + (k.book && same(n, k.book.who) ? '엄마' : k.book && same(n, k.book.father || '') ? '아빠' : '부모') + '] ' + n + '\n' + (blk(n) || '(카드 없음)') + (prof(n) ? '\n(프로필) ' + prof(n).slice(0, 1500) : '')).join('');
+      const input = '[아이] ' + h.heir + (k.age != null ? ' · ' + k.age + '세' + (k.age < 19 ? '(미성년)' : '(성인)') : '') + '\n' + (grown(blk(h.heir)) || '(적힌 것 없음)') + ps.map((n, i) => '\n\n[' + (k.book && same(n, k.book.who) ? '엄마' : k.book && same(n, k.book.father || '') ? '아빠' : '부모') + '] ' + n + '\n' + (blk(n) || '(카드 없음)') + (prof(n) ? '\n(프로필) ' + prof(n).slice(0, 1500) : '')).join('');
       toast('엄마·아빠 외형을 보고 ' + h.heir + ' 외형을 만드는 중이에요…', 'info', 6000);
-      const got = lookParse(await askModel(LOOK_PROMPT, input, '🧬외형')); if (draft?.carry !== c) return; if (got.length < 3) throw new Error('외형을 못 읽었어요 · 다시 눌러 주세요');
+      const got = lookParse(await askModel(LOOK_PROMPT, input, '🧬외형')).map(x => x.replace(/^(엄마|아빠|부모)(와\s*아빠|\s*사이)?(를|을)?\s*닮(은|아)\s*/, '').replace(/\s*[(（]\s*(엄마|아빠|부모)[^)）]*[)）]\s*$/, '').trim()).filter(x => x && !/엄마|아빠|부모|닮/.test(x)).filter((x, i, l) => l.indexOf(x) === i).filter(x => k.age <= 3 || !/신생아|배냇|갓난|아기/.test(x)); if (draft?.carry !== c) return; if (got.length < 3) throw new Error('외형을 못 읽었어요 · 다시 눌러 주세요');
       h.look = got; toast(h.heir + ' 외형 ' + got.length + '가지를 넣었어요 · 미리보기 인물 칸에서 고칠 수 있어요', 'ok', 4500); }
     catch (e) { toast('외형 만들기 실패 · ' + errMsg(e), 'err'); }
     finally { busyOff(); if (draft?.carry === c) draft.sections = splitSections(carryNote(c.base, c.mode, c.who, c.now, heirOf(c))); render(); } }
+  function heirProfOpen() { const g = lineage.c === chatIdFromPath() ? lineage.v[lineage.v.length - 1] : null; if (!g?.info) return; nav.sheet = 'cr'; if (crs?.id === chatIdFromPath()) Object.assign(crs, { profs: null, err: '', undo: null });
+    crsLoad().then(() => { if (!crs?.ok || nav.sheet !== 'cr') return; const old = crAll?.find(p => p.name === g.kid); crs.edit = { id: old?.id || '', name: g.kid, info: old?.info || g.info, nick: old ? crM(old.id).n || '' : '' }; crPaint(); }); crPaint(); }
   async function heirPack() { const c = draft?.carry, h = c?.h; if (!h?.heir || c.mode !== 'heir' || busyNow) return;
     const left = heirLeft(c); if (!left.length) return toast('더 접을 사건이 없어요', 'info', 3000);
     const names = namesIn(c.base), text = it => [it.lines[0], ...packBody(it)].join('\n'), groups = []; let sum = 0, done = 0;
@@ -10423,7 +10432,7 @@
         rows.push('<div class="srow srow-col"><div><b>③ 날짜 · 나이' + qa('날짜 · 나이', ['지금: 이 방 날짜 · 대화에 날짜가 있으면 알아서 채워요 · 연도만 넣어도 돼요.', '생일: 새 주인공이 태어난 날 · 산모수첩·이정표에서 찾아 둬요.', '나이 바꾸기: 비워 두면 생일부터 알아서 세요 · 다른 나이로 하고 싶을 때만 숫자를 넣어요.', '남긴 사람은 지난 햇수만큼 나이를 먹어요.']) + '</b><small>' + (k.d1 == null && !k.set ? '이 방 날짜만 넣고 [적용] · 나이는 생일로 알아서 세요' : esc([k.G ? k.G + '년 지남' : '', k.age != null ? h.heir + ' ' + k.age + '세' : '생일을 넣어 주세요', k.G ? '남긴 사람 +' + k.G + '세' : ''].filter(Boolean).join(' · '))) + '</small></div><div style="display:flex;gap:6px;align-items:flex-end">' + inp('heirdate', '이 방 지금 날짜', '2027.03.02', h.date || '') + inp('heirborn', esc(h.heir) + ' 생일', '2006.05.02', h.born || (k.bd != null ? P_STR(k.bd) : '')) + inp('heirage', '나이 바꾸기', '자동', h.age || '', 66) + '<button class="btn ghost" style="flex:none;padding-left:12px;padding-right:12px" data-act="carrydate"' + dis + '>적용</button></div></div>');
         const left = heirLeft(c), pkN = Object.keys(h.pk || {}).length, len = joinSections(draft.sections || []).length;
         rows.push('<div class="srow srow-col"><div><b>④ ★ 추억 줄이기 <span style="font-size:11px;font-weight:700;color:#C2416B">필수</span>' + qa('추억 줄이기', ['이제 이어 갈 건 새 주인공 이야기라, 엄마·아빠 추억은 사건마다 한 줄씩만 남겨요.', '누가 무엇을 했고 어떻게 끝났는지와 대표 대사 한 마디가 남아요 · 이정표·성격·호칭·명대사는 그대로예요.', '안 줄이면 노트가 너무 길어서 넣기 힘들어요 · 원래 방 노트는 그대로예요.']) + '</b><small>' + (left.length ? '지금 ' + fmt(len) + '자 · 사건 ' + left.length + '개를 한 줄씩으로 · AI ' + Math.max(1, Math.ceil(left.reduce((a, it) => a + packBody(it).join('\n').length, 0) / PACK_ONCE)) + '번' : pkN ? '✓ ' + pkN + '개 접음 · 지금 ' + fmt(len) + '자' : '줄일 긴 사건이 없어요 · 지금 ' + fmt(len) + '자') + '</small></div>' + (left.length ? '<div><button class="btn ghost" data-act="carrypack"' + dis + '>🗜 한 줄씩으로 접기</button></div>' : '') + '</div>');
-        rows.push('<div class="srow srow-col"><div><b>⑤ 부모 닮은 외형 <span style="font-size:11px;font-weight:600;color:var(--graphite)">선택</span>' + qa('부모 닮은 외형', ['엄마·아빠 인물 카드와 크랙 프로필을 보고, 지금 나이에 맞는 외형을 AI가 한 번 만들어요.', '머리·눈·피부·키·체형을 부위마다 누구를 닮았는지 정해요 · 아기 때 적힌 외형은 그대로 살려요.', '마음에 안 들면 다시 누르거나, 넣기 전에 미리보기 인물 칸에서 고치면 돼요.']) + '</b><small>' + (h.look?.length ? '✓ ' + esc(h.look.join(' · ')) : '안 누르면 아기 때 적힌 외형만 따라와요 · AI 1번') + '</small></div><div><button class="btn ghost" data-act="carrylook"' + dis + '>🧬 ' + (h.look?.length ? '다시 만들기' : '외형 만들기') + '</button></div></div>'); } }
+        rows.push('<div class="srow srow-col"><div><b>⑤ 부모 닮은 외형 <span style="font-size:11px;font-weight:600;color:var(--graphite)">선택</span>' + qa('부모 닮은 외형', ['엄마·아빠 인물 카드와 크랙 프로필을 보고, 지금 나이에 맞는 외형을 AI가 한 번 만들어요.', '머리·눈·피부·키·체형을 엄마·아빠에게서 물려받아 정해요 · 아기 때 모습은 그 나이에 맞게 바꿔 써요.', '마음에 안 들면 다시 누르거나, 넣기 전에 미리보기 인물 칸에서 고치면 돼요.']) + '</b><small>' + (h.look?.length ? '✓ ' + esc(h.look.join(' · ')) : '안 누르면 아기 때 적힌 외형만 따라와요 · AI 1번') + '</small></div><div><button class="btn ghost" data-act="carrylook"' + dis + '>🧬 ' + (h.look?.length ? '다시 만들기' : '외형 만들기') + '</button></div></div>'); } }
     if (c.etc && c.mode !== 'heir') rows.push('<label class="srow"><div><b>명대사 · ETC · 정리 기록도 불러오기</b><small>' + (c.other || c.fromOther ? '켜면 이 방 ETC가 백업 것으로 바뀌어요' + (c.mode === 'regress' ? ' · 임신 기록은 안 가져와요' : '') : '폰·커뮤니티·정리 기록까지 백업 것으로') + '</small></div><input type="checkbox" class="switch" data-act="carryetc"' + (c.etc.on ? ' checked' : '') + dis + '></label>');
     if (rows.length) rows[rows.length - 1] = rows[rows.length - 1].replace(/^<(div|label) class="srow/, '<$1 style="border-bottom:0" class="srow');
     return rows.length ? '<section class="nf" style="padding:4px 16px">' + rows.join('') + '</section>' : '';
@@ -11559,7 +11568,7 @@
       if (!carrier && !parked) throw new Error('노트를 붙일 AI 답변을 찾지 못했어요.');
       if (parked) await park(chatId, memory, draft.uptoId, draft.turns);
       const savedAt = new Date().toISOString(); await memTouch(chatId);
-      if (draft.carry?.mode === 'heir' && draft.carry.h?.heir) { let prev = []; try { prev = JSON.parse(String(draft.carry.etc?.store?.lineage || '[]')); } catch (_) {} await setValue('lineage:' + chatId, JSON.stringify([...(Array.isArray(prev) ? prev : []), heirGen(draft.carry)].slice(-20))); await lineageLoad(chatId); }
+      if (draft.carry?.mode === 'heir' && draft.carry.h?.heir) { let prev = []; try { prev = JSON.parse(String(draft.carry.etc?.store?.lineage || '[]')); } catch (_) {} await setValue('lineage:' + chatId, JSON.stringify([...(Array.isArray(prev) ? prev : []), heirGen(draft.carry)].slice(-20))); await lineageLoad(chatId); heirProfOpen.go = chatId; }
       if (draft.carry?.etc?.on && draft.carry.mode !== 'heir') { await putEtc(draft.carry.etc, chatId, [...(draft.carry.mode === 'regress' ? ['preg', 'caldue'] : []), ...(draft.carry.other || draft.carry.fromOther ? ['hist'] : [])]); lap('명대사·ETC'); }
       const pregWas = draft.carry?.mode === 'rback' && preg ? JSON.stringify(preg) : null;
       const loveWas = draft.carry?.mode === 'rback' && love && loveChat === chatId ? JSON.stringify(love) : null;
@@ -11585,6 +11594,7 @@
       if (draft.pinMove?.length) { for (const [a, b] of draft.pinMove) { injPins.delete(a); injPins.add(b); } await setValue('pins:' + chatId, JSON.stringify([...injPins])); }
       const step = draft.step, back = draft.back; draft = null; nav = { ...fresh(), ...(back || {}) };
       toast(parked ? '저장했어요. 채팅에는 안 넣었어요(채팅에 넣기 꺼짐).' : '넣었어요. 이제 앱에서 이어서 RP하면 돼요.', 'ok', 3500);
+      if (heirProfOpen.go === chatId) { heirProfOpen.go = ''; setTimeout(() => { if (chatIdFromPath() === chatId) { toast('새 주인공 프로필을 채워 뒀어요 · 확인하고 [저장]을 누르면 이 방 프로필이 바뀌어요', 'info', 6000); heirProfOpen(); } }, 800); }
       await refresh(); lap('다시 읽기');
       if (ltmNew) { nav.view = 'ltm'; ltmLoad(); render(); }
       else if (step && freshTurns()) {
@@ -12528,8 +12538,7 @@
       case 'saveEdit': return saveEdit();
       case 'carrypack': return heirPack();
       case 'carrylook': return heirLook();
-      case 'heirprof': { const g = lineage.c === chatIdFromPath() ? lineage.v[lineage.v.length - 1] : null; if (!g?.info) return; nav.sheet = 'cr'; if (crs?.id === chatIdFromPath()) Object.assign(crs, { profs: null, err: '', undo: null });
-        crsLoad().then(() => { if (!crs?.ok || nav.sheet !== 'cr') return; const old = crAll?.find(p => p.name === g.kid); crs.edit = { id: old?.id || '', name: g.kid, info: old?.info || g.info, nick: old ? crM(old.id).n || '' : '' }; crPaint(); }); return crPaint(); }
+      case 'heirprof': return heirProfOpen();
       case 'carrymode': case 'carrywho': case 'carryetc': case 'carryheir': case 'carrykeep': case 'carrydate': { const c = draft?.carry; if (!c || busyNow) return; const h = c.h || (c.h = { heir: '', keep: [], date: '', born: '' });
         for (const k of ['date', 'born', 'age']) { const el = out('heir' + k); if (el) h[k] = el.value.trim(); }
         if (act === 'carrydate' && h.date && heirDay(h.date) == null) toast('날짜는 2027.03.02처럼 넣어 주세요', 'err', 3000);
