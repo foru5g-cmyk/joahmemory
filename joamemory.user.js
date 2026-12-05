@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.159
+// @version      6.0.160
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1133,7 +1133,7 @@
   function pregBig(p, world) {
     const out = [], until = p.loss ?? 99, ok = p.loss != null ? p.loss - 1 : 99;
     const why = p.loss == null ? '' : [['염색체 이상(누구 잘못도 아닌, 가장 흔한 이유)', '아기집만 있고 아기가 자라지 않음', '심장이 멈춤(이유를 알 수 없음)'], ['자궁경부가 일찍 열림(자궁경부 무력증)', '감염', '태반 문제'], ['탯줄이 꼬임', '태반이 일찍 떨어짐(태반 조기 박리)', '이유를 알 수 없음']][p.loss <= 12 ? 0 : p.loss <= 20 ? 1 : 2][Math.floor(pR('why') * 3)];
-    if (p.loss != null && preg.fired?.loss == null) out.push({ k: 'lpre', w: Math.max(p.loss - 1, preg.w0 || 0), t: (p.loss <= 20 ? '유산' : '사산') + ' 전조 증상이 여러 가지로 나타나기 시작함', kw: /갈색|분비물|비치|비침|피가|출혈|묵직|당기|생리통|쑤시|쑤심|뻐근|허리|으슬|기운|입덧|덜해|사라|태동|통증|아랫배/,
+    if (p.loss != null && preg.fired?.loss == null) out.push({ k: 'lpre', w: Math.max(p.loss - 2, preg.w0 || 0), t: (p.loss <= 20 ? '유산' : '사산') + ' 전조 증상이 여러 가지로 나타나기 시작함', kw: /갈색|분비물|비치|비침|피가|출혈|묵직|당기|생리통|쑤시|쑤심|뻐근|허리|으슬|기운|입덧|덜해|사라|태동|통증|아랫배/,
       res: (L => L[Math.floor(pR('lpreR') * L.length)])(world !== 'modern' ? ['태기가 약하다며 절대 안정하라 함', '맥이 가늘고 고르지 않다며 탕약을 지어 주고 누워 지내라 함', '배 속 기운이 흔들린다며 바깥출입을 삼가라 함'] : p.loss <= 20 ? ['초음파에서 아기가 주수보다 작고 심장 소리가 약함 → 무리하지 말고 일주일 뒤 다시 보자고 함', '아기 심장 박동이 느리고 지난번보다 덜 자람 → 절대 안정하고 며칠 뒤 다시 보자고 함', '자궁 안에 피가 고여 있고 아기 심장 소리가 약함(절박유산) → 누워 지내며 일주일 뒤 다시 보자고 함'] : ['태동 검사에서 아기 심박이 자꾸 떨어짐 → 며칠 뒤 다시 보자고 함', '양수가 줄고 아기가 지난번보다 덜 자람 → 자주 보러 오라고 함', '초음파에서 아기 움직임이 적고 탯줄 혈류가 약함 → 큰 병원에 가 보라고 함']) });
     if (p.loss != null) out.push({ k: 'loss', w: p.loss, t: '갑자기 피가 비치고 아랫배가 심하게 아픔', kw: /피가|출혈|하혈|피를 (흘|쏟)|배를 (움켜|부여)|아랫배가? ?(찢|끊|쥐어)/, why,
       res: (p.loss <= 20 ? (world === 'modern' ? '초음파에서 심장 소리가 안 잡힘 → 유산' : '태기가 끊어짐 → 유산') : (world === 'modern' ? '심장 소리가 없음 → 사산' : '배 속 아기가 숨을 거둠 → 사산')) + ` (이유: ${why})`, end: p.loss <= 20 ? '유산' : '사산' });
@@ -1215,8 +1215,8 @@
       checks.filter(c => c[0] < wk - 4 && preg.shown['c' + c[0]] == null).forEach(skip);
       const due = checks.filter(c => c[0] <= wk && c[0] >= wk - 4 && !(p.loss != null && preg.fired.loss != null && c[0] >= p.loss) && (preg.shown['c' + c[0]] == null || preg.shown['c' + c[0]] === turn)).slice(-1);
       checks.filter(c => c[0] < (due[0]?.[0] ?? 0) && preg.shown['c' + c[0]] == null).forEach(skip);
-      const lpre = p.loss != null && preg.fired.loss == null && (wk >= p.loss - 1 || /자라지 않음/.test(big.find(e => e.k === 'loss')?.why || '')) && big.find(e => e.k === 'lpre'), ckR = c => lpre ? lpre.res : c[2];
-      if (lpre && due.length && wk >= p.loss - 1) { preg.fired.lpre ??= turn; preg.shown.lpre ??= turn; }
+      const lpre = p.loss != null && preg.fired.loss == null && (wk >= p.loss - 2 || /자라지 않음/.test(big.find(e => e.k === 'loss')?.why || '')) && big.find(e => e.k === 'lpre'), ckR = c => lpre ? lpre.res : c[2];
+      if (lpre && due.length && wk >= p.loss - 2) { preg.fired.lpre ??= turn; preg.shown.lpre ??= turn; }
       if (miss.length) { preg.miss = { turn, t: [...new Set(miss)] }; heard(wk, '지난 검진 소견: ' + preg.miss.t.join(' · ')); }
       due.forEach((c, i) => { if (preg.shown['c' + c[0]] == null) { preg.shown['c' + c[0]] = turn; preg.ckW = { ...(preg.ckW || {}), ['c' + c[0]]: wk }; if (i >= due.length - 2) heard(wk, c[1] + ': ' + ckR(c)); } });
       due.slice(-2).forEach(c => { if (!(lpre && res.includes(lpre.res))) res.push((preg.ckW?.['c' + c[0]] ?? wk) + '주 ' + c[1] + ': ' + ckR(c)); });
