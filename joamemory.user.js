@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.138
+// @version      6.0.139
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6344,13 +6344,13 @@
     const has = (t, A) => { const O = A === KA ? GA : KA; return A.some(a => heirIn(O.filter(o => o !== a && o.includes(a)).reduce((x, o) => x.split(o).join(' '), t), a)); }, stay = t => !has(t, GA) || has(t, KA), goneOnly = t => has(t, GA) && !has(t, KA), cont = /^\s*-?\s*(?:근거|번역|전환)\s*[:：]/;
     const older = x => { const b = x.match(/^(?:만\s*)?\d+\s*(?:세|살)\s*[(（]\s*(\d{4}\.\d{1,2}\.\d{1,2})\s*생\s*[)）]/), bn = b ? heirDay(b[1]) : null; return bn != null && d1 != null && P_GAP(bn, d1) >= 0 ? heirYears(bn, d1) + '세(' + b[1] + '생)' + x.slice(b[0].length) : older0(x); };
     const older0 = x => x.replace(/^((?:만\s*)?)(\d+)(\s*(?:세|살))/, (_, a, n, u) => a + (+n + G) + u).replace(/^(\d+)\s*대(?:\s*(초반|중반|후반|초|중|말))?/, (_, n, q) => Math.floor((+n + ({ 초반: 2, 초: 2, 후반: 8, 말: 8 }[q] ?? 5) + G) / 10) * 10 + '대').replace(/^(결혼\s*)(\d+)(\s*년\s*차)/, (_, a, n, u) => a + (+n + G) + u);
-    const person = it => { const me = isN(it, heir), m = it.lines[0].match(/^(\s*【[^】]+】)\s*(.*?)\s*$/), then = [], out = []; let parts = m ? m[2].split(/\s+·\s+/).filter(Boolean) : [], drop = false, hadPf = false, story = -1;
+    const person = it => { const me = isN(it, heir), m = it.lines[0].match(/^(\s*【[^】]+】)\s*(.*?)\s*$/), then = [], out = []; let parts = m ? m[2].split(/\s+·\s+/).filter(Boolean) : [], drop = false, hadPf = false, story = -1; const bi = parts.findIndex(x => HEIR_BABY.test(x)), tot = !me && G > 3 && bi >= 0 && (n => !n || +n[1] <= 3)(parts[bi].match(/^(?:만\s*)?(\d+)\s*(?:세|살)/));
       if (me && age != null) parts = [age + '세' + (bd != null && !set ? '(' + P_STR(bd) + '생)' : ''), ...parts.filter(x => !HEIR_BABY.test(x) && !(age > 3 && heirTiny(x)) && (!G || !HEIR_THEN.test(x) || (then.push(x), false)))];
-      else if (G) parts = parts.map(older).filter(x => !HEIR_THEN.test(x) || (then.push(x), false));
+      else if (G) { if (tot && !/^(?:만\s*)?\d+\s*(?:세|살)/.test(parts[bi])) parts[bi] = '0세'; parts = parts.map(older).filter(x => !HEIR_THEN.test(x) || (then.push(x), false)); if (tot) parts = parts.filter(x => !heirTiny(x)); }
       if (me && book) for (const t of String((book.log || []).find(x => /^출산/.test(x.t))?.t || '').split(/\s+·\s+/).slice(1)) if (!/^아빠/.test(t) && !(age > 3 && heirTiny(t)) && !it.lines.join('\n').includes(t.replace(/[(（].*$/, '').trim())) parts.push(t);
       if (me) for (const t of h.look || []) if (!parts.includes(t)) parts.push(t);
       if (me && age > 3) parts = parts.filter(x => !heirTiny(x));
-      for (const l of (me && age > 3 ? it.lines.slice(1).map(heirGrow).filter(Boolean) : it.lines.slice(1))) {
+      for (const l of ((me && age > 3) || tot ? it.lines.slice(1).map(heirGrow).filter(Boolean) : it.lines.slice(1))) {
         if (cont.test(l)) { if (!drop) out.push(l); continue; }
         drop = false; const p = l.match(/^(\s*-?\s*프로필\s*[:：]\s*)(.*)$/);
         if (p) { const ps = p[2].split(/\s*·\s*/).filter(x => x && !USER_MARK.test(x.trim())).map(x => me && age != null ? x : G ? older(x) : x).filter(x => !(me && age != null && (HEIR_BABY.test(x) || (age > 3 && heirTiny(x))))); if (me) ps.push('유저(PC)'); hadPf = true; if (ps.length) out.push(p[1] + ps.join(' · ')); continue; }
