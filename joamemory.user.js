@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.132
+// @version      6.0.133
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2964,7 +2964,7 @@
     const model = (etc && etcModel) || String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;
     let out; const waits = bg ? [15, 40] : [4, 10];
     for (let k = 0; ; k++) {
-      try { out = await askAny(model, system, input, json, label === '🧬외형' ? '' : thinkLevel, true).catch(e => /thinking|effort/i.test(e.message) ? askAny(model, system, input, json, '', true) : Promise.reject(e)); break; }
+      try { out = await askAny(model, system, input, json, label === '🧬외형' ? 'low' : thinkLevel, true).catch(e => /thinking|effort/i.test(e.message) ? askAny(model, system, input, json, '', true) : Promise.reject(e)); break; }
       catch (e) {
         if (noCredit(String(e?.message)) && provOf(model) !== 'chatgpt') throw new Error(KEYS[provOf(model)][1] + '에 크레딧이 없어요 · ' + e.message);
         if (k >= waits.length || !/HTTP (429|500|502|503|504)\b/.test(String(e?.message))) throw e;
