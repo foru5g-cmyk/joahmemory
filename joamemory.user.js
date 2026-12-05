@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.155
+// @version      6.0.156
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -10268,7 +10268,7 @@
     return `<div class="phero">${avB(name)}<div style="min-width:0;flex:1">${pr.isUser || !meName ? `<span class="pg-hw pcw"><button class="pcchk" data-act="pcset" data-arg="${esc(name)}" aria-pressed="${!!pr.isUser}">유저</button>${pr.isUser && pregMode && pregWhoDefault(noteMemory() || '').male ? `<button class="pcchk" data-act="pregmale" aria-pressed="${!!preg?.maleOk}" aria-label="남성 임신 허용">남성 임신</button>` : ''}<details class="pg-hq"${nav.pcHelp ? ' open' : ''}><summary class="nf-q" data-act="pchelp" aria-label="유저 설명">?</summary><div class="pg-hb"><b>내 캐릭터 표시</b><p>켜면 임테기·임신이 이 사람 기준</p></div></details></span>` : ''}${heroPill}<b>${esc(name)}</b>${pr.tag ? `<em>${esc(pr.tag)}</em>` : ''}${pills ? `<div class="ppills">${pills}</div>` : ''}${(d => { if (!d) return '<p>인물 칸에 설명이 없어요</p>';
       const nz = s => String(s).replace(/[(（][^)）]*[)）]/g, '').replace(/[\s·,]/g, ''), tags = String(pr.tag || '').split(/\s*·\s*/).map(nz).filter(t => t.length >= 3);
       const tail = (String(pr.tag || '').trim().match(/(?:^|\s)([가-힣]{2,})$/) || [])[1] || '';
-      const ps = d.split(/\s+·\s+(?![^(（]*[)）])|,\s+(?![^(（]*[)）])/).filter(x => x && !tags.some(t => nz(x).includes(t) || (nz(x).length >= 3 && t.includes(nz(x)))) && !(tail && /의\s/.test(x) && nz(x).endsWith(tail))), sh = ps.filter(x => x.length <= 16), lg = ps.filter(x => x.length > 16);
+      const ps = d.split(/\s+·\s+(?![^(（]*[)）])|,\s+(?![^(（]*[)）])/).filter(x => x && !tags.some(t => nz(x).includes(t) || (nz(x).length >= 3 && t.includes(nz(x)))) && !(tail && /의\s/.test(x) && nz(x).endsWith(tail))), sh = ps.filter(x => x.length <= 28), lg = ps.filter(x => x.length > 28);
       return (sh.length ? `<p class="pchips">${sh.map(x => `<span>${esc(x)}</span>`).join('')}</p>` : '') + (lg.length ? `<p>${esc(lg.join(' · '))}</p>` : ''); })(ppl.get(name))}${pr.family ? `<p class="pnt"><i>가족</i>${esc(pr.family)}</p>` : ''}${pr.story ? `<p class="pnt"><i>사연</i>${esc(pr.story)}</p>` : ''}${pr.worry ? `<p class="pnt"><i>고민</i>${esc(pr.worry)}</p>` : ''}${pr.plan ? `<p class="pnt"><i>계획</i>${esc(pr.plan)}</p>` : ''}</div></div>
       ${
         cat('', '관계 · 마음 · 호칭', relRows.length ? ['<div class="pl-card">' + relRows.join('') + '</div>'] : []) || emptyBox('아직 정리된 관계가 없어요.')}
