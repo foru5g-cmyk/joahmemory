@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.122
+// @version      6.0.123
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6139,7 +6139,7 @@
     a.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
     a.download = name; document.body.appendChild(a); a.click(); a.remove();
   }
-  const BACKUP_KEYS = ['hist', 'orig', 'edited', 'quotes', 'etcnames', 'phone', 'pc', 'board', 'news', 'wiki', 'live', 'bet', 'if', 'talk', 'rv', 'gc', 'usage', 'ltmorig', 'ltmdone', 'pins', 'noinj', 'fixkeep', 'fxmodel', 'preg', 'love', 'styfix', 'pack', 'caldue'];
+  const BACKUP_KEYS = ['hist', 'orig', 'edited', 'quotes', 'etcnames', 'phone', 'pc', 'board', 'news', 'wiki', 'live', 'bet', 'if', 'talk', 'rv', 'gc', 'usage', 'ltmorig', 'ltmdone', 'pins', 'noinj', 'fixkeep', 'fxmodel', 'preg', 'love', 'styfix', 'pack', 'caldue', 'lineage'];
   async function backupData(light = false) {
     const chatId = chatIdFromPath(), n = snapshot?.note; if (!chatId) return null;
     const store = {};
@@ -6338,7 +6338,8 @@
     const alias = it => [...new Set([cleanName(raw(it)), ...heirAlias(raw(it)), ...((it.lines[0].match(/별명\s*[:：]\s*([^·]+)/) || [])[1] || '').split(/[,，/]/).map(x => x.trim())])].filter(a => a && a.length >= 2);
     const keepN = [heir, ...(h.keep || [])], kept = pb.items.filter(it => keepN.some(n => isN(it, n))), KA = [...kept.flatMap(alias), ...heirAlias(heir)], GA = pb.items.filter(it => !kept.includes(it)).flatMap(alias).filter(a => !KA.includes(a));
     const has = (t, A) => { const O = A === KA ? GA : KA; return A.some(a => heirIn(O.filter(o => o !== a && o.includes(a)).reduce((x, o) => x.split(o).join(' '), t), a)); }, stay = t => !has(t, GA) || has(t, KA), goneOnly = t => has(t, GA) && !has(t, KA), cont = /^\s*-?\s*(?:근거|번역|전환)\s*[:：]/;
-    const older = x => x.replace(/^((?:만\s*)?)(\d+)(\s*(?:세|살))/, (_, a, n, u) => a + (+n + G) + u).replace(/^(\d+)\s*대(?:\s*(초반|중반|후반|초|중|말))?/, (_, n, q) => Math.floor((+n + ({ 초반: 2, 초: 2, 후반: 8, 말: 8 }[q] ?? 5) + G) / 10) * 10 + '대').replace(/^(결혼\s*)(\d+)(\s*년\s*차)/, (_, a, n, u) => a + (+n + G) + u);
+    const older = x => { const b = x.match(/^(?:만\s*)?\d+\s*(?:세|살)\s*[(（]\s*(\d{4}\.\d{1,2}\.\d{1,2})\s*생\s*[)）]/), bn = b ? heirDay(b[1]) : null; return bn != null && d1 != null && P_GAP(bn, d1) >= 0 ? heirYears(bn, d1) + '세(' + b[1] + '생)' + x.slice(b[0].length) : older0(x); };
+    const older0 = x => x.replace(/^((?:만\s*)?)(\d+)(\s*(?:세|살))/, (_, a, n, u) => a + (+n + G) + u).replace(/^(\d+)\s*대(?:\s*(초반|중반|후반|초|중|말))?/, (_, n, q) => Math.floor((+n + ({ 초반: 2, 초: 2, 후반: 8, 말: 8 }[q] ?? 5) + G) / 10) * 10 + '대').replace(/^(결혼\s*)(\d+)(\s*년\s*차)/, (_, a, n, u) => a + (+n + G) + u);
     const person = it => { const me = isN(it, heir), m = it.lines[0].match(/^(\s*【[^】]+】)\s*(.*?)\s*$/), then = [], out = []; let parts = m ? m[2].split(/\s+·\s+/).filter(Boolean) : [], drop = false, hadPf = false, story = -1;
       if (me && age != null) parts = [age + '세' + (bd != null && !set ? '(' + P_STR(bd) + '생)' : ''), ...parts.filter(x => !HEIR_BABY.test(x) && (!G || !HEIR_THEN.test(x) || (then.push(x), false)))];
       else if (G) parts = parts.map(older).filter(x => !HEIR_THEN.test(x) || (then.push(x), false));
@@ -6368,6 +6369,27 @@
     return joinSections(res.filter(x => x.body.trim()));
   }
   const heirOf = c => ({ ...c.h, preg: c.etc?.store?.preg });
+  let lineage = { c: '', v: [] };
+  const lineageLoad = async c => { let v = []; try { v = JSON.parse(String(await getValue('lineage:' + c, '') || '[]')); } catch (_) {} lineage = { c, v: Array.isArray(v) ? v : [] }; };
+  function heirGen(c) { const h = heirOf(c), k = heirCalc(c.base, h), L = splitSections(c.base), body = key => L.find(x => x.key === key)?.body || '';
+    let prev = []; try { prev = JSON.parse(String(c.etc?.store?.lineage || '[]')); } catch (_) {} const since = heirDay((Array.isArray(prev) ? prev[prev.length - 1] : null)?.start), mine = x => x != null && (since == null || (P_GAP(since, x) ?? 0) >= 0);
+    const ppl = personsIn(body('인물')), users = ppl.filter(p => p.isUser).map(p => p.name), who = [...new Set(k.book ? [k.book.who, k.book.father] : users)].filter(Boolean).slice(0, 2);
+    const days = ['이정표', '날짜로그'].flatMap(key => itemBlocks(body(key)).items).filter(it => !it.del).map(it => P_DAY(it.lines[0])).filter(x => mine(x) && (k.d0 == null || P_GAP(k.d0, x) != null));
+    const al = [...who, h.heir].flatMap(heirAlias), title = it => String(it.key).replace(/^\[|\]$/g, '').replace(/^[^-]*\d\s*-\s*/, '').trim(), BORN = /출산|탄생|태어|낳/;
+    const marks = itemBlocks(body('이정표')).items.filter(it => !it.del && mine(P_DAY(it.lines[0])) && (BORN.test(title(it)) || /결혼|약혼|사귀기 시작|고백/.test(title(it))) && al.some(a => heirIn(it.lines.join('\n'), a))).map(it => ({ n: P_DAY(it.lines[0]), t: title(it).slice(0, 30) }));
+    if (k.bd != null && !marks.some(m => BORN.test(m.t))) marks.push({ n: k.bd, t: h.heir + ' 탄생' });
+    if (who.length === 1) { const wed = marks.filter(m => /결혼|약혼/.test(m.t)).map(m => m.t).join(' '), mate = ppl.map(p => p.name).find(nm => nm !== who[0] && nm !== h.heir && heirAlias(nm).some(a => heirIn(wed, a))); if (mate) who.push(mate); }
+    return { who, mom: k.book?.who || '', dad: k.book?.father || '', kid: h.heir, from: days.length ? P_STR(Math.min(...days)) : '', to: k.d0 != null ? P_STR(k.d0) : '', turns: c.srcTurns || 0, events: logItems(c.base).filter(it => since == null || mine(P_DAY(it.lines[0]))).length, start: k.d1 != null ? P_STR(k.d1) : '',
+      marks: marks.sort((a, b) => a.n - b.n).slice(0, 4).map(m => ({ d: P_STR(m.n), t: m.t })) }; }
+  function lineageHtml() { const cid = chatIdFromPath(), g = lineage.c === cid ? lineage.v : []; if (!g.length) return '';
+    const ym = d => String(d || '').replace(/^(\d{4}\.\d{2})\.\d{2}$/, '$1'), ic = t => /결혼|약혼/.test(t) ? '💍' : /출산|탄생|태어|낳/.test(t) ? '👶' : '💞', known = people();
+    const nm = n => known.has(n) ? '<button data-act="person" data-arg="' + esc(n) + '" style="border:0;background:none;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer">' + esc(n) + '</button>' : esc(n);
+    const row = (n, who, sub, marks, now) => '<div style="display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--rule)"><div style="flex:none;width:34px;height:34px;border-radius:50%;background:' + (now ? 'var(--ink)' : 'var(--mist)') + ';color:' + (now ? 'var(--paper)' : 'var(--ink2)') + ';display:grid;place-items:center;font-size:12px;font-weight:800">' + n + '대</div><div style="flex:1;min-width:0"><b style="font-size:14px">' + who + '</b>' + (now ? ' <span class="pg-tag">지금</span>' : '') + (sub ? '<div style="font-size:12px;color:var(--graphite);margin:2px 0 4px">' + esc(sub) + '</div>' : '') + marks.map(m => '<div style="font-size:12.5px;line-height:1.55">' + ic(m.t) + ' ' + esc(m.d + ' ' + m.t) + '</div>').join('') + '</div></div>';
+    const up = d => d < 2 ? '' : d === 2 ? '할머니 · 할아버지 세대' : d === 3 ? '증조 세대' : d - 1 + '대 위';
+    const past = g.map((x, i) => row(i + 1, (x.who || []).map(nm).join(' ♥ ') || '?', [x.from || x.to ? ym(x.from) + ' ~ ' + ym(x.to) : '', x.turns ? x.turns + '턴' : '', x.events ? '사건 ' + x.events + '개' : '', up(g.length - i)].filter(Boolean).join(' · '), x.marks || []));
+    const last = g[g.length - 1], me = persons().find(p => p.isUser)?.name || last.kid, t = (snapshot?.note?.turns || 0) + freshTurns();
+    const cur = row(g.length + 1, nm(me), [last.start ? ym(last.start) + ' ~' : '', t ? t + '턴' : '', last.mom ? '엄마 ' + last.mom + (last.dad ? ' · 아빠 ' + last.dad : '') : (last.who || []).length ? '부모 ' + last.who.join(' · ') : ''].filter(Boolean).join(' · '), [], true);
+    return '<div class="pg" style="margin-top:14px"><div class="pg-sec"><h3>🌳 가족 이야기<em>대를 이어 온 기록</em></h3>' + (past.length > 3 ? '<details><summary style="cursor:pointer;font-size:12px;color:var(--graphite);padding:6px 0">이전 ' + (past.length - 3) + '대 보기</summary>' + past.slice(0, -3).join('') + '</details>' : '') + past.slice(-3).join('') + cur + '</div></div>'; }
   const heirLeft = c => logItems(heirNote(c.base, { ...heirOf(c), pk: null })).filter(it => { const k = itemKey(it.key); return packBody(it).join('\n').length >= 150 && !c.h.pk?.[k] && !c.h.pkNo?.[k]; });
   async function heirPack() { const c = draft?.carry, h = c?.h; if (!h?.heir || c.mode !== 'heir' || busyNow) return;
     const left = heirLeft(c); if (!left.length) return toast('더 접을 사건이 없어요', 'info', 3000);
@@ -6508,7 +6530,7 @@
     if (opt.regress && !otherRoom && snapshot?.note) return rgDraft(memory, turns || 0, '이 방 백업에서');
     const users0 = personsIn(splitSections(memory).find(x => x.key === '인물')?.body || '').filter(x => x.isUser).map(x => x.name);
     draft = { fromFile: true, sections: splitSections(opt.regress ? carryNote(memory, 'regress', users0) : memory), uptoId: upto, turns: turns || 0, chat: chatId, evidence: { ok: 0, bad: 0 }, kept: [], lost: [],
-      ...(otherRoom || etc || opt.regress ? { carry: { base: memory, mode: opt.regress ? 'regress' : 'same', who: users0, h: { heir: '', keep: [...users0], date: '', born: '' }, other: otherRoom && !opt.regress, fromOther: otherRoom, etc } } : {}),
+      ...(otherRoom || etc || opt.regress ? { carry: { base: memory, mode: opt.regress ? 'regress' : 'same', who: users0, srcTurns: Number(d?.turns) || 0, h: { heir: '', keep: [...users0], date: '', born: '' }, other: otherRoom && !opt.regress, fromOther: otherRoom, etc } } : {}),
       ...(now0 ? { before: { memory: noteMemory(), upto: now0.upto, turns: now0.turns } } : {}), back: { tab: nav.tab, setTab: nav.setTab, sheet: nav.sheet },
       sub: `파일에서 불러온 노트예요${here ? '' : ' (다른 기기·방의 노트라 지금 대화 끝에 붙여요)'}. 확인하고 채팅에 넣어 주세요.${now0 ? ' 넣기 전 노트는 설정 › 기억 › 되돌리기에 남아요.' : ''}` };
     nav.view = 'preview'; render();
@@ -10372,7 +10394,7 @@
       const inp = (o, cap, ph, v, w) => '<label style="flex:' + (w ? '0 0 ' + w + 'px' : '1') + ';min-width:0;display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--graphite)">' + cap + '<input type="text" data-out="' + o + '" placeholder="' + ph + '" value="' + esc(v) + '" autocomplete="off" style="width:100%;border:1px solid var(--rule);border-radius:10px;padding:8px 9px;background:var(--paper);color:var(--ink);font:inherit;font-size:13.5px"' + dis + '></label>';
       rows.push('<div class="srow srow-col"><div><b>① 새 주인공' + qa('새 주인공', ['고른 사람이 유저(PC)가 되고, 원래 유저는 NPC로 남아요.', '성격·외형·관계는 그대로 따라와요.']) + '</b>' + (h.heir ? '' : '<small>이야기를 이어받을 아이를 골라 주세요</small>') + '</div>' + pills(names.map(n => pill('carryheir', n, h.heir === n, n))) + '</div>');
       if (h.heir) { rows.push('<div class="srow srow-col"><div><b>② 남길 인물' + qa('남길 인물', ['고른 사람만 인물 칸에 남아요.', '안 고른 사람만 나오는 사건·비밀·물건은 같이 빠져요.', '원래 방 노트는 그대로예요.']) + '</b></div>' + pills(names.filter(n => n !== h.heir).map(n => pill('carrykeep', n, (h.keep || []).includes(n), n))) + '</div>');
-        rows.push('<div class="srow srow-col"><div><b>③ 날짜 · 나이' + qa('날짜 · 나이', ['지금: 이 방 날짜 · 대화에 날짜가 있으면 알아서 채워요 · 연도만 넣어도 돼요.', '생일: 새 주인공이 태어난 날 · 산모수첩·이정표에서 찾아 둬요.', '나이: 숫자를 넣으면 날짜와 상관없이 그 나이로 해요.', '남긴 사람은 지난 햇수만큼 나이를 먹어요.']) + '</b><small>' + (k.d1 == null && !k.set ? '이 방 날짜(연도만도 돼요)나 나이를 넣고 [적용]' : esc([k.G ? k.G + '년 지남' : '', k.age != null ? h.heir + ' ' + k.age + '세' : '생일을 넣어 주세요', k.G ? '남긴 사람 +' + k.G + '세' : ''].filter(Boolean).join(' · '))) + '</small></div><div style="display:flex;gap:6px;align-items:flex-end">' + inp('heirdate', '이 방 지금 날짜', '2027.03.02', h.date || '') + inp('heirborn', esc(h.heir) + ' 생일', '2006.05.02', h.born || (k.bd != null ? P_STR(k.bd) : '')) + inp('heirage', '나이(선택)', '20', h.age || '', 62) + '<button class="btn ghost" style="flex:none;padding-left:12px;padding-right:12px" data-act="carrydate"' + dis + '>적용</button></div></div>');
+        rows.push('<div class="srow srow-col"><div><b>③ 날짜 · 나이' + qa('날짜 · 나이', ['지금: 이 방 날짜 · 대화에 날짜가 있으면 알아서 채워요 · 연도만 넣어도 돼요.', '생일: 새 주인공이 태어난 날 · 산모수첩·이정표에서 찾아 둬요.', '나이 바꾸기: 비워 두면 생일부터 알아서 세요 · 다른 나이로 하고 싶을 때만 숫자를 넣어요.', '남긴 사람은 지난 햇수만큼 나이를 먹어요.']) + '</b><small>' + (k.d1 == null && !k.set ? '이 방 날짜만 넣고 [적용] · 나이는 생일로 알아서 세요' : esc([k.G ? k.G + '년 지남' : '', k.age != null ? h.heir + ' ' + k.age + '세' : '생일을 넣어 주세요', k.G ? '남긴 사람 +' + k.G + '세' : ''].filter(Boolean).join(' · '))) + '</small></div><div style="display:flex;gap:6px;align-items:flex-end">' + inp('heirdate', '이 방 지금 날짜', '2027.03.02', h.date || '') + inp('heirborn', esc(h.heir) + ' 생일', '2006.05.02', h.born || (k.bd != null ? P_STR(k.bd) : '')) + inp('heirage', '나이 바꾸기', '자동', h.age || '', 66) + '<button class="btn ghost" style="flex:none;padding-left:12px;padding-right:12px" data-act="carrydate"' + dis + '>적용</button></div></div>');
         const left = heirLeft(c), pkN = Object.keys(h.pk || {}).length, len = joinSections(draft.sections || []).length;
         rows.push('<div class="srow srow-col"><div><b>④ ★ 추억 줄이기 <span style="font-size:11px;font-weight:700;color:#C2416B">필수</span>' + qa('추억 줄이기', ['이제 이어 갈 건 새 주인공 이야기라, 엄마·아빠 추억은 사건마다 한 줄씩만 남겨요.', '누가 무엇을 했고 어떻게 끝났는지와 대표 대사 한 마디가 남아요 · 이정표·성격·호칭·명대사는 그대로예요.', '안 줄이면 노트가 너무 길어서 넣기 힘들어요 · 원래 방 노트는 그대로예요.']) + '</b><small>' + (left.length ? '지금 ' + fmt(len) + '자 · 사건 ' + left.length + '개를 한 줄씩으로 · AI ' + Math.max(1, Math.ceil(left.reduce((a, it) => a + packBody(it).join('\n').length, 0) / PACK_ONCE)) + '번' : pkN ? '✓ ' + pkN + '개 접음 · 지금 ' + fmt(len) + '자' : '줄일 긴 사건이 없어요 · 지금 ' + fmt(len) + '자') + '</small></div>' + (left.length ? '<div><button class="btn ghost" data-act="carrypack"' + dis + '>🗜 한 줄씩으로 접기</button></div>' : '') + '</div>'); } }
     if (c.etc && c.mode !== 'heir') rows.push('<label class="srow"><div><b>명대사 · ETC · 정리 기록도 불러오기</b><small>' + (c.other || c.fromOther ? '켜면 이 방 ETC가 백업 것으로 바뀌어요' + (c.mode === 'regress' ? ' · 임신 기록은 안 가져와요' : '') : '폰·커뮤니티·정리 기록까지 백업 것으로') + '</small></div><input type="checkbox" class="switch" data-act="carryetc"' + (c.etc.on ? ' checked' : '') + dis + '></label>');
@@ -10631,7 +10653,7 @@
       : nav.tab === 'phone' ? (nav.dev === 'pc' ? pcHtml() : nav.dev === 'board' ? boardHtml() : nav.dev === 'news' ? newsHtml() : nav.dev === 'wiki' ? wikiHtml() : nav.dev === 'live' ? liveHtml() : nav.dev === 'bet' ? betHtml() : nav.dev === 'if' ? ifHtml() : nav.dev === 'talk' ? talkHtml() : nav.dev === 'rv' ? rvHtml() : nav.dev === 'gc' ? gcHtml() : phoneHtml())
       : nav.tab === 'story' ? memoryHtml(STORY_TABS)
       : nav.tab === 'now' ? memoryHtml(NOW_TABS, k => pplSeg('now:' + k))
-      : nav.tab === 'people' ? peopleHtml()
+      : nav.tab === 'people' ? peopleHtml() + (nav.ppl === 'map' ? lineageHtml() : '')
       : nav.tab === 'feel' ? (snapshot?.note ? peopleHtml('feel', '') : emptyBox('아직 정리한 기억이 없어요.'))
       : nav.tab === 'fixed' ? fixedHtml()
       : nav.tab === 'settings' ? settingsHtml()
@@ -10977,7 +10999,7 @@
       await readFull(); if (old()) return;
       snapshot = snap; fullNote = full0;
       crumbOn(ck, '방 읽기 · ETC·폰·게시판 자료 꺼내기'); usage = await usageOf(chatId); try { pickUse = JSON.parse(String(await getValue('usepick:' + chatId, '') || 'null')); } catch (_) { pickUse = null; }
-      await etcRoomLoad(chatId); await pregLoad(chatId); await pregRewind(chatId); pregSnapNow(chatId); (pregBranch.p = pregBranch(chatId)).then(async ok => { if (ok && chatIdFromPath() === chatId) { await pregLoad(chatId); pageToast('분기하기 전 방의 임신 기록을 이 방에 복사했어요'); render(); } }).catch(e => logErr('연동', '분기 전 방 임신 기록 찾기 실패 · ' + e.message)); (loveBranch.p = loveBranch(chatId)).then(async ok => { if (chatIdFromPath() !== chatId) return; if (ok) { await loveLoad(chatId); pageToast('분기하기 전 방의 연애 기록을 이 방에 복사했어요'); render(); } else if (loveMode && love?.who && loveChat === chatId) loveScan(chatId); }).catch(e => logErr('연동', '분기 전 방 연애 기록 찾기 실패 · ' + e.message)); await loveLoad(chatId); fxChain = fxChain.then(async () => { if (chatIdFromPath() !== chatId) return; await pregAppSync(chatId); await loveAppSync(chatId); await onceAppSync(chatId); }).catch(e => logErr('노트', '뒤에서 노트 고쳐 쓰기 실패 · ' + e.message));  if (loveMode && love?.who) loveScan(chatId); settleBets();
+      await etcRoomLoad(chatId); await lineageLoad(chatId); await pregLoad(chatId); await pregRewind(chatId); pregSnapNow(chatId); (pregBranch.p = pregBranch(chatId)).then(async ok => { if (ok && chatIdFromPath() === chatId) { await pregLoad(chatId); pageToast('분기하기 전 방의 임신 기록을 이 방에 복사했어요'); render(); } }).catch(e => logErr('연동', '분기 전 방 임신 기록 찾기 실패 · ' + e.message)); (loveBranch.p = loveBranch(chatId)).then(async ok => { if (chatIdFromPath() !== chatId) return; if (ok) { await loveLoad(chatId); pageToast('분기하기 전 방의 연애 기록을 이 방에 복사했어요'); render(); } else if (loveMode && love?.who && loveChat === chatId) loveScan(chatId); }).catch(e => logErr('연동', '분기 전 방 연애 기록 찾기 실패 · ' + e.message)); await loveLoad(chatId); fxChain = fxChain.then(async () => { if (chatIdFromPath() !== chatId) return; await pregAppSync(chatId); await loveAppSync(chatId); await onceAppSync(chatId); }).catch(e => logErr('노트', '뒤에서 노트 고쳐 쓰기 실패 · ' + e.message));  if (loveMode && love?.who) loveScan(chatId); settleBets();
       await etcNamesLoad(chatId); nav.bdNick = String(await getValue('bdNick', '') || ''); if (histList.length || ['changes', 'pick'].includes(nav.view)) await histFull(chatId); else await histLight(chatId);
       if (relMemoChat !== chatId) { try { relMemo = JSON.parse(String(await getValue('relkind:' + chatId, '')) || '{}') || {}; } catch (_) { relMemo = {}; } relMemoChat = chatId; }
       if (old()) return;
@@ -11510,6 +11532,7 @@
       if (!carrier && !parked) throw new Error('노트를 붙일 AI 답변을 찾지 못했어요.');
       if (parked) await park(chatId, memory, draft.uptoId, draft.turns);
       const savedAt = new Date().toISOString(); await memTouch(chatId);
+      if (draft.carry?.mode === 'heir' && draft.carry.h?.heir) { let prev = []; try { prev = JSON.parse(String(draft.carry.etc?.store?.lineage || '[]')); } catch (_) {} await setValue('lineage:' + chatId, JSON.stringify([...(Array.isArray(prev) ? prev : []), heirGen(draft.carry)].slice(-20))); await lineageLoad(chatId); }
       if (draft.carry?.etc?.on && draft.carry.mode !== 'heir') { await putEtc(draft.carry.etc, chatId, [...(draft.carry.mode === 'regress' ? ['preg', 'caldue'] : []), ...(draft.carry.other || draft.carry.fromOther ? ['hist'] : [])]); lap('명대사·ETC'); }
       const pregWas = draft.carry?.mode === 'rback' && preg ? JSON.stringify(preg) : null;
       const loveWas = draft.carry?.mode === 'rback' && love && loveChat === chatId ? JSON.stringify(love) : null;
