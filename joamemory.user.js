@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.173
+// @version      6.0.174
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -120,7 +120,7 @@
       try { const v = localStorage.getItem('memo-note:' + key); return v === null ? fallback : v; } catch (_) { return fallback; }
     } finally { io.gm += Date.now() - t; io.n++; }
   }
-  const DB_KEY = /^(hist|seen|pregsnap|lovesnap|emb|ltmorig|ltmcache|injlog):/;
+  const DB_KEY = /^(hist|seen|pregsnap|lovesnap|emb|ltmorig|ltmcache|injlog|heirEdit):/;
   const DB_SLOW = /^(full|orig):/, DB_SLOW_OK = 5, dbSlowSeen = new Set();
   let dbP = null;
   const db = () => dbP ||= new Promise(res => { try { const r = indexedDB.open('joamemory', 2); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); if (!d.objectStoreNames.contains('hist')) d.createObjectStore('hist', { keyPath: ['chat', 'at'] }); }; r.onsuccess = () => { r.result.onversionchange = () => { try { r.result.close(); } catch (_) {} dbP = null; };  res(r.result); try { navigator.storage?.persist?.(); } catch (_) {} }; r.onerror = r.onblocked = () => res(null); } catch (_) { res(null); } });
@@ -3613,7 +3613,7 @@
       : `${NV}>div{background:${b}!important;padding-inline:12px}${A} *:not(pre,pre *){color:#2E2C3A!important}${A} em:not(pre *),${A} em *:not(pre *){color:#6E6982!important}${A} :not(pre)>code{background:#ECE8F5!important;color:#A0522D!important}`;
     if (b) { const EI = `${TH_AI} .rounded-lg.transition-colors,${NV} .break-all .rounded-lg.transition-colors`; css += `${NV} .break-all.bg-surface_tertiary{background:${b}!important}${EI}{background:${thMix(b, '#ffffff', dark ? 0.1 : 0.6)}!important}` + (dark ? `${EI} .ProseMirror,${EI} .ProseMirror *{color:#DEDAE8!important}` : ''); }
     css += dark ? `::highlight(jm-pen){background-color:color-mix(in srgb,${p} 30%,transparent);color:color-mix(in srgb,${p} 55%,#ffffff)}` : `::highlight(jm-pen){background-color:${p};color:#2B2418}`;
-    if (theme.on && theme.pill && theme.skin !== 'mac') css += `:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p:not(hr+p)>:is(strong:first-child,span:first-child:has(img)+strong){display:inline-block;padding:1px 10px;margin-right:2px;border-radius:999px;background:${theme.pillc || (theme.skin === 'excel' ? (theme.bub && thDark(theme.bub) ? `color-mix(in srgb,${theme.bub} 22%,#fff)` : 'color-mix(in srgb,var(--jm-xl,#E2EFDA) 75%,#fff)') : theme.bub && !thDark(theme.bub) ? `color-mix(in srgb,${theme.bub} 75%,#fff)` : 'color-mix(in srgb,currentColor 12%,transparent)')};${theme.pillc ? `color:${thDark(theme.pillc) ? '#fff' : '#3A3355'}!important;` : ''}font-size:.88em}`;
+    if (theme.on && theme.pill && theme.skin !== 'mac') css += `:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p:not(hr+p)>:is(strong:first-child,span:first-child:has(img)+strong){display:inline-block;padding:1px 10px;margin-right:2px;border-radius:999px;background:${theme.pillc || (TH_DOC[theme.skin] ? `color-mix(in srgb,${thDocAc()} ${Math.min(100, 25 * thDocK(thDocAc()))}%,#fff)` : theme.skin === 'excel' ? (theme.bub && thDark(theme.bub) ? `color-mix(in srgb,${theme.bub} 22%,#fff)` : 'color-mix(in srgb,var(--jm-xl,#E2EFDA) 75%,#fff)') : theme.bub && !thDark(theme.bub) ? `color-mix(in srgb,${theme.bub} 75%,#fff)` : 'color-mix(in srgb,currentColor 12%,transparent)')};${theme.pillc ? `color:${thDark(theme.pillc) ? '#fff' : '#3A3355'}!important;` : ''}font-size:.88em}`;
     if (theme.on && (theme.pill || theme.skin === 'mac')) { thBar(); css += `:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p>:is(strong:first-child,span:first-child:has(img)+strong){font-family:jmbar,${getComputedStyle(document.querySelector('.wrtn-markdown') || document.body).fontFamily}}:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p:not(:first-child):not(hr+p)>:is(strong:first-child,span:first-child:has(img)+strong){font-family:jmbar2,jmbar3,${getComputedStyle(document.querySelector('.wrtn-markdown') || document.body).fontFamily}}`; }
     if (themeCss.textContent !== css) { themeCss.textContent = css; maskSoon(); }
     const dq = ([o, c]) => /^["“”]$/.test(o) && /^["“”]$/.test(c);
@@ -3650,7 +3650,7 @@
     for (const r of (theme.re && theme.ranges) || []) { const box = r.startContainer.parentElement?.closest(TH_AI + ',' + TH_AIN); if (box) (by.get(box) || by.set(box, []).get(box)).push(r); }
     document.querySelectorAll('.' + PEN_L).forEach(l => { if (!by.has(l.parentElement)) l.remove(); });
     for (const [box, rs] of by) {
-      const B = (bgOf(box).match(/\d+/g) || [255, 255, 255]).slice(0, 3).map(Number);
+      const pe0 = rs[0]?.startContainer?.parentElement, B = (bgOf(pe0 && box.contains(pe0) ? pe0 : box).match(/\d+/g) || [255, 255, 255]).slice(0, 3).map(Number);
       const O = dark ? B.map((b, i) => { const want = .3 * P[i] + .7 * b; return b >= 255 ? 0 : Math.max(0, Math.min(255, Math.round(255 - (255 - want) * 255 / (255 - b)))); })
         : B.map((b, i) => Math.min(255, Math.round(P[i] * 255 / Math.max(1, b))));
       if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
@@ -5824,8 +5824,10 @@
   let latestVer = '', verAsked = false, verHide = '';
   const HOME_URL = 'https://joah.vercel.app/';
   const upNow = () => !!(MY_VER && latestVer && newerVer(latestVer, MY_VER));
-  const heirEditOn = () => { const c = chatIdFromPath(); if (!c || !snapshot) return false; let k = null; try { k = JSON.parse(String(GM_getValue('heirEdit:' + c, '') || 'null')); } catch (_) {} return !!k?.d && !(snapshot.all || []).some(m => msgRole(m) === 'user'); };
-  const heirEditHtml = () => { const c = chatIdFromPath(); if (!c || !snapshot) return ''; if ((snapshot.all || []).some(m => msgRole(m) === 'user')) { try { if (GM_getValue('heirEdit:' + c, '')) GM_setValue('heirEdit:' + c, ''); } catch (_) {} return ''; }
+  let heirEditC = { c: null, k: null };
+  const heirEditGet = c => { if (heirEditC.c !== c) { heirEditC = { c, k: null }; getValue('heirEdit:' + c, '').then(v => { let k = null; try { k = JSON.parse(String(v || 'null')); } catch (_) {} if (heirEditC.c === c && k?.d) { heirEditC.k = k; if (isOpen() && chatIdFromPath() === c) render(); } }).catch(() => {}); } return heirEditC.k; };
+  const heirEditOn = () => { const c = chatIdFromPath(); if (!c || !snapshot) return false; const k = heirEditGet(c); return !!k?.d && !(snapshot.all || []).some(m => msgRole(m) === 'user'); };
+  const heirEditHtml = () => { const c = chatIdFromPath(); if (!c || !snapshot) return ''; if ((snapshot.all || []).some(m => msgRole(m) === 'user')) { if (heirEditGet(c)) { heirEditC.k = null; setValue('heirEdit:' + c, '').catch(() => {}); } return ''; }
     return heirEditOn() ? '<p class="cr-heir"><button data-act="heiredit"' + (busyNow ? ' disabled' : '') + '>✏️ 대 잇기 수정</button></p>' : ''; };
   const upHtml = () => upNow() && verHide !== latestVer ? '<div class="upbar"><div><b>새 판 ' + esc(latestVer) + '이 나왔어요</b><small>조아홈에서 바뀐 내용을 보고 설치해요</small></div><button data-act="getupdate">조아홈 가기</button><button class="x" data-act="uphide" aria-label="닫기">✕</button></div>' : '';
   async function checkUpdate() {
@@ -11709,7 +11711,7 @@ const heirGrow = l => { const m = String(l).match(/^(-\s*[^:：→「」]{1,10}[
         if (now.all.findIndex(m => msgId(m) === oldId) > now.all.findIndex(m => msgId(m) === msgId(carrier))) await drop; }
       const ltmNew = draft.before && !draft.restore && !draft.carry && String(await getValue('ltmAsk', 'on')) !== 'off' ? await ltmQueue(chatId, draft.before.memory, memory, draft.turns) : 0;
       if (draft.pinMove?.length) { for (const [a, b] of draft.pinMove) { injPins.delete(a); injPins.add(b); } await setValue('pins:' + chatId, JSON.stringify([...injPins])); }
-      const step = draft.step, back = draft.back; if (draft.carry?.mode === 'heir') { try { GM_setValue('heirEdit:' + chatId, JSON.stringify({ at: Date.now(), d: draft })); } catch (_) {} } dkDrop(draft.chat); draft = null; nav = { ...fresh(), ...(back || {}) };
+      const step = draft.step, back = draft.back; if (draft.carry?.mode === 'heir') { try { const k = { at: Date.now(), d: JSON.parse(JSON.stringify(draft)) }; heirEditC = { c: chatId, k }; await setValue('heirEdit:' + chatId, JSON.stringify(k)); } catch (_) {} } dkDrop(draft.chat); draft = null; nav = { ...fresh(), ...(back || {}) };
       toast(parked ? '저장했어요. 채팅에는 안 넣었어요(채팅에 넣기 꺼짐).' : '넣었어요. 이제 앱에서 이어서 RP하면 돼요.', 'ok', 3500);
       if (heirProfOpen.go === chatId) { heirProfOpen.go = ''; setTimeout(() => { if (chatIdFromPath() === chatId) { heirProfOpen(); } }, 800); }
       await refresh(); lap('다시 읽기');
@@ -12053,7 +12055,7 @@ const heirGrow = l => { const m = String(l).match(/^(-\s*[^:：→「」]{1,10}[
       case 'injsec': { const cid = chatIdFromPath(); if (!cid) return; const [k, v] = String(arg).split('|');
         injSet = { ...injSet, secs: { ...injSet.secs, [k]: v } };
         await setValue('injset:' + cid, JSON.stringify(injSet)); keepScroll(render); return reinject(cid); }
-      case 'heiredit': { const c = chatIdFromPath(); let k = null; try { k = JSON.parse(String(GM_getValue('heirEdit:' + c, '') || 'null')); } catch (_) {} if (!k?.d || busyNow) return; draft = k.d; draft.chat = c; const n0 = snapshot?.note; if (n0) draft.before = { memory: noteMemory(), upto: n0.upto, turns: n0.turns }; nav.view = 'preview'; render(); out('main').scrollTop = 0; return; }
+      case 'heiredit': { const c = chatIdFromPath(), k = heirEditGet(c); if (!k?.d || busyNow) return; draft = JSON.parse(JSON.stringify(k.d)); draft.chat = c; const n0 = snapshot?.note; if (n0) draft.before = { memory: noteMemory(), upto: n0.upto, turns: n0.turns }; nav.view = 'preview'; render(); out('main').scrollTop = 0; return; }
       case 'famview': nav.famView = !nav.famView; render(); out('main').scrollTop = 0; return;
       case 'relpill': relPillOn = !relPillOn; await setValue('relPill', relPillOn ? 'on' : 'off'); render.keepGraph = true; return keepScroll(render);
       case 'sumwipe': if (el.checked && !confirm('크랙 요약 메모리의 단기 기억·관계도·목표를 생길 때마다 지울까요?\n\n· 크랙은 방금 새로 쓴 칸만, 그 턴에만 지우게 해 줘요 → AI 답이 끝나면 조아가 바로 지워요\n· 예전에 잠긴 칸은 못 지울 수 있어요(결과는 기록에 남아요)\n· 지운 건 되돌릴 수 없어요\n· 웹 모드인 방에서만 지워요')) { el.checked = false; return; }
