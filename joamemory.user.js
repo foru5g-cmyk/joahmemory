@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.142
+// @version      6.0.143
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -735,7 +735,7 @@
         (r?.embeddings || []).forEach((e, j) => { if (e?.values?.length) cache[part[j].h] = e.values.map(v => Math.round(v * 1000) / 1000); });
       } };
       const keep = {};
-      if (injCtx.said && need.length && !wait) { const c0 = cache; fetchDocs().then(async () => { const k = {}; for (const u of units) if (c0[u.h]) k[u.h] = c0[u.h]; await setValue('emb:' + chatId, JSON.stringify(k)); }).catch(() => {}); }
+      if (need.length && (!wait || need.length > 12)) { const c0 = cache; fetchDocs().then(async () => { const k = {}; for (const u of units) if (c0[u.h]) k[u.h] = c0[u.h]; await setValue('emb:' + chatId, JSON.stringify(k)); }).catch(() => {}); }
       else { await fetchDocs(); for (const u of units) if (cache[u.h]) keep[u.h] = cache[u.h]; if (need.length || Object.keys(keep).length !== had) await setValue('emb:' + chatId, JSON.stringify(keep));  if (embMem.c === chatId) embMem.v = keep; }
       for (const u of units) if (!keep[u.h] && cache[u.h]) keep[u.h] = cache[u.h];
       const qText = injCtx.said ? injCtx.said.slice(-1500) + '\n\n' + injCtx.text.slice(-800) : injCtx.text.slice(-3000);
@@ -6332,6 +6332,8 @@
   let rgWhoAt = null, rgWhoV = { n: 0, who: new Set() };
   const rgWho = mem => { if (mem === rgWhoAt) return rgWhoV; rgWhoAt = mem; const f = itemBlocks(splitSections(mem || '').find(x => x.key === '인지·비밀')?.body || '').items.find(it => /^회귀 전 일/.test(it.key));
     return rgWhoV = { n: f ? Math.max(1, pastRound(mem)) : 0, who: new Set((f?.lines || []).map(l => (l.match(/^\s*-\s*(.+?)\s*[:：]\s*알고 있음/) || [])[1]).filter(Boolean)) }; };
+  const HEIR_MEMS = 12, HEIR_KEYMEM = /처음\s*(?:만|마주|봄|본)|첫\s*(?:만남|데이트|키스|입맞춤|날|여행|고백)|고백|사귀(?:기|게|자)|교제\s*(?:를\s*)?시작|연인이\s*됨|청혼|프러포즈|약혼|결혼|신혼|임신(?:\s*(?:확인|사실|을\s*알))|출산|탄생|태어/;
+  const HEIR_RANK = /(?:^|[\s(（])(?:소위|중위|생도|후보생|이병|일병|상병|병장|하사|신병|훈련병|신입(?:사원)?|인턴|수습|막내|사원|레지던트|전공의)(?:[\s)）]|$)/;
   const HEIR_THEN = new RegExp('^(?:(?:중|고)\\s*[1-3]|(?:(?:초등|중|고등|대)학교?\\s*)?\\d\\s*학년|신혼|약혼\\s*중|임신\\s*(?:중|\\d+\\s*주\\S*)|임산부|만삭|.*(?:학생|원생|수험생|재수생|연습생|알바생|인턴))' + RG_PAR);
   const heirTiny = x => { const c = String(x).match(/(\d+(?:\.\d+)?)\s*(?:cm|㎝|센티|센치)/i), k = String(x).match(/(\d+(?:\.\d+)?)\s*(?:kg|㎏|킬로|키로)/i); return !!(c && +c[1] < 100) || !!(k && +k[1] < 15) || /\d{3,4}\s*g(?![a-z])/i.test(String(x)) || /배냇|신생아|갓난|분유|젖병|기저귀|옹알이|이유식|쪽쪽이|배밀이|걸음마|유모차|모유|수유/.test(String(x)); };
   const heirGrow = l => { const m = String(l).match(/^(-\s*[^:：→「」]{1,10}[:：]\s*)(.*)$/); if (!m || /^-\s*(가족|사연|관계)/.test(l)) return l; if (!heirTiny(m[2]) && !/(^|·\s*)(신생아|갓난|아기)(\s*·|$)/.test(m[2])) return l; const p = m[2].split(/\s+·\s+|\s*,\s*|\s*\/\s*/).filter(x => x && !heirTiny(x) && !HEIR_BABY.test(x)); return p.length ? m[1] + p.join(' · ') : ''; };
@@ -6369,19 +6371,23 @@
     const has = (t, A) => { const O = A === KA ? GA : KA; return A.some(a => heirIn(O.filter(o => o !== a && o.includes(a)).reduce((x, o) => x.split(o).join(' '), t), a)); }, stay = t => !has(t, GA) || has(t, KA), goneOnly = t => has(t, GA) && !has(t, KA), cont = /^\s*-?\s*(?:근거|번역|전환)\s*[:：]/;
     const older = x => { const b = x.match(/^(?:만\s*)?\d+\s*(?:세|살)\s*[(（]\s*(\d{4}\.\d{1,2}\.\d{1,2})\s*생\s*[)）]/), bn = b ? heirDay(b[1]) : null; return bn != null && d1 != null && P_GAP(bn, d1) >= 0 ? heirYears(bn, d1) + '세(' + b[1] + '생)' + x.slice(b[0].length) : older0(x); };
     const older0 = x => x.replace(/^((?:만\s*)?)(\d+)(\s*(?:세|살))/, (_, a, n, u) => a + (+n + G) + u).replace(/^(\d+)\s*대(?:\s*(초반|중반|후반|초|중|말))?/, (_, n, q) => Math.floor((+n + ({ 초반: 2, 초: 2, 후반: 8, 말: 8 }[q] ?? 5) + G) / 10) * 10 + '대').replace(/^(결혼\s*)(\d+)(\s*년\s*차)/, (_, a, n, u) => a + (+n + G) + u);
-    const person = it => { const me = isN(it, heir), m = it.lines[0].match(/^(\s*【[^】]+】)\s*(.*?)\s*$/), then = [], out = []; let parts = m ? m[2].split(/\s+·\s+/).filter(Boolean) : [], drop = false, hadPf = false, story = -1; const bi = parts.findIndex(x => HEIR_BABY.test(x)), tot = !me && G > 3 && bi >= 0 && (n => !n || +n[1] <= 3)(parts[bi].match(/^(?:만\s*)?(\d+)\s*(?:세|살)/));
+    const person = it => { const me = isN(it, heir), m = it.lines[0].match(/^(\s*【[^】]+】)\s*(.*?)\s*$/), then = [], out = []; let parts = m ? m[2].split(/\s+·\s+/).filter(Boolean) : [], drop = false, hadPf = false, story = -1, descAged = false; const bi = parts.findIndex(x => HEIR_BABY.test(x)), tot = !me && G > 3 && bi >= 0 && (n => !n || +n[1] <= 3)(parts[bi].match(/^(?:만\s*)?(\d+)\s*(?:세|살)/));
       if (me && age != null) parts = [age + '세' + (bd != null && !set ? '(' + P_STR(bd) + '생)' : ''), ...parts.filter(x => !HEIR_BABY.test(x) && !(age > 3 && heirTiny(x)) && (!G || !HEIR_THEN.test(x) || (then.push(x), false)))];
-      else if (G) { if (tot && !/^(?:만\s*)?\d+\s*(?:세|살)/.test(parts[bi])) parts[bi] = '0세'; parts = parts.map(older).filter(x => !HEIR_THEN.test(x) || (then.push(x), false)); if (tot) parts = parts.filter(x => !heirTiny(x)); }
-      if (me && book) for (const t of String((book.log || []).find(x => /^출산/.test(x.t))?.t || '').split(/\s+·\s+/).slice(1)) if (!/^아빠/.test(t) && !(age > 3 && heirTiny(t)) && !it.lines.join('\n').includes(t.replace(/[(（].*$/, '').trim())) parts.push(t);
+      else if (G) { if (tot && !/^(?:만\s*)?\d+\s*(?:세|살)/.test(parts[bi])) parts[bi] = '0세'; parts = parts.map(older).filter(x => !(HEIR_THEN.test(x) || (G >= 5 && HEIR_RANK.test(x))) || (then.push(x), false)); if (tot) parts = parts.filter(x => !heirTiny(x)); }
+      if (me && book) for (const t of String((book.log || []).find(x => /^출산/.test(x.t))?.t || '').split(/\s+·\s+/).slice(1).filter(t => !/^.+의\s*(?:첫|둘째|셋째|넷째|막내)?\s*(?:딸|아들)$/.test(t))) if (!/^아빠/.test(t) && !(age > 3 && heirTiny(t)) && !(h.look || []).some(l => /닮/.test(t) && (t.includes(l) || String(l).split(/\s+/).some(w => w.length >= 2 && !/^\d/.test(w) && t.includes(w)))) && !parts.includes(t) && !it.lines.join('\n').includes(t.replace(/[(（].*$/, '').trim())) parts.push(t);
+      const lookHit = x => /닮/.test(x) && (h.look || []).some(l => x.includes(l) || String(l).split(/\s+/).some(w => w.length >= 2 && !/^\d/.test(w) && x.includes(w)));
+      if (me) parts = parts.filter(x => !lookHit(x));
+      if (me) parts = [...new Set(parts.filter(x => !/^.+의\s*(?:첫|둘째|셋째|넷째|막내)?\s*(?:딸|아들)$/.test(x)))];
       if (me) for (const t of h.look || []) if (!parts.includes(t)) parts.push(t);
       if (me && age > 3) parts = parts.filter(x => !heirTiny(x));
-      for (const l of ((me && age > 3) || tot ? it.lines.slice(1).map(heirGrow).filter(Boolean) : it.lines.slice(1))) {
+      for (let l of ((me && age > 3) || tot ? it.lines.slice(1).map(heirGrow).filter(Boolean) : it.lines.slice(1))) {
         if (cont.test(l)) { if (!drop) out.push(l); continue; }
         drop = false; const p = l.match(/^(\s*-?\s*프로필\s*[:：]\s*)(.*)$/);
         if (p) { const ps = p[2].split(/\s*·\s*/).filter(x => x && !USER_MARK.test(x.trim())).map(x => me && age != null ? x : G ? older(x) : x).filter(x => !(me && age != null && (HEIR_BABY.test(x) || (age > 3 && heirTiny(x))))); if (me) ps.push('유저(PC)'); hadPf = true; if (ps.length) out.push(p[1] + ps.join(' · ')); continue; }
         if (G && /^\s*-?\s*복장\s*[:：]/.test(l)) { drop = true; continue; }
         const r = l.match(/^\s*-?\s*(?:[^→:：]+?\s*)?(?:→|->)\s*(.+?)\s*[:：]/); if (r && goneOnly(r[1])) { drop = true; continue; }
         if (/^\s*-?\s*사연\s*[:：]/.test(l)) story = out.length;
+        if (!me && G && !parts.length && !descAged && /^\s*-\s+/.test(l) && !/^\s*-\s*[^\s:：→·]{1,10}\s*[:：]/.test(l)) { descAged = true; const dp = l.replace(/^\s*-\s+/, '').split(/\s+·\s+/).map(older).filter(x => !(HEIR_THEN.test(x) || (G >= 5 && HEIR_RANK.test(x))) || (then.push(x), false)); if (!dp.length) continue; l = l.match(/^\s*-\s+/)[0] + dp.join(' · '); }
         out.push(l); }
       if (then.length) { if (story >= 0) out[story] += ' · (예전) ' + then.join(' · '); else out.push('- 사연: (예전) ' + then.join(' · ')); }
       if (me && book?.who && !out.some(l => /^\s*-?\s*가족\s*[:：]/.test(l))) out.push('- 가족: 엄마 ' + book.who + (book.father ? ' · 아빠 ' + book.father : ''));
@@ -6393,7 +6399,11 @@
       return out.join('\n'); };
     const res = L.filter(x => x.key !== '현재상태').map(x => x.key === '인물' ? { key: x.key, body: [...pb.head, ...kept.flatMap(person)].join('\n') } : [FIXED, '세계관', '장소·조직'].includes(x.key) ? x : { key: x.key, body: filt(x.body, ['관계·감정선', '감정선', '호칭·말투'].includes(x.key), ['인지·비밀', '소지품'].includes(x.key)) });
     const add = (key, text) => { const s = res.find(x => x.key === key); if (s) s.body = (s.body.trim() + '\n' + text).trim(); else res.push({ key, body: text }); };
-    if (h.pk) { const s = res.find(x => x.key === '날짜로그'); if (s) { const B = itemBlocks(s.body); s.body = [...B.head, ...B.items.flatMap(it => h.pk[itemKey(it.key)] || it.lines)].join('\n'); } }
+    if (G) { const HA = heirAlias(heir), mine = t => HA.some(a => heirIn(t, a));
+      for (const s of res) { if (!['소지품', '인지·비밀', '서사 고리', '장소·조직'].includes(s.key)) continue; const B = itemBlocks(s.body); s.body = [...B.head, ...B.items.filter(it => mine(it.lines.join('\n'))).flatMap(it => it.lines)].join('\n'); }
+      const marks = new Set(itemBlocks(res.find(x => x.key === '이정표')?.body || '').items.map(it => P_DAY(it.lines[0])).filter(x => x != null));
+      const s = res.find(x => x.key === '날짜로그'); if (s) { const B = itemBlocks(s.body), key = it => HEIR_KEYMEM.test(it.lines[0]), cand = B.items.filter(it => key(it) || mine(it.lines[0]) || marks.has(P_DAY(it.lines[0]))), top = new Set([...cand.filter(key), ...cand.filter(it => !key(it)).reverse()].slice(0, HEIR_MEMS)), keep = cand.filter(it => top.has(it)); s.body = [...B.head, ...keep.map(it => it.lines[0])].join('\n'); } }
+    else if (h.pk) { const s = res.find(x => x.key === '날짜로그'); if (s) { const B = itemBlocks(s.body); s.body = [...B.head, ...B.items.flatMap(it => h.pk[itemKey(it.key)] || it.lines)].join('\n'); } }
     if (d1 != null) res.unshift({ key: '현재상태', body: '▸ 기준 시점·장소\n- ' + P_STR(d1) });
     if (G && d0 != null && d1 != null) add('이정표', `▸ [${P_STR(d1)}-${G}년 뒤]\n- ${P_STR(d0)} → ${P_STR(d1)}: ${G}년이 흐름 · 이제 ${heir}의 이야기`);
     add('인지·비밀', `▸ ${heir} 출생 전 일: ${bd != null && !set ? P_STR(bd) + ' 전의' : '태어나기 전의'} 일은 ${heir} 본인이 겪지 않았다.\n- ${heir}: 전해 들음`);
@@ -6426,7 +6436,7 @@
     const past = g.map((x, i) => row(i + 1, (x.who || []).map(nm).join(' ♥ ') || '?', [x.from || x.to ? ym(x.from) + ' ~ ' + ym(x.to) : '', x.turns ? x.turns + '턴' : '', x.events ? '사건 ' + x.events + '개' : '', up(g.length - i)].filter(Boolean).join(' · '), x.marks || []));
     const last = g[g.length - 1], me = persons().find(p => p.isUser)?.name || last.kid, t = (snapshot?.note?.turns || 0) + freshTurns();
     const cur = row(g.length + 1, nm(me), [last.start ? ym(last.start) + ' ~' : '', t ? t + '턴' : '', last.mom ? '엄마 ' + last.mom + (last.dad ? ' · 아빠 ' + last.dad : '') : (last.who || []).length ? '부모 ' + last.who.join(' · ') : ''].filter(Boolean).join(' · '), [], true);
-    return '<div class="pg" style="margin-top:14px"><div class="pg-sec"><h3>🌳 가족 이야기<em>대를 이어 온 기록</em></h3>' + (past.length > 3 ? '<details><summary style="cursor:pointer;font-size:12px;color:var(--graphite);padding:6px 0">이전 ' + (past.length - 3) + '대 보기</summary>' + past.slice(0, -3).join('') + '</details>' : '') + past.slice(-3).join('') + cur + (last.info && !(crAll || []).some(p => p.name === heirProfName(last.kid)) ? '<button class="btn ghost" data-act="heirprof" style="width:100%;margin-top:8px">👤 ' + esc(last.kid) + ' 크랙 프로필 만들기 · 이름·외형이 채워져 있어요</button>' : '') + '</div></div>'; }
+    return '<div class="pg" style="margin-top:14px"><div class="pg-sec"><h3>🌳 가족 이야기<em>대를 이어 온 기록</em></h3>' + (past.length > 3 ? '<details><summary style="cursor:pointer;font-size:12px;color:var(--graphite);padding:6px 0">이전 ' + (past.length - 3) + '대 보기</summary>' + past.slice(0, -3).join('') + '</details>' : '') + past.slice(-3).join('') + cur + (last.info && !(crAll || []).some(p => p.name === heirProfName(last.kid)) ? '<button class="btn ghost" data-act="heirprof" style="width:100%;margin-top:8px;height:auto;min-height:36px;white-space:normal;line-height:1.4;padding:8px 12px;text-align:center;word-break:keep-all">👤 ' + esc(last.kid) + ' 크랙 프로필 만들기 · 이름·외형이 채워져 있어요</button>' : '') + '</div></div>'; }
   const heirLeft = c => logItems(heirNote(c.base, { ...heirOf(c), pk: null })).filter(it => { const k = itemKey(it.key); return packBody(it).join('\n').length >= 150 && !c.h.pk?.[k] && !c.h.pkNo?.[k]; });
   const heirWaitText = w => '⏳ ' + w.label + ' · ' + Math.round((Date.now() - w.at) / 1000) + '초' + (Date.now() - w.at > 60000 ? ' · 오래 걸리네요, AI가 느린가 봐요(새로고침하면 멈춰요)' : '');
   function heirWait(h, k, label) { clearInterval(heirWait.t); h.wait = { k, label, at: h.wait?.k === k ? h.wait.at : Date.now() }; heirWait.t = setInterval(() => { const el = out('heirwait'); if (el && h.wait) el.textContent = heirWaitText(h.wait); }, 1000); }
@@ -6470,7 +6480,7 @@
       const whyL = why.split(/\s+·\s+/).filter(w => got.includes(w.split(/\s*[=＝]\s*/)[0].trim())), tallFix = got.find(x => /^\d{3}cm$/.test(x)); if (tallFix && /\d\s*(?:cm|㎝|센티|센치)\s*[=＝]/i.test(why) && !whyL.some(w => w.startsWith(tallFix))) whyL.push(tallFix + '=둘 사이');
       h.look = got; h.lookWhy = whyL.join(' · '); toast(h.heir + ' 외형 · 성격 ' + got.length + '가지를 넣었어요 · 미리보기 인물 칸에서 고칠 수 있어요', 'ok', 4500); }
     catch (e) { toast('외형 만들기 실패 · ' + errMsg(e), 'err'); }
-    finally { heirWait.stop(h); busyOff(); if (draft?.carry === c) draft.sections = splitSections(carryNote(c.base, c.mode, c.who, c.now, heirOf(c))); render(); } }
+    finally { heirWait.stop(h); busyOff(); if (draft?.carry === c) { draft.sections = splitSections(carryNote(c.base, c.mode, c.who, c.now, heirOf(c))); dkSave(); } render(); } }
   async function heirProfAdd() { const c = draft?.carry, h = c?.h; if (!h?.heir || c.mode !== 'heir' || busyNow) return; const info = heirGen(c).info; if (!info) return toast('프로필에 넣을 글이 없어요', 'info', 3000);
     heirWait(h, 'prof', '크랙 프로필에 넣는 중'); busyOn(); render();
     try { crPid ||= (await crGet(CR_PROF))?.data?._id || ''; if (!crPid) throw new Error('크랙 프로필을 못 읽었어요'); await crList({}); const pn = heirProfName(h.heir), old = crAll.find(p => p.id === h.profId) || crAll.find(p => p.name === pn), had = new Set(crAll.map(p => p.id));
@@ -6491,7 +6501,7 @@
         for (const r of rows) { if (r.ok) { h.pk[r.k] = r.lines; done++; } else h.pkNo[r.k] = 1; } }
       toast('사건 ' + done + '개를 한 줄씩으로 접었어요' + (left.length - done ? ' · ' + (left.length - done) + '개는 확인에 걸려 그대로 둬요' : ''), 'ok', 4000); }
     catch (e) { toast('간추리기 실패 · ' + errMsg(e) + (done ? ' · ' + done + '개는 접혔어요' : ''), 'err'); }
-    finally { heirWait.stop(h); busyOff(); if (draft?.carry === c) draft.sections = splitSections(carryNote(c.base, c.mode, c.who, c.now, heirOf(c))); render(); } }
+    finally { heirWait.stop(h); busyOff(); if (draft?.carry === c) { draft.sections = splitSections(carryNote(c.base, c.mode, c.who, c.now, heirOf(c))); dkSave(); } render(); } }
   function carryNote(memory, mode, who = [], now = '', h = null) {
     if (mode === 'same' || mode === 'back') return memory;
     if (mode === 'heir') return heirNote(memory, h || {});
@@ -9726,6 +9736,8 @@
     const which = forced || nav.ppl;
     if (!snapshot?.note) return emptyBox('아직 정리한 기억이 없어요.');
     const seg = segOverride ?? pplSeg(which);
+    const famOn = lineage.c === chatIdFromPath() && lineage.v.length > 0, famBtn = famOn ? `<button class="bigmap" data-act="famview">🌳 가족 이야기 · ${lineage.v.length + 1}대</button>` : '';
+    if (which === 'map' && famOn && nav.famView) return seg + `<button class="bigmap" data-act="famview">‹ 관계도로 돌아가기</button>` + lineageHtml();
     if (which === 'feel') {
       const fl = feelings();
       const stepLi = (st, now) => `<li class="${now ? 'now' : ''}${st.star ? ' turn' : ''}">
@@ -9808,13 +9820,13 @@
           ${grand.length ? `<div class="rsub">${grand.map(g => `<button data-act="person" data-arg="${esc(g)}"><b>${esc(g)}</b> ${esc(pt(k, g) || pt(g, k))}</button>`).join('')}</div>` : ''}</div>`;
       }).join('');
       const loose2 = names.filter(x => !seen.has(x));
-      return seg + descHtml('map') + `<div class="meta"><span>${names.length}명 · 위에서 중심 인물을 바꿀 수 있어요</span></div>${bigBtn}${centerBar}
+      return seg + descHtml('map') + `<div class="meta"><span>${names.length}명 · 위에서 중심 인물을 바꿀 수 있어요</span></div><div style="display:flex;gap:16px;flex-wrap:wrap">${bigBtn}${famBtn}</div>${centerBar}
         <div class="rcenter">${avB(rootName)}<div><b>${esc(rootName)}</b><small>${esc(ppl.get(rootName) || '')}</small></div></div>
         <div class="rlist">${rows}</div>
         ${loose2.length ? `<div class="muted" style="margin-top:12px">${esc(rootName)}와 직접 이어지지 않은 사람 · ${loose2.map(esc).join(', ')}</div>` : ''}`;
     }
     const loose = names.filter(x => !seen.has(x));
-    return seg + descHtml('map') + `<div class="meta"><span>${names.length}명 · 이름을 누르면 자세히</span></div>${bigBtn}${centerBar}
+    return seg + descHtml('map') + `<div class="meta"><span>${names.length}명 · 이름을 누르면 자세히</span></div><div style="display:flex;gap:16px;flex-wrap:wrap">${bigBtn}${famBtn}</div>${centerBar}
       <div class="tree">
         <button class="tnode root" data-act="person" data-arg="${esc(rootName)}">${avB(rootName)}<b>${esc(rootName)}</b>${ppl.get(rootName) ? `<small>${esc(ppl.get(rootName))}</small>` : ''}</button>
         <div class="trunk"></div>
@@ -10222,10 +10234,11 @@
     const cat = (emo, t, rows) => rows.length ? `<section class="pcat">${t ? `<h5>${emo ? emo + ' ' : ''}${t}</h5>` : ''}${rows.join('')}</section>` : '';
     const nowT = (snapshot?.note?.turns || 0) + freshTurns(), last = lastSeenMap[name] || 0, gone = rel.some(r => r.from === name && /교류\s*없음/.test(r.text));
     const pills = (rgWho(noteMemory()).who.has(name) ? pillSt(`회귀 ${rgWho(noteMemory()).n}회차`, 'rg') : '') + (pr.isUser ? '' : last ? (nowT - last >= 100 ? pillSt(`오래 안 나옴 · ${last}턴`, 'broken') : pillSt(`마지막 등장 ${last}턴`, 'off')) : '') + (gone ? pillSt('교류 없음', 'lost') : '');
-    const meName = [...PROF.entries()].find(([, v]) => v.isUser)?.[0], heroPill = relPill(pairKind(rel, name, meName), 'float:right;margin:2px 0 4px 8px');
+    const meName = [...PROF.entries()].find(([, v]) => v.isUser)?.[0], famRole = (() => { if (!meName || meName === name) return ''; const fl = ((noteMemory() || '').match(new RegExp('【' + meName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '】[^【■]*?\\n\\s*-?\\s*가족\\s*[:：]([^\\n]*)')) || [])[1] || ''; const m = fl.match(new RegExp('(엄마|아빠|어머니|아버지|형|오빠|언니|누나|동생|남동생|여동생|할머니|할아버지)\\s+' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s*(?:[·,/(]|$))')); return m ? m[1] : ''; })(), heroPill = relPill(famRole || pairKind(rel, name, meName), 'float:right;margin:2px 0 4px 8px');
     return `<div class="phero">${avB(name)}<div style="min-width:0;flex:1">${pr.isUser || !meName ? `<span class="pg-hw pcw"><button class="pcchk" data-act="pcset" data-arg="${esc(name)}" aria-pressed="${!!pr.isUser}">유저</button>${pr.isUser && pregMode && pregWhoDefault(noteMemory() || '').male ? `<button class="pcchk" data-act="pregmale" aria-pressed="${!!preg?.maleOk}" aria-label="남성 임신 허용">남성 임신</button>` : ''}<details class="pg-hq"${nav.pcHelp ? ' open' : ''}><summary class="nf-q" data-act="pchelp" aria-label="유저 설명">?</summary><div class="pg-hb"><b>내 캐릭터 표시</b><p>켜면 임테기·임신이 이 사람 기준</p></div></details></span>` : ''}${heroPill}<b>${esc(name)}</b>${pr.tag ? `<em>${esc(pr.tag)}</em>` : ''}${pills ? `<div class="ppills">${pills}</div>` : ''}${(d => { if (!d) return '<p>인물 칸에 설명이 없어요</p>';
       const nz = s => String(s).replace(/[(（][^)）]*[)）]/g, '').replace(/[\s·,]/g, ''), tags = String(pr.tag || '').split(/\s*·\s*/).map(nz).filter(t => t.length >= 3);
-      const ps = d.split(/\s+·\s+(?![^(（]*[)）])|,\s+(?![^(（]*[)）])/).filter(x => x && !tags.some(t => nz(x).includes(t) || (nz(x).length >= 3 && t.includes(nz(x))))), sh = ps.filter(x => x.length <= 16), lg = ps.filter(x => x.length > 16);
+      const tail = (String(pr.tag || '').trim().match(/(?:^|\s)([가-힣]{2,})$/) || [])[1] || '';
+      const ps = d.split(/\s+·\s+(?![^(（]*[)）])|,\s+(?![^(（]*[)）])/).filter(x => x && !tags.some(t => nz(x).includes(t) || (nz(x).length >= 3 && t.includes(nz(x)))) && !(tail && /의\s/.test(x) && nz(x).endsWith(tail))), sh = ps.filter(x => x.length <= 16), lg = ps.filter(x => x.length > 16);
       return (sh.length ? `<p class="pchips">${sh.map(x => `<span>${esc(x)}</span>`).join('')}</p>` : '') + (lg.length ? `<p>${esc(lg.join(' · '))}</p>` : ''); })(ppl.get(name))}${pr.family ? `<p class="pnt"><i>가족</i>${esc(pr.family)}</p>` : ''}${pr.story ? `<p class="pnt"><i>사연</i>${esc(pr.story)}</p>` : ''}${pr.worry ? `<p class="pnt"><i>고민</i>${esc(pr.worry)}</p>` : ''}${pr.plan ? `<p class="pnt"><i>계획</i>${esc(pr.plan)}</p>` : ''}</div></div>
       ${
         cat('', '관계 · 마음 · 호칭', relRows.length ? ['<div class="pl-card">' + relRows.join('') + '</div>'] : []) || emptyBox('아직 정리된 관계가 없어요.')}
@@ -10745,7 +10758,7 @@
       : nav.tab === 'phone' ? (nav.dev === 'pc' ? pcHtml() : nav.dev === 'board' ? boardHtml() : nav.dev === 'news' ? newsHtml() : nav.dev === 'wiki' ? wikiHtml() : nav.dev === 'live' ? liveHtml() : nav.dev === 'bet' ? betHtml() : nav.dev === 'if' ? ifHtml() : nav.dev === 'talk' ? talkHtml() : nav.dev === 'rv' ? rvHtml() : nav.dev === 'gc' ? gcHtml() : phoneHtml())
       : nav.tab === 'story' ? memoryHtml(STORY_TABS)
       : nav.tab === 'now' ? memoryHtml(NOW_TABS, k => pplSeg('now:' + k))
-      : nav.tab === 'people' ? peopleHtml() + (nav.ppl === 'map' ? lineageHtml() : '')
+      : nav.tab === 'people' ? peopleHtml()
       : nav.tab === 'feel' ? (snapshot?.note ? peopleHtml('feel', '') : emptyBox('아직 정리한 기억이 없어요.'))
       : nav.tab === 'fixed' ? fixedHtml()
       : nav.tab === 'settings' ? settingsHtml()
@@ -11147,7 +11160,7 @@
       { const L = snap.all || [], end = L[L.length - 1], seen = leakSeen.c === chatId && Date.now() - leakSeen.at < 6e5;
         if (end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && (seen || injectOn && !noteBusy() && !(cutLeak.seen ||= new Set()).has(msgId(end)) && LEAK_RE.test(msgText(end)))) { if (seen) leakSeen.c = ''; (cutLeak.seen ||= new Set()).add(msgId(end)); cutLeak(chatId, end, snap.note?.carrierId).catch(e => logErr('노트', '따라 쓴 노트 안내 지우기 실패 · ' + e.message, chatId)); }
         const k = snap.note?.copyId, cm = k && L.find(x => msgId(x) === k); if (cm && injectOn && !noteBusy() && !moving && !(cutLeak.seen ||= new Set()).has('c' + k)) { cutLeak.seen.add('c' + k); cutLeak(chatId, cm, snap.note.carrierId, true).catch(e => logErr('노트', '따라 쓴 노트 지우기 실패 · ' + e.message, chatId)); } }
-      { const L = snap.all || [], end = L[L.length - 1], id = msgId(end); if (numFixOn && end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && !noteBusy() && !moving && !(numFix.seen ||= new Set()).has(id)) { numFix.seen.add(id); if (numFixText(msgText(end)) !== msgText(end)) numFix(chatId, id).catch(e => logErr('숫자 읽기', '고치기 실패 · ' + errMsg(e), chatId)); } }
+      if (numFixOn && !noteBusy() && !moving) for (const end of (snap.all || []).filter(m => msgRole(m) === 'assistant' && (!m.status || m.status === 'end')).slice(-3)) { const id = msgId(end); if (!id || (numFix.seen ||= new Set()).has(id)) continue; numFix.seen.add(id); if (numFixText(msgText(end)) !== msgText(end)) numFix(chatId, id).catch(e => logErr('숫자 읽기', '고치기 실패 · ' + errMsg(e), chatId)); }
       { const L = snap.all || [], end = L[L.length - 1], id = msgId(end); if (sumWipeOn && sceneOn && end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end') && !(sumWipe.seen ||= new Set()).has(id)) { sumWipe.seen.add(id); for (const ms of [3000, 12000]) setTimeout(() => { if (chatIdFromPath() === chatId) sumWipe(false, true); }, ms); } }
       { const L = snap.all || [], end = L[L.length - 1]; if (sceneOn && injectOn && !IS_STAY && !moveSty.off && sentHere(chatId) && end && msgRole(end) === 'assistant' && (!end.status || end.status === 'end')) { const old = L.filter(m => msgRole(m) === 'user').slice(0, -1).filter(m => msgText(m).includes('MEMO_STY ')).slice(-2); if (old.length) setTimeout(() => moveSty(chatId, old), 5000); } }
       const talked = snap.all.some(m => msgRole(m) === 'user');
@@ -11648,7 +11661,7 @@
         if (now.all.findIndex(m => msgId(m) === oldId) > now.all.findIndex(m => msgId(m) === msgId(carrier))) await drop; }
       const ltmNew = draft.before && !draft.restore && !draft.carry && String(await getValue('ltmAsk', 'on')) !== 'off' ? await ltmQueue(chatId, draft.before.memory, memory, draft.turns) : 0;
       if (draft.pinMove?.length) { for (const [a, b] of draft.pinMove) { injPins.delete(a); injPins.add(b); } await setValue('pins:' + chatId, JSON.stringify([...injPins])); }
-      const step = draft.step, back = draft.back; draft = null; nav = { ...fresh(), ...(back || {}) };
+      const step = draft.step, back = draft.back; dkDrop(draft.chat); draft = null; nav = { ...fresh(), ...(back || {}) };
       toast(parked ? '저장했어요. 채팅에는 안 넣었어요(채팅에 넣기 꺼짐).' : '넣었어요. 이제 앱에서 이어서 RP하면 돼요.', 'ok', 3500);
       if (heirProfOpen.go === chatId) { heirProfOpen.go = ''; setTimeout(() => { if (chatIdFromPath() === chatId) { heirProfOpen(); } }, 800); }
       await refresh(); lap('다시 읽기');
@@ -11992,6 +12005,7 @@
       case 'injsec': { const cid = chatIdFromPath(); if (!cid) return; const [k, v] = String(arg).split('|');
         injSet = { ...injSet, secs: { ...injSet.secs, [k]: v } };
         await setValue('injset:' + cid, JSON.stringify(injSet)); keepScroll(render); return reinject(cid); }
+      case 'famview': nav.famView = !nav.famView; render(); out('main').scrollTop = 0; return;
       case 'relpill': relPillOn = !relPillOn; await setValue('relPill', relPillOn ? 'on' : 'off'); render.keepGraph = true; return keepScroll(render);
       case 'sumwipe': if (el.checked && !confirm('크랙 요약 메모리의 단기 기억·관계도·목표를 생길 때마다 지울까요?\n\n· 크랙은 방금 새로 쓴 칸만, 그 턴에만 지우게 해 줘요 → AI 답이 끝나면 조아가 바로 지워요\n· 예전에 잠긴 칸은 못 지울 수 있어요(결과는 기록에 남아요)\n· 지운 건 되돌릴 수 없어요\n· 웹 모드인 방에서만 지워요')) { el.checked = false; return; }
         sumWipeOn = !!el.checked; await setValue('sumWipe', sumWipeOn ? 'on' : 'off'); toast(sumWipeOn ? '단기 기억·관계도·목표 지우기를 켰어요 · 지금 한 번 지워 볼게요' : '단기 기억·관계도·목표 지우기를 껐어요', 'ok', 3000); render(); if (sumWipeOn) sumWipe(true); return;
@@ -12586,7 +12600,7 @@
       case 'editpart': nav.part = arg === 'new' || arg === 'all' ? arg : Number(arg); render(); out('main').scrollTop = 0; return;
       case 'pvEdit': nav.view = 'pvEdit'; nav.key = arg; nav.part = null; nav.lines = false; render(); return;
       case 'back':
-        if (nav.view === 'preview') { if (!confirm('정리한 결과를 버릴까요?')) return; draft = null; nav.view = null; }
+        if (nav.view === 'preview') { if (!confirm('정리한 결과를 버릴까요?')) return; dkDrop(draft?.chat); draft = null; nav.view = null; }
         else if ((nav.view === 'pvEdit' || nav.view === 'edit') && nav.part != null && editHasList(nav.key)) nav.part = null;
         else if (nav.view === 'pvEdit') nav.view = 'preview';
         else if (nav.view === 'edit') { nav.view = nav.prevView || null; nav.key = nav.prevKey || null; }
@@ -12885,7 +12899,7 @@
       await Promise.all(srcs.map(async s => imgs.set(s, await capImg(s))));
       { const fm = new Map(); for (const b of bubs) for (const i of b.items) if (i.t === 'ch') fm.set(i.font, (fm.get(i.font) || '') + i.ch);
         await Promise.all([...fm].map(([f, t]) => document.fonts?.load(f, t).catch(() => {}))); }
-      const scr = document.querySelector('.bg-bg_screen'), pageBg = scr && !capClear(getComputedStyle(scr).backgroundColor) ? getComputedStyle(scr).backgroundColor : '#ffffff';
+      const scr = document.querySelector('.bg-bg_screen'), pageBg = (() => { for (let e = list[0]?.parentElement; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!capClear(c)) return c; } return scr && !capClear(getComputedStyle(scr).backgroundColor) ? getComputedStyle(scr).backgroundColor : '#ffffff'; })();
       const S = 3;
       const stamp = (d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`)(new Date());
       const job = { els: list, mask: cap.mask, bubs, imgs, pageBg, S, stamp, sep: cap.sep && bubs.length > 1, pad: 14, lost: srcs.filter(s => !imgs.get(s)).length };
@@ -13073,16 +13087,20 @@
     await autoAttend(true); if (String(await getValue('attendDay', '')) === day) return;
     attendMiss = day; if (isOpen()) render(); pageToast(slot === '2350' ? '⚠ 10분 뒤 자정이에요 · 오늘 크랙 출석이 아직 안 됐어요 · 조아메모리 위 빨간 글씨를 눌러 주세요' : '⚠ 오늘 크랙 출석이 아직 안 됐어요 · 조아메모리 위 빨간 글씨를 누르면 바로 출석해요'); }, 60000);
   setTimeout(autoAttend, 4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoAttend(); });
+  const dkSave = () => { try { if (draft?.chat && (draft.fromFile || draft.carry) && !draft.restore) GM_setValue('dk:' + draft.chat, JSON.stringify({ at: Date.now(), d: draft })); } catch (_) {} };
+  const dkDrop = c => { try { if (c) GM_setValue('dk:' + c, ''); } catch (_) {} };
+  const dkLoad = c => { try { const k = JSON.parse(String(GM_getValue('dk:' + c, '') || 'null')); if (!k?.d || Date.now() - k.at > 864e5 || draft || chatIdFromPath() !== c) return; draft = k.d; nav.view = 'preview'; render(); toast('아까 만들던 결과를 다시 띄웠어요 · [채팅에 넣기]를 눌러야 저장돼요', 'info', 6000); } catch (_) {} };
+  addEventListener('pagehide', dkSave);
   let lastPath = '';
   setInterval(() => {
     const nowChat = chatIdFromPath() || location.pathname; if (nowChat === lastPath) return;
     lastPath = nowChat; document.documentElement.classList.toggle('jm-chat', !!chatIdFromPath()); setTimeout(mdlScore, 1500); setTimeout(mdlScore, 4000); autoAttend();
-    openSheet(false);
+    openSheet(false); dkSave();
     snapshot = null; draft = null; nav = { ...fresh(), gsOn: nav.gsOn }; histList = []; histLast = null; histN = 0;
     fullNote = null; origMap = {}; packSig = {}; OWC.clear(); PKH.clear(); tlOld = tlCalDraw = null; tlDu = { c: '', v: { o: {}, m: [] } }; injPins = new Set(); refresh.n = (refresh.n || 0) + 1; loading = false;
     inlineBtn.remove(); capBtn.remove(); if (cap.on) capOff();
     placeInlineButton();
     render();
-    if (chatIdFromPath()) setTimeout(() => refresh().then(openAuto), 500);
+    if (chatIdFromPath()) { const c = chatIdFromPath(); setTimeout(() => refresh().then(() => { dkLoad(c); return openAuto(); }), 500); }
   }, 300);
 })();
