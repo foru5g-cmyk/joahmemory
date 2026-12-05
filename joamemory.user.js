@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.139
+// @version      6.0.140
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6321,7 +6321,10 @@
   const heirIn = (t, a) => { for (let i = t.indexOf(a); i >= 0; i = t.indexOf(a, i + 1)) if (!i || !/[가-힣]/.test(t[i - 1])) return true; return false; };
   const heirEnd = b => heirDay((String(b?.line || '').match(/~\s*(\d{4}\.\d{1,2}\.\d{1,2})/) || [])[1]);
   const heirRoomDay = () => { for (const m of [...(snapshot?.all || [])].reverse().filter(m => msgRole(m) === 'assistant').slice(0, 3)) { const hd = headTxt(stripBlocks(msgText(m))), x = /년차|\d{4}\s*(?:[.\-/·]|[년年])/.test(hd) ? P_DAY2(hd) : null; if (x != null) return x; } return null; };
-  const heirAdult = c => { const h = c?.h; if (!h?.heir || h.date || h.age) return false; const k = heirCalc(c.base, heirOf(c)); if (k.age == null || k.age >= 18) return false; h.age = '20'; return true; };
+  const heirAdult = c => { const h = c?.h; if (!h?.heir || h.date || h.age) return false; const k = heirCalc(c.base, heirOf(c)); if (k.age == null || k.age >= 18) return false;
+    const m = k.bd != null && k.d0 != null ? P_STR(k.d0).match(/^(\d{4})(\.\d{1,2}\.\d{1,2})$/) : null;
+    if (m) for (const add of [20 - k.age, 21 - k.age]) { const d = (+m[1] + add) + m[2]; if (heirDay(d) != null && heirCalc(c.base, { ...heirOf(c), date: d }).age === 20) { h.date = d; return true; } }
+    h.age = '20'; return true; };
   function heirCalc(memory, { heir = '', date = '', born = '', age: want = '', preg = '' } = {}) {
     const L = splitSections(memory), body = k => L.find(x => x.key === k)?.body || '', ev = ['이정표', '날짜로그'].flatMap(k => itemBlocks(body(k)).items).filter(it => !it.del);
     const nb = body('현재상태'), n0 = P_DAY(nb) ?? P_DAY2(nb), d0 = [n0, ...ev.map(it => P_DAY(it.lines[0]))].filter(x => x != null && (n0 == null || P_GAP(n0, x) != null)).reduce((a, x) => a == null || x > a ? x : a, null);
