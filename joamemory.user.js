@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.111
+// @version      6.0.112
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3351,7 +3351,8 @@
   }
   const sizeOf = t => utf16On ? Math.min(utf8Bytes(t), utf16Bytes(t)) : utf8Bytes(t);
   const WR_SAME = new Map(), wrHash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0) + ':' + t.length; };
-  async function writeMessage(chatId, id, nextText, page = null) {
+  async function writeMessage(chatId, id, nextText, page = null) { try { return await writeMessage0(chatId, id, nextText, page); } catch (e) { if (/수정할 수 없|에러 메시지/.test(String(e?.message))) NO_CARRIER.add(String(id)); throw e; } }
+  async function writeMessage0(chatId, id, nextText, page = null) {
     const block = (nextText.match(V3_RE) || []).pop();
     const wk = chatId + '|' + id, wh = block ? wrHash(nextText) : '', wp = WR_SAME.get(wk), wNow = Date.now();
     const wTimes = wp && wp.h === wh ? wp.t.filter(x => wNow - x < 60000) : [];
@@ -10617,7 +10618,7 @@
     let whole = whole0 !== undefined ? whole0 : await wholeOf(chatId, n);
     if (!whole && !n.sel) { await saveFull(chatId, n.upto, n.memory, n.turns, n.at); whole = n.memory; }
     try { await writeMessage(chatId, msgId(carrier), stripBlocks(msgText(carrier)).trimEnd() + buildBlock(whole || n.memory, n.upto, n.turns, n.at || undefined, n.by || '', n.sel && !whole), snap.first?.list); }
-    catch (e) { if (!/수정할 수 없|에러 메시지/.test(String(e?.message)) || NO_CARRIER.has(msgId(carrier))) throw e; NO_CARRIER.add(msgId(carrier)); return moveNote(chatId, snap); }
+    catch (e) { if (!NO_CARRIER.has(msgId(carrier)) || pickCarrier(snap.all) === carrier) throw e; return moveNote(chatId, snap); }
     try { await dropOldNote(chatId, n.carrierId, msgText(snap.all.find(m => msgId(m) === n.carrierId)), snap.first?.list); } catch (_) {  }
     return true;
   }
@@ -11425,7 +11426,7 @@
         if (apply.auto && !mineNewer) { logErr('자동 정리', `정리하는 사이 다른 기기 노트(1~${other?.turns || 0}턴)가 먼저 들어와서 이 정리(1~${draft.turns}턴)는 버림`, chatId); draft = null; nav.view = null; return; }
         if (!apply.auto && !confirm(msg)) { toast('넣지 않았어요. 새로고침하면 최신 노트로 이어서 정리돼요.', 'info', 4000); return; }
       }
-      const carrier = pickCarrier(now.all), parked = !!now.note?.parked || !injectOn;
+      let carrier = pickCarrier(now.all); const parked = !!now.note?.parked || !injectOn;
       if (!carrier && !parked) throw new Error('노트를 붙일 AI 답변을 찾지 못했어요.');
       if (parked) await park(chatId, memory, draft.uptoId, draft.turns);
       const savedAt = new Date().toISOString(); await memTouch(chatId);
@@ -11437,7 +11438,7 @@
       if (draft.restore && draft.loveBack && loveChat === chatId) { try { lovePut(JSON.parse(draft.loveBack)); } catch (_) {} }
       if (draft.carry?.mode === 'rback' && preg) { const bd = storyDay(noPast(draft.carry.base)); if (bd != null) pregRegress(bd, draft, await pregAt(chatId, draft.carry.T)); }
       if (!parked) await updateInjCtx(chatId, snapshot, memory, stripBlocks(msgText([...(snapshot?.all || [])].reverse().find(m => msgRole(m) === 'user') || {})), true); lap('뜻 검색·고르기');
-      if (!parked) await writeMessage(chatId, msgId(carrier), stripBlocks(msgText(carrier)).trimEnd() + buildBlock(memory, draft.uptoId, draft.turns, savedAt));
+      if (!parked) { const put = () => writeMessage(chatId, msgId(carrier), stripBlocks(msgText(carrier)).trimEnd() + buildBlock(memory, draft.uptoId, draft.turns, savedAt)); try { await put(); } catch (e) { const c2 = NO_CARRIER.has(msgId(carrier)) && pickCarrier(now.all); if (!c2 || c2 === carrier) throw e; carrier = c2; await put(); } }
       ownUpto = draft.uptoId; lap('채팅에 쓰기');
       if (sceneOn && draft.before?.memory && !draft.restore && !draft.carry) await origKeep(chatId, [[draft.before.memory, memory]]);
       await saveFull(chatId, draft.uptoId, memory, draft.turns, savedAt); ltmWipe(); sumWipe(); if (styAutoOn) { const sr = summarize.sty || ''; summarize.sty = '';  setTimeout(() => styleCheck(true, 0, sr).catch(() => {}), 8000); }
