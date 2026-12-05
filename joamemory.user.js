@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.149
+// @version      6.0.150
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -223,7 +223,9 @@
   }
   let gDownUntil = 0; const netDown = url => { if (/googleapis.com/.test(String(url))) gDownUntil = Date.now() + 300000; };
   const netHost = url => { try { return ' · ' + new URL(url).host; } catch (_) { return ''; } };
-  let fetchSaid = '';
+  let fetchSaid = '', pureF;
+  const isNative = fn => { try { return typeof fn === 'function' && /\{\s*\[native code\]\s*\}\s*$/.test(Function.prototype.toString.call(fn)); } catch (_) { return false; } };
+  const pureFetch = () => { if (pureF !== undefined) return pureF; pureF = null; try { if (isNative(fetch)) return (pureF = fetch.bind(globalThis)); const f = document.createElement('iframe'); f.style.display = 'none'; document.documentElement.appendChild(f); const w = f.contentWindow; if (w && isNative(w.fetch)) pureF = w.fetch.bind(w); } catch (_) {} return pureF; };
   function requestRaw(method, url, { body, headers = {}, timeout = 30000, onProgress, idle0 = false } = {}) {
     return new Promise((res0, rej0) => {
       if (!gmRequest) { rej0(new Error('확장 프로그램이 외부 요청을 허용하지 않았어요.')); return; }
@@ -238,9 +240,9 @@
           let msg = ''; try { const j = JSON.parse(r.responseText); msg = (Array.isArray(j) ? j[0] : j)?.error?.message || ''; } catch (_) {}
           reject(new Error(`HTTP ${r.status}${msg ? ' · ' + msg : ''}`)); },
         ontimeout: () => reject(new Error('응답 시간이 초과됐어요.')), onerror: r => { const err = new Error('네트워크 요청에 실패했어요.' + (r?.error || r?.statusText ? ' (' + String(r.error || r.statusText).slice(0, 80) + ')' : '') + netHost(url));
-          if (len || !/^https:\/\/[a-z0-9.-]*googleapis\.com\//.test(url) || typeof fetch !== 'function') { netDown(url); return reject(err); }
+          if (len || !/^https:\/\/[a-z0-9.-]*googleapis\.com\//.test(url) || !pureFetch()) { netDown(url); return reject(err); }
           (async () => { const ac = new AbortController(); let stop = 0; const arm = () => { stop = setTimeout(() => { if (Date.now() - last > quiet) ac.abort(); else arm(); }, 5000); }; arm(); last = Date.now(); let text = '';
-            try { const rr = await fetch(url, { method, signal: ac.signal, cache: 'no-store', headers: { 'Content-Type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
+            try { const rr = await pureFetch()(url, { method, signal: ac.signal, cache: 'no-store', headers: { 'Content-Type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
               const rd = rr.body?.getReader?.(), dec = new TextDecoder(); if (rd) for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); len = text.length; last = Date.now(); try { onProgress?.(text); } catch (_) {} } else text = await rr.text();
               if (!fetchSaid.includes(new URL(url).host)) { fetchSaid += ' ' + new URL(url).host; logErr('연동', '확장 프로그램 길이 끊겨서 브라우저 길로 다시 보냄 · ' + new URL(url).host); }
               if (rr.ok) resolve(text); else { let msg = ''; try { const j = JSON.parse(text); msg = (Array.isArray(j) ? j[0] : j)?.error?.message || ''; } catch (_) {} reject(new Error(`HTTP ${rr.status}${msg ? ' · ' + msg : ''}`)); } }
