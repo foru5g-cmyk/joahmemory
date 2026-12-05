@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.134
+// @version      6.0.135
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6387,7 +6387,10 @@
     const mine2 = itemBlocks(splitSections(heirNote(c.base, h)).find(x => x.key === '인물')?.body || '').items.find(it => (it.lines[0].match(/【([^】]+)】/) || [])[1]?.trim() === h.heir), sex = (mine2?.lines.find(l => /^-\s*프로필:/.test(l)) || '').split(/\s*·\s*/).map(x => x.trim()).find(x => /^(여|남|여성|남성|여자|남자)$/.test(x)) || '';
     const tags = mine2 ? mine2.lines[0].replace(/^.*】\s*/, '').split(/\s+·\s+/).map(x => x.trim()).filter(Boolean) : [], born = k.bd != null && !k.set ? P_STR(k.bd).slice(0, 4) + '년생' : '';
     const info = mine2 ? [...(heirProfName(h.heir) !== h.heir ? ['이름: ' + h.heir] : []), [sex === '여성' || sex === '여자' ? '여자' : sex === '남성' || sex === '남자' ? '남자' : sex === '여' ? '여자' : sex === '남' ? '남자' : '', ...tags.map((x, i) => !i && /^\d+\s*(세|살)/.test(x) ? born || x.replace(/[(（].*$/, '').replace(/세$/, '살') : x)].filter(Boolean).join('/'), ...mine2.lines.slice(1).filter(l => /^-\s*가족:/.test(l)).map(l => l.replace(/^-\s*/, ''))].join('\n') : '';
-    return { info, who, mom: k.book?.who || '', dad: k.book?.father || '', kid: h.heir, from: days.length ? P_STR(Math.min(...days)) : '', to: k.d0 != null ? P_STR(k.d0) : '', turns: c.srcTurns || 0, events: logItems(c.base).filter(it => since == null || mine(P_DAY(it.lines[0]))).length, start: k.d1 != null ? P_STR(k.d1) : '',
+    if (who.length < 2) { const kid = itemBlocks(body('인물')).items.find(it => (it.lines[0].match(/【([^】]+)】/) || [])[1]?.trim() === h.heir), fam = String((kid?.lines || []).find(l => /^-\s*가족:/.test(l)) || '').replace(/^-\s*가족:/, '').split(/\s*·\s*/).map(x => x.trim().replace(/^(엄마|아빠|어머니|아버지|모|부)\s*/, '').trim()).filter(Boolean); for (const n of fam) if (who.length < 2 && !who.includes(n) && ppl.some(p => p.name === n)) who.push(n); }
+    const tagOf = n => { const it = itemBlocks(body('인물')).items.find(it => (it.lines[0].match(/【([^】]+)】/) || [])[1]?.trim() === n); return it ? it.lines[0].replace(/^.*】\s*/, '').split(/\s+·\s+/).filter(x => x && !/^(?:만\s*)?\d+\s*(?:세|살)/.test(x)).slice(0, 16).join(' · ').slice(0, 320) : ''; };
+    const genes = Object.fromEntries(who.map(n => [n, tagOf(n)]).filter(x => x[1]));
+    return { info, genes, who, mom: k.book?.who || '', dad: k.book?.father || '', kid: h.heir, from: days.length ? P_STR(Math.min(...days)) : '', to: k.d0 != null ? P_STR(k.d0) : '', turns: c.srcTurns || 0, events: logItems(c.base).filter(it => since == null || mine(P_DAY(it.lines[0]))).length, start: k.d1 != null ? P_STR(k.d1) : '',
       marks: marks.sort((a, b) => a.n - b.n).slice(0, 4).map(m => ({ d: P_STR(m.n), t: m.t })) }; }
   function lineageHtml() { const cid = chatIdFromPath(), g = lineage.c === cid ? lineage.v : []; if (!g.length) return '';
     const ym = d => String(d || '').replace(/^(\d{4}\.\d{2})\.\d{2}$/, '$1'), ic = t => /결혼|약혼/.test(t) ? '💍' : /출산|탄생|태어|낳/.test(t) ? '👶' : '💞', known = people();
@@ -6402,20 +6405,20 @@
   const heirWaitText = w => '⏳ ' + w.label + ' · ' + Math.round((Date.now() - w.at) / 1000) + '초' + (Date.now() - w.at > 60000 ? ' · 오래 걸리네요, AI가 느린가 봐요(새로고침하면 멈춰요)' : '');
   function heirWait(h, k, label) { clearInterval(heirWait.t); h.wait = { k, label, at: h.wait?.k === k ? h.wait.at : Date.now() }; heirWait.t = setInterval(() => { const el = out('heirwait'); if (el && h.wait) el.textContent = heirWaitText(h.wait); }, 1000); }
   heirWait.stop = h => { clearInterval(heirWait.t); if (h) delete h.wait; };
-  const LOOK_PROMPT = ['부모의 외형과 성격을 물려받은 자녀의 외형과 성격을 정한다. 출력은 세 줄뿐이다. 첫 줄은 "외형: " 뒤에 외형 조각, 둘째 줄은 "성격: " 뒤에 성격 조각을 " · "로 이어 쓴다. 셋째 줄은 "풀이: " 뒤에 위 조각마다 누구에게서 왔는지를 "조각=엄마", "조각=아빠", "조각=둘 사이", "조각=자기만의 것" 꼴로 " · "로 이어 쓴다. 그 밖의 설명·이름·옷은 쓰지 않는다.',
-    '- 성격 조각은 5~7개, 하나에 15자 이내. 엄마 카드의 성격 표현에서 1~2개, 아빠 카드의 성격 표현에서 1~2개만 물려받는다(카드의 낱말을 살려서).',
-    '- 나머지 2~3개는 부모 누구에게도 없는 이 아이만의 성격으로 정한다. 입력의 [기질 씨앗]에서 출발해 구체적으로 풀어 쓰고, 부모와 정반대여도 된다. 부모 성격을 말만 바꿔 되풀이하지 않는다.',
-    '- 성격은 두루뭉술한 낱말(다정함·활발함·착함·밝음·유쾌함)만 쓰지 않는다. 언제 어떻게 드러나는지 보이게 쓴다. 예: 낯선 사람 앞 무뚝뚝 · 좋아하면 직진 · 화나면 입 꾹 · 수집벽 · 지고는 못 삼. 부모의 말버릇이나 습관이 카드에 있으면 하나쯤 물려줘도 된다.',
-    '- [아이]에 이미 적힌 성격은 그대로 살린다. 직업·과거 사건에서 나온 것(군인 말투, 상처)은 물려주지 않는다.',
-    '- 외형 조각은 8~12개, 하나에 10자 이내의 꼬리표, 명사로 끝낸다. 문장·서술어(~하다, ~이다, ~함)와 이유 설명은 쓰지 않고 꾸밈말은 하나만 붙인다. 예: 은회색 생머리 · 녹색 눈 · 백옥 피부 · 깊은 보조개 · 입꼬리 옆 작은 점 · 토끼상 · 168cm · 아담한 체형',
-    '- 머리색·머릿결, 눈 색·눈매, 피부 톤, 얼굴형·인상, 키, 체형을 차례로 정한다. 부위마다 엄마나 아빠 한쪽을 닮게 하거나 둘 사이로 정한다.',
-    '- 외형 줄과 성격 줄에는 누구를 닮았는지 쓰지 않는다. "엄마", "아빠", "닮은"이라는 말 없이 생김새만 쓴다(누구에게서 왔는지는 풀이 줄에만). 예: 은회색 머리 · 녹색 눈 · 또렷한 눈매 · 흰 피부 · 양볼 보조개',
-    '- [아이]에 적힌 나이의 지금 모습을 쓴다. 아기 때 모습(배냇머리·신생아·아기 체형)은 그 나이에 맞게 자란 모습으로 바꿔 쓴다. 키는 하나 넣는다: 엄마 키와 아빠 키를 적당히 섞어, 그 나이와 성별에 자연스러운 cm 숫자로 정한다. 꼭 가운데일 필요는 없고 한쪽을 더 닮아도 된다.',
-    '- 부모 카드에 적힌 세부(점·보조개·주근깨·덧니·손 모양 같은 것)는 한두 가지만 물려준다. 흉터·문신·염색·피어싱처럼 살면서 생긴 것은 물려주지 않는다.',
-    '- [아이]에 이미 적힌 외형은 그대로 살려서 넣고, 그것과 어긋나는 조각은 쓰지 않는다.',
-    '- 키와 체형은 [아이]의 나이와 성별에 맞춘다. 가슴·골반 같은 몸매 치수는 성인이고 부모 카드에 그런 항목이 적혀 있을 때만 쓴다. 미성년이면 쓰지 않는다.',
-    '- 엄마 쪽 특징과 아빠 쪽 특징이 각각 3가지 이상 들어가게 고르게 섞는다. 한쪽만 닮게 하지 않는다.',
-    '- 성적인 기능이나 성감에 대한 묘사는 부모 카드에 있어도 옮기지 않는다.',
+  const LOOK_PROMPT = ['부모(와 윗대)의 생김새와 성격을 물려받은 자녀 한 사람의 외형과 성격을 정한다. 출력은 세 줄뿐이다. 첫 줄은 "외형: " 뒤에 외형 조각, 둘째 줄은 "성격: " 뒤에 성격 조각을 " · "로 이어 쓴다. 셋째 줄은 "풀이: " 뒤에 위 조각마다 어디서 왔는지를 "조각=엄마", "조각=아빠", "조각=둘 사이", "조각=자기만의 것" 꼴로 " · "로 이어 쓴다. 그 밖의 설명·이름·옷은 쓰지 않는다.',
+    '- 이 지침의 예시는 모양만 보여 준다. 예시에 나온 낱말을 그대로 쓰지 않는다. 입력의 [지난 결과]에 있는 조각과 같거나 비슷한 표현도 다시 쓰지 않고, 이번엔 다른 조합으로 만든다.',
+    '- 조각은 2~10자의 짧은 명사형 꼬리표. 문장·서술어(~하다, ~이다, ~함)·비유(~처럼, ~같은)·이유 설명은 쓰지 않는다. 뼈대 설명 말고 눈에 보이는 결과로 쓴다. 모양 예: 우윳빛 피부 · 볼 짚는 버릇',
+    '- 외형 조각은 10~13개. 다음을 빠짐없이 하나씩 넣는다: ①눈(색·눈매) ②머리(색·결) ③피부 ④얼굴의 세부(점·보조개·주근깨·덧니 같은 것, 위치까지) ⑤몸의 특징(부위별 살집·선) ⑥향·체취 ⑦"○○상" ⑧매력·미모를 이름 붙인 꼬리표 ⑨키(cm) ⑩체형. 남는 자리는 손·목소리·버릇 같은 것으로 채운다.',
+    '- 유전: 부위마다 엄마를 닮게, 아빠를 닮게, 둘 사이로, 또는 누구와도 다르게(돌연변이처럼) 정한다. 엄마 쪽과 아빠 쪽이 각각 3가지 이상 들어가고, 누구와도 다른 것도 1~2가지 있어야 한다. 한쪽만 닮게 하지 않는다. 외형 줄과 성격 줄에는 "엄마", "아빠", "닮은"이라는 말을 쓰지 않는다(어디서 왔는지는 풀이 줄에만).',
+    '- 부모 카드에 적힌 세부(점·보조개·주근깨·덧니·손 모양·향 같은 것)는 한두 가지만 물려주고, 흉터·문신·염색·피어싱처럼 살면서 생긴 것은 물려주지 않는다.',
+    '- [아이]에 이미 적힌 외형·성격은 살려서 넣고, 그것과 어긋나는 조각은 쓰지 않는다.',
+    '- [아이]에 적힌 나이의 지금 모습을 쓴다. 아기 때 모습(배냇머리·신생아·아기 체형·아기 키)은 그 나이에 맞게 자란 모습으로 바꿔 쓴다.',
+    '- 키는 하나 넣는다: 엄마 키와 아빠 키를 적당히 섞어, 그 나이와 성별에 자연스러운 cm 숫자로 정한다. 꼭 가운데일 필요는 없고 한쪽을 더 닮거나 둘보다 크거나 작아도 된다.',
+    '- 몸의 특징은 [아이]의 나이와 성별에 맞춘다. 성인이면 부모 카드에 있는 몸매 항목(가슴·골반·어깨·살집 같은 것)을 그 성별에 맞게 물려받아 쓴다. 미성년이면 몸매 항목은 쓰지 않는다. 성적인 기능이나 성감에 대한 묘사는 부모 카드에 있어도 옮기지 않는다.',
+    '- 성격 조각은 5~7개. 엄마 카드의 성격 표현에서 1~2개, 아빠 카드의 성격 표현에서 1~2개만 물려받는다(카드의 낱말을 살려서).',
+    '- 나머지 성격 2~3개는 부모 누구에게도 없는 이 아이만의 것으로 정한다. 입력의 [기질 씨앗]에서 출발해 구체적으로 풀어 쓰고, 부모와 정반대여도 된다. 부모 성격을 말만 바꿔 되풀이하지 않는다.',
+    '- 성격은 두루뭉술한 낱말(다정함·활발함·착함·밝음·유쾌함)만 쓰지 않는다. 뻔한 조합을 피하고, 언제 어떻게 드러나는지 보이는 의외의 꼬리표를 하나 이상 넣는다. 부모의 말버릇이나 습관이 카드에 있으면 하나쯤 물려줘도 된다. 직업·과거 사건에서 나온 것(군인 말투, 상처)은 물려주지 않는다.',
+    '- 입력의 [격세 유전]에 이름이 있으면, 외형(눈 색·머리색 같은 것)이나 성격 한두 가지를 부모를 건너뛰어 그 사람에게서 물려받게 한다. "없음"이면 윗대에게서는 물려받지 않는다. 풀이 줄에는 "조각=할머니 쪽", "조각=할아버지 쪽", "조각=증조 쪽"처럼 그 사람 이름과 함께 쓴다.',
     '- 부모 카드에 없는 종족·능력·설정을 지어내지 않는다.'].join('\n');
   const LOOK_SEEDS = ['겁이 없음', '겁이 많음', '승부욕', '느긋함', '수집벽', '완벽주의', '즉흥적', '계획적', '말이 많음', '말수가 적음', '장난기', '진지함', '고집', '눈치가 빠름', '눈치가 없음', '호기심', '낯가림', '사람을 좋아함', '혼자 있기를 좋아함', '질투', '허세', '소심함', '대담함', '몽상가', '현실적', '잔소리꾼', '덜렁댐', '꼼꼼함', '반항기', '모범생 기질', '울보', '독설', '애교', '무심함', '의리', '변덕', '끈기', '귀찮음', '먹는 것에 진심', '동물을 좋아함', '잠이 많음', '새벽형', '감성적', '이성적', '자존심', '손재주', '길치', '기억력이 좋음'];
   const lookSeeds = () => { const l = [...LOOK_SEEDS]; return [0, 1, 2].map(() => l.splice(Math.floor(Math.random() * l.length), 1)[0]); };
@@ -6424,7 +6427,7 @@
     const k = heirCalc(c.base, heirOf(c)), body = splitSections(c.base).find(x => x.key === '인물')?.body || '', items = itemBlocks(body).items, nameOf = it => ((it.lines[0].match(/【([^】]+)】/) || [])[1] || '').trim();
     const tok = x => cleanName(x).split(/\s+/).filter(t => t.length >= 2), same = (a, b) => a === b || cleanName(a) === cleanName(b) || heirAlias(cleanName(a)).includes(cleanName(b)) || heirAlias(cleanName(b)).includes(cleanName(a)) || tok(a).some(t => tok(b).includes(t));
     const card = n => items.find(it => nameOf(it) === n || cleanName(nameOf(it)) === n) || items.find(it => nameOf(it) !== h.heir && same(nameOf(it), n)), blk = n => card(n)?.lines.join('\n') || '';
-    const fam = String((card(h.heir)?.lines || []).find(l => /^-\s*가족:/.test(l)) || '').replace(/^-\s*가족:/, '').split(/\s*·\s*/).map(x => x.replace(/^(엄마|아빠|어머니|아버지|모|부)\s*/, '').trim()), users = personsIn(body).filter(p => p.isUser).map(p => p.name);
+    const fam = String((card(h.heir)?.lines || []).find(l => /^-\s*가족:/.test(l)) || '').replace(/^-\s*가족:/, '').split(/\s*·\s*/).map(x => x.trim().replace(/^(엄마|아빠|어머니|아버지|모|부)\s*/, '').trim()), users = personsIn(body).filter(p => p.isUser).map(p => p.name);
     const pick = l => [...new Set(l.filter(n => n && !same(n, h.heir) && blk(n)).map(n => nameOf(card(n))))].slice(0, 2), fromBook = pick(k.book ? [k.book.who, k.book.father] : []), ps = fromBook.length === 2 ? fromBook : pick([...fromBook, ...fam, ...users]);
     if (!ps.length) return toast('엄마·아빠 인물 카드를 못 찾았어요 · 인물 칸에 원래 유저 카드가 있어야 해요', 'info', 4500);
     if (k.age == null) return toast('③에서 날짜와 생일(또는 나이)을 넣고 [적용]을 먼저 눌러 주세요 · 나이를 알아야 그 나이 외형을 만들어요', 'info', 4500);
@@ -6433,7 +6436,9 @@
     try { try { if (!crAll) await crList({}); } catch (_) {} const prof = n => crAll?.find(p => p.name === n)?.info || '';
       const sexOf = t => { const p = (String(t).split('\n').find(l => /^-\s*프로필:/.test(l)) || '').split(/\s*·\s*/).map(x => x.trim()); return p.some(x => /^(여|여성|여자)$/.test(x)) ? '여자' : p.some(x => /^(남|남성|남자)$/.test(x)) ? '남자' : ''; }, sex = sexOf(blk(h.heir));
       const tall = n => { const m = [...(blk(n) + ' ' + prof(n)).matchAll(/(\d{3})\s*(?:cm|㎝|센티|센치)/gi)].map(x => +x[1]).find(v => v >= 140 && v <= 215); return m || 0; }, cmOf = x => +((String(x).match(/(\d+(?:\.\d+)?)\s*(?:cm|㎝|센티|센치)/i) || [])[1] || 0);
-      const input = '[아이] ' + h.heir + (k.age != null ? ' · ' + k.age + '세' + (k.age < 19 ? '(미성년)' : '(성인)') : '') + (sex ? ' · ' + sex : '') + '\n[기질 씨앗] ' + lookSeeds().join(', ') + '\n' + (grown(blk(h.heir)) || '(적힌 것 없음)') + ps.map((n, i) => '\n\n[' + (k.book && same(n, k.book.who) ? '엄마' : k.book && same(n, k.book.father || '') ? '아빠' : '부모') + '] ' + n + '\n' + (blk(n) || '(카드 없음)') + (prof(n) ? '\n(프로필) ' + prof(n).slice(0, 1500) : '')).join('');
+      let prevL = []; try { prevL = JSON.parse(String(c.etc?.store?.lineage || '[]')); } catch (_) {} if (!Array.isArray(prevL)) prevL = [];
+      const elders = prevL.flatMap((g, i) => Object.entries(g?.genes || {}).map(([n, t]) => ({ n, t, up: prevL.length - i }))).filter(e => e.t && !ps.some(p => same(p, e.n)) && !same(e.n, h.heir)).slice(-8);
+      const input = '[아이] ' + h.heir + (k.age != null ? ' · ' + k.age + '세' + (k.age < 19 ? '(미성년)' : '(성인)') : '') + (sex ? ' · ' + sex : '') + '\n[기질 씨앗] ' + lookSeeds().join(', ') + (h.look?.length ? '\n[지난 결과] ' + h.look.join(' · ') : '') + '\n' + (grown(blk(h.heir)) || '(적힌 것 없음)') + ps.map((n, i) => '\n\n[' + (k.book && same(n, k.book.who) ? '엄마' : k.book && same(n, k.book.father || '') ? '아빠' : '부모') + '] ' + n + '\n' + (blk(n) || '(카드 없음)') + (prof(n) ? '\n(프로필) ' + prof(n).slice(0, 1500) : '')).join('') + (elders.length ? '\n\n[격세 유전] ' + (Math.random() < 0.7 ? '이번엔 ' + elders[Math.floor(Math.random() * elders.length)].n + ' 쪽에서 한두 가지' : '이번엔 없음') : '') + elders.map(e => '\n\n[' + (e.up === 1 ? '조부모' : e.up === 2 ? '증조부모' : '윗대 조상') + '] ' + e.n + '\n' + e.t).join('');
       toast('엄마·아빠를 보고 ' + h.heir + ' 외형 · 성격을 만드는 중이에요…', 'info', 6000);
       let raw = String(await askModel(LOOK_PROMPT, input, '🧬외형') || ''); const why = ((raw.match(/^\s*풀이\s*[:：]\s*(.+)$/m) || [])[1] || '').trim().slice(0, 600), got = lookParse(raw.replace(/^\s*풀이\s*[:：].*$/m, '')).map(x => x.replace(/^(엄마|아빠|부모)(와\s*아빠|\s*사이)?(를|을)?\s*닮(은|아)\s*/, '').replace(/\s*[(（]\s*(엄마|아빠|부모)[^)）]*[)）]\s*$/, '').trim()).filter(x => x && !/엄마|아빠|부모|닮/.test(x)).filter((x, i, l) => l.indexOf(x) === i).filter(x => k.age <= 3 || !(heirTiny(x) || /아기/.test(x))).filter(x => !(k.age >= 18 && cmOf(x) && cmOf(x) < 145));
       if (k.age >= 18 && sex && !got.some(cmOf)) { const mom = ps.map((n, i) => ({ n, v: tall(n), s: sexOf(blk(n)) })), a = mom.find(p => p.s === '여자' && p.v)?.v, b = mom.find(p => p.s === '남자' && p.v)?.v; if (a && b) got.splice(Math.min(got.length, 6), 0, Math.round((a + b + (sex === '여자' ? -13 : 13)) / 2) + 'cm'); } if (draft?.carry !== c) return; if (got.length < 3) throw new Error('외형을 못 읽었어요 · 다시 눌러 주세요');
