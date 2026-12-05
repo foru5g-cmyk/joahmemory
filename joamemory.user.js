@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.137
+// @version      6.0.138
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6321,6 +6321,7 @@
   const heirIn = (t, a) => { for (let i = t.indexOf(a); i >= 0; i = t.indexOf(a, i + 1)) if (!i || !/[가-힣]/.test(t[i - 1])) return true; return false; };
   const heirEnd = b => heirDay((String(b?.line || '').match(/~\s*(\d{4}\.\d{1,2}\.\d{1,2})/) || [])[1]);
   const heirRoomDay = () => { for (const m of [...(snapshot?.all || [])].reverse().filter(m => msgRole(m) === 'assistant').slice(0, 3)) { const hd = headTxt(stripBlocks(msgText(m))), x = /년차|\d{4}\s*(?:[.\-/·]|[년年])/.test(hd) ? P_DAY2(hd) : null; if (x != null) return x; } return null; };
+  const heirAdult = c => { const h = c?.h; if (!h?.heir || h.date || h.age) return false; const k = heirCalc(c.base, heirOf(c)); if (k.age == null || k.age >= 18) return false; h.age = '20'; return true; };
   function heirCalc(memory, { heir = '', date = '', born = '', age: want = '', preg = '' } = {}) {
     const L = splitSections(memory), body = k => L.find(x => x.key === k)?.body || '', ev = ['이정표', '날짜로그'].flatMap(k => itemBlocks(body(k)).items).filter(it => !it.del);
     const nb = body('현재상태'), n0 = P_DAY(nb) ?? P_DAY2(nb), d0 = [n0, ...ev.map(it => P_DAY(it.lines[0]))].filter(x => x != null && (n0 == null || P_GAP(n0, x) != null)).reduce((a, x) => a == null || x > a ? x : a, null);
@@ -6423,7 +6424,7 @@
   const lookSeeds = () => { const l = [...LOOK_SEEDS]; return [0, 1, 2].map(() => l.splice(Math.floor(Math.random() * l.length), 1)[0]); };
   const lookParse = t => [...new Set(String(t || '').replace(/^[^\n]*[:：]\s*\n/, '').split(/\s+·\s+|\n+/).map(x => x.replace(/^[-▸•*\s]+|[.。\s]+$/g, '').replace(/^(외형|성격)\s*[:：]\s*/, '').trim()).filter(x => x && x.length <= 30 && !/[【】「」]/.test(x)))].slice(0, 20);
   async function heirLook() { const c = draft?.carry, h = c?.h; if (!h?.heir || c.mode !== 'heir' || busyNow) return;
-    const k = (k => (!k.set && k.age != null && k.G > k.age ? { ...k, age: Math.floor(k.G) } : k))(heirCalc(c.base, heirOf(c))), body = splitSections(c.base).find(x => x.key === '인물')?.body || '', items = itemBlocks(body).items, nameOf = it => ((it.lines[0].match(/【([^】]+)】/) || [])[1] || '').trim();
+    const grew = heirAdult(c), k = (k => (!k.set && k.age != null && k.G > k.age ? { ...k, age: Math.floor(k.G) } : k))(heirCalc(c.base, heirOf(c))), body = splitSections(c.base).find(x => x.key === '인물')?.body || '', items = itemBlocks(body).items, nameOf = it => ((it.lines[0].match(/【([^】]+)】/) || [])[1] || '').trim();
     const tok = x => cleanName(x).split(/\s+/).filter(t => t.length >= 2), same = (a, b) => a === b || cleanName(a) === cleanName(b) || heirAlias(cleanName(a)).includes(cleanName(b)) || heirAlias(cleanName(b)).includes(cleanName(a)) || tok(a).some(t => tok(b).includes(t));
     const card = n => items.find(it => nameOf(it) === n || cleanName(nameOf(it)) === n) || items.find(it => nameOf(it) !== h.heir && same(nameOf(it), n)), blk = n => card(n)?.lines.join('\n') || '';
     const fam = String((card(h.heir)?.lines || []).find(l => /^-\s*가족:/.test(l)) || '').replace(/^-\s*가족:/, '').split(/\s*·\s*/).map(x => x.trim().replace(/^(엄마|아빠|어머니|아버지|모|부)\s*/, '').trim()), users = personsIn(body).filter(p => p.isUser).map(p => p.name);
@@ -12575,7 +12576,7 @@
         if (act === 'carrydate' && h.date && heirDay(h.date) == null) toast('날짜는 2027.03.02처럼 넣어 주세요', 'err', 3000);
         if (act === 'carryetc') { if (c.etc) c.etc.on = !c.etc.on; return render(); }
         if ((act === 'carryheir' || arg === 'heir') && !h.date) { const d = heirRoomDay(); if (d != null) h.date = P_STR(d); }
-        if (act === 'carrymode') c.mode = arg; else if (act === 'carryheir') { h.heir = h.heir === arg ? '' : arg; h.keep = h.keep.filter(n => n !== arg); h.born = ''; } else if (act === 'carrykeep') h.keep = h.keep.includes(arg) ? h.keep.filter(n => n !== arg) : [...h.keep, arg]; else if (act === 'carrywho') c.who = c.who.includes(arg) ? c.who.filter(n => n !== arg) : [...c.who, arg];
+        if (act === 'carrymode') c.mode = arg; else if (act === 'carryheir') { h.heir = h.heir === arg ? '' : arg; h.keep = h.keep.filter(n => n !== arg); h.born = ''; heirAdult(c); } else if (act === 'carrykeep') h.keep = h.keep.includes(arg) ? h.keep.filter(n => n !== arg) : [...h.keep, arg]; else if (act === 'carrywho') c.who = c.who.includes(arg) ? c.who.filter(n => n !== arg) : [...c.who, arg];
         draft.sections = splitSections(carryNote(c.base, c.mode, c.who, c.now, heirOf(c))); return keepScroll(render); }
       case 'apply': return apply();
     }
