@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.163
+// @version      6.0.164
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1308,9 +1308,10 @@
     const turn = (snapshot?.note?.turns || 0) + (snapshot?.fresh || []).filter(m => msgRole(m) === 'user').length, same = pregChat + '|' + j.replace(/"saved":\d+/, '');
     if (preg && turn && pregSave.at !== same && pregChat === chatIdFromPath()) { pregSave.at = same; pregSnapPut(pregChat, turn, j); }
     return setValue('preg:' + pregChat, j); };
+  const SNAP_KEEP = 10;
   async function pregSnapPut(c, turn, j, pre = 'pregsnap:') { let o = null; try { o = JSON.parse(String(await getValue(pre + c, '') || 'null')); } catch (_) {}
     const was = o?.list || [], list = was.filter(x => x.turn < turn).filter((x, i, a) => !i || a[i - 1].j !== x.j); if (!list.length || list[list.length - 1].j !== j) list.push({ turn, j });
-    if (list.length === was.length && list.every((x, i) => x.turn === was[i].turn && x.j === was[i].j)) return; await setValue(pre + c, JSON.stringify({ title: roomTitle(), list: list.slice(-60) })); }
+    if (list.length === was.length && was.length <= SNAP_KEEP && list.every((x, i) => x.turn === was[i].turn && x.j === was[i].j)) return; await setValue(pre + c, JSON.stringify({ title: roomTitle(), list: list.slice(-SNAP_KEEP) })); }
   async function pregRewind(c, again) { const t = (snapshot?.note?.turns || 0) + (snapshot?.fresh || []).filter(m => msgRole(m) === 'user').length; if (!t || c !== chatIdFromPath() || pregChat !== c) return;
     if (!again) { let o0 = null; try { o0 = JSON.parse(String(await getValue('pregsnap:' + c, '') || 'null')); } catch (_) {} if ((o0?.list || []).some(x => x.turn > t)) setTimeout(async () => { try { const s = await readSinceLastNote(c); if (chatIdFromPath() === c && !noteBusy()) { snapshot = s; await pregRewind(c, true); if (isOpen()) render(); } } catch (_) {} }, 3000); return; }
     let o = null; try { o = JSON.parse(String(await getValue('pregsnap:' + c, '') || 'null')); } catch (_) {} const list = o?.list || []; if (!list.some(x => x.turn > t)) return;
