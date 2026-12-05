@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.161
+// @version      6.0.162
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1206,6 +1206,9 @@
     const heard = (w, t) => { if (!preg.ckWait.some(c => c.t === t)) preg.ckWait.push({ w, t, from: turn }); };
     const userHosp = P_HOSP[world].test(said + '\n' + stripBlocks(msgText([...chat].reverse().find(m => msgRole(m) === 'user') || {})));
     if ((me ? userHosp : atHosp) && preg.unaware) {  preg.unaware = false; res.push(`진찰해 보니 임신 ${wk}주 — ${who}는 지금 처음 알게 됨`); preg.log.push({ w: wk, t: { old: '의원의 진맥으로 임신을 알게 됨', fantasy: '치유사에게서 임신을 알게 됨' }[world] || '병원에서 임신을 알게 됨', at: turn, res: 1 }); }
+    { const seenW = Math.max(-1, ...(preg.log || []).filter(x => x.ai && x.w != null && /검진|검사|초음파|진찰|진맥/.test(x.t)).map(x => +x.w)), lost = [];
+      for (const c of checks) if (c[0] <= seenW && preg.shown['c' + c[0]] == null) { preg.shown['c' + c[0]] = -1; lost.push(...String(c[2]).split(' · ').filter(x => !P_CK_OK.test(x))); }
+      if (lost.length) preg.missPend = [...new Set([...(preg.missPend || []), ...lost])]; }
     if (atHosp) {
       for (const e of big) if (e.res && e.k !== 'labor' && preg.fired[e.k] != null && (e.end || preg.hit?.[e.k]) && preg.fired[e.k] <= turn && (preg.shown[e.k] == null || preg.shown[e.k] === turn) && (e.end || wk - (preg.firedW?.[e.k] ?? e.w) <= 4)) {
         if (preg.shown[e.k] == null) { preg.shown[e.k] = turn; if (e.end) preg.log.push({ w: wk, t: e.res, at: turn, res: 1 }); else heard(wk, e.res); }
@@ -1213,11 +1216,11 @@
       }
       const miss = [], skip = c => { preg.shown['c' + c[0]] = -1; if (c[0] >= 21) miss.push(...c[2].split(' · ').filter(x => !P_CK_OK.test(x))); };
       checks.filter(c => c[0] < wk - 4 && preg.shown['c' + c[0]] == null).forEach(skip);
-      { const seenW = Math.max(-1, ...(preg.log || []).filter(x => x.ai && x.w != null && /검진|검사|초음파|진찰|진맥/.test(x.t)).map(x => +x.w)); for (const c of checks) if (c[0] <= seenW && preg.shown['c' + c[0]] == null) preg.shown['c' + c[0]] = -1; }
       const due = checks.filter(c => c[0] <= wk && c[0] >= wk - 4 && !(p.loss != null && preg.fired.loss != null && c[0] >= p.loss) && (preg.shown['c' + c[0]] == null || preg.shown['c' + c[0]] === turn)).slice(-1);
       checks.filter(c => c[0] < (due[0]?.[0] ?? 0) && preg.shown['c' + c[0]] == null).forEach(skip);
       const lpre = p.loss != null && preg.fired.loss == null && (wk >= p.loss - 2 || /자라지 않음/.test(big.find(e => e.k === 'loss')?.why || '')) && big.find(e => e.k === 'lpre'), ckR = c => lpre ? lpre.res : c[2];
       if (lpre && due.length && wk >= p.loss - 2) { preg.fired.lpre ??= turn; preg.shown.lpre ??= turn; }
+      if (preg.missPend?.length) { miss.push(...preg.missPend); preg.missPend = []; }
       if (miss.length) { preg.miss = { turn, t: [...new Set(miss)] }; heard(wk, '지난 검진 소견: ' + preg.miss.t.join(' · ')); }
       due.forEach((c, i) => { if (preg.shown['c' + c[0]] == null) { preg.shown['c' + c[0]] = turn; preg.ckW = { ...(preg.ckW || {}), ['c' + c[0]]: wk }; if (i >= due.length - 2) heard(wk, c[1] + ': ' + ckR(c)); } });
       due.slice(-2).forEach(c => { if (!(lpre && res.includes(lpre.res))) res.push((preg.ckW?.['c' + c[0]] ?? wk) + '주 ' + c[1] + ': ' + ckR(c)); });
@@ -1253,6 +1256,7 @@
     const next = checks.find(c => preg.shown['c' + c[0]] == null && preg.start + c[0] * 7 >= day - 14), todo = [], soft = [];
     if (preg.wk !== wk) { preg.wk = wk; preg.wkAt = turn; }
     L.push(`※ 임신 지금: ${who}${me ? '(유저 캐릭터)' : ''} ${wk}주 ${dd}일(${P_STR(day)}) · 예정일 ${P_STR(preg.start + 280)}${preg.father && /친자|친부|유전자|DNA/i.test(chat.slice(-2).map(m => stripBlocks(msgText(m))).join('\n') + '\n' + said) ? ' · 아빠 ' + preg.father : ''} · 아기 ${anyShown ? (twinKnown ? P_MULT[p.n] : '한 명') : '몇 명인지 아직 모름'}${sexKnown || preg.fired.labor != null ? '(' + p.sex.map(x => x === '남' ? '아들' : '딸').join('·') + ')' : ''} · ${body}${preg.unaware ? '' : ' · 아기 모습은 주수에 맞게 자유롭게'} · 몸 변화·증상은 주수에 맞게, 장면에 어울릴 때만 알아서`);
+    if (preg.missPend?.length && !atHosp && !preg.unaware) { const t = preg.missPend.join(' · '); todo.push(`${P_DOC[world]}에서 연락이 옴 — 지난 ${ck} 결과를 알려 줌: ${t}`); heard(wk, '지난 ' + ck + ' 소견: ' + t); preg.missPend = []; }
     if (wk >= 12 && preg.shown.sex == null && preg.sexAt == null) L.push(`※ 아기 성별: 아직 모름 · ${world === 'modern' ? '검사에서 듣거나 태어나기' : '태어나기'} 전엔 아들·딸을 정하지 않음`);
     if (next) {
       const cd = preg.start + next[0] * 7, tag = day < cd + 7 ? 'n' + next[0] : 'm' + next[0];
