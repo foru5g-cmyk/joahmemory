@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.140
+// @version      6.0.141
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3403,7 +3403,10 @@
     + '#memo-note-inline .jm-sp{animation:jm-sp 1s linear infinite!important}@keyframes jm-sp{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}'
     + '#memo-note-inline .jm-dot{animation:jm-dot .9s ease-in-out infinite!important;opacity:.2}@keyframes jm-dot{0%,100%{opacity:.2}50%{opacity:1}}'
     + '#memo-note-inline.jm-flash{animation:jm-flash 2.4s ease-in-out 1!important}@keyframes jm-flash{0%{transform:scale(1);filter:none}14%{transform:scale(1.18);filter:drop-shadow(0 0 6px rgba(123,97,217,1)) drop-shadow(0 0 14px rgba(157,140,235,.9))}28%{transform:scale(1.02);filter:drop-shadow(0 0 2px rgba(157,140,235,.5))}42%{transform:scale(1.18);filter:drop-shadow(0 0 6px rgba(123,97,217,1)) drop-shadow(0 0 14px rgba(157,140,235,.9))}100%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(157,140,235,0))}}'
-    + '@media (prefers-reduced-motion:reduce){#memo-note-inline.jm-flash{animation:none!important}}';
+    + '@media (prefers-reduced-motion:reduce){#memo-note-inline.jm-flash{animation:none!important}}'
+    + '#memo-note-inline.jm-up{animation:jm-up 1.5s ease-in-out infinite!important}#memo-note-inline.jm-up::after{content:"";position:absolute;right:-1px;top:-1px;width:9px;height:9px;border-radius:50%;background:#FF3B5C;border:1.5px solid #fff}'
+    + '@keyframes jm-up{0%,100%{transform:scale(1);filter:none}50%{transform:scale(1.14);filter:drop-shadow(0 0 5px rgba(255,59,92,.95)) drop-shadow(0 0 12px rgba(255,111,145,.8))}}'
+    + '@media (prefers-reduced-motion:reduce){#memo-note-inline.jm-up{animation:none!important}}';
   document.documentElement.appendChild(pageStyle);
 
   const easeStyle = document.createElement('style');
@@ -4025,6 +4028,10 @@
     .idx button::after{content:"›";color:var(--pencil);font-size:18px;margin-left:4px}
 
     .notice{font-size:13px;line-height:1.6;color:var(--ink2);background:var(--butter);border-radius:12px;padding:10px 14px;margin-bottom:16px}
+    .upbar{display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--paper);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:14px;font-size:13px;line-height:1.4}
+    .upbar>div{flex:1;min-width:0}.upbar small{display:block;opacity:.75;font-size:11.5px;margin-top:1px}
+    .upbar button{flex:none;border:0;cursor:pointer;background:#FF6F91;color:#fff;font:inherit;font-size:11.5px;font-weight:700;border-radius:999px;padding:6px 11px;white-space:nowrap}
+    .upbar button.x{background:none;color:inherit;opacity:.65;padding:4px 6px;font-size:14px}
     .ltm-row{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:11px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);font:inherit;font-size:13px;color:var(--ink2);text-align:left;cursor:pointer}
     .ltm-row b{font-weight:700;color:var(--ink);white-space:nowrap}.ltm-row span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ltm-row em{font-style:normal;font-weight:700;color:var(--ink)}.ltm-row i{font-style:normal;color:var(--graphite);font-size:16px}
 .phone-shots{padding-left:10px;border-left:2px solid var(--rule)}
@@ -5776,9 +5783,12 @@
   const UPDATE_URL = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js';
   const verNum = v => String(v || '').split('.').map(x => parseInt(x, 10) || 0);
   const newerVer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-  let latestVer = '', verAsked = false;
+  let latestVer = '', verAsked = false, verHide = '';
+  const HOME_URL = 'https://joah.vercel.app/';
+  const upNow = () => !!(MY_VER && latestVer && newerVer(latestVer, MY_VER));
+  const upHtml = () => upNow() && verHide !== latestVer ? '<div class="upbar"><div><b>새 판 ' + esc(latestVer) + '이 나왔어요</b><small>조아홈에서 바뀐 내용을 보고 설치해요</small></div><button data-act="getupdate">조아홈 가기</button><button class="x" data-act="uphide" aria-label="닫기">✕</button></div>' : '';
   async function checkUpdate() {
-    let saved = {}; try { saved = JSON.parse(String(await getValue('verCheck', '') || '{}')) || {}; } catch (_) {}
+    let saved = {}; try { saved = JSON.parse(String(await getValue('verCheck', '') || '{}')) || {}; } catch (_) {} verHide = String(await getValue('verHide', '') || '');
     if (saved.ver && Date.now() - (saved.at || 0) < 6 * 3600e3) { latestVer = saved.ver; return; }
     if (!gmRequest || !UPDATE_URL) return;
     const text = await new Promise(res => gmRequest({ method: 'GET', url: UPDATE_URL + '?t=' + Date.now(), timeout: 15000, headers: { Range: 'bytes=0-2047' },
@@ -5790,7 +5800,7 @@
     if (!verAsked) { verAsked = true; checkUpdate().then(() => { if (latestVer && newerVer(latestVer, MY_VER)) render(); }).catch(() => {}); }
     if (!MY_VER) return '';
     const up = latestVer && newerVer(latestVer, MY_VER);
-    return `<div class="verfoot">v${esc(MY_VER)}<a class="vhome" href="https://joah.vercel.app/" target="_blank" rel="noopener" title="조아 홈" aria-label="조아 홈"><svg width="16" height="16" viewBox="0 0 24 24" fill="#FF6F91" aria-hidden="true">${ICON.heart}</svg></a>${up ? ` <button class="vup" data-act="getupdate">update 필요!</button> <small>v${esc(latestVer)}</small>` : ''}</div>`;
+    return `<div class="verfoot">v${esc(MY_VER)}<a class="vhome" href="https://joah.vercel.app/" target="_blank" rel="noopener" title="조아 홈" aria-label="조아 홈"><svg width="16" height="16" viewBox="0 0 24 24" fill="#FF6F91" aria-hidden="true">${ICON.heart}</svg></a>${up ? ` <button class="vup" data-act="getupdate" title="조아홈에서 바뀐 내용 보고 설치">update 필요!</button> <small>v${esc(latestVer)}</small>` : ''}</div>`;
   };
   const fxOff = it => !!it.head && NO_INJ.has(FIXED + '|' + itemKey(it.head));
   const FX_SEP = '｜', fxCut = it => String(it.title || '').indexOf(FX_SEP);
@@ -6016,7 +6026,7 @@
     const injectedText = n ? stripProof(noteMemory()) : '', injected = injectedText.length, pc = Math.min(100, Math.round(injected / NOTE_LIMIT * 100));
     const injSw = `<label class="inj-sw"><input type="checkbox" data-act="inject"${injectOn ? ' checked' : ''}${busyNow ? ' disabled' : ''}><i></i>채팅에 넣기${injectOn ? '' : ' <small>꺼짐</small>'}</label>`;
     const runBtn = `<button class="btn hero-first${due ? ' pri' : ''}" data-act="runsheet"${busyNow ? ' disabled' : ''}>${spin ? '정리하는 중…' : '지금 바로 정리'}</button>`;
-    if (!n) return `<section class="hero2">${prog}${chunkLine()}${runBtn}${sceneOn ? '' : `<div class="hero-foot">${injSw}</div>`}</section>` + verFoot();
+    if (!n) return upHtml() + `<section class="hero2">${prog}${chunkLine()}${runBtn}${sceneOn ? '' : `<div class="hero-foot">${injSw}</div>`}</section>` + verFoot();
     const hero = `<section class="hero2">${prog}${chunkLine()}
       ${n.at ? `<p class="hero-meta">마지막 정리 · ${esc(new Date(n.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${n.by ? ` · ${esc(n.by)}${n.by === DEVICE ? ' (이 기기)' : ''}` : ''}</p>` : ''}
       ${runBtn}
@@ -6074,7 +6084,7 @@
       </div>
       ${injLine}
     </section>`;
-    return old + (sceneOn ? dash : hero) + castHtml + recent + donut + (sceneOn ? `<div class="wd-foot"><button class="hero-reset" data-act="reset"${busyNow ? ' disabled' : ''}>기억 초기화</button></div>` : ltmRow) + verFoot();
+    return upHtml() + old + (sceneOn ? dash : hero) + castHtml + recent + donut + (sceneOn ? `<div class="wd-foot"><button class="hero-reset" data-act="reset"${busyNow ? ' disabled' : ''}>기억 초기화</button></div>` : ltmRow) + verFoot();
   }
 
   function runHtml() {
@@ -12332,7 +12342,8 @@
           putBack(it, x.lines, x.was); s.body = [...b.head, ...b.items.flatMap(y => y.lines)].join('\n').trim(); x.done = true; }
         return keepScroll(render); }
       case 'sfxundo': { const x = draft?.strongChanges?.[Number(arg)]; if (x && !x.undone) { const s = draft.sections.find(z => z.key === x.key); if (s && s.body.includes(x.after)) { s.body = s.body.replace(x.after, () => x.before); x.undone = true; } } return keepScroll(render); }
-      case 'getupdate': window.open(UPDATE_URL, '_blank'); return;
+      case 'getupdate': window.open(HOME_URL + '?v=' + encodeURIComponent(MY_VER), '_blank'); return;
+      case 'uphide': verHide = latestVer; setValue('verHide', latestVer); return render();
       case 'dropname': if (draft) { draft.sections = dropNames(draft.sections, arg ? [arg] : draft.madeUp || []); draft.madeUp = (draft.madeUp || []).filter(w => arg && w !== arg); } return keepScroll(render);
       case 'bdanon': nav.bdAnon = el.checked; { const keep = out(nav.bdReplyTo != null ? 'bdCmtR' : 'bdCmt')?.value || ''; keepScroll(render); const i = out(nav.bdReplyTo != null ? 'bdCmtR' : 'bdCmt'); if (i) i.value = keep; } return;
       case 'bdrep': nav.bdReplyTo = arg === '' || nav.bdReplyTo === Number(arg) ? null : Number(arg);
@@ -12628,6 +12639,8 @@
       <span style="position:relative;font:700 ${txt.length > 1 ? 10.5 : 11.5}px/1 'Pretendard Variable',Pretendard,-apple-system,system-ui,sans-serif;color:${due ? '#4B3F8A' : '#3A3946'};letter-spacing:-.3px">${txt}</span>`;
   }
   paintInlineButton('', false);
+  const upMark = () => inlineBtn.classList.toggle('jm-up', upNow());
+  verAsked = true; setTimeout(() => checkUpdate().then(upMark).catch(() => {}), 5000);
   function flashHeart() { inlineBtn.classList.remove('jm-flash'); void inlineBtn.offsetWidth; inlineBtn.classList.add('jm-flash'); setTimeout(() => inlineBtn.classList.remove('jm-flash'), 2500); }
   function repaintInline() { try { paintInlineButton('', snapshot ? freshTurns() >= cycle : false); } catch (_) {} }
 
