@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.164
+// @version      6.0.165
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6502,9 +6502,15 @@
       const input = '[아이] ' + h.heir + (k.age != null ? ' · 지금 ' + k.age + '세 · ' + (k.age < 19 ? '미성년' : '다 자란 성인') + (k.bd != null ? ' · ' + P_STR(k.bd).slice(0, 4) + '년생' : '') + (k.d1 != null ? ' · 지금은 ' + P_STR(k.d1).slice(0, 4) + '년' : '') : '') + (sex ? ' · ' + sex : '') + '\n[기질 씨앗] ' + lookSeeds().join(', ') + (h.look?.length ? '\n[지난 결과] ' + h.look.join(' · ') : '') + '\n' + (grown(blk(h.heir)) || '(적힌 것 없음)') + ps.map((n, i) => '\n\n[' + (k.book && same(n, k.book.who) ? '엄마' : k.book && same(n, k.book.father || '') ? '아빠' : '부모') + '] ' + n + '\n' + (blk(n) || '(카드 없음)') + (prof(n) ? '\n(프로필) ' + prof(n).slice(0, 1500) : '')).join('') + (elders.length ? '\n\n[격세 유전] ' + (Math.random() < 0.7 ? '이번엔 ' + elders[Math.floor(Math.random() * elders.length)].n + ' 쪽에서 한두 가지' : '이번엔 없음') : '') + elders.map(e => '\n\n[' + (e.up === 1 ? '조부모' : e.up === 2 ? '증조부모' : '윗대 조상') + '] ' + e.n + '\n' + e.t).join('');
       toast('엄마·아빠를 보고 ' + h.heir + ' 외형 · 성격을 만드는 중이에요…', 'info', 6000);
       const vP = h.voice ? null : heirVoice(c).catch(e => logErr('말투', '남는 사람 말투 못 만듦 · ' + errMsg(e)));
-      let raw = String(await askModel(LOOK_PROMPT, input, '🧬외형') || ''); if (vP) await vP; const why = ((raw.match(/^\s*풀이\s*[:：]\s*(.+)$/m) || [])[1] || '').trim().slice(0, 600), got = lookParse(raw.replace(/^\s*풀이\s*[:：].*$/m, '')).map(x => x.replace(/^(엄마|아빠|부모)(와\s*아빠|\s*사이)?(를|을)?\s*닮(은|아)\s*/, '').replace(/\s*[(（]\s*(엄마|아빠|부모)[^)）]*[)）]\s*$/, '').trim()).filter(x => x && !/엄마|아빠|부모|닮/.test(x)).filter((x, i, l) => l.indexOf(x) === i).filter(x => k.age <= 3 || !(heirTiny(x) || /아기/.test(x))).filter(x => !(k.age >= 18 && cmOf(x) && cmOf(x) < 145));
+      const bornSrc = [blk(h.heir), String((k.book?.log || []).find(x => /^출산/.test(x.t))?.t || '')].join(' · '), COL = '(?:녹색|초록|에메랄드|파란|푸른|하늘색|회색|은회색|연회색|잿빛|갈색|밤색|호박색|검은|흑|금|백금|은|붉은|빨간|분홍|보라)';
+      const born = [...new Set((bornSrc.match(new RegExp('[^·,/\\n]*' + COL + '[^·,/\\n]*?(?:눈동자|눈|홍채|머리카락|머리|모발|발)(?![가-힣])', 'g')) || []).map(x => x.replace(/^.*닮(?:은|아)\s*/, '').replace(/^[\s\-–]+|\s+$/g, '').replace(/\s*(?:와|과)\s*눈매$/, '')).filter(x => x && x.length <= 16))];
+      const eyeOf = x => /눈|홍채/.test(x), hairOf = x => /머리|모발|발$/.test(x);
+      let raw = String(await askModel(LOOK_PROMPT, input + (born.length ? '\n[태어날 때 정해진 것 · 바꾸지 말 것] ' + born.join(' · ') : ''), '🧬외형') || ''); if (vP) await vP; const why = ((raw.match(/^\s*풀이\s*[:：]\s*(.+)$/m) || [])[1] || '').trim().slice(0, 600), got = lookParse(raw.replace(/^\s*풀이\s*[:：].*$/m, '')).map(x => x.replace(/^(엄마|아빠|부모)(와\s*아빠|\s*사이)?(를|을)?\s*닮(은|아)\s*/, '').replace(/\s*[(（]\s*(엄마|아빠|부모)[^)）]*[)）]\s*$/, '').trim()).filter(x => x && !/엄마|아빠|부모|닮/.test(x)).filter((x, i, l) => l.indexOf(x) === i).filter(x => k.age <= 3 || !(heirTiny(x) || /아기/.test(x))).filter(x => !(k.age >= 18 && cmOf(x) && cmOf(x) < 145));
       if (k.age >= 18 && sex && !got.some(cmOf)) { const mom = ps.map((n, i) => ({ n, v: tall(n), s: sexOf(blk(n)) })), a = mom.find(p => p.s === '여자' && p.v)?.v, b = mom.find(p => p.s === '남자' && p.v)?.v; if (a && b) got.splice(Math.min(got.length, 6), 0, Math.round((a + b + (sex === '여자' ? -13 : 13)) / 2) + 'cm'); } if (draft?.carry !== c) return; if (got.length < 3) throw new Error('외형을 못 읽었어요 · 다시 눌러 주세요');
       const whyL = why.split(/\s+·\s+/).filter(w => got.includes(w.split(/\s*[=＝]\s*/)[0].trim())), tallFix = got.find(x => /^\d{3}cm$/.test(x)); if (tallFix && /\d\s*(?:cm|㎝|센티|센치)\s*[=＝]/i.test(why) && !whyL.some(w => w.startsWith(tallFix))) whyL.push(tallFix + '=둘 사이');
+      for (const [b, of] of [[born.find(eyeOf), eyeOf], [born.find(hairOf), hairOf]]) { if (!b) continue; const col = x => of(x) && new RegExp(COL).test(x), i = got.findIndex(col);
+        if (i < 0) got.unshift(b); else { got[i] = b; for (let j = got.length - 1; j > i; j--) if (col(got[j])) got.splice(j, 1); } }
+      got.splice(0, got.length, ...got.filter((x, i) => got.indexOf(x) === i));
       h.look = got; h.lookWhy = whyL.join(' · '); toast(h.heir + ' 외형 · 성격 ' + got.length + '가지를 넣었어요 · 미리보기 인물 칸에서 고칠 수 있어요', 'ok', 4500); }
     catch (e) { toast('외형 만들기 실패 · ' + errMsg(e), 'err'); }
     finally { heirWait.stop(h); busyOff(); if (draft?.carry === c) { draft.sections = splitSections(carryNote(c.base, c.mode, c.who, c.now, heirOf(c))); dkSave(); } render(); } }
