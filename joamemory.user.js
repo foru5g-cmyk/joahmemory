@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.144
+// @version      6.0.145
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2002,7 +2002,7 @@
   const crGet = u => pageGet(u).catch(() => crack('GET', u));
   const crLim = () => crs.ext ? 2000 : 500, crBase = k => k ? crPre?.[k - 1]?.t || '' : crs.note, crText = k => crs.draft[k] ?? crBase(k);
   const crDrop = () => { if (crs) crs.profs = crs.edit = crs.undo = crs.q = null; };
-  const crM = id => crMeta?.[id] || {}, crSort = s => { const fav = p => crM(p.id).f ? 1 : 0, was = new Map((s.profs || []).map((p, i) => [p.id, i])), at = p => was.get(p.id) ?? 999; if (!s.profs) s.top = s.prof; s.profs = [...(crAll || [])].sort((a, b) => (b.id === s.top) - (a.id === s.top) || fav(b) - fav(a) || (s.profs ? at(a) - at(b) : 0)); };
+  const crM = id => crMeta?.[id] || {}, crSort = s => { const fav = p => crM(p.id).f ? 1 : 0, was = new Map((s.profs || []).map((p, i) => [p.id, i])), at = p => was.get(p.id) ?? 999; if (!s.profs) s.top = s.prof; s.profs = [...(crAll || [])].sort((a, b) => (b.id === s.real) - (a.id === s.real) || (b.id === s.top) - (a.id === s.top) || fav(b) - fav(a) || (s.profs ? at(a) - at(b) : 0)); };
   const crFlush = () => { if (crs) crs.dirty = false; };
   const crSlots = p => [0, 1, 2].map(i => ({ t: String(p?.[i]?.t || ''), at: Number(p?.[i]?.at) || 0 }));
   async function crLocal() { if (crMeta) return; const get = async k => { try { return JSON.parse(String(await getValue(k, '') || 'null')); } catch (_) { return null; } }; const [m, p] = [await get('crmeta'), await get('crpre')]; crMeta = m && typeof m === 'object' ? m : {}; crPre = crSlots(p); }
@@ -2031,6 +2031,7 @@
   const CR_TAIL = '(?=$|[^가-힣A-Za-z0-9]|에게|에|의|도|만|한테|께|부터|까지|처럼|보다|마저|조차|씨|님|양|군|하고|네|뿐|밖에|이[가는를도의야])';
   const crRe = n => new RegExp('(^|[^가-힣A-Za-z0-9])' + reEsc(n) + '(이(?=가|는|를|도|의|랑|야|한테|에게))?(?:(' + CR_JOSA.flat().map(j => j.length > 1 || j === '였' ? j : j === '라' ? '라(?=[고는면서도니며])' : j + '(?![가-힣]|[A-Za-z0-9])|' + j + '(?=요|는(?![가-힣])|의(?![가-힣])|도(?![가-힣])|커녕)').join('|') + ')|' + CR_TAIL + ')', 'g');
   const crCut = t => { const i = t.indexOf('[ ](# "MEMO_NOTE'); return i < 0 ? t.length : i; };
+  const crHeirNames = id => { const g = lineage.c === id ? lineage.v[lineage.v.length - 1] : null; return g ? [...(Array.isArray(g.who) ? g.who : []), g.mom, g.dad].filter(Boolean) : []; };
   const crOld = (s, text, to, names = s.names || []) => { const b = text.slice(0, crCut(text)); if (!to || crRe(to).test(b)) return '';
     return names.filter(n => n.length > 1 && n !== to && !to.includes(n) && !n.includes(to) && !s.npc.includes(n)).sort((x, y) => y.length - x.length).find(n => crRe(n).test(b)) || ''; };
   const crSwap = (x, from, to) => { const k = to.charCodeAt(to.length - 1) - 0xAC00, bat = k >= 0 && k <= 11171 ? k % 28 : 0; let n = 0; const t = x.replace(crRe(from), (all, pre, i, j) => { n++; if (i) return pre + to + (bat ? i : '') + (j || ''); if (!j) return pre + to;  const p = CR_JOSA.find(x => x.includes(j)); return pre + to + (p[0].startsWith('으로') ? (bat && bat !== 8 ? p[0] : p[1]) : bat ? p[0] : p[1]); }); return { t, n }; };
@@ -2074,7 +2075,7 @@
     const was = s.real, old = crAll?.find(p => p.id === was)?.name || ''; s.picking = true; s.undo = null; let bad = '', first = s.busy;
     while ((s.prof !== s.real || first) && !bad) { first = false; const to = s.prof; try { await crPut(s, { chatProfileId: to }); if (s.real !== to) throw new Error('크랙에 아직 안 바뀌었어요 · 다시 눌러 주세요'); } catch (e) { bad = errMsg(e); } }
     s.picking = false; if (bad) { s.prof = s.real; crMine(s); if (crs === s) crPaint(); return toast('프로필을 바꾸지 못했어요 · ' + bad, 'err', 4500); }
-    s.done = true; let f = null; try { f = await crFirstName(s, [old]); if (f) crShow(f.id, f.from, f.to); } catch (e) { logErr('첫 지문 이름', e.message); toast('프로필은 바꿨는데 첫 지문 이름은 못 고쳤어요', 'err', 4000); }
+    s.done = true; crSort(s); let f = null; try { f = await crFirstName(s, [old, ...crHeirNames(s.id)]); if (f) crShow(f.id, f.from, f.to); } catch (e) { logErr('첫 지문 이름', e.message); toast('프로필은 바꿨는데 첫 지문 이름은 못 고쳤어요', 'err', 4000); }
     if (s.real !== was) s.was = was, s.undo = { prof: was, f, msg: josa(s.name, '으로', '로') + ' 바꿨어요' + (f ? ` · 첫 지문 이름 ${f.n}곳도` : '') }; if (crs === s) crPaint(); if (nav.sheet !== 'cr') crFlush(); }
   async function crDo(fn, fail) { const s = crs; if (!s?.ok || s.saving || s.id !== chatIdFromPath()) return; s.saving = true; crPaint();
     try { await fn(s); } catch (e) { toast(fail + ' · ' + errMsg(e), 'err', 4500); } s.saving = false; if (crs === s) crPaint(); if (nav.sheet !== 'cr') crFlush(); }
@@ -6498,11 +6499,12 @@
     try { crPid ||= (await crGet(CR_PROF))?.data?._id || ''; if (!crPid) throw new Error('크랙 프로필을 못 읽었어요'); await crList({}); const pn = heirProfName(h.heir), old = crAll.find(p => p.id === h.profId) || crAll.find(p => p.name === pn), had = new Set(crAll.map(p => p.id));
       await crack(old ? 'PATCH' : 'POST', CR_PROF + '/' + crPid + '/chat-profiles' + (old ? '/' + old.id : ''), { name: pn, information: info }); await crList({});
       const now = old ? crAll.find(p => p.id === old.id) : crAll.find(p => !had.has(p.id)); if (!now || now.info !== info.trim()) throw new Error('크랙에 아직 안 들어갔어요 · 다시 눌러 주세요');
-      h.profId = now.id; toast('크랙 프로필 ‘' + pn + '’' + (old ? '을 고쳤어요' : '을 새로 만들었어요') + ' · 이름과 외형 · 성격이 들어갔어요' + (pn !== h.heir ? ' · 크랙 이름 칸은 12자까지라 줄였고, 온 이름은 글 첫 줄에 있어요' : ''), 'ok', 6000); }
+      h.profId = now.id; try { if (crs?.id !== chatIdFromPath() || !crs?.profs) await crsLoad(); if (crs?.ok && crs.profs && crs.real !== now.id) await crPick(now.id); } catch (e) { logErr('프로필', '만든 프로필로 이 방을 못 바꿈 · ' + errMsg(e)); }
+      toast('크랙 프로필 ‘' + pn + '’' + (old ? '을 고쳤어요' : '을 새로 만들었어요') + ' · 이름과 외형 · 성격이 들어갔어요' + (pn !== h.heir ? ' · 크랙 이름 칸은 12자까지라 줄였고, 온 이름은 글 첫 줄에 있어요' : ''), 'ok', 6000); }
     catch (e) { toast('프로필에 못 넣었어요 · ' + errMsg(e), 'err', 5000); }
     finally { heirWait.stop(h); busyOff(); render(); } }
   function heirProfOpen() { const g = lineage.c === chatIdFromPath() ? lineage.v[lineage.v.length - 1] : null; if (!g?.info) return; nav.sheet = 'cr'; if (crs?.id === chatIdFromPath()) Object.assign(crs, { profs: null, err: '', undo: null });
-    crsLoad().then(async () => { if (!crs?.ok || nav.sheet !== 'cr') return; const old = crAll?.find(p => p.name === heirProfName(g.kid)); if (old && old.info === String(g.info).trim() && crs.profs) { if (crs.real !== old.id) await crPick(old.id); return crPaint(); } crs.edit = { id: old?.id || '', name: heirProfName(g.kid), info: old?.info || g.info, nick: old ? crM(old.id).n || '' : '' }; crPaint(); }); crPaint(); }
+    crsLoad().then(async () => { if (!crs?.ok || nav.sheet !== 'cr') return; const old = crAll?.find(p => p.name === heirProfName(g.kid)); if (old && crs.profs) { if (crs.real !== old.id) await crPick(old.id); return crPaint(); } crs.edit = { id: old?.id || '', name: heirProfName(g.kid), info: old?.info || g.info, nick: old ? crM(old.id).n || '' : '' }; crPaint(); }); crPaint(); }
   async function heirPack() { const c = draft?.carry, h = c?.h; if (!h?.heir || c.mode !== 'heir' || busyNow) return;
     const left = heirLeft(c); if (!left.length) return toast('더 접을 사건이 없어요', 'info', 3000);
     const names = namesIn(c.base), text = it => [it.lines[0], ...packBody(it)].join('\n'), groups = []; let sum = 0, done = 0;
@@ -12205,13 +12207,13 @@
       case 'credit': { if (!crs?.profs) return; const p = crs.profs.find(x => x.id === arg); crs.undo = null; crs.edit = { id: p?.id || '', name: p?.name || '', info: p?.info || '', nick: p ? crM(p.id).n || '' : '' }; return crPaint(); }
       case 'crsave': return crDo(async s => { const e = s.edit, name = e.name.trim(), body = { name, information: e.info.trim() }; if (!name) throw new Error('이름을 적어 주세요');
         const old = crAll?.find(x => x.id === e.id), had = new Set((crAll || []).map(x => x.id)), nick = e.nick.trim(); if (!old || old.name !== name || old.info !== body.information) { await crack(e.id ? 'PATCH' : 'POST', CR_PROF + '/' + crPid + '/chat-profiles' + (e.id ? '/' + e.id : ''), body); await crList(s); }
-        const id = e.id || crAll.find(x => !had.has(x.id))?.id; if (id && nick !== (crM(id).n || '')) await crMetaSet(id, { n: nick }); s.edit = null; toast(e.id ? '프로필을 고쳤어요' : '프로필을 만들었어요', 'ok', 2500); if (!e.id && id) { s.top = id; crSort(s); await crPick(id); } }, '프로필을 저장하지 못했어요');
+        const id = e.id || crAll.find(x => !had.has(x.id))?.id; if (id && nick !== (crM(id).n || '')) await crMetaSet(id, { n: nick }); s.edit = null; toast(e.id ? '프로필을 고쳤어요' : '프로필을 만들었어요', 'ok', 2500); if (!e.id && id) { s.top = id; crSort(s); } const kid = lineage.c === s.id ? lineage.v[lineage.v.length - 1]?.kid : ''; if (id && (!e.id || (s.real !== id && kid && heirProfName(kid) === name))) await crPick(id); }, '프로필을 저장하지 못했어요');
       case 'crdel': { const l = crs?.profs || [], p = l.find(x => x.id === arg); if (!p || crs.picking || crs.saving) return; const use = p.id === crs.prof || p.id === crs.real, o = use && (l.find(x => x.id === crs.was && x.id !== p.id) || l.find(x => x.id !== p.id));
         if (use && !o) return toast('프로필이 하나뿐이라 지울 수 없어요', 'info', 3000); if (!confirm(`‘${p.name}’ 프로필을 지울까요?\n쓰던 다른 방에서도 지워지고 되돌릴 수 없어요.${o ? `\n이 방은 ‘${o.name}’ 프로필로 바뀌어요.` : ''}`)) return;
         return crDo(async s => { if (o) { await crPick(o.id); if (s.real !== o.id) return; s.undo = null; } await crack('DELETE', CR_PROF + '/' + crPid + '/chat-profiles/' + p.id); await crList(s); if (crAll.some(x => x.id === p.id)) throw new Error('크랙에서 아직 안 지워졌어요'); toast('프로필을 지웠어요', 'ok', 2500); }, '프로필을 지우지 못했어요'); }
       case 'crfav': { if (!crMeta) return; const on = !crM(arg).f; crMetaSet(arg, { f: on ? 1 : 0 }); crSort(crs); return crPaint(); }
       case 'crpick': return crPick(arg);
-      case 'crfix': return crDo(async s => { const f = await crFirstName(s); if (!f) return toast('고칠 이름이 없어요', 'info', 2500); s.done = true; crShow(f.id, f.from, f.to); }, '첫 지문 이름을 못 고쳤어요');
+      case 'crfix': return crDo(async s => { const f = await crFirstName(s, [...(s.names || []), ...crHeirNames(s.id)]); if (!f) return toast('고칠 이름이 없어요', 'info', 2500); s.done = true; crShow(f.id, f.from, f.to); }, '첫 지문 이름을 못 고쳤어요');
       case 'crundo': return crDo(async s => { const u = s.undo; if (u.note != null) { await crPut(s, { userNote: { content: u.note, isExtend: s.ext } }); s.draft = {}; }
         else { await crPut(s, { chatProfileId: u.prof }); crMine(s); if (u.f) { const { list, next } = await listPage(s.id), m = sortOld(list).find(x => msgId(x) === u.f.id); if (!next && !list.some(x => msgRole(x) === 'user') && m && msgText(m) === u.f.now) { await writeRaw(s.id, u.f.id, u.f.was); s.first = u.f.was; crShow(u.f.id, u.f.to, u.f.from); } } }
         s.undo = null; }, '되돌리지 못했어요');
