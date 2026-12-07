@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.179
+// @version      6.0.180
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1556,7 +1556,7 @@ else if (/생리\s*중|생리하는\s*날|생리\s*기간/.test(t)) { p *= 0.15;
 else if (/안전한\s*날|안전일/.test(t)) { p *= 0.4; why.push('안전한 날'); }
 const [bx, bw] = pBody(); if (bw) { p *= bx; why.push(bw); }
 { const mem = noteMemory() || '', [dx, dw] = pDad(pRelWho(t, mem), mem); if (dw) { p *= dx; why.push(dw); } }
-return [Math.min(0.5, p), why];
+return [Math.min(bx > 1 ? 0.7 : 0.5, p), why];
 }
 const kitChance = t => kitOdds(t)[0];
 const kitKind = t => { const w = kitOdds(t)[1]; return w.includes('질내사정') ? '질내' : w.includes('질외사정·쿠퍼액') ? '질외' : w.includes('피임 실패') ? '피임 실패' : w.some(x => /피임함|사후피임약|피임약 복용/.test(x)) ? '피임' : '모름'; };
@@ -1564,7 +1564,7 @@ const P_HOW = { 피임: ['🩹 콘돔 찢어짐', '🩹 콘돔 빠짐'], 질외:
 const kitHow = r => { const l = P_HOW[kitKind(r.t)] || P_HOW.모름; return l[Math.floor(pR('how' + r.d) * l.length)]; };
 const kitKinds = rs => { const c = {}; for (const r of rs) { const k = kitKind(r.t); c[k] = (c[k] || 0) + 1; } return Object.entries(c).map(([k, n]) => `${k} ${n}`).join(' · '); };
 const P_NOWHY = ['배란일이 아니었어요', '수정은 됐지만 착상이 안 됐어요(착상 실패 · 흔한 일이에요)', '수정이 안 됐어요', '이번엔 그냥 안 됐어요'];
-const kitCap = rels => { const comb = q => 1 - rels.reduce((a, r) => a * (1 - kitChance(r.t) * q), 1); if (comb(1) <= 0.65) return 1; let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (comb(m) > 0.65) hi = m; else lo = m; } return lo; };
+const kitCap = rels => { const cap = pBody()[0] > 1 ? 0.8 : 0.65, comb = q => 1 - rels.reduce((a, r) => a * (1 - kitChance(r.t) * q), 1); if (comb(1) <= cap) return 1; let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (comb(m) > cap) hi = m; else lo = m; } return lo; };
 function pregConceive(mem, day, ask = false) {
 const rels = pregKitRels(mem, ask).filter(r => r.d <= day && day - r.d <= 42 && (preg.after == null || r.d > preg.after));
 const testable = rels.filter(r => day - r.d >= 14), recent = rels.filter(r => day - r.d < 14);
