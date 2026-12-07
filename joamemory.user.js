@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.178
+// @version      6.0.179
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -8496,22 +8496,6 @@ return [b.who, b.father].filter(Boolean).map(p => ({ from: p, to: kid, text: '�
 let relPillOn = true;
 const REL_PILL = { '연인': ['#FFD6E4', '#C2416B'], '약혼': ['#FFE7C7', '#B05F00'], '부부': ['#E3DCFF', '#5B3FC4'], '자녀': ['#FFF0B3', '#8A6D00'], '형제': ['#DFF3E6', '#2F8A4A'], '전 연인': ['#ECECF2', '#6B6880'] };
 const REL_PILL0 = ['#ECE7FC', '#4B3F8A'];
-const relKind = text => {
-const h = String(text || '').split(/\s*[·,;/(（]\s*|\s+[—–-]\s+/)[0].trim();
-if (!h || /직전|척|행세|위장|계약|가짜|쇼윈도|비즈니스|짝사랑|썸|같은|처럼|후보|뻔|아닌|아님/.test(h)) return '';
-if (/^(?:남편|아내|부인|와이프|배우자|약혼자|애인|남친|여친|엄마|아빠|어머니|아버지|딸|아들|형|오빠|언니|누나|동생)\s+(?!사이)[가-힣]/.test(h)) return '';
-if (/[가-힣A-Za-z]의\s/.test(h)) return '';
-if (/[가-힣A-Za-z](?:와|과|랑|이랑|하고)\s*(?:연인|애인|사귀|교제|결혼|약혼|부부|헤어|이혼)/.test(h)) return '';
-if (/(?:^|\s)(?:전|옛|예전)\s*(?:연인|애인|남친|여친|남자\s*친구|여자\s*친구|남편|아내|부인|약혼)|헤어(?:진|짐|졌)|이혼|파혼(?!\s*(?:위기|하려|할|고민|얘기|이야기))/.test(h)) return '전 연인';
-if (/(?:예전|한때|과거|옛날)[^·]{0,8}(?:사귀|사귄|연애|교제|만났)|사귀었던|사귀던|연애했던|교제했던|사귄\s*적\s*있/.test(h)) return '전 연인';
-if (/결혼\s*(?:을\s*)?약속|결혼\s*예정/.test(h)) return '약혼';
-if (/(?<![가-힣])(?:부부|남편|아내|배우자|신혼|기혼)|결혼한/.test(h)) return '부부';
-if (/약혼|예비\s*(?:신랑|신부|부부)/.test(h)) return '약혼';
-if (/연인|애인|남친|여친|남자\s*친구|여자\s*친구|사귀|사귄|교제|커플|연애\s*(?:중|했|한\s*지|하는\s*(?:사이|중))|\d\s*(?:년|개월|달)\s*(?:째\s*|간\s*)?연애/.test(h) && !/싶|적\s*없|고백|사귀자|사귀려|사귀기\s*전|사귈|려고|려는|아직|(?:^|\s)안\s|않|못\s|못했|거절|망설|고민|될까|될지|바라|원함|원해/.test(h)) return '연인';
-if (/(?:^|\s)(?:친?딸|친?아들|자녀|자식|아기|모녀|부녀|모자|엄마|아빠|어머니|아버지|부모)(?:\s|$)/.test(h)) return '자녀';
-if (/(?:^|\s)(?:형제|자매|남매|형|오빠|언니|누나|남동생|여동생|동생|쌍둥이)(?:\s|$)/.test(h)) return '형제';
-return '';
-};
 let relMemo = {}, relMemoChat = '', relMemoT = 0;
 const pairKind = (rel, a, b) => { const k = pairKind0(rel, a, b), id = [a, b].sort().join('\u0000'), cid = chatIdFromPath(); if (!a || !b || a === b || !cid || cid !== relMemoChat) return k;
 if ((relMemo[id] || '')[0] === '-' && (!k || relMemo[id] === '-' + k)) return '';
@@ -8533,8 +8517,10 @@ else r = LOVE.test(r) ? r.replace(new RegExp(LOVE.source, 'g'), to) : r.trimEnd(
 if (r === m[6]) return l; hit++; return m[1] + m[2] + m[3] + m[4] + m[5] + r; }).join('\n');
 if (hit) { const mem = joinSections(list); if (fullNote && fullNote.upto === n.upto) fullNote = { ...fullNote, memory: mem }; else snapshot.note = { ...n, memory: mem }; nav.relPick = null; nav.relEdit = false; render.keepGraph = true; render();
 await memTouch(cid); await rewriteNote(cid, mem); if (nav.gsOn) gsSave(true); } return hit; }
+const LV_W = '(?:연인|애인|남친|여친|남자\\s*친구|여자\\s*친구|남편|아내|부인|배우자|약혼자|약혼녀)';
+const relNorm = k => { k = String(k || '').trim(); return new RegExp('^(?:전|옛|예전)\\s*' + LV_W + '$').test(k) ? '전 연인' : /^(?:애인|남친|여친|남자\s*친구|여자\s*친구|연인\s*사이|커플)$/.test(k) ? '연인' : /^(?:남편|아내|부인|배우자|부부\s*사이)$/.test(k) ? '부부' : /^(?:약혼자|약혼녀|약혼\s*사이|예비\s*(?:신랑|신부))$/.test(k) ? '약혼' : k; };
 const pairKind0 = (rel, a, b) => { if (!a || !b || a === b) return '';
-for (const r of rel) if ((r.from === a && r.to === b) || (r.from === b && r.to === a)) { const k = r.kind || relKind(r.text); if (k) return k; } return ''; };
+for (const r of rel) if ((r.from === a && r.to === b) || (r.from === b && r.to === a)) { if (r.kind) return relNorm(r.kind); } return ''; };
 const relPill = (k, style = '') => k && relPillOn ? `<span class="rpill" style="background:${(REL_PILL[k] || REL_PILL0)[0]};color:${(REL_PILL[k] || REL_PILL0)[1]}${style ? ';' + style : ''}">${esc(k)}</span>` : '';
 const kidBadge = name => !relPillOn || !name ? '' : preg?.start != null && preg.on && !preg.ended && preg.who === name ? '🤰' : (preg?.books || []).some(b => b.kind === '출산' && (b.who === name || b.father === name)) || relAll.parents?.has(name) ? '👶' : '';
 const avB = name => { const b = kidBadge(name); return b ? `<span class="avb-w">${avatar(name)}<i class="avb">${b}</i></span>` : avatar(name); };
