@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.184
+// @version      6.0.185
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1077,7 +1077,8 @@ function pregPlan() {
 const era = P_ERA[preg.era] || P_ERA.modern;
 const n = preg.babies || (preg.multV === 2 ? (r => r < 0.005 ? 4 : r < 0.025 ? 3 : r < 0.12 ? 2 : 1)(pR('mult')) : preg.lossV === 2 && pR('trip') < 0.003 ? 3 : pR('twin') < 0.04 ? 2 : 1);
 const hideTwin = n === 2 && !preg.babies && (preg.w0 || 0) < 12 && pR('hideTw') < 0.35;
-const sex = preg.sexFix?.length === n ? preg.sexFix : Array.from({ length: n }, (_, i) => preg.babies && preg.sexFix?.[i] || (pR('sex' + i) < 0.5 ? '남' : '여'));
+const sex0 = preg.sexFix?.length === n ? preg.sexFix : Array.from({ length: n }, (_, i) => preg.babies && preg.sexFix?.[i] || (pR('sex' + i) < 0.5 ? '남' : '여'));
+const ident = preg.multV === 2 && n === 2 && pR('ident') < 0.3 && !(preg.sexFix?.length === 2 && preg.sexFix[0] !== preg.sexFix[1]), sex = ident ? [sex0[0], sex0[0]] : sex0;
 let abn = pR('abn') < 0.015, chrom = pickW(P_CHROM, pR('chrom')), fp = !abn && pR('fp') < 0.18, minor = pR('minor') < 0.15, lowP = pR('plac') < 0.15, previa = lowP && pR('placfix') < 0.1;
 let struct = !abn && pR('struct') < 0.08 ? P_STRUCT[Math.floor(pR('structT') * P_STRUCT.length)] : '', cpc = pR('cpc') < 0.1;
 let serious = !abn && !struct && pR('ser') < 0.06 ? P_SERIOUS[Math.floor(pR('serT') * P_SERIOUS.length)] : null;
@@ -1102,15 +1103,15 @@ let crisis = pR('crisis') < era.crisis, weak = pR('weak') < era.weak, ndeath = p
 const prevHard = /^(유산|사산)/.test(String((preg.history || []).slice(-1)[0] || '')), rm = (pR('smooth') < 0.2 ? 0.3 : 1) * (prevHard ? 0.6 : 1), keep = nm => rm >= 1 || pR('keep' + nm) < rm;
 if (rm < 1) { if (loss != null && !keep('loss')) loss = null; abn = abn && keep('abn'); struct = struct && keep('struct') ? struct : ''; serious = serious && keep('ser') ? serious : null; fgr = fgr && keep('fgr'); pe = pe && keep('pe'); threat = threat && keep('thr'); previa = previa && keep('previa'); breechStay = breechStay && keep('brs'); oligo = oligo && keep('oligo'); poly = poly && keep('poly'); gdm = gdm && keep('gdm'); crisis = crisis && keep('crisis'); weak = weak && keep('weak'); ndeath = ndeath && keep('ndeath'); }
 const thrFail = v2 && threat && !pre && pR('thrF') < 0.25; if (thrFail && thrW + 1 < labor) labor = thrW + 1;
-const genes = Array.from({ length: n }, (_, b) => (preg.genes || []).filter((g, i) => pR('gene' + b + '-' + i) < g.p));
+const genes = Array.from({ length: n }, (_, b) => (preg.genes || []).filter((g, i) => pR('gene' + (ident ? 0 : b) + '-' + i) < g.p));
 if (preg.noLoss) ndeath = false;
-return { genes, crisis, weak, ndeath, n, hideTwin, sex, abn, chrom, fp, minor, struct, serious, cpc, lowP, previa, gdm, pe, peW, fgr, oligo, poly, cord, macro, quiet, quietW, breech, breechStay, threat, thrW, thrFail, rib, ribW, rapid: rapid && !cs, sexFlip, sick, spot, spotW, labor, loss, cs };
+return { genes, crisis, weak, ndeath, n, hideTwin, ident, sex, abn, chrom, fp, minor, struct, serious, cpc, lowP, previa, gdm, pe, peW, fgr, oligo, poly, cord, macro, quiet, quietW, breech, breechStay, threat, thrW, thrFail, rib, ribW, rapid: rapid && !cs, sexFlip, sick, spot, spotW, labor, loss, cs };
 }
 function pregChecks(p, world) {
 const twin = p.n > 1, A = twin ? '아기 ' + P_CNT[p.n] : '아기', one = twin ? '한 아이' : '아기', J = a => a.filter(Boolean).join(' · ');
 const ong = w => J([p.fgr ? `${one}가 여전히 작음` : '', p.oligo ? '양수가 여전히 적음' : p.poly ? '양수가 여전히 많음' : '', p.previa ? '전치태반 그대로 → 제왕절개' : '', p.gdm ? '혈당 관리 계속' : '', p.pe && p.peW <= w ? '임신중독증 → 혈압 계속 봄' : '']);
 if (world === 'modern') return [
-[6, '첫 초음파 · 심장 소리', twin ? (p.hideTwin ? '아기 하나로 보임' : `아기집에서 심장 소리가 ${P_CNT[p.n]} — ${P_MULT[p.n]}`) : '잘 뛰고 있음 · 정상'],
+[6, '첫 초음파 · 심장 소리', twin ? (p.hideTwin ? '아기 하나로 보임' : `아기집에서 심장 소리가 ${P_CNT[p.n]} — ${p.ident ? '일란성 ' : ''}${P_MULT[p.n]}`) : '잘 뛰고 있음 · 정상'],
 [12, '목둘레 검사 · 1차 기형아 검사', p.abn ? `1차 기형아 검사 고위험(${p.chrom.split('(')[0]} 위험이 높게 나옴) → 니프티(혈액)나 양수검사를 권함 · 할지는 본인이 정함` : p.fp ? '1차 기형아 검사 고위험 판정 → 니프티(혈액)나 양수검사를 권함 · 할지는 본인이 정함' : '1차 기형아 검사 저위험 · 정상'],
 [16, '2차 기형아 검사', p.abn ? `${preg?.shown?.c12 >= 0 ? '추가 검사에서' : `기형아 검사 고위험(${p.chrom.split('(')[0]}) → 추가 검사에서`} ${p.chrom} 확인 → 의사가 선택지(계속 지켜보기·중단)를 담담히 설명` : p.fp ? (preg?.shown?.c12 >= 0 ? '추가 검사 결과 정상(고위험은 잘못 나온 것)' : '2차 기형아 검사 정상') : '2차 기형아 검사 정상'],
 [21, '정밀초음파', J([p.struct ? `${one}에게서 ${p.struct}` : '', p.serious ? `${one}에게서 ${p.serious[1]}` : '', p.cpc ? `${one} 뇌에 작은 물혹(맥락총낭종) — 대부분 저절로 사라짐 · 30주에 다시` : '', p.minor ? `${one} 신장이 살짝 늘어나 보임 → 추적 관찰(대부분 저절로 좋아짐)` : '', p.lowP ? '태반이 조금 낮게 붙어 있음 → 30주에 다시 보기로' : '']) || A + ' 다 이상 없음'],
@@ -1432,6 +1433,7 @@ const P_HAIR = /흑발|금발|은발|백발|적발|갈발|검은\s*머리|금빛
 const P_EYE = /벽안|흑안|금안|적안|푸른\s*눈|파란\s*눈|녹색\s*눈|초록\s*눈|회색\s*눈|잿빛\s*눈|갈색\s*눈|검은\s*눈|붉은\s*눈|금빛\s*눈|호박색\s*눈|보라색\s*눈|올리브색\s*눈/;
 const P_MARK = /보조개|쌍꺼풀|주근깨|눈물점|곱슬머리|곱슬|덧니|긴\s*속눈썹/g;
 function babyLooks(p, i) {
+if (p.ident && i > 0) return '첫째와 똑같이 생김(일란성)';
 const mem = noteMemory() || '', blk = n => { const b = (splitSections(mem).find(x => x.key === '인물')?.body || '').split('【').find(x => x.split('】')[0].includes(n)); return b || ''; };
 const mom = preg.who || '엄마', dad = preg.father && !(preg.fatherCands?.length > 1) ? preg.father : '아빠', tm = blk(mom), td = preg.father ? blk(preg.father) : '';
 const from = (re, k) => { const a = (tm.match(re) || [])[0], b = (td.match(re) || [])[0]; if (!a && !b) return null; const useDad = b && (!a || pR('lk' + k + i) < 0.5), one = [(useDad ? b : a).replace(/\s+/g, ' '), useDad ? dad : mom];
