@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.181
+// @version      6.0.182
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3591,7 +3591,7 @@ const TH_XL = `:root.jm-chat{--surface_brand_primary:#217346;--text_brand:#21734
 const TH_MAC = (mk, pc) => { const A = TH_AI, M = TH_ME, D = 'body[data-theme="dark"] ', P = ' .wrtn-markdown>p:first-child:not(:only-child)', S = ' .wrtn-markdown>p>strong:first-child';
 return `:root{--jm-mk:${mk}}${A},${M}{position:relative!important;overflow:hidden!important;border:1px solid rgba(20,20,60,.08)!important;box-shadow:none!important}${A}{border-radius:16px!important;padding:16px 22px!important;background:linear-gradient(160deg,color-mix(in srgb,var(--jm-mk) 38%,#fff) 0,#fff 42%,#fff 70%,#FFF4F9 100%)!important}${M}{border-radius:16px 16px 5px 16px!important;padding:10px 16px!important;background:color-mix(in srgb,var(--jm-mk) 55%,#fff)!important}${A} *,${M} *{color:#23222B!important}${A} em,${A} em *{color:#6F6C7D!important}${M} em,${M} em *{color:color-mix(in srgb,#23222B 66%,var(--jm-mk))!important}${M} .rounded-lg.transition-colors{background:rgba(255,255,255,.6)!important}${D}${M} .rounded-lg.transition-colors{background:rgba(255,255,255,.08)!important}${A}${P}{font-weight:600!important;color:#5B5870!important;padding-bottom:10px!important;border-bottom:1px solid rgba(20,20,60,.06)}${A}${S}{display:inline-block;padding:1px 10px;margin-right:2px;border-radius:999px;background:${pc || 'color-mix(in srgb,var(--jm-mk) 75%,#fff)'};color:${pc && thDark(pc) ? '#fff' : '#3A3355'}!important;font-size:.88em!important}${D}${A},${D}${M}{border-color:rgba(255,255,255,.09)!important}${D}${A}{background:linear-gradient(160deg,color-mix(in srgb,var(--jm-mk) 16%,#22232E) 0,#1E1F28 42%,#1E1F28 70%,#2A2130 100%)!important}${D}${M}{background:color-mix(in srgb,var(--jm-mk) 22%,#2A2B38)!important}${D}${A} *,${D}${M} *{color:#ECEAF3!important}${D}${A} em,${D}${A} em *,${D}${M} em,${D}${M} em *{color:#A7A3B8!important}${D}${A}${P}{color:#B9B5CC!important;border-bottom-color:rgba(255,255,255,.08)}${pc ? '' : `${D}${A}${S}{background:color-mix(in srgb,var(--jm-mk) 28%,#2B2C3A);color:#E9E4FF!important}`}`; };
 const theme = { bub: '', pillc: '', xlFill: false, pen: false, penc: '#FFE58A', marks: TH_MARKS, re: null, t: 0 };
-const themeCss = document.createElement('style'); document.documentElement.appendChild(themeCss);
+const themeCss = document.createElement('style'), themeRoom = () => { const m = chatIdFromPath() ? '' : 'not all'; if (themeCss.media !== m) themeCss.media = m; }; themeRoom(); document.documentElement.appendChild(themeCss);
 const thRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join(''); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const thMix = (a, b, t) => '#' + thRgb(a).map((x, i) => Math.round(x + (thRgb(b)[i] - x) * t).toString(16).padStart(2, '0')).join('');
 const thDark = h => { const [r, g, b] = thRgb(h); return (r * 299 + g * 587 + b * 114) / 1000 < 110; };
@@ -11735,7 +11735,7 @@ addEventListener('pagehide', dkSave);
 let lastPath = '';
 setInterval(() => {
 const nowChat = chatIdFromPath() || location.pathname; if (nowChat === lastPath) return;
-lastPath = nowChat; document.documentElement.classList.toggle('jm-chat', !!chatIdFromPath()); setTimeout(mdlScore, 1500); setTimeout(mdlScore, 4000); autoAttend();
+lastPath = nowChat; document.documentElement.classList.toggle('jm-chat', !!chatIdFromPath()); themeRoom(); setTimeout(mdlScore, 1500); setTimeout(mdlScore, 4000); autoAttend();
 openSheet(false); dkSave();
 snapshot = null; draft = null; nav = { ...fresh(), gsOn: nav.gsOn }; histList = []; histLast = null; histN = 0;
 fullNote = null; origMap = {}; packSig = {}; OWC.clear(); PKH.clear(); tlOld = tlCalDraw = null; tlDu = { c: '', v: { o: {}, m: [] } }; injPins = new Set(); refresh.n = (refresh.n || 0) + 1; loading = false;
