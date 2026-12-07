@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.176
+// @version      6.0.177
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -230,23 +230,31 @@ function requestRaw(method, url, { body, headers = {}, timeout = 30000, onProgre
 return new Promise((res0, rej0) => {
 if (!gmRequest) { rej0(new Error('확장 프로그램이 외부 요청을 허용하지 않았어요.')); return; }
 const t0 = Date.now(); let h = null, len = 0, last = t0;
-const quiet = idle0 ? 600000 : 300000; if (onProgress) netQuiet = quiet / 60000; 
-const tick = setInterval(() => { const idle = (len || idle0) && Date.now() - last > quiet; if (Date.now() - t0 < timeout && !idle) return; reject(new Error(idle ? `AI 답이 ${quiet / 60000}분 넘게 멈춰서 끊었어요. 다시 눌러 주세요. (받은 글 ${len.toLocaleString()}자 · 도중에 화면을 떠난 적 ${hid ? '있음' : '없음'})` : timeout >= 600000 ? `AI 답이 ${Math.round(timeout / 60000)}분 안에 끝나지 않아 끊었어요. 설정에서 AI 생각을 적게로 하거나 턴을 나눠 다시 해 주세요.` : '응답이 끊겼어요. 다시 눌러 주세요.')); try { h?.abort?.(); } catch (_) {} }, 1000);
+const quiet = idle0 ? 600000 : 300000; if (onProgress) netQuiet = quiet / 60000;
+const tick = setInterval(() => { const idle = (len || idle0) && Date.now() - last > quiet; if (Date.now() - t0 < timeout && !idle) return; reject(new Error(idle ? `AI 답이 ${quiet / 60000}분 넘게 멈춰서 끊었어요. 다시 눌러 주세요. (받은 글 ${len.toLocaleString()}자 · 도중에 화면을 떠난 적 ${hid ? '있음' : '없음'})` : timeout >= 600000 ? `AI 답이 ${Math.round(timeout / 60000)}분 안에 끝나지 않아 끊었어요. 설정에서 AI 생각을 적게로 하거나 턴을 나눠 다시 해 주세요.` : '응답이 끊겼어요. 다시 눌러 주세요.')); try { h?.abort?.(); } catch (_) {} try { pac?.abort(); } catch (_) {} }, 1000);
 let hid = document.hidden; const vis = () => { if (document.hidden) hid = true; }; document.addEventListener('visibilitychange', vis);
-const resolve = v => { clearInterval(tick); document.removeEventListener('visibilitychange', vis); res0(v); }, reject = e => { clearInterval(tick); document.removeEventListener('visibilitychange', vis); rej0(e); };
-h = gmRequest({ method, url, timeout, headers: { 'Content-Type': 'application/json', ...headers }, data: body === undefined ? undefined : JSON.stringify(body),
+let done = false; const resolve = v => { done = true; clearInterval(tick); document.removeEventListener('visibilitychange', vis); res0(v); }, reject = e => { done = true; clearInterval(tick); document.removeEventListener('visibilitychange', vis); rej0(e); };
+const secs = () => Math.round((Date.now() - t0) / 1000) + '초', goog = /^https:\/\/[a-z0-9.-]*googleapis\.com\//.test(url);
+// 페이지가 직접 보내는 길(확장 프로그램을 안 거침) · 받은 글이 하나도 없이 실패하면 fail로 넘김
+let pac = null;
+const viaPage = (why, fail) => (async () => { const ac = pac = new AbortController(); let stop = 0; const arm = () => { stop = setTimeout(() => { if (Date.now() - last > quiet) ac.abort(); else arm(); }, 5000); }; arm(); last = Date.now(); let text = '';
+try { const rr = await pureFetch()(url, { method, signal: ac.signal, cache: 'no-store', headers: { 'Content-Type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
+const rd = rr.body?.getReader?.(), dec = new TextDecoder(); if (rd) for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); len = text.length; last = Date.now(); try { onProgress?.(text); } catch (_) {} } else text = await rr.text();
+if (!fetchSaid.includes(new URL(url).host)) { fetchSaid += ' ' + new URL(url).host; logErr('연동', why + ' · ' + new URL(url).host); }
+if (rr.ok) resolve(text); else { let msg = ''; try { const j = JSON.parse(text); msg = (Array.isArray(j) ? j[0] : j)?.error?.message || ''; } catch (_) {} reject(new Error(`HTTP ${rr.status}${msg ? ' · ' + msg : ''}`)); } }
+catch (e) { if (!done) fail(e); } finally { clearTimeout(stop); } })();
+// 확장 프로그램이 대신 보내는 길 · paged = 페이지 길을 이미 해 봄
+const viaGm = paged => { h = gmRequest({ method, url, timeout, headers: { 'Content-Type': 'application/json', ...headers }, data: body === undefined ? undefined : JSON.stringify(body),
 onprogress: r => { const n = (r?.responseText || '').length; if (n > len) { len = n; last = Date.now(); } try { onProgress?.(r?.responseText || ''); } catch (_) {} },
 onload: r => { if (r.status >= 200 && r.status < 300) return resolve(r.responseText || '');
 let msg = ''; try { const j = JSON.parse(r.responseText); msg = (Array.isArray(j) ? j[0] : j)?.error?.message || ''; } catch (_) {}
 reject(new Error(`HTTP ${r.status}${msg ? ' · ' + msg : ''}`)); },
-ontimeout: () => reject(new Error('응답 시간이 초과됐어요.')), onerror: r => { const err = new Error('네트워크 요청에 실패했어요.' + (r?.error || r?.statusText ? ' (' + String(r.error || r.statusText).slice(0, 80) + ')' : '') + netHost(url) + ' · ' + Math.round((Date.now() - t0) / 1000) + '초 만에 끊김');
-if (len || !/^https:\/\/[a-z0-9.-]*googleapis\.com\//.test(url) || !pureFetch()) { netDown(url); return reject(err); }
-(async () => { const ac = new AbortController(); let stop = 0; const arm = () => { stop = setTimeout(() => { if (Date.now() - last > quiet) ac.abort(); else arm(); }, 5000); }; arm(); last = Date.now(); let text = '';
-try { const rr = await pureFetch()(url, { method, signal: ac.signal, cache: 'no-store', headers: { 'Content-Type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
-const rd = rr.body?.getReader?.(), dec = new TextDecoder(); if (rd) for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); len = text.length; last = Date.now(); try { onProgress?.(text); } catch (_) {} } else text = await rr.text();
-if (!fetchSaid.includes(new URL(url).host)) { fetchSaid += ' ' + new URL(url).host; logErr('연동', '확장 프로그램 길이 끊겨서 브라우저 길로 다시 보냄 · ' + new URL(url).host); }
-if (rr.ok) resolve(text); else { let msg = ''; try { const j = JSON.parse(text); msg = (Array.isArray(j) ? j[0] : j)?.error?.message || ''; } catch (_) {} reject(new Error(`HTTP ${rr.status}${msg ? ' · ' + msg : ''}`)); } }
-catch (_) { netDown(url); err.message += ' · 다른 길로 다시 보낸 것도 ' + Math.round((Date.now() - t0) / 1000) + '초에 끊김'; reject(err); } finally { clearTimeout(stop); } })(); }, onabort: () => reject(new Error('요청이 끊겼어요.')) });
+ontimeout: () => reject(new Error('응답 시간이 초과됐어요.')), onerror: r => { const err = new Error('네트워크 요청에 실패했어요.' + (r?.error || r?.statusText ? ' (' + String(r.error || r.statusText).slice(0, 80) + ')' : '') + netHost(url) + ' · ' + secs() + ' 만에 끊김' + (len ? ` · 받던 중(${len.toLocaleString()}자)` : '') + (paged ? ' · 페이지 길도 안 됨' : goog && !len && !pureFetch() ? ' · 페이지 길 없음' : ''));
+if (paged || len || !goog || !pureFetch()) { netDown(url); return reject(err); }
+viaPage('확장 프로그램 길이 끊겨서 브라우저 길로 다시 보냄', () => { netDown(url); err.message += ' · 다른 길로 다시 보낸 것도 ' + secs() + '에 끊김'; reject(err); }); }, onabort: () => reject(new Error('요청이 끊겼어요.')) }); };
+// 아이폰: 확장 프로그램 길은 오래 기다리면 아이폰이 끊어서(30~80초) 구글은 페이지 길부터 · 막히면(받은 글 없이) 확장 프로그램 길로
+if (goog && /iPhone|iPad|iPod/.test(navigator.userAgent) && pureFetch()) viaPage('아이폰이라 페이지 길로 보냄', e => { if (len) { netDown(url); return reject(new Error('네트워크 요청에 실패했어요.' + netHost(url) + ' · 페이지 길 · ' + secs() + ' 만에 끊김 · 받던 중(' + len.toLocaleString() + '자)')); } logErr('연동', '아이폰 페이지 길이 막혀서 확장 프로그램 길로 · ' + (e?.message || e) + ' · ' + secs()); viaGm(true); });
+else viaGm(false);
 });
 }
 const httpWhy = (status, text) => { let why = ''; try { const j = JSON.parse(text); const x = Array.isArray(j) ? j[0] : j; why = [x?.error?.message, x?.message, typeof x?.error === 'string' ? x.error : '', x?.detail, x?.code].filter(v => typeof v === 'string' && v.trim()).join(' · '); } catch (_) { why = String(text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -11691,6 +11699,7 @@ if (!carrier && !parked) throw new Error('노트를 붙일 AI 답변을 찾지 �
 if (parked) await park(chatId, memory, draft.uptoId, draft.turns);
 const savedAt = new Date().toISOString(); await memTouch(chatId);
 if (draft.carry?.mode === 'heir' && draft.carry.h?.heir) { let prev = []; try { prev = JSON.parse(String(draft.carry.etc?.store?.lineage || '[]')); } catch (_) {} await setValue('lineage:' + chatId, JSON.stringify([...(Array.isArray(prev) ? prev : []), heirGen(draft.carry)].slice(-20))); await lineageLoad(chatId); if (draft.carry.h.profId) heirProfOpen.go = chatId; }
+if (draft.carry && draft.carry.mode !== 'heir' && !draft.carry.etc?.on) { const lg = String(draft.carry.etc?.store?.lineage || ''); if (lg && lg !== '[]' && String(await getValue('lineage:' + chatId, '') || '[]') === '[]') { await setValue('lineage:' + chatId, lg); await lineageLoad(chatId); } } // 다른 방 백업이라 ETC를 안 옮겨도 대잇기 기록은 따라옴
 if (draft.carry?.etc?.on && draft.carry.mode !== 'heir') { await putEtc(draft.carry.etc, chatId, [...(draft.carry.mode === 'regress' ? ['preg', 'caldue'] : []), ...(draft.carry.other || draft.carry.fromOther ? ['hist'] : [])]); lap('명대사·ETC'); }
 const pregWas = draft.carry?.mode === 'rback' && preg ? JSON.stringify(preg) : null;
 const loveWas = draft.carry?.mode === 'rback' && love && loveChat === chatId ? JSON.stringify(love) : null;
