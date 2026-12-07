@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.180
+// @version      6.0.181
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -237,12 +237,12 @@ let done = false; const resolve = v => { done = true; clearInterval(tick); docum
 const secs = () => Math.round((Date.now() - t0) / 1000) + '초', goog = /^https:\/\/[a-z0-9.-]*googleapis\.com\//.test(url);
 // 페이지가 직접 보내는 길(확장 프로그램을 안 거침) · 받은 글이 하나도 없이 실패하면 fail로 넘김
 let pac = null;
-const viaPage = (why, fail) => (async () => { const ac = pac = new AbortController(); let stop = 0; const arm = () => { stop = setTimeout(() => { if (Date.now() - last > quiet) ac.abort(); else arm(); }, 5000); }; arm(); last = Date.now(); let text = '';
+const viaPage = (why, fail) => (async () => { netIn++; netLast = Date.now(); const ac = pac = new AbortController(); let stop = 0; const arm = () => { stop = setTimeout(() => { if (Date.now() - last > quiet) ac.abort(); else arm(); }, 5000); }; arm(); last = Date.now(); let text = '';
 try { const rr = await pureFetch()(url, { method, signal: ac.signal, cache: 'no-store', headers: { 'Content-Type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
-const rd = rr.body?.getReader?.(), dec = new TextDecoder(); if (rd) for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); len = text.length; last = Date.now(); try { onProgress?.(text); } catch (_) {} } else text = await rr.text();
+const rd = rr.body?.getReader?.(), dec = new TextDecoder(); if (rd) for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); len = text.length; last = netLast = Date.now(); try { onProgress?.(text); } catch (_) {} } else text = await rr.text();
 if (!fetchSaid.includes(new URL(url).host)) { fetchSaid += ' ' + new URL(url).host; logErr('연동', why + ' · ' + new URL(url).host); }
 if (rr.ok) resolve(text); else { let msg = ''; try { const j = JSON.parse(text); msg = (Array.isArray(j) ? j[0] : j)?.error?.message || ''; } catch (_) {} reject(new Error(`HTTP ${rr.status}${msg ? ' · ' + msg : ''}`)); } }
-catch (e) { if (!done) fail(e); } finally { clearTimeout(stop); } })();
+catch (e) { if (!done) fail(e); } finally { clearTimeout(stop); netIn = Math.max(0, netIn - 1); netLast = Date.now(); } })();
 // 확장 프로그램이 대신 보내는 길 · paged = 페이지 길을 이미 해 봄
 const viaGm = paged => { h = gmRequest({ method, url, timeout, headers: { 'Content-Type': 'application/json', ...headers }, data: body === undefined ? undefined : JSON.stringify(body),
 onprogress: r => { const n = (r?.responseText || '').length; if (n > len) { len = n; last = Date.now(); } try { onProgress?.(r?.responseText || ''); } catch (_) {} },
