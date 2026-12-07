@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.182
+// @version      6.0.183
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3449,7 +3449,7 @@ pageStyle.textContent = '.memo-note-hidden{display:none!important}'
 + '#memo-note-inline .jm-dot{animation:jm-dot .9s ease-in-out infinite!important;opacity:.2}@keyframes jm-dot{0%,100%{opacity:.2}50%{opacity:1}}'
 + '#memo-note-inline.jm-flash{animation:jm-flash 2.4s ease-in-out 1!important}@keyframes jm-flash{0%{transform:scale(1);filter:none}14%{transform:scale(1.18);filter:drop-shadow(0 0 6px rgba(123,97,217,1)) drop-shadow(0 0 14px rgba(157,140,235,.9))}28%{transform:scale(1.02);filter:drop-shadow(0 0 2px rgba(157,140,235,.5))}42%{transform:scale(1.18);filter:drop-shadow(0 0 6px rgba(123,97,217,1)) drop-shadow(0 0 14px rgba(157,140,235,.9))}100%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(157,140,235,0))}}'
 + '@media (prefers-reduced-motion:reduce){#memo-note-inline.jm-flash{animation:none!important}}'
-+ '#memo-note-inline.jm-up{animation:jm-up 1.5s ease-in-out infinite!important}#memo-note-inline.jm-up::after{content:"";position:absolute;right:-1px;top:-1px;width:9px;height:9px;border-radius:50%;background:#FF3B5C;border:1.5px solid #fff}'
++ '#memo-note-inline.jm-up{animation:jm-up 1.5s ease-in-out 5!important}#memo-note-inline.jm-up::after{content:"";position:absolute;right:-1px;top:-1px;width:9px;height:9px;border-radius:50%;background:#FF3B5C;border:1.5px solid #fff}'
 + '@keyframes jm-up{0%,100%{transform:scale(1);filter:none}50%{transform:scale(1.14);filter:drop-shadow(0 0 5px rgba(255,59,92,.95)) drop-shadow(0 0 12px rgba(255,111,145,.8))}}'
 + '@media (prefers-reduced-motion:reduce){#memo-note-inline.jm-up{animation:none!important}}';
 document.documentElement.appendChild(pageStyle);
@@ -9609,7 +9609,7 @@ window.addEventListener('pagehide', flushHeld);
 const hook = function (data) {
 if (this.readyState === 1) liveSock.set(this.url, this);
 if (!heard.has(this)) { heard.add(this); try { this.addEventListener('message', e => { const s = e.data; if (typeof s !== 'string' || !s.includes('characterMessage')) return;
-if (s.includes('"characterMessageGenerated"')) { penGenAt = 0; penSoon(); leakSeen.buf = ''; } else if (s.includes('"characterMessageGenerating"')) { penGenAt = Date.now(); const c = chatIdFromPath(), p = parseFrame(s)?.payload, txt = String(p && typeof p === 'object' ? Object.values(p).filter(v => typeof v === 'string').join('\n') : s.replace(/\\n/g, '\n')).replace(STY_RE, '').replace(MORE_RE, '').replace(V3_RE, '').replace(V2_RE, '').replace(V1_RE, '');  leakSeen.buf = ((leakSeen.buf || '') + txt).slice(-600);  if (c && LEAK_RE.test(leakSeen.buf) && leakSeen.c !== c) { leakSeen.c = c; leakSeen.at = Date.now(); const ns = (/^42(\/[^,]+,)?/.exec(lastFrame.p || '') || [])[1] || ''; try { this.send('42' + ns + JSON.stringify(['stop', { chatId: c }])); } catch (_) {} logErr('노트', 'AI가 답에 노트 안내를 따라 써서 생성을 멈춤', c); } } }); } catch (_) {} }
+if (s.includes('"characterMessageGenerated"')) { penGenAt = 0; penSoon(); leakSeen.buf = ''; } else if (s.includes('"characterMessageGenerating"')) { penGenAt = Date.now(); const c = chatIdFromPath(), p = parseFrame(s)?.payload, strs = o => typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(strs) : [], txt = String(p && typeof p === 'object' ? strs(p).join('\n') : s.replace(/\\n/g, '\n')).replace(STY_RE, '').replace(MORE_RE, '').replace(V3_RE, '').replace(V2_RE, '').replace(V1_RE, '');  leakSeen.buf = ((leakSeen.buf || '') + txt).slice(-600);  if (c && (!p?.data?.chatId || p.data.chatId === c) && LEAK_RE.test(leakSeen.buf) && Date.now() - (leakSeen.sent || 0) > 8000) { leakSeen.c = c; leakSeen.at = leakSeen.sent = Date.now(); for (const ms of [2500, 7000]) setTimeout(() => { if (leakSeen.c === c && chatIdFromPath() === c && !busyNow && !loading) refresh().catch(() => {}); }, ms); const ns = (/^42(\/[^,]+,)?/.exec(lastFrame.p || '') || [])[1] || ''; try { this.send('42' + ns + (9000000 + Math.floor(Math.random() * 99999)) + JSON.stringify(['stop', { chatId: c }])); } catch (_) {} logErr('노트', 'AI가 답에 노트 안내를 따라 써서 생성을 멈춤', c); } } }); } catch (_) {} }
 const f0 = parseFrame(data), f = sceneOn && injectOn ? f0 : null, chatId = chatIdFromPath(); if (f0) lastFrame.p = data;
 if (f0 && ['send', 'reroll'].includes(f0.event) && f0.payload?.chatId) { sendSeen.on = true;  sendSeen.c = String(f0.payload.chatId); sendSeen.said = f0.event === 'send' && typeof f0.payload.message === 'string' ? f0.payload.message : null; try { sessionStorage.setItem('jm_sent', JSON.stringify({ c: sendSeen.c, said: sendSeen.said })); } catch (_) {} }
 if (!f || !['send', 'reroll'].includes(f.event) || !chatId || String(f.payload?.chatId || '') !== chatId) return raw(this, data);
