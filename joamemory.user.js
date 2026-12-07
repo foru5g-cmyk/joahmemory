@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.183
+// @version      6.0.184
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -940,6 +940,9 @@ const P_SYM = [
 [30, 40, '출산 준비를 미리 하자는 이야기가 나옴', /출산 가방|입원 가방|짐을 (싸|챙)|배내옷|포대기|미역|해산 (준비|채비)/],
 [12, 40, '태몽 이야기가 나옴(본인 아닌 가족·NPC가 꾼 꿈)', /태몽/],
 ];
+const pTwinSaid = t => { let n = 0; for (const x of String(t || '').split(/(?<=[.!?。…\n])/)) {
+if (!/쌍둥이|쌍태아|삼둥이|twins|triplets/i.test(x) || !/임신|태아|초음파|아기집|심장\s*소리|뱃속|배\s*속|pregnan|ultrasound|heartbeat/i.test(x) || /\?|일까|일지|인지|아니|라면|이면|였으면|면\s*좋|같아|같은데|생후|낳은|태어난/.test(x)) continue;
+n = Math.max(n, /네\s*쌍둥이|사둥이|quadruplets/i.test(x) ? 4 : /세\s*쌍둥이|삼둥이|triplets/i.test(x) ? 3 : 2); } return n; };
 const P_TELL = /임신했어|임신했다고|임신이야|임신이에요|임신했습니다|임신\s*했어|(?:아기|애기|아이)가?\s*생겼|두\s*줄\s*이?\s*(?:이야|이었어|이에요|나왔|떴)|(?:우리|너의|네)\s*아기(?:야|를|가)|아빠가\s*(?:된|돼)|엄마가\s*(?:된|돼)|임신\s*사실을\s*(?:말|알리|털어|고백)/;
 const pSexSaid = t => { const ss = String(t || '').split(/(?<=[.!?。…\n])/); for (const [i, x] of ss.entries()) {
 if (!/아기|태아|뱃속|배\s*속|성별|초음파|의사/.test((ss[i - 1] || '') + x) || /\?|일까|일지|인지|궁금|모르|아직|안\s*보|글쎄|면\s*좋|했으면|바라|라면|이면|같아|같은데|듯|의\s*(?:딸|아들)|배\s*모양|장담|느낌|촉이|딱\s*보니/.test(x)) continue;
@@ -978,9 +981,9 @@ const P_DEV = [
 [28, '꿈꾸는 잠(렘수면)을 잠 · 빛 쪽으로 고개를 돌림 · 발로 뻥뻥 참'], [30, '체온 조절 연습 · 손가락 빨기가 능숙 · 태동이 세고 잦음'], [32, '머리를 아래로 돌리기 시작 · 손톱이 다 자람 · 움직임이 묵직해짐'],
 [34, '폐가 거의 다 자람 · 살이 올라 통통 · 공간이 좁아 밀어 대듯 움직임'], [36, '아래로 내려옴 · 몸을 굴리듯 묵직하게 움직임'], [38, '다 자람 · 언제 나와도 괜찮음 · 공간이 좁아 꿈틀대는 정도'],
 ];
-const P_CNT = ['', '하나', '둘', '셋'], P_MULT = ['', '', '쌍둥이', '세쌍둥이'], P_ORD = ['첫째', '둘째', '셋째'];
+const P_CNT = ['', '하나', '둘', '셋', '넷'], P_MULT = ['', '', '쌍둥이', '세쌍둥이', '네쌍둥이'], P_ORD = ['첫째', '둘째', '셋째', '넷째'];
 const pBelly = (wk, twin) => (wk < 13 ? '아직 티 안 남' : wk < 16 ? '아랫배가 살짝 단단해짐' : wk < 20 ? '배가 조금씩 나옴(옷 입으면 잘 모름)' : wk < 24 ? '배가 눈에 띄게 나옴' : wk < 28 ? '누가 봐도 임신한 배' : wk < 32 ? '배가 많이 불러 앞이 잘 안 보임' : wk < 36 ? '배가 가득 차 숨이 차고 걸음이 뒤뚱' : '배가 아래로 처짐(아기가 내려옴)')
-+ (twin && wk >= 16 ? ` · ${twin > 2 ? '세쌍둥이' : '쌍둥이'}라 더 큼` : '') + (wk >= 20 ? ` · 자궁 높이 약 ${Math.min(40, wk) + (twin ? 4 : 0)}cm` : '');
++ (twin && wk >= 16 ? ` · ${P_MULT[twin] || '쌍둥이'}라 더 큼` : '') + (wk >= 20 ? ` · 자궁 높이 약 ${Math.min(40, wk) + (twin ? 4 : 0)}cm` : '');
 const pDev = wk => (P_DEV.filter(d => d[0] <= wk).pop() || [0, ''])[1];
 const P_NUM = { 한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 몇: 2 };
 function pSkip(t) {
@@ -1072,9 +1075,9 @@ const pickW = (list, r) => { let a = 0; for (const [v, w] of list) { a += w; if 
 const P_ERA = { modern: { loss: 1, still: 1, crisis: 0.01, weak: 0.02, ndeath: 0.003 }, old: { loss: 1.3, still: 5, crisis: 0.06, weak: 0.1, ndeath: 0.05 }, fantasy: { loss: 1, still: 2, crisis: 0.03, weak: 0.05, ndeath: 0.02 } };
 function pregPlan() {
 const era = P_ERA[preg.era] || P_ERA.modern;
-const n = preg.babies || (preg.lossV === 2 && pR('trip') < 0.003 ? 3 : pR('twin') < 0.04 ? 2 : 1);
+const n = preg.babies || (preg.multV === 2 ? (r => r < 0.005 ? 4 : r < 0.025 ? 3 : r < 0.12 ? 2 : 1)(pR('mult')) : preg.lossV === 2 && pR('trip') < 0.003 ? 3 : pR('twin') < 0.04 ? 2 : 1);
 const hideTwin = n === 2 && !preg.babies && (preg.w0 || 0) < 12 && pR('hideTw') < 0.35;
-const sex = preg.sexFix?.length === n ? preg.sexFix : Array.from({ length: n }, (_, i) => pR('sex' + i) < 0.5 ? '남' : '여');
+const sex = preg.sexFix?.length === n ? preg.sexFix : Array.from({ length: n }, (_, i) => preg.babies && preg.sexFix?.[i] || (pR('sex' + i) < 0.5 ? '남' : '여'));
 let abn = pR('abn') < 0.015, chrom = pickW(P_CHROM, pR('chrom')), fp = !abn && pR('fp') < 0.18, minor = pR('minor') < 0.15, lowP = pR('plac') < 0.15, previa = lowP && pR('placfix') < 0.1;
 let struct = !abn && pR('struct') < 0.08 ? P_STRUCT[Math.floor(pR('structT') * P_STRUCT.length)] : '', cpc = pR('cpc') < 0.1;
 let serious = !abn && !struct && pR('ser') < 0.06 ? P_SERIOUS[Math.floor(pR('serT') * P_SERIOUS.length)] : null;
@@ -1173,7 +1176,8 @@ const turn = (snap?.note?.turns || 0) + (snap?.fresh || []).filter(m => msgRole(
 if (typeof preg.lastRoll === 'number' && preg.lastRoll > turn + 5) { const d = preg.lastRoll - turn, sh = (o, ks) => { if (o) for (const k of ks || Object.keys(o)) if (typeof o[k] === 'number') o[k] -= d; };
 sh(preg.fired); sh(preg.shown); sh(preg.seen); sh(preg, ['lastRoll', 'sexAt', 'sexFlipped', 'twinAt', 'wkAt', 'afterTurn']); for (const o of [preg.cur, preg.endNext, preg.miss, ...(preg.log || [])]) sh(o, ['from', 'until', 'turn', 'at']); pregSave(); }
 if (preg.genes == null) pregGeneAsk(mem);
-const world = pWorld(mem); preg.era = world; if (preg.lossV == null && preg.start != null) preg.lossV = (day - preg.start) / 7 < 5 ? 2 : 1; if (preg.planV == null && preg.start != null) preg.planV = (day - preg.start) / 7 < 20 ? 2 : 1; const p = pregPlan(), age = day - preg.start, wk = Math.floor(age / 7), dd = ((age % 7) + 7) % 7;
+if (!preg.babies) { const n = pTwinSaid((preg.log || []).filter(x => x.ai).map(x => x.t).join('\n') + '\n' + stripBlocks(msgText([...(snap?.all || [])].reverse().find(m => msgRole(m) === 'assistant') || {}))); if (n) { preg.babies = n; pregSave(); } }
+const world = pWorld(mem); preg.era = world; if (preg.lossV == null && preg.start != null) preg.lossV = (day - preg.start) / 7 < 5 ? 2 : 1; if (preg.multV == null && preg.start != null) preg.multV = (day - preg.start) / 7 < 5 ? 2 : 1; if (preg.planV == null && preg.start != null) preg.planV = (day - preg.start) / 7 < 20 ? 2 : 1; const p = pregPlan(), age = day - preg.start, wk = Math.floor(age / 7), dd = ((age % 7) + 7) % 7;
 if (wk < 0) return;
 const all = (snap?.all || []).filter(isChat), chat = preg.rgId ? all.slice(all.findIndex(m => msgId(m) === preg.rgId) + 1) : all , lastAi = stripBlocks(msgText([...chat].reverse().find(m => msgRole(m) === 'assistant') || {}));
 const atHosp = P_HOSP[world].test(chat.slice(-2).map(m => stripBlocks(msgText(m))).join('\n') + '\n' + said);
@@ -1228,7 +1232,7 @@ const due = checks.filter(c => c[0] <= wk && c[0] >= wk - 4 && !(p.loss != null 
 checks.filter(c => c[0] < (due[0]?.[0] ?? 0) && preg.shown['c' + c[0]] == null).forEach(skip);
 const lpre = p.loss != null && preg.fired.loss == null && (wk >= p.loss - 2 || /자라지 않음/.test(big.find(e => e.k === 'loss')?.why || '')) && big.find(e => e.k === 'lpre'), ckR = c => lpre ? lpre.res : c[2];
 if (lpre && due.length && wk >= p.loss - 2) { preg.fired.lpre ??= turn; preg.shown.lpre ??= turn; }
-if (preg.missPend?.length) { miss.push(...preg.missPend); preg.missPend = []; }
+if (preg.missPend?.length) { miss.push(...preg.missPend); preg.missPend = []; preg.missAsk = null; }
 if (miss.length) { preg.miss = { turn, t: [...new Set(miss)] }; heard(wk, '지난 검진 소견: ' + preg.miss.t.join(' · ')); }
 due.forEach((c, i) => { if (preg.shown['c' + c[0]] == null) { preg.shown['c' + c[0]] = turn; preg.ckW = { ...(preg.ckW || {}), ['c' + c[0]]: wk }; if (i >= due.length - 2) heard(wk, c[1] + ': ' + ckR(c)); } });
 due.slice(-2).forEach(c => { if (!(lpre && res.includes(lpre.res))) res.push((preg.ckW?.['c' + c[0]] ?? wk) + '주 ' + c[1] + ': ' + ckR(c)); });
@@ -1256,21 +1260,21 @@ const bSaid = [said, (u => u ? stripBlocks(msgText(u)) : '')(chat.filter(m => ms
 const bornNow = (!said && preg.endNext?.born && preg.endNext.turn === turn) || (!preg.endNext && wk >= 20 && (kgSaid || (p.n === 1 && P_BORN.test(bornAi + '\n' + bSaid))) && !/낳기\s*싫|안\s*낳|못\s*낳|낳을\s*거|낳으면|낳게\s*되면/.test(lastAi + '\n' + bSaid)); if (bornNow && !preg.endNext) preg.endNext = { kind: '출산', dayN: day, why: '', turn, born: 1 };
 if (preg.endNext && (preg.endNext.turn < turn || (preg.endNext.born && said && !bornNow))) { pregArchive(preg.endNext.kind, preg.endNext.dayN, preg.endNext.why); return; }
 if (preg.ended) { pregSave(); return; }
-const anyShown = Object.keys(preg.shown).some(k => /^c\d/.test(k) && preg.shown[k] >= 0) || (preg.w0 || 0) > 8, twinKnown = p.n > 1 && anyShown && (!p.hideTwin || preg.twinAt != null) ? p.n : 0;
+const anyShown = Object.keys(preg.shown).some(k => /^c\d/.test(k) && preg.shown[k] >= 0) || (preg.w0 || 0) > 8 || !!preg.babies, twinKnown = p.n > 1 && anyShown && (!p.hideTwin || preg.twinAt != null) ? p.n : 0;
 const sexKnown = preg.shown.sex != null;
 if (sexKnown && !preg.sexFix) { preg.sexFix = p.sex; pregSave(); }
 const body = '배: ' + pBelly(wk, twinKnown) + (wk >= 14 ? (preg.secret ? (wk >= 20 ? ' · 배를 숨기기 어려워짐(주변이 수상하게 봄)' : '') : preg.unaware ? ' · 배 변화가 겉으로 보임' : ' · 주변 인물은 배 크기에 맞게 알아봄') : '') + (wk < 13 ? ' · 쉽게 피곤하고 졸림' + (wk >= 6 && p.sick ? ' · 입덧 ' + (p.sick === 2 ? '심함' : '있음') : '') : wk >= 36 ? ' · 언제든 진통이 올 수 있음' : wk >= 28 ? ' · 허리가 아픔' : '');
-const L = [`※ ■ 임신 = 정해진 사실(주수·결과 그대로) · NPC의 마음과 성격은 원래 관계대로${preg.unaware ? ` · 아직 아무도 임신을 모름 · 증상만 생김${me ? ' · 유저 캐릭터가 직접 확인할 때만 알게 됨(유저가 하지 않은 진찰·검사·통화는 없음)' : ''}` : preg.secret ? ` · ${who}만 아는 비밀: NPC는 눈치·의심까지만` : ''}${exBlind ? ` · 헤어진 ${exBlind}는 임신을 모름(유저 캐릭터가 말하거나 ${exBlind}가 직접 보기 전엔)` : ''}`];
+const L = [`※ ■ 임신 = 정해진 사실(주수·결과 그대로) · NPC의 마음과 성격은 원래 관계대로${preg.unaware ? ` · 아직 아무도 임신을 모름 · 증상만 생김${me ? ' · 유저 캐릭터가 직접 확인할 때만 알게 됨(유저가 하지 않은 진찰·검사·통화는 없음)' : ''}` : preg.secret ? ` · ${who}만 아는 비밀: NPC는 눈치·의심까지만` : ''}${exBlind ? ` · 헤어진 ${exBlind}는 임신을 모름(유저 캐릭터가 말하거나 ${exBlind}가 직접 보기 전엔)` : ''}${!preg.unaware && !atHosp ? ' · 검진·검사 결과는 병원에 간 장면에서만 나옴(안 간 검사를 전화·서류로 지어내지 않음 · 필요하면 병원에 가자고 함)' : ''}`];
 const next = checks.find(c => preg.shown['c' + c[0]] == null && preg.start + c[0] * 7 >= day - 14), todo = [], soft = [];
 if (preg.wk !== wk) { preg.wk = wk; preg.wkAt = turn; }
 L.push(`※ 임신 지금: ${who}${me ? '(유저 캐릭터)' : ''} ${wk}주 ${dd}일(${P_STR(day)}) · 예정일 ${P_STR(preg.start + 280)}${preg.father && /친자|친부|유전자|DNA/i.test(chat.slice(-2).map(m => stripBlocks(msgText(m))).join('\n') + '\n' + said) ? ' · 아빠 ' + preg.father : ''} · 아기 ${anyShown ? (twinKnown ? P_MULT[p.n] : '한 명') : '몇 명인지 아직 모름'}${sexKnown || preg.fired.labor != null ? '(' + p.sex.map(x => x === '남' ? '아들' : '딸').join('·') + ')' : ''} · ${body}${preg.unaware ? '' : ' · 아기 모습은 주수에 맞게 자유롭게'} · 몸 변화·증상은 주수에 맞게, 장면에 어울릴 때만 알아서`);
-if (preg.missPend?.length && !atHosp && !preg.unaware) { const t = preg.missPend.join(' · '); todo.push(`${P_DOC[world]}에서 연락이 옴 — 지난 ${ck} 결과를 알려 줌: ${t}`); heard(wk, '지난 ' + ck + ' 소견: ' + t); preg.missPend = []; }
+if (preg.missPend?.length && !atHosp && !preg.unaware) { preg.missAsk ??= turn; if (turn - preg.missAsk < 3) todo.push(`지난 ${ck}에서 다시 볼 것이 있음 — 지금 장면의 몸 상태·일을 계기로 자연스럽게 ${P_DOC[world]}에 가게 이끎(결과는 가서 직접 들음 · 전화로는 알려 주지 않음)`); }
 if (wk >= 12 && preg.shown.sex == null && preg.sexAt == null) L.push(`※ 아기 성별: 아직 모름 · ${world === 'modern' ? '검사에서 듣거나 태어나기' : '태어나기'} 전엔 아들·딸을 정하지 않음`);
 if (next) {
 const cd = preg.start + next[0] * 7, tag = day < cd + 7 ? 'n' + next[0] : 'm' + next[0];
 if (!preg.unaware && !atHosp && day >= cd - 3 && day < cd + 21) {
 if (preg.seen[tag] == null) preg.seen[tag] = turn;
-if (turn - preg.seen[tag] < 3) todo.push(tag[0] === 'n' ? `곧 ${ck}${preg.secret ? ` — ${P_DOC[world]}에서 본인에게만 알림` : ` — ${pNpc('곁의 NPC가 귀띔', dad)}`}` : `${ck}을 놓침${preg.secret ? ` — ${P_DOC[world]} 쪽에서 다시 오라고 연락` : ''}`);
+if (turn - preg.seen[tag] < 3) todo.push(tag[0] === 'n' ? `곧 ${ck}${preg.secret ? ` — ${P_DOC[world]}에서 본인에게만 알림` : ` — ${pNpc('곁의 NPC가 귀띔', dad)} · 장면 안의 몸 상태·일을 계기로 자연스럽게 ${P_DOC[world]}에 가게 됨`}` : `${ck}을 놓침${preg.secret ? ` — ${P_DOC[world]} 쪽에서 다시 오라고 연락` : ''}`);
 }
 }
 if (p.serious && world === 'modern' && wk >= 24 && !(preg.shown.c21 > 0) && !preg.unaware && !atHosp) { if (preg.serCall == null) preg.serCall = turn; if (turn - preg.serCall < 3) todo.push(`${P_DOC[world]}에서 ${who}에게 연락: 정밀초음파를 아직 안 받았다며 꼭 와서 보자고 함${preg.secret ? '(본인에게만)' : ''}`); }
@@ -1430,7 +1434,9 @@ const P_MARK = /보조개|쌍꺼풀|주근깨|눈물점|곱슬머리|곱슬|덧�
 function babyLooks(p, i) {
 const mem = noteMemory() || '', blk = n => { const b = (splitSections(mem).find(x => x.key === '인물')?.body || '').split('【').find(x => x.split('】')[0].includes(n)); return b || ''; };
 const mom = preg.who || '엄마', dad = preg.father && !(preg.fatherCands?.length > 1) ? preg.father : '아빠', tm = blk(mom), td = preg.father ? blk(preg.father) : '';
-const from = (re, k) => { const a = (tm.match(re) || [])[0], b = (td.match(re) || [])[0]; if (!a && !b) return null; const useDad = b && (!a || pR('lk' + k + i) < 0.5); return [(useDad ? b : a).replace(/\s+/g, ' '), useDad ? dad : mom]; };
+const from = (re, k) => { const a = (tm.match(re) || [])[0], b = (td.match(re) || [])[0]; if (!a && !b) return null; const useDad = b && (!a || pR('lk' + k + i) < 0.5), one = [(useDad ? b : a).replace(/\s+/g, ' '), useDad ? dad : mom];
+if (preg.multV !== 2) return one; const v = pR('lv' + k + i), o = a && b && a !== b ? (useDad ? a : b).replace(/\s+/g, ' ') : '';
+return o && v < 0.3 ? [`${one[0]}에 ${o} 빛이 섞임`, `${mom}·${dad}`] : v < 0.6 ? one : [(v < 0.8 ? '조금 옅은 ' : '조금 짙은 ') + one[0], one[1]]; };
 const out = [], h = from(P_HAIR, 'h'), e = from(P_EYE, 'e');
 if (h) out.push(`${h[0]}(${h[1]})`); if (e) out.push(`${e[0]}(${e[1]})`);
 const marks = [...new Set([...(tm.match(P_MARK) || []).map(x => [x, mom]), ...(td.match(P_MARK) || []).map(x => [x, dad])].map(x => x.join('|')))].map(x => x.split('|')).filter((_, k) => pR('mk' + k + i) < 0.5);
@@ -1731,7 +1737,7 @@ const det = on || !pregHasKey ? `<p class="pg-s">🔍 아직 임신한 사람이
 return `<div class="pg">${P_TEST}<div class="pg-card"><div class="pg-mode"><span class="pg-ic">🍼</span><div><b>임신</b><small>${on ? '임신한 사람을 기다리는 중' : pregHasKey ? '이야기에서 임신하면 알아채고 알아서 시작해요' : `직접 시작을 누르거나 ${{ old: '진맥으로', fantasy: '수정구슬로' }[pWorld(mem)] || '임테기로'} 시작해요`} <span class="pg-free">${pregHasKey ? '🔑 임신 확인에만 키를 조금 써요' : '🔑 키 안 써요 · 무료'}</span></small></div>${sw}</div>${on ? `<div class="pg-chips">${sel}</div>` : ''}${det}${pregKitHtml(mem, true)}${hist}</div>${soon}</div>`;
 }
 const stage = wk == null ? -1 : wk < 14 ? 0 : wk < 28 ? 1 : 2;
-const anyShown = Object.keys(shown).some(k => /^c\d/.test(k) && shown[k] >= 0) || (preg.w0 || 0) > 8, sexKnown = shown.sex != null, twin = p.n > 1 && anyShown && (!p.hideTwin || preg.twinAt != null);
+const anyShown = Object.keys(shown).some(k => /^c\d/.test(k) && shown[k] >= 0) || (preg.w0 || 0) > 8 || !!preg.babies, sexKnown = shown.sex != null, twin = p.n > 1 && anyShown && (!p.hideTwin || preg.twinAt != null);
 const cover = `<div class="pg-cover"><div class="pg-ct" style="display:flex;align-items:flex-start;gap:8px"><div style="flex:1"><span class="pg-label">${world === 'old' ? '태중 일지' : '산모수첩'}</span>${who}<small>${world === 'old' ? '해산 예정' : '예정일'} ${P_STR(preg.start + 280)}${preg.me ? ' · 유저 캐릭터' : ''}</small></div>${sw}</div>
       ${wk != null ? `<div class="pg-big"><b>${wk}주 ${dd}일</b><span>${world === 'modern' ? 'D-' + dday : dday + '일 남음'}</span></div><div class="pg-bar"><i style="width:${Math.max(2, Math.min(100, age / 280 * 100)).toFixed(1)}%"></i></div><div class="pg-tri">${['초기', '중기', '후기'].map((t, k) => `<span${k === stage ? ' class="pg-now"' : ''}>${t}${k === stage ? ' · 지금' : ''}</span>`).join('')}</div>` : ''}
       <div class="pg-chips"><span>${anyShown ? (twin ? '👶'.repeat(p.n) + ' ' + P_MULT[p.n] : '👶 한 명') : '👶 ' + ck + ' 전'}</span><span${sexKnown ? ' data-act="pregsex" role="button" title="눌러서 성별 바꾸기" style="cursor:pointer"' : ''}>${sexKnown ? '🎀 ' + p.sex.map(x => x === '남' ? '아들' : '딸').join('·') : world === 'modern' ? '🎀 물어보면 알려줘요' : '🎀 태어나면 알아요'}</span><button class="pg-wchip" data-act="pregsecret" aria-label="누가 아는지 바꾸기">${preg.unaware ? '🙈 모름' : preg.secret ? '🤫 비밀' : '📢 알림'}</button><details class="pg-hq pg-dad"${nav.dadAll ? ' open' : ''}><summary class="pg-wchip" aria-label="아빠 바꾸기">${preg.fatherCands?.length > 1 ? `👨 아빠 ? · ${preg.fatherCands.map(esc).join(', ')} 중 한 명` : preg.father ? `👨 아빠 · ${esc(preg.father)}` : '👨 아빠 · 미상'}</summary><span class="pg-hb"><b>아빠 고르기</b><span class="pg-dadl">${(() => { const all = pPeople(mem).map(x => x.name).filter(n => n && n !== preg.who), likely = [preg.father, ...(preg.fatherCands || []), ...Object.values(preg.relFix || {}), ...Object.values(preg.relAi || {})].map(x => typeof x === 'string' ? x : x?.with).filter(n => n && all.includes(n));
