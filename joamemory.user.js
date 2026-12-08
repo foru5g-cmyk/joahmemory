@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.187
+// @version      6.0.189
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -9663,12 +9663,14 @@ const NF_DAYS = ['', '하루', '이틀', '사흘', '나흘', '닷새', '엿새',
 const NF_MIL = (s => { const D = '일이삼사오육칠팔구', d = c => D.indexOf(c) + 1; const m = s.match(/^(?:[공영]\s*)?(?:([이]?)천)?(?:([일이삼사오육칠팔구]?)백)?(?:([이삼사오]?)십)?([일이삼사오육칠팔구]?)$/); if (!m || !/[천백]/.test(s)) return -1;
 return (/천/.test(s) ? (m[1] ? d(m[1]) : 1) * 1000 : 0) + (/백/.test(s) ? (m[2] ? d(m[2]) : 1) * 100 : 0) + (/십/.test(s) ? (m[3] ? d(m[3]) : 1) * 10 : 0) + (m[4] ? d(m[4]) : 0); });
 const NF_RULES = [
+[/(^|[^가-힣])(열|스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)\s?([일이삼사오육칠팔구])\s?(살|명|번|개|시간|마리|잔|권|장|벌|병|년|개월|주|분|초|원|층|학년|퍼센트|프로|킬로|미터)/g, (m, pre, t, u, k) => { const n = NT.indexOf(t === '스무' ? '스물' : t) * 10 + '영일이삼사오육칠팔구'.indexOf(u); return pre + (/^(?:살|명|번|개|시간|마리|잔|권|장|벌|병)$/.test(k) ? nativeOf(n) + ' ' : sinoOf(n) + ' ') + k; }],
 [/(^|[^가-힣])((?:[공영]\s*)?(?:이?천)?\s*(?:[일이삼사오육칠팔구]?백)?(?:[이삼사오]?십)?[일이삼사오육칠팔구]?)(\s*)시(?![간작절선체점키장청각계민인집험경골설식도대])/g, (m, pre, n, sp) => { const v = NF_MIL(n.replace(/\s+/g, '')), h = Math.floor(v / 100), mi = v % 100; return v >= 100 && h <= 24 && mi < 60 ? pre + h + '시' + (mi ? ' ' + mi + '분' : '') : m; }],
 [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(년)', 'g'), (m, pre, t, u, one, sp, k) => t ? pre + sinoOf(natVal(t, u, one)) + sp + k : m],
 [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(개월)', 'g'), (m, pre, t, u, one, sp, k) => pre + sinoOf(natVal(t, u, one)) + sp + k],
 [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(분)(?![들께])', 'g'), (m, pre, t, u, one, sp, k, off, str) => t || NF_MIN.test(str.slice(off + m.length, off + m.length + 8)) ? pre + sinoOf(natVal(t, u, one)) + sp + k : m],
 [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(초)(?:(?![가-힣])|(?=간|동안|뒤|후|전|만|쯤|씩|마다|정도|밖에|이나|가량|짜리|[가를도의은는에]\\s))', 'g'), (m, pre, t, u, one, sp, k) => pre + sinoOf(natVal(t, u, one)) + sp + k],
 [/(^|[^가-힣])(?:(열|스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)\s?(한|두|세|네|다섯|여섯|일곱|여덟|아홉)?|(한|두|세|네|다섯|여섯|일곱|여덟|아홉))\s*날짜?(?=\s*(?:동안|간|째|만에|뒤|후|전|이\s*(?:지나|지났|흘러|흘렀|걸려|걸렸|남았)))/g, (m, pre, t, u, one) => { const v = natVal(t, u, one); return t ? pre + sinoOf(v) + ' 일' : NF_DAYS[v] ? pre + NF_DAYS[v] : m; }],
+[/(^|[^가-힣])(열|스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)\s?([일이삼사오육칠팔구])?\s?일(?=\s|$|[.,!?…~]|간|동안|째|만에|뒤|후|전|쯤|이\s|을\s|은\s|에\s|의\s|도\s)/g, (m, pre, t, u) => t === '열' && !u ? m : pre + sinoOf(NT.indexOf(t === '스무' ? '스물' : t) * 10 + (u ? '영일이삼사오육칠팔구'.indexOf(u) : 0)) + ' 일'],
 [/(^|[^가-힣])(열|스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)\s?(한|두|세|네|다섯|여섯|일곱|여덟|아홉)?\s*날짜([가를는와](?![가-힣]))?/g, (m, pre, t, u, p) => pre + sinoOf(natVal(t, u)) + ' 일' + ({ 가: '이', 를: '을', 는: '은', 와: '과' }[p] || '')],
 [/(^|[^가-힣])(스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)\s?(하루|이틀|사흘|나흘|닷새|엿새|이레|여드레|아흐레)([가를는와](?![가-힣]))?/g, (m, pre, t, d, p, off, str) => /^(?:였|이었|라|다(?![가-힣])|예요|야(?![가-힣])|나(?![가-힣])|면|든|랑|고(?![가-힣])|날)/.test(p ? '' : str.slice(off + m.length, off + m.length + 3)) ? m : pre + sinoOf(NT.indexOf(t === '스무' ? '스물' : t) * 10 + NF_DAYS.indexOf(d)) + ' 일' + ({ 가: '이', 를: '을', 는: '은', 와: '과' }[p] || '')],
 [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(일)(?:(?![가-힣])|(?=간|동안|째|뒤|후|전|만|쯤|씩|마다|정도|밖에|이나|가량|차|[이을도의은에]\\s))', 'g'), (m, pre, t, u, one, sp, k) => t && (t !== '열' || u) ? pre + sinoOf(natVal(t, u, one)) + sp + k : m],
