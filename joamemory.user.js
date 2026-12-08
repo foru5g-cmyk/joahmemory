@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.185
+// @version      6.0.186
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -9668,6 +9668,7 @@ const NF_RULES = [
 [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(개월)', 'g'), (m, pre, t, u, one, sp, k) => pre + sinoOf(natVal(t, u, one)) + sp + k],
 [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(분)(?![들께])', 'g'), (m, pre, t, u, one, sp, k, off, str) => t || NF_MIN.test(str.slice(off + m.length, off + m.length + 8)) ? pre + sinoOf(natVal(t, u, one)) + sp + k : m],
 [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(초)(?:(?![가-힣])|(?=간|동안|뒤|후|전|만|쯤|씩|마다|정도|밖에|이나|가량|짜리|[가를도의은는에]\\s))', 'g'), (m, pre, t, u, one, sp, k) => pre + sinoOf(natVal(t, u, one)) + sp + k],
+[/(^|[^가-힣])(?:(열|스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)\s?(한|두|세|네|다섯|여섯|일곱|여덟|아홉)?|(한|두|세|네|다섯|여섯|일곱|여덟|아홉))\s*날짜?(?=\s*(?:동안|간|째|만에|뒤|후|전|이\s*(?:지나|지났|흘러|흘렀|걸려|걸렸|남았)))/g, (m, pre, t, u, one) => { const v = natVal(t, u, one); return t ? pre + sinoOf(v) + ' 일' : NF_DAYS[v] ? pre + NF_DAYS[v] : m; }],
 [/(^|[^가-힣])(스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)\s?(하루|이틀|사흘|나흘|닷새|엿새|이레|여드레|아흐레)([가를는와](?![가-힣]))?/g, (m, pre, t, d, p, off, str) => /^(?:였|이었|라|다(?![가-힣])|예요|야(?![가-힣])|나(?![가-힣])|면|든|랑|고(?![가-힣])|날)/.test(p ? '' : str.slice(off + m.length, off + m.length + 3)) ? m : pre + sinoOf(NT.indexOf(t === '스무' ? '스물' : t) * 10 + NF_DAYS.indexOf(d)) + ' 일' + ({ 가: '이', 를: '을', 는: '은', 와: '과' }[p] || '')],
 [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(일)(?:(?![가-힣])|(?=간|동안|째|뒤|후|전|만|쯤|씩|마다|정도|밖에|이나|가량|차|[이을도의은에]\\s))', 'g'), (m, pre, t, u, one, sp, k) => t && (t !== '열' || u) ? pre + sinoOf(natVal(t, u, one)) + sp + k : m],
 [new RegExp('(^|[^가-힣])(?:' + NAT_RE + ')(\\s*)(주|원|층|퍼센트|프로|학년|세기|교시)(?:(?![가-힣])|(?=간|동안|째|뒤|후|전|만|쯤|씩|마다|정도|밖에|이나|가량|차|일|년|짜리|였|이었|에서|까지|부터|입니|예요|이에요|이다|이라|[이가을를도의은는에]\\s))', 'g'), (m, pre, t, u, one, sp, k) => t ? pre + sinoOf(natVal(t, u, one)) + sp + k : m],
