@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.191
+// @version      6.0.192
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4553,6 +4553,12 @@ if (busyNow) toast('정리하는 중이라 아직 저장 못 했어요 · 끝나
 const ok = !busyNow && !!chatId && await fxSaveFirst(chatId, text); if (ok != null && !busyNow && chatId) await refresh();
 nav.view = null; nav.tab = 'fixed'; render(); return ok === true;
 }
+document.addEventListener('joadoc:keyask', async () => { // 조아닥 「조아메모리 키 가져오기」 · 확인을 눌러야만 줌
+  const reply = o => document.dispatchEvent(new CustomEvent('joamemory:keys', { detail: JSON.stringify(o) }));
+  if (!window.confirm('조아닥에 조아메모리 AI 키를 줄까요?\n(조아닥은 키를 이 브라우저 크랙 페이지 저장소에 둬요)')) return reply({ no: 1 });
+  const g = async k => String(await getValue(k, '') || '').trim();
+  reply({ gemini: await g('apiKey'), vertex: await g('vertexKey'), claude: await g('claudeKey'), openai: await g('openaiKey'), firebase: { key: await g('firebaseKey'), proj: await g('firebaseProject'), app: await g('firebaseAppId'), dbg: await g('firebaseDebugToken') } });
+});
 document.addEventListener('joadoc:fix', async e => { // 조아닥 「조아 고정 설정에 넣기」
   let d; try { d = JSON.parse(e.detail); } catch (_) { return; }
   const reply = o => document.dispatchEvent(new CustomEvent('joamemory:fixed', { detail: JSON.stringify(o) }));
