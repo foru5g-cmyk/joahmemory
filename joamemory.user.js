@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.190
+// @version      6.0.191
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -46,7 +46,8 @@ const V3_RE = /\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE v3[^\n]*\n[\s\S]*?\
 const MORE_RE = /\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE_MORE[^\n]*\n[\s\S]*?\n[ \t]*MEMO_NOTE_MORE_END(?:"\)|"|-->)/g;
 const STY_RE = /\n*\[ \]\(# "MEMO_STY [^"\n]*"\)/g;
 const BDC_RE = /\n*```\n(?:📱|🌙|💭) [\s\S]*?\n```/g;
-const stripBlocks = t => String(t || '').replace(STY_RE, '').replace(MORE_RE, '').replace(V3_RE, '').replace(V2_RE, '').replace(V1_RE, '').replace(/\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE v3[\s\S]*$/, '');
+const DOC_RE = /\n*\[ ?\]\(#\s*"MEMO_DOC [^"\n]*"\)|\n*\[ ?\]\(#\s*['"‘’“”]조아닥 확인[^\n]{0,400}?['"‘’“”]\)|\n*\[조아닥 확인[^\]\n]{0,400}\]/g; // 조아닥 숨은 처방·확인 줄
+const stripBlocks = t => String(t || '').replace(DOC_RE, '').replace(STY_RE, '').replace(MORE_RE, '').replace(V3_RE, '').replace(V2_RE, '').replace(V1_RE, '').replace(/\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE v3[\s\S]*$/, '');
 const EXT_BLOCK_RE = /(?:\\|\?)?(?:<|&lt;)!--(RP_CONTEXT_MANAGER|W\x49SH_SESSION_SETUP)_START\b[\s\S]*?\1_END--(?:>|&gt;)/gi;
 const EXT_BLOCK_CUT = /(?:\\|\?)?(?:<|&lt;)!--(?:RP_CONTEXT_MANAGER|W\x49SH_SESSION_SETUP)_START\b[\s\S]*$/i;
 const stripExtBlocks = t => String(t || '').replace(EXT_BLOCK_RE, '').replace(EXT_BLOCK_CUT, '').replace(/\n{3,}/g, '\n\n');
@@ -4552,6 +4553,17 @@ if (busyNow) toast('정리하는 중이라 아직 저장 못 했어요 · 끝나
 const ok = !busyNow && !!chatId && await fxSaveFirst(chatId, text); if (ok != null && !busyNow && chatId) await refresh();
 nav.view = null; nav.tab = 'fixed'; render(); return ok === true;
 }
+document.addEventListener('joadoc:fix', async e => { // 조아닥 「조아 고정 설정에 넣기」
+  let d; try { d = JSON.parse(e.detail); } catch (_) { return; }
+  const reply = o => document.dispatchEvent(new CustomEvent('joamemory:fixed', { detail: JSON.stringify(o) }));
+  const title = String(d?.title || '').replace(/\s+/g, ' ').trim().slice(0, 40), text = String(d?.text || '').trim().slice(0, 1500);
+  if (!title || !text || !chatIdFromPath()) return reply({ ok: false });
+  if (!snapshot || loading || busyNow) return reply({ ok: false, wait: true }); // 이 방을 아직 못 읽었으면 안 씀(고정 설정 덮어쓰기 막음)
+  const items = fixItems(editBody(FIXED)), key = it => it.cat + '|' + it.title.replace(/\s+/g, ''), it = { cat: '지침', title, text }, i = items.findIndex(x => key(x) === key(it));
+  if (i >= 0 && items[i].text.trim() === fixClean(text)) return reply({ ok: true, dup: true });
+  if (i >= 0) items[i] = { ...items[i], text }; else items.push(it);
+  reply({ ok: await fixSaveAll(fixJoin(items)) === true, dup: false });
+});
 async function fxSaveFirst(chatId, body, paint) {
 const all = snapshot?.all || [], chat = all.filter(isChat), carrier = pickCarrier(all);
 if (!carrier || !chat.length) { toast('AI 첫 답이 있어야 넣을 수 있어요. 대화를 한 번 시작한 뒤 넣어 주세요.', 'info', 4000); return null; }
