@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.196
+// @version      6.0.197
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1303,7 +1303,7 @@ const wk = endDay != null ? Math.floor((endDay - preg.start) / 7) : null, w0 = p
 const line = `${kind} · ${preg.who || ''} · ${P_STR(preg.start + w0 * 7)}(${w0}주) ~ ${endDay != null ? P_STR(endDay) + '(' + wk + '주)' : '?'}${why ? ' · ' + why : ''}`;
 const nth = (preg.books || []).filter(b => b.kind === '출산').length + (kind === '출산' ? 1 : 0), ORD = ['', '첫째', '둘째', '셋째', '넷째', '다섯째'];
 const book = { title: kind === '출산' ? `${ORD[nth] || nth + '번째'} 산모수첩` : kind === '회귀' ? '회귀 전 산모수첩' : `${kind} 기록`, kind, line, who: preg.who, father: preg.father || '', log: preg.log || [], at: Date.now() };
-preg = { on: kind !== '출산', world: preg.world, peek: preg.peek, maleOk: preg.maleOk, books: [...(preg.books || []), book], history: [...(preg.history || []), line], after: endDay ?? preg.after, afterV2: true, afterTurn: (snapshot?.note?.turns || 0) + freshTurns(),
+preg = { on: kind !== '출산', world: preg.world, peek: preg.peek, maleOk: preg.maleOk, kidHide: preg.kidHide, books: [...(preg.books || []), book], history: [...(preg.history || []), line], after: endDay ?? preg.after, afterV2: true, afterTurn: (snapshot?.note?.turns || 0) + freshTurns(),
 ...(kind === '유산' || kind === '사산' ? { undo: JSON.stringify({ ...preg, books: undefined, history: undefined, undo: undefined }) } : {}) };
 pregOut = []; pregSig = ''; pregSave();
 }
@@ -8551,15 +8551,15 @@ return seg + descHtml('map') + `<div class="meta"><span>${names.length}명 · �
       </div>`;
 }
 
-const pregKids = (rel, ppl = new Map()) => (preg?.books || []).filter(b => b.kind === '출산' && b.who).flatMap(b => {
+const pregKids = (rel, ppl = new Map()) => { const used = new Set(); return (preg?.books || []).filter(b => b.kind === '출산' && b.who).flatMap(b => {
 const t = (b.log || []).map(x => x.t).join(' '), sx = [...new Set((t.match(/[남여]아/g) || []).map(x => x === '남아' ? '아들' : '딸'))];
 if (!sx.length) sx.push(...((t.match(/성별을 알게 됨: (\S+)/) || [])[1] || '').split('·').filter(Boolean));
-const named = [...ppl].find(([n, d]) => n !== b.who && n !== b.father && (kidOf(d, b.who) || (b.father && kidOf(d, b.father))))?.[0];
-const kid = named || b.title.replace(/\s*산모수첩$/, '') + ' ' + (sx.length ? sx.join('·') : '아기');
+const named = [...ppl].find(([n, d]) => !used.has(n) && n !== b.who && n !== b.father && (kidOf(d, b.who) || (b.father && kidOf(d, b.father))))?.[0]; if (named) used.add(named); /* 두 번째 출산이 첫째 아이 이름을 또 쓰지 않게 */
+const kid = named || b.title.replace(/\s*산모수첩$/, '') + ' ' + (sx.length ? sx.join('·') : '아기'); if (!named && (preg.kidHide || []).includes(kid)) return []; /* 인물 메뉴에서 지운 수첩 아이(이름 없이 태어나 「첫째 아들」로 뜨던 것)는 안 보임 */
 if (rel.some(r => [r.from, r.to].includes(kid) && [r.from, r.to].includes(b.who))) return [];
 if (rel.some(r => [r.from, r.to].includes(b.who) && ![r.from, r.to].includes(b.father) && /(^|[\s·(])(딸|아들|아기|자녀)([\s·)]|$)/.test(r.text))) return [];
 return [b.who, b.father].filter(Boolean).map(p => ({ from: p, to: kid, text: '아기' }));
-});
+}); };
 let relPillOn = true;
 const REL_PILL = { '연인': ['#FFD6E4', '#C2416B'], '약혼': ['#FFE7C7', '#B05F00'], '부부': ['#E3DCFF', '#5B3FC4'], '자녀': ['#FFF0B3', '#8A6D00'], '형제': ['#DFF3E6', '#2F8A4A'], '전 연인': ['#ECECF2', '#6B6880'] };
 const REL_PILL0 = ['#ECE7FC', '#4B3F8A'];
@@ -10667,7 +10667,7 @@ case 'nghost': { if (busyNow || !confirm(`「${arg}」이(가) 들어간 관계 
 for (const raw of s0.body.split('\n')) { const l = raw.trim().replace(/^[-•]\s+(?!【)/, ''), hd = l.match(/^【(.+?)】/); if (hd) { inP = sameName(cleanName(hd[1].trim()), arg); skip = false; keep.push(raw); continue; }
 if (skip && /^(근거|번역|전환)\s*[:：]/.test(l)) continue; skip = false; const m = l.match(/^(?:(.+?)\s*)?(?:→|->)\s*(.+?)\s*[:：]/), to = m && m[2].replace(/\s*〔[^〔〕]{1,10}〕/, '').trim();
 if (m && (canon(to) === arg || sameName(to, arg) || (m[1] && sameName(m[1].trim(), arg)))) { skip = true; n++; continue; } keep.push(raw); }
-if (!n) { toast('지울 줄이 없어요'); return; } s0.body = keep.join('\n').trim(); nav.nopen = null; return nWriteMem(joinSections(list.filter(x => x.body.trim())), ['인물'], `「${arg}」 관계 줄 ${n}개를 지웠어요.`); } // 인물 카드 없이 관계 줄에만 남은 이름(이름 없이 태어난 아이 등)을 그 줄째 지움 · 딸린 근거·번역·전환 줄도 같이
+if (!n) { if (preg && (preg.books || []).some(b => b.kind === '출산' && arg.startsWith(b.title.replace(/\s*산모수첩$/, '')))) { preg.kidHide = [...new Set([...(preg.kidHide || []), arg])]; pregSave(); toast(`「${arg}」은(는) 출산 수첩에서 만든 아이라 노트엔 줄이 없어요 · 인물 메뉴에서 숨겼어요`); render(); return; } toast('지울 줄이 없어요'); return; } s0.body = keep.join('\n').trim(); nav.nopen = null; return nWriteMem(joinSections(list.filter(x => x.body.trim())), ['인물'], `「${arg}」 관계 줄 ${n}개를 지웠어요.`); } // 인물 카드 없이 관계 줄에만 남은 이름(이름 없이 태어난 아이 등)을 그 줄째 지움 · 딸린 근거·번역·전환 줄도 같이
 case 'ndel': { if (!confirm('이 항목을 지울까요?')) return; const [sec, k] = arg.split('¦'), list = splitSections(noteMemory()), s0 = list.find(x => x.key === sec); if (!s0) return;
 const bb = itemBlocks(s0.body), i = bb.items.findIndex(x => itemKey(x.key) === k); if (i < 0) return; bb.items.splice(i, 1); s0.body = [...bb.head, ...bb.items.flatMap(x => x.lines)].join('\n').trim(); nav.nopen = null;
 return nWriteMem(joinSections(list.filter(x => x.body.trim())), [sec], '지웠어요.'); }
