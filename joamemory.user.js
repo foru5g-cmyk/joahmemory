@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.193
+// @version      6.0.194
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4570,6 +4570,34 @@ document.addEventListener('joadoc:gptask', async e => {
     if (!m) return reply({ err: '조아메모리 ChatGPT 모델 목록이 아직 없어요 · 조아메모리 설정을 한 번 열어 주세요' });
     reply({ text: (await askChatGPT(m, String(d.system || ''), String(d.input || ''), true)).text });
   } catch (x) { reply({ err: String(x?.message || x).slice(0, 200) }); }
+});
+document.addEventListener('joadoc:rename', async e => { // 조아닥 「조아 노트 고치기」 · 캐릭터 AI가 제작자 프롬으로 확인한 이름만 옴 · 확인을 눌러야만 고침 · 고정 설정은 안 건드림
+  let d; try { d = JSON.parse(e.detail); } catch (_) { return; }
+  const reply = o => document.dispatchEvent(new CustomEvent('joamemory:renamed', { detail: JSON.stringify(o) }));
+  const from = String(d?.from || '').trim().slice(0, 30), to = String(d?.to || '').trim().slice(0, 30), chatId = chatIdFromPath(), n = snapshot?.note;
+  if (from.length < 2 || to.length < 2 || from === to || to.includes(from) || !chatId) return reply({ ok: false }); // 맞는 이름의 일부(줄여 부른 이름)는 틀린 게 아님
+  if (!n || loading || busyNow) return reply({ ok: false, wait: true });
+  if (n.sel && !(fullNote && fullNote.upto === n.upto)) return reply({ ok: false, part: true }); // 이 기기에 전체 기억이 없으면 안 고침
+  const cntOf = t => String(t).split(to).reduce((a, x) => a + x.split(from).length - 1, 0); // 이미 맞게 적힌 곳은 안 셈
+  const fc = to.charCodeAt(to.length - 1), bat = fc >= 0xAC00 && fc <= 0xD7A3 ? (fc - 0xAC00) % 28 : -1; // 새 이름 끝 글자 받침(한글 아니면 -1 · 조사 안 건드림)
+  const josa = j => bat < 0 ? j : { 은: 1, 는: 1 }[j] ? (bat ? '은' : '는') : { 이: 1, 가: 1 }[j] ? (bat ? '이' : '가') : { 을: 1, 를: 1 }[j] ? (bat ? '을' : '를') : { 과: 1, 와: 1 }[j] ? (bat ? '과' : '와') : (bat && bat !== 8 ? '으로' : '로'); // 밀러는 → 밴슨은
+  const fromRe = new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:(으로|은|는|이|가|을|를|과|와|로)(?=[\\s.,!?…~·"”」』)\\]]|$))?', 'g');
+  const swap = t => String(t).split(to).map(x => x.replace(fromRe, (m, j) => to + (j ? josa(j) : ''))).join(to); // 이미 맞게 적힌 곳은 그대로 · 이름 바로 뒤 조사만 받침에 맞춤
+  const list = splitSections(noteMemory()), hit = list.filter(s => s.key !== FIXED && cntOf(s.body)), cnt = hit.reduce((a, s) => a + cntOf(s.body), 0);
+  if (!cnt) return reply({ ok: true, n: 0 });
+  const peekAt = hit.flatMap(s => { const b = String(s.body), out = []; let i = -1; while ((i = b.indexOf(from, i + 1)) >= 0 && out.length < 3) out.push('· ' + (i > 10 ? '…' : '') + b.slice(Math.max(0, i - 10), i + from.length + 10).replace(/\s+/g, ' ') + '…'); return out; }).slice(0, 3); // 어디가 바뀌는지 앞뒤 글과 함께(다른 낱말 속 글자인지 눈으로 보게)
+  if (!window.confirm(`조아닥이 제작자 프롬으로 확인했어요.\n\n「${from}」 → 「${to}」\n${cnt}곳 · ${hit.map(s => s.key).join(' · ')}\n\n${peekAt.join('\n')}${cnt > peekAt.length ? `\n· 그 밖에 ${cnt - peekAt.length}곳` : ''}\n\n고정 설정은 그대로 둬요. 고칠까요?`)) return reply({ ok: false, no: true });
+  busyOn(); render();
+  try {
+    for (const s of hit) s.body = swap(s.body);
+    const memory = joinSections(list);
+    if (n.parked) await park(chatId, memory, n.upto, n.turns, n.at);
+    else { const msg = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(memory, n.upto, n.turns, n.at || undefined, n.by || '', false)); }
+    await saveFull(chatId, n.upto, memory, n.turns, n.at);
+    const ed = await editedKeys(chatId), add = hit.map(s => s.key).filter(k => !ed.includes(k)); if (add.length) await setValue('edited:' + chatId, JSON.stringify([...ed, ...add]));
+    reply({ ok: true, n: cnt }); toast(`조아닥이 확인한 이름으로 고쳤어요 · 「${from}」 → 「${to}」 ${cnt}곳`, 'ok', 4000);
+  } catch (x) { reply({ ok: false, err: String(x?.message || x).slice(0, 100) }); toast('이름 고치기 실패 · ' + String(x?.message || x).slice(0, 80), 'err'); }
+  finally { busyOff(); await refresh(); render(); }
 });
 document.addEventListener('joadoc:fix', async e => { // 조아닥 「조아 고정 설정에 넣기」
   let d; try { d = JSON.parse(e.detail); } catch (_) { return; }
