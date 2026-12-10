@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.195
+// @version      6.0.196
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -7853,7 +7853,7 @@ return '<div class="nc open' + (on ? ' editing' : '') + (off ? ' off' : '') + '"
 + (on ? '<p class="nl">' + (NE_TA ? '<textarea class="ne nadd neta" rows="2" spellcheck="false" data-ed="' + esc(key + '¦N') + '" data-orig=""></textarea>' : '<span class="ne nadd" contenteditable="plaintext-only" spellcheck="false" data-ed="' + esc(key + '¦N') + '" data-orig=""></span>') + '</p>' + (sec === '날짜로그' ? '<p class="nl"><button class="btn sm" data-act="nside">⤿ 곁에 있던 사람이 한 일</button></p>' : '') + (sec === '인물' ? '<p class="nl"><button class="btn sm" data-act="nrel" data-arg="' + esc(key) + '"' + dis + '>+ 관계 추가</button></p>' : '') : '') + '</div>' + (sec === SHELF ? '<div class="nc-acts"><button class="nc-del" data-act="ndel" data-arg="' + esc(key) + '">지우기</button></div><p class="nc-note">채팅엔 안 들어가요 · 오른쪽 꺼내기를 누르면 소지품으로 돌아가요</p>' : acts(key, true)) + '</div>';
 }).join('');
 }
-if (secsIn.includes('인물') && (nav.nshow?.open || []).includes('인물')) { const ps = persons(), g = [...new Set(ps.flatMap(p => p.rels.map(r => r.to)).filter(n => n && !ps.some(p => sameName(p.name, n))))]; if (g.length) h += '<div class="nc open"><div class="nc-b"><p class="nl"><b>관계 줄에만 있는 이름</b> · 인물 카드 없이 관계 줄에만 남은 이름이에요(이름 없이 태어난 아이를 「첫째 아들」처럼 적은 것 등) · 지우면 그 이름이 들어간 관계 줄을 다 지워요</p>' + g.map(n => '<p class="nl">' + esc(n) + ' <button class="nc-del" data-act="nghost" data-arg="' + esc(n) + '"' + dis + '>지우기</button></p>').join('') + '</div></div>'; }
+if (secsIn.includes('인물') && (nav.nshow?.open || []).includes('인물')) { const ps = persons(), g = [...new Set([...ps.flatMap(p => p.rels.map(r => r.to)), ...(() => { try { return [...relAll(people()), ...pairs('호칭·말투')].flatMap(r => [r.from, r.to]); } catch (_) { return []; } })()].filter(n => n && !ps.some(p => sameName(p.name, n))))]; /* 관계·마음·호칭에 뜨는 이름 중 인물 카드가 없는 것 */ if (g.length) h += '<div class="nc open"><div class="nc-b"><p class="nl"><b>관계 줄에만 있는 이름</b> · 인물 카드 없이 관계 줄에만 남은 이름이에요(이름 없이 태어난 아이를 「첫째 아들」처럼 적은 것 등) · 지우면 그 이름이 들어간 관계 줄을 다 지워요</p>' + g.map(n => '<p class="nl">' + esc(n) + ' <button class="nc-del" data-act="nghost" data-arg="' + esc(n) + '"' + dis + '>지우기</button></p>').join('') + '</div></div>'; }
 return h;
 }
 async function rewriteNote(cid, memory) {
@@ -8931,7 +8931,7 @@ const addrOf = (a, b) => { const r = sp.find(x => x.from === a && x.to === b); r
 const relRows = others.filter(o => side(name, o)).map((o, i) => { const to = addrOf(name, o);
 const pid = [name, o].sort().join('\u0000'), pk = pairKind(rel, name, o), pick = nav.relPick === pid;
 const pillBtn = relPill(pk, 'margin-left:auto');
-const chips = '';
+const chips = persons().some(p => sameName(p.name, o)) ? '' : '<p style="margin:2px 0 8px;text-align:right"><button class="linkbtn" data-act="nghost" data-arg="' + esc(o) + '">인물 카드 없는 이름 · 이 이름 관계 줄 지우기</button></p>'; /* 「첫째 아들」처럼 관계 줄에만 남은 이름은 여기서 바로 지움 */
 return `<div class="pgrp">${fold(`${avB(o)}<b>${esc(o)}</b>${to ? `<small>${esc(`「${to}」`)}</small>` : ''}${pillBtn}`, '', side(name, o), i === 0)}${chips}</div>`; });
 const cat = (emo, t, rows) => rows.length ? `<section class="pcat">${t ? `<h5>${emo ? emo + ' ' : ''}${t}</h5>` : ''}${rows.join('')}</section>` : '';
 const nowT = (snapshot?.note?.turns || 0) + freshTurns(), last = lastSeenMap[name] || 0, gone = rel.some(r => r.from === name && /교류\s*없음/.test(r.text));
