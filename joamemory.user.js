@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.194
+// @version      6.0.195
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -7853,6 +7853,7 @@ return '<div class="nc open' + (on ? ' editing' : '') + (off ? ' off' : '') + '"
 + (on ? '<p class="nl">' + (NE_TA ? '<textarea class="ne nadd neta" rows="2" spellcheck="false" data-ed="' + esc(key + '¦N') + '" data-orig=""></textarea>' : '<span class="ne nadd" contenteditable="plaintext-only" spellcheck="false" data-ed="' + esc(key + '¦N') + '" data-orig=""></span>') + '</p>' + (sec === '날짜로그' ? '<p class="nl"><button class="btn sm" data-act="nside">⤿ 곁에 있던 사람이 한 일</button></p>' : '') + (sec === '인물' ? '<p class="nl"><button class="btn sm" data-act="nrel" data-arg="' + esc(key) + '"' + dis + '>+ 관계 추가</button></p>' : '') : '') + '</div>' + (sec === SHELF ? '<div class="nc-acts"><button class="nc-del" data-act="ndel" data-arg="' + esc(key) + '">지우기</button></div><p class="nc-note">채팅엔 안 들어가요 · 오른쪽 꺼내기를 누르면 소지품으로 돌아가요</p>' : acts(key, true)) + '</div>';
 }).join('');
 }
+if (secsIn.includes('인물') && (nav.nshow?.open || []).includes('인물')) { const ps = persons(), g = [...new Set(ps.flatMap(p => p.rels.map(r => r.to)).filter(n => n && !ps.some(p => sameName(p.name, n))))]; if (g.length) h += '<div class="nc open"><div class="nc-b"><p class="nl"><b>관계 줄에만 있는 이름</b> · 인물 카드 없이 관계 줄에만 남은 이름이에요(이름 없이 태어난 아이를 「첫째 아들」처럼 적은 것 등) · 지우면 그 이름이 들어간 관계 줄을 다 지워요</p>' + g.map(n => '<p class="nl">' + esc(n) + ' <button class="nc-del" data-act="nghost" data-arg="' + esc(n) + '"' + dis + '>지우기</button></p>').join('') + '</div></div>'; }
 return h;
 }
 async function rewriteNote(cid, memory) {
@@ -10662,6 +10663,11 @@ const descOf = l => (String(l || '').match(/^\s*【[^】]*】\s*(.*)$/) || [])[1
 let back = false; if (!descOf(lines[0])) for (const mem of mems) { const d = descOf(manIn(mem, k)?.lines[0]); if (d) { lines[0] = lines[0].replace(/】.*$/, '】 ' + d); back = true; break; } }
 it.lines = lines; const rb = sec === '인물' ? relBack(it, mems, namesIn(noteMemory()), t => relCut(steps, k, t, snapshot?.note?.turns)) : []; s0.body = [...bb.head, ...bb.items.flatMap(x => x.lines)].join('\n').trim();
 return nWriteMem(joinSections(list.filter(x => x.body.trim())), [sec], (rb.length ? '관계를 되살렸어요 · ' + rb.join('·') + '. ' : '') + (back ? '바로잡았어요 · 설명은 예전 정리 기록에서 되살렸어요.' : '바로잡았어요.') + (back || descOf(lines[0]) ? '' : ' 설명은 정리 기록에 없어서 수정에서 직접 써 주세요.')); }
+case 'nghost': { if (busyNow || !confirm(`「${arg}」이(가) 들어간 관계 줄을 다 지울까요?`)) return; const list = splitSections(noteMemory()), s0 = list.find(x => x.key === '인물'); if (!s0) return; const keep = []; let skip = false, n = 0, inP = false;
+for (const raw of s0.body.split('\n')) { const l = raw.trim().replace(/^[-•]\s+(?!【)/, ''), hd = l.match(/^【(.+?)】/); if (hd) { inP = sameName(cleanName(hd[1].trim()), arg); skip = false; keep.push(raw); continue; }
+if (skip && /^(근거|번역|전환)\s*[:：]/.test(l)) continue; skip = false; const m = l.match(/^(?:(.+?)\s*)?(?:→|->)\s*(.+?)\s*[:：]/), to = m && m[2].replace(/\s*〔[^〔〕]{1,10}〕/, '').trim();
+if (m && (canon(to) === arg || sameName(to, arg) || (m[1] && sameName(m[1].trim(), arg)))) { skip = true; n++; continue; } keep.push(raw); }
+if (!n) { toast('지울 줄이 없어요'); return; } s0.body = keep.join('\n').trim(); nav.nopen = null; return nWriteMem(joinSections(list.filter(x => x.body.trim())), ['인물'], `「${arg}」 관계 줄 ${n}개를 지웠어요.`); } // 인물 카드 없이 관계 줄에만 남은 이름(이름 없이 태어난 아이 등)을 그 줄째 지움 · 딸린 근거·번역·전환 줄도 같이
 case 'ndel': { if (!confirm('이 항목을 지울까요?')) return; const [sec, k] = arg.split('¦'), list = splitSections(noteMemory()), s0 = list.find(x => x.key === sec); if (!s0) return;
 const bb = itemBlocks(s0.body), i = bb.items.findIndex(x => itemKey(x.key) === k); if (i < 0) return; bb.items.splice(i, 1); s0.body = [...bb.head, ...bb.items.flatMap(x => x.lines)].join('\n').trim(); nav.nopen = null;
 return nWriteMem(joinSections(list.filter(x => x.body.trim())), [sec], '지웠어요.'); }
