@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.192
+// @version      6.0.193
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4558,6 +4558,18 @@ document.addEventListener('joadoc:keyask', async () => { // 조아닥 「조아�
   if (!window.confirm('조아닥에 조아메모리 AI 키를 줄까요?\n(조아닥은 키를 이 브라우저 크랙 페이지 저장소에 둬요)')) return reply({ no: 1 });
   const g = async k => String(await getValue(k, '') || '').trim();
   reply({ gemini: await g('apiKey'), vertex: await g('vertexKey'), claude: await g('claudeKey'), openai: await g('openaiKey'), firebase: { key: await g('firebaseKey'), proj: await g('firebaseProject'), app: await g('firebaseAppId'), dbg: await g('firebaseDebugToken') } });
+});
+let joadocGptOk = null; // 조아닥이 조아메모리 ChatGPT 구독 로그인으로 진단 · 처음 한 번 묻고 기억
+document.addEventListener('joadoc:gptask', async e => {
+  let d; try { d = JSON.parse(e.detail); } catch (_) { return; }
+  const reply = o => document.dispatchEvent(new CustomEvent('joamemory:gptans', { detail: JSON.stringify({ id: d.id, ...o }) }));
+  try {
+    if (!(await gptJson('chatgptAuth'))?.access) return reply({ err: '조아메모리에서 ChatGPT 로그인을 먼저 해 주세요' });
+    if (!(await getValue('joadocGpt', ''))) { joadocGptOk ||= Promise.resolve(window.confirm('조아닥이 조아메모리 ChatGPT 구독 로그인으로 AI 진단을 해도 될까요?')); if (!(await joadocGptOk)) { joadocGptOk = null; return reply({ err: '조아메모리에서 거절했어요' }); } await setValue('joadocGpt', '1'); }
+    const cur = String(await getValue('model', DEFAULT_MODEL)), m = /^chatgpt:/.test(cur) ? cur : (MODELS.find(([n]) => n === 'ChatGPT')?.[1] || [])[0]?.[0];
+    if (!m) return reply({ err: '조아메모리 ChatGPT 모델 목록이 아직 없어요 · 조아메모리 설정을 한 번 열어 주세요' });
+    reply({ text: (await askChatGPT(m, String(d.system || ''), String(d.input || ''), true)).text });
+  } catch (x) { reply({ err: String(x?.message || x).slice(0, 200) }); }
 });
 document.addEventListener('joadoc:fix', async e => { // 조아닥 「조아 고정 설정에 넣기」
   let d; try { d = JSON.parse(e.detail); } catch (_) { return; }
