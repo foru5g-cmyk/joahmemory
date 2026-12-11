@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.197
+// @version      6.0.198
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3466,7 +3466,7 @@ document.documentElement.appendChild(pageStyle);
 const easeStyle = document.createElement('style');
 easeStyle.textContent = ''
 + '@media (max-width:639px){.jm-wide .px-5.sm\\:px-10.jm-col{padding-left:8px!important;padding-right:8px!important}.jm-wide .px-5.sm\\:px-10.jm-col .px-5.py-4{padding-left:14px!important;padding-right:14px!important}.jm-wide .pointer-events-auto.bg-bg_screen:has(.ProseMirror){width:calc(100% - 16px)!important}.jm-wide :is([data-message-id],[data-message-group-id]) .wrtn-markdown>:is(:last-child,:has(+.memo-note-hidden:last-child)){margin-bottom:0!important}.jm-wide .jm-rg{row-gap:0!important}.jm-wide .flex-col-reverse>.w-full:first-child>.mb-5{margin-bottom:8px!important}html.jm-wide.jm-wide.cmu-wide main div[class*="px-5"]:not(.jm-col):not(.py-4){padding-left:1.25rem!important;padding-right:1.25rem!important}html.jm-wide.jm-wide.cmu-wide main div:is([class*="max-w-[768px]"],[class*="max-w-screen-md"],[class*="max-w-3xl"],[class*="max-w-4xl"],[class*="max-w-5xl"]),html.jm-wide.jm-wide.cmu-wide [data-cmu-wide-box="1"]{max-width:100%!important}}@supports (-moz-appearance:none){.jm-wide .flex-col-reverse>.w-full:first-child>.mb-5{margin-bottom:20px!important}}'
-+ '@media (max-width:767px){html.jm-hh.jm-hidehead .shrink-0:has(>.grid>.md\\:hidden a[href="/"]){display:none!important}html.jm-hh [class*="group/header"]>.transition-transform{transform:none!important;translate:none!important}}'
++ '@media (max-width:767px){html.jm-hh.jm-hidehead :is(.shrink-0:has(>.grid>.md\\:hidden a[href="/"]),.shrink-0:has(>.shrink-0>.grid>.md\\:hidden a[href="/"])){display:none!important}html.jm-hh [class*="group/header"]>:is(.transition-transform,[class*="transition-[transform"]){transform:none!important;translate:none!important;visibility:visible!important}}'
 + '@media (max-width:639px){.jm-wide [class*="bottom-[145px]"][class*="min-w-[34px]"]{bottom:121px!important;right:4px!important;transform:scale(.74);transform-origin:right bottom;opacity:.75}}'
 + 'html.jm-tap :is([data-message-id],[data-message-group-id]){touch-action:manipulation}html.jm-tapping [data-radix-popper-content-wrapper]{opacity:0!important}'
 + '#memo-note-inline{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#memo-note-inline.jm-masked::after{content:"🙈";position:absolute;right:-7px;top:-8px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #7B61D9;font-size:11px;line-height:17px;text-align:center}'
