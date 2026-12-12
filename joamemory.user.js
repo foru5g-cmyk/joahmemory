@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.199
+// @version      6.0.200
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1607,7 +1607,7 @@ const { hit, soon, testable, recent, k, last } = pregConceive(mem, day, true), t
 const declared = !!(preg.unaware || preg.start != null), ef = kw === 'modern' && !declared && !done && !hit && !tl && soon && pR('ef' + soon.d + '|' + day) < [0.1, 0.2, 0.35, 0.5, 0.7, 0.85, 1][day - soon.d - 7];
 const rel = hit || tl || (ef && soon) || recent[0] || last, since = rel ? Math.max(0, day - rel.d) : null;
 const res = declared && done !== 'pos' ? 'pos' : done || (!last ? 'neg' : hit || ef ? 'pos' : tl ? 'neg' : 'early');
-const faint = kw === 'modern' && !declared && !done && res === 'pos' && !Object.values(preg.tests || {}).includes('faint') && (hit || tl) && day - (hit || tl).d <= 15 && pR('faint' + day) < 0.35, evap = kw === 'modern' && !declared && !done && res === 'neg' && tl && day - tl.d <= 20 && pR('evap' + day) < 0.2;
+const faint = kw === 'modern' && !declared && !done && res === 'pos' && !Object.values(preg.tests || {}).includes('faint') && (hit || tl) && day - (hit || tl).d <= 15 && pR('faint' + day) < 0.35, evap = kw === 'modern' && !declared && !done && res === 'neg' && tl && day - tl.d <= 20 && !Object.entries(preg.tests || {}).some(([d, v]) => v === 'evap' && +d >= tl.d) && pR('evap' + day) < 0.2;
 const pill = r => r ? ` <span class="pg-odds" title="${esc(kitOdds(r.t)[1].join(' · '))}">🍼 ${Math.round(kitChance(r.t) * 100)}% · ${kitKind(r.t)}</span>` : '';
 const md = d => { const m = P_STR(d).match(/(\d{1,2})\.(\d{1,2})$/); return m ? `${+m[1]}/${+m[2]}` : P_STR(d); };
 const nowhy = r => kitOdds(r.t)[1].some(x => /피임함|사후피임약|피임약 복용/.test(x)) ? '피임이 됐어요' : kitOdds(r.t)[1].includes('생리 중') ? '생리 중이었어요' : P_NOWHY[Math.floor(pR('nowhy' + r.d) * P_NOWHY.length)].replace(/\(.*\)/, '');
