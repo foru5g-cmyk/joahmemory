@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.213
+// @version      6.0.214
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3572,6 +3572,7 @@ new MutationObserver(ms => { if (!chatIdFromPath() && document.documentElement.c
 { const col = document.querySelector('[data-message-group-id],[data-message-id]')?.closest('.px-5.sm\\:px-10'); if (col && !col.classList.contains('jm-col')) col.classList.add('jm-col'); const rg = col?.parentElement; if (rg && !rg.classList.contains('jm-rg') && rg.querySelector(':scope>.max-w-\\[1660px\\]')) rg.classList.add('jm-rg'); }
 if (themeCss.textContent) thNv();
 if (ms.every(m => m.target === themeCss || m.target.closest?.('.jm-pen-l,.jm-mask-l') || [...m.addedNodes, ...m.removedNodes].every(n => n.classList?.contains('jm-pen-l') || n.classList?.contains('jm-mask-l')) && (m.addedNodes.length || m.removedNodes.length))) return; { const bs = ms.map(m => (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest?.('[data-message-id],[data-message-group-id]')); if (bs.every(Boolean)) bs.forEach(maskSoon); else maskSoon(); }
+if (theme.nm) nmLater();
 if (theme.re) for (const m of ms) { let b = (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest?.(TH_AI + ',' + TH_AIN); if (!b) penChk = true; for (; b; b = b.parentElement?.closest(TH_AI + ',' + TH_AIN)) penChg.add(b); }
 if (theme.re && !penGenNow() && Date.now() - (penPaint.at || 0) > 120 && ms.some(m => (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest?.(TH_AI + ',' + TH_AIN))) { penPaint.at = Date.now(); clearTimeout(theme.t); theme.t = 0; penPaint(); }
 else penSoon(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
@@ -3674,13 +3675,18 @@ if (b) css += dark
 if (b) { const EI = `${TH_AI} .rounded-lg.transition-colors,${NV} .break-all .rounded-lg.transition-colors`; css += `${NV} .break-all.bg-surface_tertiary{background:${b}!important}${EI}{background:${thMix(b, '#ffffff', dark ? 0.1 : 0.6)}!important}` + (dark ? `${EI} .ProseMirror,${EI} .ProseMirror *{color:#DEDAE8!important}` : ''); }
 css += dark ? `::highlight(jm-pen){background-color:color-mix(in srgb,${p} 30%,transparent);color:color-mix(in srgb,${p} 55%,#ffffff)}` : `::highlight(jm-pen){background-color:${p};color:#2B2418}`;
 if (theme.on && theme.pill && theme.skin !== 'mac') css += `:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p:not(hr+p)>:is(strong:first-child,span:first-child:has(img)+strong){display:inline-block;padding:1px 10px;margin-right:2px;border-radius:999px;background:${theme.pillc || (theme.skin === 'emoji' ? thEmo()[4] : TH_DOC[theme.skin] ? `color-mix(in srgb,${thDocAc()} ${Math.min(100, 25 * thDocK(thDocAc()))}%,#fff)` : theme.skin === 'excel' ? (theme.bub && thDark(theme.bub) ? `color-mix(in srgb,${theme.bub} 22%,#fff)` : 'color-mix(in srgb,var(--jm-xl,#E2EFDA) 75%,#fff)') : theme.bub && !thDark(theme.bub) ? `color-mix(in srgb,${theme.bub} 75%,#fff)` : 'color-mix(in srgb,currentColor 12%,transparent)')};${theme.pillc ? `color:${thDark(theme.pillc) ? '#fff' : '#3A3355'}!important;` : theme.skin === 'emoji' ? `color:${thEmo()[6]}!important;` : ''}font-size:.88em}`;
+theme.nm = theme.on && theme.pill && theme.skin !== 'mac'; if (theme.nm) css += `::highlight(jm-nm){background-color:${theme.pillc || (theme.skin === 'emoji' ? thEmo()[4] : theme.skin === 'excel' ? '#E2EFDA' : theme.bub && !thDark(theme.bub) ? thMix(theme.bub, '#ffffff', .25) : TH_DOC[theme.skin] ? thMix(thDocAc(), '#ffffff', .75) : '#ECE8F5')};color:${theme.skin === 'emoji' && !theme.pillc ? thEmo()[6] : theme.pillc && thDark(theme.pillc) ? '#fff' : '#3A3355'}}`;
 if (theme.on && (theme.pill || theme.skin === 'mac')) { thBar(); css += `:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p>:is(strong:first-child,span:first-child:has(img)+strong){font-family:jmbar,${getComputedStyle(document.querySelector('.wrtn-markdown') || document.body).fontFamily}}:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p:not(:first-child):not(hr+p)>:is(strong:first-child,span:first-child:has(img)+strong){font-family:jmbar2,jmbar3,${getComputedStyle(document.querySelector('.wrtn-markdown') || document.body).fontFamily}}`; }
 if (themeCss.textContent !== css) { themeCss.textContent = css; maskSoon(); }
 const dq = ([o, c]) => /^["“”]$/.test(o) && /^["“”]$/.test(c);
 const alt = [...(theme.marks.some(dq) ? ['["“”][^"“”]{1,1500}["“”]'] : []), ...theme.marks.filter(x => !dq(x)).map(([o, c]) => reEsc(o) + '(?:(?!' + reEsc(c) + ')[^]){1,1500}' + reEsc(c))];
 theme.re = theme.on && theme.pen && alt.length ? new RegExp(alt.join('|'), 'g') : null;
-penAll = true; penPaint();
+penAll = true; penPaint(); nmPaint();
 }
+function nmPaint() { if (!window.CSS?.highlights) return; if (!theme.nm) { CSS.highlights.delete('jm-nm'); return; } const out = [];
+for (const p of document.querySelectorAll(`:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p`)) { const n = p.firstChild; if (!n || n.nodeType !== 3) continue; const m = n.data.match(/^(\s*)([가-힣A-Za-z][^\s|│:：「“"*()\[\]【】]{0,11})\s*[|│]/); if (!m) continue; const r = new Range(); r.setStart(n, m[1].length); r.setEnd(n, m[1].length + m[2].length); out.push(r); }
+CSS.highlights.set('jm-nm', new Highlight(...out)); }
+let nmT = 0; const nmLater = () => { if (!theme.nm && !nmT) return; clearTimeout(nmT); nmT = setTimeout(() => { nmT = 0; nmPaint(); }, 250); };
 let penGenAt = 0; const penGenNow = () => penGenAt && Date.now() - penGenAt < 10000;
 function penPaint() {
 if (!MASK_OK) return; const out = [], all = penAll, chk = penChk, chg = penChg; penAll = false; penChk = false; penChg = new Set(); penDirty = new Set();
