@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.198
+// @version      6.0.199
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2917,6 +2917,13 @@ for (const it of items) { if (keep.has(it)) lines.push(...it.lines); else { hidd
 secs[i] = { ...secs[i], body: lines.join('\n') };
 return { memory: joinSections(secs), hidden };
 }
+function hideSexLog(cut) {
+const secs = splitSections(cut.memory), i = secs.findIndex(x => x.key === '날짜로그'); if (i < 0) return null;
+const { head, items } = itemBlocks(secs[i].body), hidden = new Set(cut.hidden), lines = [...head];
+for (const it of items) { if (it.lines.length > 1 && P_SEX.test(it.lines.join('\n'))) { hidden.add(it.key); lines.push('▸ ' + it.key + ' ' + LOG_SKIP); } else lines.push(...it.lines); }
+if (hidden.size === cut.hidden.size) return null;
+secs[i] = { ...secs[i], body: lines.join('\n') }; return { memory: joinSections(secs), hidden };
+}
 function dropSkipped(out, hidden) {
 if (!hidden.size) return out;
 const os = splitSections(out), j = os.findIndex(x => x.key === '날짜로그'); if (j < 0) return out;
@@ -2971,7 +2978,7 @@ try { const o = await askAny(model, '너는 RP 정리 글에서 아래 안내대
 catch (e) { logErr('정리', '정리는 됐는데 임신·연애 기록은 못 받음 · ' + e.message, c); } }
 async function summarize(prevMemory, freshMessages, fixed = '', edited = [], from = 1, delta = false, inputOverride = '', tail = '') {
 const model = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;
-const cut = delta ? trimLogForSummary(prevMemory, freshMessages) : { memory: prevMemory, hidden: new Set() };
+let cut = delta ? trimLogForSummary(prevMemory, freshMessages) : { memory: prevMemory, hidden: new Set() };
 const fixHint = (freshMessages || []).some(m => msgRole(m) === 'user' && /OOC|[(][(]|정정|틀렸|잘못 (적|기록|정리)|사실은|그게 아니라|고쳐 ?줘|바로잡/.test(msgText(m).replace(/["“][^"”\n]*["”]/g, '')))
 ? '\n\n[정정] 새 대화에 유저가 예전 기록을 바로잡은 말(OOC·"사실은 ~였다"·"그게 아니라"·"틀렸다")이 있다. 그 말이 가리키는 기존 사건·항목을 찾아 고친 내용으로 다시 쓴다. 그 사실이 들어 있는 모든 칸(인물·날짜로그·이정표·소지품·인지·비밀 등)을 같이 고친다. 제목은 되도록 그대로 두고(제목에 틀린 말이 있으면 같은 날짜로 고친 제목), 새 사건으로 따로 만들지 않는다. 정정은 「바뀐 것만」 규칙의 예외다: 틀린 말이 들어 있는 옛 날짜로그 사건도 고친 글로 그 사건 전체를 다시 써서 출력한다. 가리키는 항목이 확실하지 않으면 고치지 않는다.' : '';
 const redoHint = snapshot?.redo && from > 1 && msgRole((freshMessages || [])[0]) === 'assistant' ? `
@@ -2982,7 +2989,7 @@ for (const l of (splitSections(prevMemory || '').find(x => x.key === '인물')?.
 flush(); return out.slice(0, 8); })();
 const turnHint = longTurns.length ? `\n\n[전환 묶기] 다음 관계의 전환 줄이 5줄을 넘는다: ${longTurns.join(', ')}. 이번 출력에서 그 인물 블록을 다시 쓰며 지침대로 최근 5줄만 두고 오래된 전환은 맨 위 "전환: (묶음) …" 한 줄로 묶는다(빼지 않음). 화살표로만 이어진 예전 묶음 줄이 있으면 지침의 꼴(날짜 계기 → 달라진 태도 / …)로 다시 쓴다. 「바뀐 것만」 규칙의 예외로 그 인물 블록은 전체를 출력한다.` : '';
 proofsHidden = delta && !inputOverride && !tail && !fixHint;
-const input = inputOverride || buildInput(proofsHidden ? dropProofLines(cut.memory) : cut.memory, freshMessages, fixed, edited, from, prevMemory) + fixHint + redoHint + turnHint + (!inputOverride && !tail && timeJump(prevMemory, freshMessages) ? TIME_JUMP : '') + (cut.hidden.size ? `\n\n[날짜로그 목차] '${LOG_SKIP}'이 붙은 사건 ${cut.hidden.size}개는 본문을 안 보냈을 뿐 그대로 있다. 그 사건은 출력하지 않는다(고치지도 지우지도 않음). 새 대화의 일이 그 사건과 같은 일이면 새 사건으로 만들지 않는다.` : '') + (inputOverride ? '' : tail), system = await buildSystem(delta, prevMemory);
+const mkIn = () => inputOverride || buildInput(proofsHidden ? dropProofLines(cut.memory) : cut.memory, freshMessages, fixed, edited, from, prevMemory) + fixHint + redoHint + turnHint + (!inputOverride && !tail && timeJump(prevMemory, freshMessages) ? TIME_JUMP : '') + (cut.hidden.size ? `\n\n[날짜로그 목차] '${LOG_SKIP}'이 붙은 사건 ${cut.hidden.size}개는 본문을 안 보냈을 뿐 그대로 있다. 그 사건은 출력하지 않는다(고치지도 지우지도 않음). 새 대화의 일이 그 사건과 같은 일이면 새 사건으로 만들지 않는다.` : '') + (inputOverride ? '' : tail), input = mkIn(), system = await buildSystem(delta, prevMemory);
 const think = inputOverride || tail ? 'low' : thinkLevel;
 const recs = inputOverride || tail ? '' : recTails(), inputL = input + recs;
 const lastAi = [...(snapshot?.all || [])].reverse().find(m => msgRole(m) === 'assistant' && !isErrMsg(m));
@@ -2990,7 +2997,10 @@ const styOn = !inputOverride && !tail && styAutoOn && !!lastAi && (freshMessages
 const inputS = inputL + (styOn ? '\n\n[문체 점검 — 노트와 따로] [새 RP 로그]의 마지막 AI 답 5개만 보고 여러 답에 걸쳐 굳어진 반복을 찾는다. 전개만 [새 RP 로그]의 AI 답 전체를 본다. ' + STY_PROMPT.slice(STY_PROMPT.indexOf('찾는 순서')).replace(/\n?\[출력\][\s\S]*$/, '') + '\n노트를 다 쓴 뒤 답 맨 끝에 "%%문체 " 다음에 JSON 하나만 한 줄로 쓴다: {"items":[{"kind":"되풀이","pat":"…","n":0,"ex":["…"]}]} · 없으면 {"items":[]}' : '');
 const t0 = Date.now(), cid = chatIdFromPath(), upto = snapshot?.note?.upto || '0', ask = x => askAny(model, system, x, false, think).catch(e => /thinking|effort/i.test(e.message) ? askAny(model, system, x) : Promise.reject(e));
 let bare = inputS !== input && String(await getValue('norec:' + cid, '')) === upto;
-const out = await ask(bare ? input : inputS).catch(async e => { if (!e.blocked || bare || inputS === input) throw e; await setValue('norec:' + cid, upto); bare = true; toast('안전 필터에 막혀서 덧붙인 안내를 빼고 한 번만 다시 하는 중이에요…'); return ask(input); });
+const out = await ask(bare ? input : inputS).catch(async e => { if (!e.blocked) throw e;
+if (!bare && inputS !== input) { await setValue('norec:' + cid, upto); bare = true; toast('안전 필터에 막혀서 덧붙인 안내를 빼고 한 번만 다시 하는 중이에요…'); try { return await ask(input); } catch (e2) { if (!e2.blocked) throw e2; e = e2; } }
+const c = delta && !inputOverride && !tail && !P_SEX.test((freshMessages || []).map(m => msgText(m)).join('\n')) && hideSexLog(cut); if (!c) throw e;
+cut = c; toast('안전 필터에 막혀서 예전 관계 장면 사건은 본문을 빼고 한 번만 다시 하는 중이에요…'); return ask(mkIn()); });
 if (bare && recs && out.text) { const o = await recSync(model, recs, cleanOut(out.text)); if (o) for (const k of ['inTok', 'outTok', 'thinkTok', 'cached']) out[k] = (out[k] || 0) + (o[k] || 0); }
 summarize.last = { model, inTok: out.inTok, outTok: out.outTok, thinkTok: out.thinkTok || 0, cached: out.cached || 0, ms: Date.now() - t0 };
 if (!out.text) throw new Error('AI가 빈 답을 보냈어요.');
@@ -3003,6 +3013,11 @@ if (head && (plain || (REFUSED.test(head) && head.length < 1500))) { answer = k 
 if (!answer) throw new Error(REFUSED.test(head) ? '정리 AI가 이 대화는 정리 못 한다고 거절했어요 · 노트는 그대로예요 · 다시 눌러 보거나 정리 모델을 바꿔 주세요' : '정리 AI가 노트 꼴이 아닌 답을 보냈어요 · 노트는 그대로예요 · 다시 눌러 주세요'); } }
 const dropLogProof = t => { const list = splitSections(t), sec = list.find(x => x.key === '날짜로그'); if (!sec) return t; sec.body = dropProofLines(sec.body); return joinSections(list.filter(x => x.body.trim())); };
 return delta ? answer : dropLogProof(dropPeopleProof(answer));
+}
+async function firstBlocked(msgs, users) {
+const model = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;
+const probe = async k => { try { await askAny(model, '아래 글을 읽고 "ok"라고만 답한다.', buildInput('', msgs.slice(0, k < users.length ? users[k] : msgs.length)).split('[새 RP 로그]\n').pop(), false, 'low'); return false; } catch (e) { if (e.blocked) return true; throw e; } };
+try { if (!await probe(users.length)) return -1; let lo = 0, hi = users.length; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (await probe(mid)) hi = mid; else lo = mid; } return lo; } catch (_) { return -1; }
 }
 const REFUSED = /^[^\p{L}]{0,10}(?:I(?:['’]m| am)? (?:cannot|can['’]t|can not|won['’]t|will not|unable|not able|sorry|apologi[sz]e)|(?:I['’]m )?Sorry,? (?:but )?I|As an AI|죄송(?:하지만|합니다|해요)|(?:이|해당|요청하신)[^.\n]{0,40}(?:할 수 없|도와드릴 수 없|수행할 수 없|처리할 수 없|응할 수 없)|요청[^.\n]{0,30}(?:수행|이행|처리)[^.\n]{0,10}(?:수 없|못))/iu;
 const AI_BG = /^(🍼|💞|✍)/;
@@ -3092,7 +3107,7 @@ if (j.promptFeedback?.blockReason) { finish = j.promptFeedback.blockReason; sent
 if (j.error && !finish) throw new Error(`구글이 답 도중 오류를 보냈어요(${j.error.status || j.error.code || ''} · ${j.error.message || ''}). 잠시 뒤 다시 해 주세요.`);
 }
 if (/MAX_TOKENS/i.test(finish)) throw cutBy(text.trim());
-if (/SAFETY|PROHIBITED|BLOCKLIST|RECITATION/i.test(finish)) throw Object.assign(new Error(`AI 안전 필터가 막았어요(${sent ? '보낸 글' : 'AI 답 · ' + fmt(text.length) + '자 쓰다가'} · ${finish}). 다른 모델이나 다른 AI로 해 주세요.`), { blocked: sent });
+if (/SAFETY|PROHIBITED|BLOCKLIST|RECITATION/i.test(finish)) throw Object.assign(new Error(`AI 안전 필터가 막았어요(${sent ? '보낸 글' : 'AI 답 · ' + fmt(text.length) + '자 쓰다가'} · ${finish}). 다른 모델이나 다른 AI로 해 주세요.`), { blocked: true });
 if (!finish) throw new Error('AI 답이 끝까지 오지 않았어요(연결이 끊겼어요). 다시 해 주세요.');
 return { text: text.trim(), inTok: Number(u.promptTokenCount) || 0, outTok: (Number(u.candidatesTokenCount) || 0) + (Number(u.thoughtsTokenCount) || 0), thinkTok: Number(u.thoughtsTokenCount) || 0, cached: Number(u.cachedContentTokenCount) || 0 };
 }
@@ -10188,12 +10203,13 @@ const ts = Date.now();
 try { raw = await summarize(base, msgs, fixed, edited, from, delta, reviewIn?.input || '', tidyNote); console.info('[조아메모리] 정리 · AI 답 ' + ((Date.now() - ts) / 1000).toFixed(1) + '초 · ' + String(raw).length + '자'); }
 catch (e) {
 const users = msgs.map((m, i) => (msgRole(m) === 'user' ? i : -1)).filter(i => i >= 0);
-if (!e.cut || e.think || mode !== 'new' || users.length < 2) throw e;
-const half = Math.ceil(users.length / 2);
+if (!(e.cut || e.blocked) || e.think || mode !== 'new' || users.length < 2 || opts.pasted != null) throw e;
+let half = Math.ceil(users.length / 2);
+if (e.blocked) { const k = await firstBlocked(msgs, users); if (!k) throw e; if (k > 0) half = k; }
 msgs = msgs.slice(0, users[half]);
 uptoId = msgId(msgs[msgs.length - 1]); turns = (n?.turns || 0) + half;
-sub = `새 대화가 길어서 앞쪽 ${from}~${turns}턴만 정리했어요. 나머지는 다음 정리 때 이어져요.`;
-toast(`답이 잘려서 앞쪽 절반(${from}~${turns}턴)만 다시 정리하는 중이에요…`);
+sub = e.blocked ? `안전 필터에 막혀서 앞쪽 ${from}~${turns}턴만 정리했어요. 나머지는 다음 정리 때 이어져요.` : `새 대화가 길어서 앞쪽 ${from}~${turns}턴만 정리했어요. 나머지는 다음 정리 때 이어져요.`;
+toast(`${e.blocked ? '안전 필터에 막혀서' : '답이 잘려서'} 앞쪽 ${from}~${turns}턴만 다시 정리하는 중이에요…`);
 raw = await summarize(base, msgs, fixed, edited, from, delta);
 }
 }
@@ -10257,7 +10273,7 @@ source: squash(whole.map(m => stripBlocks(msgText(m))).join(' ')),
 };
 nav.view = 'preview'; quiet(); if (!isOpen() && !autoBusy) pageToast('정리가 끝났어요 · 조아메모리를 열어 확인하고 넣어 주세요');
 } catch (e) { toast('정리 실패 · ' + e.message, 'err'); run.err = String(e.message || '');
-if (e.blocked && chatIdFromPath() === chatId) { run.blocked = chatId + '|' + (snapshot?.note?.upto || ''); if (!autoBusy && !chunkRun) { nav.hasKey = true; nav.runBy = 'file'; nav.runMode = 'new'; nav.view = 'run'; toast('구글 안전 필터가 보낸 글을 막았어요. ①을 눌러 복사한 뒤 제미나이 같은 AI 채팅에 붙여 넣고, 그 답을 ②로 넣어 주세요.', 'err'); } } }
+if (e.blocked && chatIdFromPath() === chatId) { run.blocked = chatId + '|' + (snapshot?.note?.upto || ''); if (!autoBusy && !chunkRun) { nav.hasKey = true; nav.runBy = 'file'; nav.runMode = 'new'; nav.view = 'run'; toast('구글 안전 필터에 막혔어요. ①을 눌러 복사한 뒤 제미나이 같은 AI 채팅에 붙여 넣고, 그 답을 ②로 넣어 주세요.', 'err'); } } }
 finally { busyOff(); if (!autoBusy) busyRoom = ''; render(); }
 }
 
