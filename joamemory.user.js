@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.201
+// @version      6.0.202
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1321,7 +1321,7 @@ const pregSave = () => { if (!pregChat) return; const body = JSON.stringify(preg
 const j = JSON.stringify(preg);
 const turn = (snapshot?.note?.turns || 0) + (snapshot?.fresh || []).filter(m => msgRole(m) === 'user').length, same = pregChat + '|' + j.replace(/"saved":\d+/, '');
 if (preg && turn && pregSave.at !== same && pregChat === chatIdFromPath()) { pregSave.at = same; pregSnapPut(pregChat, turn, j); }
-return setValue('preg:' + pregChat, j); };
+pregFlag(); return setValue('preg:' + pregChat, j); };
 const SNAP_KEEP = 10;
 async function pregSnapPut(c, turn, j, pre = 'pregsnap:') { let o = null; try { o = JSON.parse(String(await getValue(pre + c, '') || 'null')); } catch (_) {}
 const was = o?.list || [], list = was.filter(x => x.turn < turn).filter((x, i, a) => !i || a[i - 1].j !== x.j); if (!list.length || list[list.length - 1].j !== j) list.push({ turn, j });
@@ -1372,7 +1372,8 @@ await setValue('preg:' + chatId, x.j); await setValue('pbchk:' + chatId, '1'); l
 function pregPut(j) { preg = JSON.parse(j); pregOut = []; pregSig = ''; pregSave(); }
 async function pregLoad(chatId) { let p0 = null; try { p0 = JSON.parse(String(await getValue('preg:' + chatId, '') || 'null')); } catch (_) {} pregHeartV = { on: true, off: false }[String(await getValue('pregHeart:' + chatId, ''))] ?? null; pregMode = pregHeartV ?? pregDef; pregChat = chatId; preg = p0; pregSave.body = chatId + JSON.stringify(p0 && { ...p0, saved: 0 }); pregSave.base = { c: chatId, s: p0?.saved || 0 };
 if (preg && preg.after != null && !preg.afterV2) { delete preg.after; delete preg.afterTurn; }
-if (preg?.log && !preg.logAi1) { const sym = new Set(P_SYM.map(s => s[2].split(' — ')[0].replace(/\(NPC가[^)]*\)/, ''))); preg.log = preg.log.filter(x => x.ai || x.res || !sym.has(x.t)); preg.logAi1 = true; } }
+if (preg?.log && !preg.logAi1) { const sym = new Set(P_SYM.map(s => s[2].split(' — ')[0].replace(/\(NPC가[^)]*\)/, ''))); preg.log = preg.log.filter(x => x.ai || x.res || !sym.has(x.t)); preg.logAi1 = true; } pregFlag(); }
+function pregFlag() { try { const h = document.documentElement; h.dataset.jmPregV = '1'; if (pregLive() && preg?.start != null && !preg.ended && pregChat) h.dataset.jmPreg = pregChat; else delete h.dataset.jmPreg; } catch (_) {} }
 function pregEnsure(mem, snap = snapshot) {
 if (preg.userOff && !preg.on) return false;
 if (preg.start != null && !preg.wkFix && /관계 미상이라/.test(preg.why || '')) { preg.wkFix = 1; const day = pregDay(mem, snap), sn = !preg.fixId && day != null ? pregWeeksNote(mem, day, preg.who) : null;
