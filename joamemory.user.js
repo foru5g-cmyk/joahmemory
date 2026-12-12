@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.214
+// @version      6.0.215
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3603,7 +3603,7 @@ return `${AI},${A}{background-color:${bg}!important;background-image:${P}!import
 + `${X}${Q} .wrtn-markdown pre{background:rgba(255,255,255,.85)!important;border:1px solid ${bd}!important;border-top:0!important;border-radius:0 0 12px 12px!important;padding:9px 12px!important;box-shadow:none!important;overflow-x:auto}${X}${Q} .wrtn-markdown pre *{background:none!important;color:#4A3A42!important;border:0!important}`
 + `${ME}{background-color:${me}!important;background-image:none!important;border:1px solid ${bd}!important;border-radius:18px 18px 4px 18px!important}${ME} *{color:#3A2633!important}${ME} em,${ME} em *{color:#5E4050!important}`
 + `${X}:is(${TH_AI},${TH_ME}) .rounded-lg:has(.ProseMirror){background:#fff!important;background-image:none!important}${X}:is(${TH_AI},${TH_ME}) .ProseMirror,${X}:is(${TH_AI},${TH_ME}) .ProseMirror *{color:#2E2A30!important}${X}:is(${TH_AI},${TH_ME}):has(.ProseMirror) button,${X}:is(${TH_AI},${TH_ME}):has(.ProseMirror) button *{color:${ac}!important}`
-+ ((h) => `${h}{margin:-16px -20px 10px!important;padding:8px 20px 7px!important;background:${thMix(me, bg, .5)}!important;border-bottom:1px solid ${bd}!important;text-align:center!important;border-radius:4px 18px 0 0;font-weight:600!important}${h},${h} *{font-size:12.5px!important;line-height:1.5!important;color:#3A2E35!important}`)(`${TH_AI} .wrtn-markdown>p:first-child:not(:only-child)`) + ((h) => `${h}{margin:-10px -14px 8px!important;padding:6px 14px 5px!important;background:${thMix(me, bg, .5)}!important;border-bottom:1px solid ${bd}!important;text-align:center!important;font-weight:600!important}${h},${h} *{font-size:12.5px!important;line-height:1.5!important;color:#3A2E35!important}`)(`${TH_AIN} .wrtn-markdown>p:first-child:not(:only-child)`)
++ ((h) => `${h}{margin:-16px -20px 10px!important;padding:7px 10px 6px!important;background:${thMix(me, bg, .5)}!important;border-bottom:1px solid ${bd}!important;text-align:center!important;border-radius:4px 18px 0 0;font-weight:600!important;letter-spacing:-.2px}${h},${h} *{font-size:11.5px!important;line-height:1.5!important;color:#3A2E35!important}`)(`${TH_AI} .wrtn-markdown>p:first-child:not(:only-child)`) + ((h) => `${h}{margin:-10px -14px 8px!important;padding:6px 8px 5px!important;background:${thMix(me, bg, .5)}!important;border-bottom:1px solid ${bd}!important;text-align:center!important;font-weight:600!important;letter-spacing:-.2px}${h},${h} *{font-size:11.5px!important;line-height:1.5!important;color:#3A2E35!important}`)(`${TH_AIN} .wrtn-markdown>p:first-child:not(:only-child)`)
 + `div.flex-col.gap-2.relative.w-full.items-start>div:first-child::after{content:"${b.split(' ').slice(0, 3).join(' ')}";align-self:center;font-size:13px;letter-spacing:1px;opacity:.9}`
 + `[data-message-group-id] .memo-turn-badge{background:${me}!important;color:${ac}!important}`; };
 const TH_DOC_PICK = { mail: ['#6750A4', '#0F766E'], notion: ['#FFFFFF', '#787774', '#37352F'] };
