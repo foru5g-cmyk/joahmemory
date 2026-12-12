@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.220
+// @version      6.0.221
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1221,7 +1221,7 @@ const heard = (w, t) => { if (!preg.ckWait.some(c => c.t === t)) preg.ckWait.pus
 const userHosp = P_HOSP[world].test(said + '\n' + stripBlocks(msgText([...chat].reverse().find(m => msgRole(m) === 'user') || {})));
 if ((me ? userHosp : atHosp) && preg.unaware) {  preg.unaware = false; res.push(`진찰해 보니 임신 ${wk}주 — ${who}는 지금 처음 알게 됨`); preg.log.push({ w: wk, t: { old: '의원의 진맥으로 임신을 알게 됨', fantasy: '치유사에게서 임신을 알게 됨' }[world] || '병원에서 임신을 알게 됨', at: turn, res: 1 }); }
 { const seenW = Math.max(-1, ...(preg.log || []).filter(x => x.ai && x.w != null && /검진|검사|초음파|진찰|진맥/.test(x.t)).map(x => +x.w)), lost = [];
-for (const c of checks) if (c[0] <= seenW && preg.shown['c' + c[0]] == null) { preg.shown['c' + c[0]] = -1; lost.push(...String(c[2]).split(' · ').filter(x => !P_CK_OK.test(x))); }
+for (const c of checks) if (c[0] <= seenW && preg.shown['c' + c[0]] == null) { if (preg.offer?.['c' + c[0]] != null) { preg.shown['c' + c[0]] = preg.offer['c' + c[0]]; preg.log.push({ w: c[0], t: c[1] + ' — ' + c[2], at: turn, res: 1 }); continue; } preg.shown['c' + c[0]] = -1; lost.push(...String(c[2]).split(' · ').filter(x => !P_CK_OK.test(x))); }
 if (lost.length) preg.missPend = [...new Set([...(preg.missPend || []), ...lost])]; }
 if (atHosp) {
 for (const e of big) if (e.res && e.k !== 'labor' && preg.fired[e.k] != null && (e.end || preg.hit?.[e.k]) && preg.fired[e.k] <= turn && (preg.shown[e.k] == null || preg.shown[e.k] === turn) && (e.end || wk - (preg.firedW?.[e.k] ?? e.w) <= 4)) {
@@ -1275,6 +1275,7 @@ if (wk >= 12 && preg.shown.sex == null && preg.sexAt == null) L.push(`※ 아기
 if (next) {
 const cd = preg.start + next[0] * 7, tag = day < cd + 7 ? 'n' + next[0] : 'm' + next[0];
 if (!preg.unaware && !atHosp && day >= cd - 3 && day < cd + 21) {
+if (day >= cd && !(p.loss != null && preg.fired.loss != null && next[0] >= p.loss)) { L.push(`※ ${next[1]}(${next[0]}주) 결과 · 병원 장면이 나올 때만 이 결과 그대로(다른 결과·「다 정상」 지어내지 않음): ${pNpc(String(next[2]), dad)}`); (preg.offer ||= {})['c' + next[0]] = turn; }
 if (preg.seen[tag] == null) preg.seen[tag] = turn;
 if (turn - preg.seen[tag] < 3) todo.push(tag[0] === 'n' ? `곧 ${ck}${preg.secret ? ` — ${P_DOC[world]}에서 본인에게만 알림` : ` — ${pNpc('곁의 NPC가 귀띔', dad)} · 장면 안의 몸 상태·일을 계기로 자연스럽게 ${P_DOC[world]}에 가게 됨`}` : `${ck}을 놓침${preg.secret ? ` — ${P_DOC[world]} 쪽에서 다시 오라고 연락` : ''}`);
 }
@@ -3675,7 +3676,7 @@ if (b) css += dark
 if (b) { const EI = `${TH_AI} .rounded-lg.transition-colors,${NV} .break-all .rounded-lg.transition-colors`; css += `${NV} .break-all.bg-surface_tertiary{background:${b}!important}${EI}{background:${thMix(b, '#ffffff', dark ? 0.1 : 0.6)}!important}` + (dark ? `${EI} .ProseMirror,${EI} .ProseMirror *{color:#DEDAE8!important}` : ''); }
 css += dark ? `::highlight(jm-pen){background-color:color-mix(in srgb,${p} 30%,transparent);color:color-mix(in srgb,${p} 55%,#ffffff)}` : `::highlight(jm-pen){background-color:${p};color:#2B2418}`;
 if (theme.on && theme.pill && theme.skin !== 'mac') css += `:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p:not(hr+p)>:is(strong:first-child,span:first-child:has(img)+strong){display:inline-block;padding:1px 10px;margin-right:2px;border-radius:999px;background:${theme.pillc || (theme.skin === 'emoji' ? thEmo()[4] : TH_DOC[theme.skin] ? `color-mix(in srgb,${thDocAc()} ${Math.min(100, 25 * thDocK(thDocAc()))}%,#fff)` : theme.skin === 'excel' ? (theme.bub && thDark(theme.bub) ? `color-mix(in srgb,${theme.bub} 22%,#fff)` : 'color-mix(in srgb,var(--jm-xl,#E2EFDA) 75%,#fff)') : theme.bub && !thDark(theme.bub) ? `color-mix(in srgb,${theme.bub} 75%,#fff)` : 'color-mix(in srgb,currentColor 12%,transparent)')};${theme.pillc ? `color:${thDark(theme.pillc) ? '#fff' : '#3A3355'}!important;` : theme.skin === 'emoji' ? `color:${thEmo()[6]}!important;` : ''}font-size:.88em}`;
-theme.nm = theme.on && theme.pill && theme.skin !== 'mac'; if (theme.nm) css += `.jm-nm-l{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}.jm-nm-l>i{position:absolute;border-radius:999px;background:var(--jm-nmbg)}:root{--jm-nmbg:${theme.pillc || (theme.skin === 'emoji' ? thEmo()[4] : theme.skin === 'excel' ? '#E2EFDA' : theme.bub && !thDark(theme.bub) ? thMix(theme.bub, '#ffffff', .25) : TH_DOC[theme.skin] ? thMix(thDocAc(), '#ffffff', .75) : '#ECE8F5')}}::highlight(jm-nm){color:${theme.skin === 'emoji' && !theme.pillc ? thEmo()[6] : '#3A3355'}}`;
+theme.nm = theme.on && theme.pill && theme.skin !== 'mac'; if (theme.nm) css += `.jm-nm-l{position:absolute;inset:0;pointer-events:none}.jm-nm-l>i{position:absolute;box-sizing:border-box;padding:0;border-radius:999px;background:var(--jm-nmbg);color:var(--jm-nmfg);font-style:normal;font-weight:700;text-align:center;white-space:nowrap}:root{--jm-nmbg:${theme.pillc || (theme.skin === 'emoji' ? thEmo()[4] : theme.skin === 'excel' ? '#E2EFDA' : theme.bub && !thDark(theme.bub) ? thMix(theme.bub, '#ffffff', .25) : TH_DOC[theme.skin] ? thMix(thDocAc(), '#ffffff', .75) : '#ECE8F5')}}:root{--jm-nmfg:${theme.skin === 'emoji' && !theme.pillc ? thEmo()[6] : '#3A3355'}}`;
 if (theme.on && (theme.pill || theme.skin === 'mac')) { thBar(); css += `:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p>:is(strong:first-child,span:first-child:has(img)+strong){font-family:jmbar,${getComputedStyle(document.querySelector('.wrtn-markdown') || document.body).fontFamily}}:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p:not(:first-child):not(hr+p)>:is(strong:first-child,span:first-child:has(img)+strong){font-family:jmbar2,jmbar3,${getComputedStyle(document.querySelector('.wrtn-markdown') || document.body).fontFamily}}`; }
 if (themeCss.textContent !== css) { themeCss.textContent = css; maskSoon(); }
 const dq = ([o, c]) => /^["“”]$/.test(o) && /^["“”]$/.test(c);
@@ -3687,7 +3688,7 @@ function nmPaint() { const out = []; if (!theme.nm) { window.CSS?.highlights?.de
 for (const p of document.querySelectorAll(`:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p`)) { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode()) && !n.data.trim()); if (!n || n.parentElement?.closest('strong,em,code')) continue; const m = n.data.match(/^(\s*)([가-힣A-Za-z][^\s|│ㅣ｜:：「“"*()\[\]【】]{0,11})\s*[|│ㅣ｜]/); if (!m) continue; const r = new Range(); r.setStart(n, m[1].length); r.setEnd(n, m[1].length + m[2].length); out.push(r); }
 window.CSS?.highlights?.set('jm-nm', new Highlight(...out)); const by = new Map(); for (const r of out) { const box = r.startContainer.parentElement?.closest(TH_AI + ',' + TH_AIN); if (box) (by.get(box) || by.set(box, []).get(box)).push(r); }
 document.querySelectorAll('.jm-nm-l').forEach(l => { if (!by.has(l.parentElement)) l.remove(); });
-for (const [box, rs] of by) { if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; box.style.isolation = 'isolate'; let l = box.querySelector(':scope>.jm-nm-l'); if (!l) { l = document.createElement('div'); l.className = 'jm-nm-l'; box.appendChild(l); } const R0 = box.getBoundingClientRect(), x0 = R0.left + box.clientLeft, y0 = R0.top + box.clientTop, h = rs.flatMap(r => [...r.getClientRects()].slice(0, 1)).filter(q => q.width >= 2).map(q => `<i style="left:${q.left - x0 - 7}px;top:${q.top - y0 - 1}px;width:${q.width + 14}px;height:${q.height + 2}px"></i>`).join(''); if (l.__h !== h) { l.__h = h; l.innerHTML = h; } } }
+for (const [box, rs] of by) { if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; box.style.isolation = 'isolate'; let l = box.querySelector(':scope>.jm-nm-l'); if (!l) { l = document.createElement('div'); l.className = 'jm-nm-l'; box.appendChild(l); } const R0 = box.getBoundingClientRect(), x0 = R0.left + box.clientLeft, y0 = R0.top + box.clientTop, fz = parseFloat(getComputedStyle(rs[0].startContainer.parentElement).fontSize) || 16, h = rs.map(r => [r, r.getClientRects()[0]]).filter(([, q]) => q && q.width >= 2).map(([r, q]) => `<i style="left:${q.left - x0 - 4}px;top:${q.top - y0 + q.height / 2 - fz * .72}px;width:${q.width + 8}px;height:${fz * 1.44}px;font-size:${fz * .88}px;line-height:${fz * 1.44}px">${esc(r.toString())}</i>`).join(''); if (l.__h !== h) { l.__h = h; l.innerHTML = h; } } }
 let nmT = 0; const nmLater = () => { if (!theme.nm && !nmT) return; clearTimeout(nmT); nmT = setTimeout(() => { nmT = 0; nmPaint(); }, 250); };
 let penGenAt = 0; const penGenNow = () => penGenAt && Date.now() - penGenAt < 10000;
 function penPaint() {
