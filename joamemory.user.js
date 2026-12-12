@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.221
+// @version      6.0.222
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3685,7 +3685,7 @@ theme.re = theme.on && theme.pen && alt.length ? new RegExp(alt.join('|'), 'g') 
 penAll = true; penPaint(); nmPaint();
 }
 function nmPaint() { const out = []; if (!theme.nm) { window.CSS?.highlights?.delete('jm-nm'); document.querySelectorAll('.jm-nm-l').forEach(l => l.remove()); return; }
-for (const p of document.querySelectorAll(`:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p`)) { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode()) && !n.data.trim()); if (!n || n.parentElement?.closest('strong,em,code')) continue; const m = n.data.match(/^(\s*)([가-힣A-Za-z][^\s|│ㅣ｜:：「“"*()\[\]【】]{0,11})\s*[|│ㅣ｜]/); if (!m) continue; const r = new Range(); r.setStart(n, m[1].length); r.setEnd(n, m[1].length + m[2].length); out.push(r); }
+for (const p of document.querySelectorAll(`:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p`)) { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode()) && !n.data.trim()); if (!n || n.parentElement?.closest('strong,em,code')) continue; const m = n.data.match(/^(\s*)([가-힣A-Za-z][가-힣A-Za-z.·']{0,7}(?: [가-힣A-Za-z.·']{1,8})?)\s*[|│ㅣ｜]/); if (!m) continue; const r = new Range(); r.setStart(n, m[1].length); r.setEnd(n, m[1].length + m[2].length); out.push(r); }
 window.CSS?.highlights?.set('jm-nm', new Highlight(...out)); const by = new Map(); for (const r of out) { const box = r.startContainer.parentElement?.closest(TH_AI + ',' + TH_AIN); if (box) (by.get(box) || by.set(box, []).get(box)).push(r); }
 document.querySelectorAll('.jm-nm-l').forEach(l => { if (!by.has(l.parentElement)) l.remove(); });
 for (const [box, rs] of by) { if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; box.style.isolation = 'isolate'; let l = box.querySelector(':scope>.jm-nm-l'); if (!l) { l = document.createElement('div'); l.className = 'jm-nm-l'; box.appendChild(l); } const R0 = box.getBoundingClientRect(), x0 = R0.left + box.clientLeft, y0 = R0.top + box.clientTop, fz = parseFloat(getComputedStyle(rs[0].startContainer.parentElement).fontSize) || 16, h = rs.map(r => [r, r.getClientRects()[0]]).filter(([, q]) => q && q.width >= 2).map(([r, q]) => `<i style="left:${q.left - x0 - 4}px;top:${q.top - y0 + q.height / 2 - fz * .72}px;width:${q.width + 8}px;height:${fz * 1.44}px;font-size:${fz * .88}px;line-height:${fz * 1.44}px">${esc(r.toString())}</i>`).join(''); if (l.__h !== h) { l.__h = h; l.innerHTML = h; } } }
