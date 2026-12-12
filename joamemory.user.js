@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.212
+// @version      6.0.213
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3732,12 +3732,13 @@ addEventListener('load', boxShift, true); addEventListener('toggle', boxShift, t
 let thQ = Promise.resolve();
 const themeSet = (k, v, keep) => (thQ = thQ.then(() => themeSet0(k, v, keep)).catch(e => logErr('테마', e.message)));
 async function themeSet0(k, v, keep) { await setValue(k, v); if (k !== 'thOn' && v !== 'off') await setValue('thOn', 'on'); await themeLoad(); const o = ui('.thbox'); if (!o) return;
-if (!keep) { o.outerHTML = themeHtml(); return; }
+if (!keep) { thRedraw(o); return; }
 const t = document.createElement('div'); t.innerHTML = themeHtml(); const n = t.firstElementChild;
 o.querySelector('.thpv')?.replaceWith(n.querySelector('.thpv'));
 const ob = [...o.querySelectorAll('.msw,input[data-th]')], nb = [...n.querySelectorAll('.msw,input[data-th]')];
 ob.forEach((x, i) => { const y = nb[i]; if (!y || x.tagName !== y.tagName) return; if (x.tagName === 'INPUT') { if (x.type === 'checkbox') x.checked = y.checked; return; }
 x.style.cssText = y.style.cssText; if (y.hasAttribute('aria-pressed')) x.setAttribute('aria-pressed', y.getAttribute('aria-pressed')); }); }
+const thRedraw = o => { const sp = []; for (let e = o.parentElement; e; e = e.parentElement) if (e.scrollTop) sp.push([e, e.scrollTop]); o.outerHTML = themeHtml(); sp.forEach(([e, t]) => { e.scrollTop = t; }); };
 function themeHtml() {
 const xl = theme.skin === 'excel', mac = theme.skin === 'mac', mk = theme.bub && !thDark(theme.bub) ? theme.bub : '#DDE6FF', b = theme.on ? theme.bub : '', xk = theme.bub || '#E2EFDA', dark = b && !theme.skin && thDark(b), p = theme.penc, sw = (act, c, on, label) => `<button type="button" class="msw" data-act="${act}" data-arg="${c}" style="background:${c || '#FFF4E0'}" aria-pressed="${on}" aria-label="${label || c}"></button>`;
 const dot = (kind, cur) => `<button type="button" class="msw${cur ? '' : ' mplus'}" data-act="thmore" data-arg="${kind}" aria-label="색 고르기" aria-expanded="${nav.thMore === kind}"${cur ? ` style="background:${cur}"` : ''}>${cur ? '' : '+'}</button>`, txt = (act, on, label) => `<button type="button" class="mpill" data-act="${act}" data-arg="" aria-pressed="${on}">${label}</button>`;
@@ -10650,7 +10651,7 @@ switch (act) {
 case 'toggle': return toggleSheet();
 case 'themeopen': nav.themeOpen = true; return render();
 case 'themeback': nav.themeOpen = false; return render();
-case 'thmore': { nav.thMore = nav.thMore === arg ? null : arg; const o = ui('.thbox'); if (o) o.outerHTML = themeHtml(); return; }
+case 'thmore': { nav.thMore = nav.thMore === arg ? null : arg; const o = ui('.thbox'); if (o) thRedraw(o); return; }
 case 'thbub': return themeSet('thBub', arg);
 case 'themoc': return themeSet('thEmoC', arg || 'off');
 case 'thskin': return themeSet('thSkin', arg);
