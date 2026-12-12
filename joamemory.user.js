@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.223
+// @version      6.0.224
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -817,7 +817,7 @@ modern: { day: '조아 스피또', dIc: '🍀', wk: '조아 로또', wIc: '🎱'
 old: { day: '복주머니 열기', dIc: '🧧', wk: '산통계', wIc: '🎋', unit: '번째', sym: ['🌸', '🪙', '🍑', '🏮', '🐯', '🎐'], jack: '🐉', rub: '🧶 매듭을 문질러 풀어요', win: '福 당첨', lose: '😿 꽝이오… 내일 또 오시오', wait: '이레가 지나면 산가지를 뽑소', prize: ['엽전 만 냥', '엽전 천 냥', '엽전 백 냥', '엽전 열 냥', '엽전 한 냥'], dSmall: '엽전 닷 냥', dJack: '엽전 오천 냥', say: '소' },
 fantasy: { day: '행운의 마석', dIc: '🔮', wk: '왕국 축제 복권', wIc: '👑', unit: '회 축제', sym: ['👑', '🌙', '🦄', '⚜️', '🔮', '🕊️'], jack: '💎', rub: '✨ 문질러 마석을 깨요', win: 'BLESSED ✨', lose: '😿 아쉬워요… 내일 또 와요', wait: '이레가 지나면 축제 추첨을 해요', prize: ['금화 만 닢', '금화 천 닢', '금화 백 닢', '금화 열 닢', '금화 한 닢'], dSmall: '금화 다섯 닢', dJack: '금화 오천 닢', say: '' } };
 const lotEra = () => LOT_ERA[pWorld(noteMemory() || '')] || LOT_ERA.modern;
-const lotDay = () => { try { return storyDay(noteMemory() || ''); } catch (_) { return null; } };
+const lotDay = () => { try { return pregDay(noteMemory() || '', snapshot); } catch (_) { return null; } };
 const lotRng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const lotDraw = d => d + ((6 - new Date(d * 864e5).getUTCDay() + 7) % 7 || 7);
 async function lotLoad(chatId) { if (lotChat === chatId && lot) return lot; let v = null; try { v = JSON.parse(String(await getValue('lot:' + chatId, '') || 'null')); } catch (_) {} lot = v && Array.isArray(v.t) ? v : { t: [] }; lotChat = chatId; return lot; }
@@ -830,7 +830,7 @@ function lotMakeWeek(nums, seed) { const R = lotRng(seed), r = R(), P = [1 / 300
 const k = [0, 6, 5, 5, 4, 3][rank] ?? 0, mine = [...nums].sort(() => R() - .5), others = [...Array(45)].map((_, i) => i + 1).filter(n => !nums.includes(n)).sort(() => R() - .5);
 const kk = rank ? k : Math.floor(R() * 3), draw = [...mine.slice(0, kk), ...others.slice(0, 6 - kk)].sort((x, y) => x - y), bonus = rank === 2 ? mine[5] : others[6 - kk]; return { draw, bonus, rank }; }
 function lotRes(t) { const E = lotEra(); if (t.k === 'd') return t.scr ? (t.rank === 1 ? `대박 당첨 · ${E.dJack}` : t.rank === 2 ? `당첨 · ${E.dSmall}` : '꽝') : '';
-const d = lotDay(); if (d == null || d < t.draw) return ''; return t.rank ? `${t.rank}등 · ${E.prize[t.rank - 1]}` : `꽝(${t.nums.filter(n => t.dr.includes(n)).length}개 맞음)`; }
+const d = lotDay(); if (!t.seen && (d == null || d < t.draw)) return ''; if (!t.seen) { t.seen = 1; lotSave(); } return t.rank ? `${t.rank}등 · ${E.prize[t.rank - 1]}` : `꽝(${t.nums.filter(n => t.dr.includes(n)).length}개 맞음)`; }
 function lotTick(chatId) { lotOut = []; lotSig = ''; if (!lot || lotChat !== chatId) return; const E = lotEra(), who = pPeople(noteMemory() || '').find(x => x.me)?.name || '유저 캐릭터';
 for (const t of lot.t) { if (!t.put) continue; const res = lotRes(t); if (!res) continue; const name = t.k === 'd' ? E.day : E.wk, big = t.k === 'd' ? t.rank === 1 : t.rank && t.rank <= 2;
 if (!t.sent) lotOut.push(`※ 복권 · 지금 장면에 어울리면: ${who}가 ${name} 결과를 확인함 — ${res} · 아직 ${who}만 앎(${who}가 직접 말한 인물만 알게 됨)`);
