@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.216
+// @version      6.0.217
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3603,8 +3603,8 @@ return `${AI},${A}{background-color:${bg}!important;background-image:${P}!import
 + `${X}${Q} .wrtn-markdown pre{background:rgba(255,255,255,.85)!important;border:1px solid ${bd}!important;border-top:0!important;border-radius:0 0 12px 12px!important;padding:9px 12px!important;box-shadow:none!important;overflow-x:auto}${X}${Q} .wrtn-markdown pre *{background:none!important;color:#4A3A42!important;border:0!important}`
 + `${ME}{background-color:${me}!important;background-image:none!important;border:1px solid ${bd}!important;border-radius:18px 18px 4px 18px!important}${ME} *{color:#3A2633!important}${ME} em,${ME} em *{color:#5E4050!important}`
 + `${X}:is(${TH_AI},${TH_ME}) .rounded-lg:has(.ProseMirror){background:#fff!important;background-image:none!important}${X}:is(${TH_AI},${TH_ME}) .ProseMirror,${X}:is(${TH_AI},${TH_ME}) .ProseMirror *{color:#2E2A30!important}${X}:is(${TH_AI},${TH_ME}):has(.ProseMirror) button,${X}:is(${TH_AI},${TH_ME}):has(.ProseMirror) button *{color:${ac}!important}`
-+ ((h) => `${h}{margin:-16px -20px 10px!important;padding:7px 6px 6px!important;background:${thMix(me, bg, .5)}!important;border-bottom:1px solid ${bd}!important;text-align:center!important;border-radius:4px 18px 0 0;font-weight:600!important;letter-spacing:-.3px}${h},${h} *{font-size:12.5px!important;line-height:1.5!important;color:#3A2E35!important}`)(`${TH_AI} .wrtn-markdown>p:first-child:not(:only-child)`) + ((h) => `${h}{margin:-10px -14px 8px!important;padding:6px 5px 5px!important;background:${thMix(me, bg, .5)}!important;border-bottom:1px solid ${bd}!important;text-align:center!important;font-weight:600!important;letter-spacing:-.3px}${h},${h} *{font-size:12.5px!important;line-height:1.5!important;color:#3A2E35!important}`)(`${TH_AIN} .wrtn-markdown>p:first-child:not(:only-child)`)
-+ `div.flex-col.gap-2.relative.w-full.items-start>div:first-child::after{content:"${b.split(' ').slice(0, 3).join(' ')}";align-self:center;margin-left:auto;padding-left:8px;font-size:13px;letter-spacing:1px;opacity:.9}`
++ ((h) => `${h}{text-align:center!important;border-bottom:1px solid ${bd}!important;padding:0 0 9px!important;margin:0 0 10px!important;background:none!important;font-weight:400!important}${h},${h} *{font-size:12px!important;color:#3A2E35!important;background:none!important;font-family:inherit!important;white-space:normal!important;box-shadow:none!important;border-radius:0!important}${h} *{border:0!important}${h}>p{display:inline!important;margin:0!important}`)(`:is(${TH_AI},${TH_AIN}) .wrtn-markdown>:is(p,pre,blockquote,table):first-child:not(:only-child)`)
++ `div.flex-col.gap-2.relative.w-full.items-start::before{content:"${b.split(' ').slice(0, 3).join(' ')}";position:absolute;top:4px;right:2px;font-size:13px;letter-spacing:1px;opacity:.9;pointer-events:none;z-index:1}`
 + `[data-message-group-id] .memo-turn-badge{background:${me}!important;color:${ac}!important}`; };
 const TH_DOC_PICK = { mail: ['#6750A4', '#0F766E'], notion: ['#FFFFFF', '#787774', '#37352F'] };
 const thWh = c => thDocB().toUpperCase() !== '#FFFFFF' ? c : c.split('#FBF7EF').join('#FFFFFF').split('#E0DACB').join('#E3E2E0').split('#F3EDDF').join('#F1F1EF').split('#E6DFCF').join('#E3E2E0').split('#F1ECDF').join('#F7F6F3');
@@ -3684,7 +3684,7 @@ theme.re = theme.on && theme.pen && alt.length ? new RegExp(alt.join('|'), 'g') 
 penAll = true; penPaint(); nmPaint();
 }
 function nmPaint() { if (!window.CSS?.highlights) return; if (!theme.nm) { CSS.highlights.delete('jm-nm'); return; } const out = [];
-for (const p of document.querySelectorAll(`:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p`)) { const n = p.firstChild; if (!n || n.nodeType !== 3) continue; const m = n.data.match(/^(\s*)([가-힣A-Za-z][^\s|│:：「“"*()\[\]【】]{0,11})\s*[|│]/); if (!m) continue; const r = new Range(); r.setStart(n, m[1].length); r.setEnd(n, m[1].length + m[2].length); out.push(r); }
+for (const p of document.querySelectorAll(`:is(${TH_AI},${TH_AIN}) .wrtn-markdown>p`)) { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode()) && !n.data.trim()); if (!n || n.parentElement?.closest('strong,em,code')) continue; const m = n.data.match(/^(\s*)([가-힣A-Za-z][^\s|│ㅣ｜:：「“"*()\[\]【】]{0,11})\s*[|│ㅣ｜]/); if (!m) continue; const r = new Range(); r.setStart(n, m[1].length); r.setEnd(n, m[1].length + m[2].length); out.push(r); }
 CSS.highlights.set('jm-nm', new Highlight(...out)); }
 let nmT = 0; const nmLater = () => { if (!theme.nm && !nmT) return; clearTimeout(nmT); nmT = setTimeout(() => { nmT = 0; nmPaint(); }, 250); };
 let penGenAt = 0; const penGenNow = () => penGenAt && Date.now() - penGenAt < 10000;
