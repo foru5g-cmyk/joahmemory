@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.229
+// @version      6.0.230
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -8566,7 +8566,7 @@ const pick = re => bl.filter(b => re.test(b.title || ''));
 const scene = pick(/시점|장소|기준/).flatMap(b => b.lines);
 const bodyRows = pick(/몸/).flatMap(b => b.lines).filter(l => !/^(근거|번역)\s*[:：]/.test(l));
 const rules = pick(/제약|약속|조건/).flatMap(b => b.lines).filter(l => !/^(근거|번역)\s*[:：]/.test(l));
-const rest = bl.filter(b => !/시점|장소|기준|몸|제약|약속|조건|옷차림|복장|의상|소지품/.test(b.title || ''));
+const rest = bl.filter(b => !/시점|장소|기준|몸|제약|약속|조건|옷차림|복장|의상|소지품/.test(b.title || '') && !/^시대/.test(b.title || ''));
 const byName = new Map(), add = (nm, k, v) => { nm = canon(nm); if (!byName.has(nm)) byName.set(nm, {}); const o = byName.get(nm); o[k] = (k === 'body' || k === 'past') && o[k] ? o[k].replace(/[.。]?\s*$/, '. ') + v : v; };
 for (const l0 of bodyRows) { const end = /^[✕×]|\(끝남\)\s*$/.test(l0), l = l0.replace(/^[✕×]\s*/, '').replace(/\s*\(끝남\)\s*$/, ''), i = labelCut(l); if (i > 0) add(l.slice(0, i), end ? 'past' : 'body', l.slice(i + 1).trim()); }
 for (const w of outfits()) add(w.name, 'wear', w);
