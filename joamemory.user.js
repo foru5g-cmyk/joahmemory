@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.242
+// @version      6.0.243
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2104,7 +2104,7 @@ const pChips = pg ? `<span class="pg-wchip">${esc(preg.who || '유저')}${wk ? '
 const lOn = loveMode; if (lOn) love = love || {}; const day = lOn ? storyDay(noteMemory() || '') : null; if (lOn) loveSync(day, noteMemory() || '');
 const lChips = lOn && love.who ? `<span class="pg-wchip">💞 상대 · ${esc(love.who)}</span><span class="pg-wchip">${love.stage === 'broke' ? '💔 헤어짐' : love.stage === 'married' ? '💍 결혼' : '💗 연애 중'}</span><span class="pg-wchip">📅 ${esc(loveDays(day))}</span>${love.side ? `<span class="pg-wchip">🤫 ${esc(love.side)}</span>` : ''}${love.stage === 'broke' && love.exNew ? `<span class="pg-wchip">👀 ${esc(love.who)}의 새 사람 · ${esc(love.exNew)}</span>` : ''}` : `<span class="pg-wchip">${lOn ? '상대를 아직 못 찾았어요' : '꺼져 있어요'}</span>`;
 return `<div class="pg">${modeCard({ ic: '🍼', title: '임신', heart: pregHeart(), chips: pChips, open: 'preg' })}${modeCard({ ic: '💞', title: '현실 연애', heart: loveHeart(lOn), chips: lChips, open: 'love' })}${(() => { const d = styFix.c === chatIdFromPath() && !styFix.d?.cleared ? styFix.d : null, l = styLeft(d);
-return modeCard({ ic: '✍', title: '문체 보정', heart: styHeart(), chips: d ? `<span class="pg-wchip">${d.items.length ? '반복 ' + d.items.length + '개' : '반복 없음'}</span>${d.items.length ? `<span class="pg-wchip">${l === Infinity ? '계속 넣는 중' : l ? l + '턴 더 넣어요' : '끝남'}</span>` : ''}` : '<span class="pg-wchip">굳은 반복 찾아 노트에</span>', open: 'sty' }); })()}</div>`;
+return modeCard({ ic: '✍', title: '문체 보정', heart: styHeart(), sub: '12월 31일부터 조아닥으로 옮겨가요', chips: d ? `<span class="pg-wchip">${d.items.length ? '반복 ' + d.items.length + '개' : '반복 없음'}</span>${d.items.length ? `<span class="pg-wchip">${l === Infinity ? '계속 넣는 중' : l ? l + '턴 더 넣어요' : '끝남'}</span>` : ''}` : '<span class="pg-wchip">굳은 반복 찾아 노트에</span>', open: 'sty' }); })()}</div>`;
 }
 const CR_PROF = 'https://crack-api.wrtn.ai/crack-api/profiles', CR_PRE = 'joanote-m';
 let crs = null, crPid = '', crAll = null, crMeta = null, crPre = null, crSynced = false;
