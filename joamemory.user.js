@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.225
+// @version      6.0.226
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -896,8 +896,9 @@ const pWorld = mem => preg?.world && preg.world !== 'auto' ? preg.world : pAuto(
 const pAuto = mem => { const d = storyDay(mem), y = d == null ? null : new Date(d * 864e5).getUTCFullYear();
 if (y != null && y < P_NOYEAR) return y >= 1900 ? 'modern' : /마법|마나|기사단|왕국|엘프|마탑|신전|치유사|드래곤|황태자|공작가/.test(mem) ? 'fantasy' : 'old';
 const t = mem + '\n' + (snapshot?.all || []).slice(-6).map(m => stripBlocks(msgText(m)).slice(0, 400)).join('\n');
-return /센티넬|가이드|가이딩|헌터|각성자|게이트|던전|오메가|알파|이능|휴대폰|핸드폰|스마트폰|폰을|카톡|문자를|아파트|지하철|버스|택시|편의점|카페|회사|출근|퇴근|대학|학교|병원|자동차|노트북|인스타|유튜브|부대|작전|헬기|소총|권총|군복|미군|기지/.test(t) ? 'modern' : pAuto0(t); };
-const pAuto0 = mem => /조선|한양|궁궐|경복궁|창덕궁|별당|대감|마님|도령|양반|어의|의녀|세자|중전/.test(mem) ? 'old' : /마법|마나|기사단|왕국|엘프|마탑|신전|치유사|드래곤|황태자|공작가/.test(mem) ? 'fantasy' : 'modern';
+return pAuto0(t, mem); };
+const P_ERA_W = { modern: /센티넬|가이드|가이딩|헌터|각성자|게이트|던전|이능|휴대폰|핸드폰|스마트폰|폰을|카톡|문자를|아파트|지하철|버스|택시|편의점|카페|회사|출근|퇴근|대학|학교|병원|자동차|노트북|인스타|유튜브|군복|미군|기지|헬기|소총|권총/g, old: /조선|한양|북촌|궁궐|경복궁|창덕궁|별당|대감|마님|도령|양반|어의|의녀|세자|중전|대군|사가|저하|마마|나으리|대비|상궁|내관|주상|임금|사또|선비|규수|아씨|기방|도포|엽전|초가|하옵|사옵|이옵/g, fantasy: /마법|마나|기사단|왕국|엘프|마탑|신전|치유사|드래곤|황태자|공작가|황궁|황제|황후|황녀|공녀|영애|영식|대공|백작|후작|자작|남작|무도회|사교계|영지|제국/g };
+const pAuto0 = (t, mem = t) => { const n = (k, x) => (String(x).match(P_ERA_W[k]) || []).length, sc = k => n(k, mem) * 2 + n(k, t); const o = sc('old'), f = sc('fantasy'), m = sc('modern'); return o > m && o >= f ? 'old' : f > m && f > o ? 'fantasy' : 'modern'; };
 const P_WORLD = { modern: '현대', old: '옛날(조선 등)', fantasy: '판타지' };
 const P_DOC = { modern: '산부인과', old: '의원·산파', fantasy: '치유사' };
 const P_HOSP = { modern: /(?:병원|산부인과|응급실|분만실|진료실|대기실|의원)(?:에|에서|으로|로|\s)*(?:(?:실려|업혀|안겨|급히|바로)\s*)?(?:도착|들어[가서섰왔갔오]|왔|와서|와\s*있|갔|가서|앉|누워|입원|접수|나와|나왔)|초음파(?:를|로|에|\s)*(?:보|봤|찍|확인|화면|기계)|(?:진료|검진|진찰|검사)(?:를|을|\s)*(?:받|봤|마치|마쳤|끝나|끝났|중)|의사(?:가|는|\s*선생님(?:이|은|께서|도)?)\s*[^.!?\n]{0,30}(?:말했|설명|말씀|웃었|보더니|입을|건넸|가리켰|짚었|말을|고개)/,
