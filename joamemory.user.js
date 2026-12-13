@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.235
+// @version      6.0.236
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -997,9 +997,6 @@ const P_SYM = [
 [30, 40, '출산 준비를 미리 하자는 이야기가 나옴', /출산 가방|입원 가방|짐을 (싸|챙)|배내옷|포대기|미역|해산 (준비|채비)/],
 [12, 40, '태몽 이야기가 나옴(본인 아닌 가족·NPC가 꾼 꿈)', /태몽/],
 ];
-const pTwinSaid = t => { let n = 0; for (const x of String(t || '').split(/(?<=[.!?。…\n])/)) {
-if (!/쌍둥이|쌍태아|삼둥이|twins|triplets/i.test(x) || !/임신|태아|초음파|아기집|심장\s*소리|뱃속|배\s*속|pregnan|ultrasound|heartbeat/i.test(x) || /\?|일까|일지|인지|아니|라면|이면|였으면|면\s*좋|같아|같은데|생후|낳은|태어난/.test(x)) continue;
-n = Math.max(n, /네\s*쌍둥이|사둥이|quadruplets/i.test(x) ? 4 : /세\s*쌍둥이|삼둥이|triplets/i.test(x) ? 3 : 2); } return n; };
 const P_TELL = /임신했어|임신했다고|임신이야|임신이에요|임신했습니다|임신\s*했어|(?:아기|애기|아이)가?\s*생겼|두\s*줄\s*이?\s*(?:이야|이었어|이에요|나왔|떴)|(?:우리|너의|네)\s*아기(?:야|를|가)|아빠가\s*(?:된|돼)|엄마가\s*(?:된|돼)|임신\s*사실을\s*(?:말|알리|털어|고백)/;
 const pSexSaid = t => { const ss = String(t || '').split(/(?<=[.!?。…\n])/); for (const [i, x] of ss.entries()) {
 if (!/아기|태아|뱃속|배\s*속|성별|초음파|의사/.test((ss[i - 1] || '') + x) || /\?|일까|일지|인지|궁금|모르|아직|안\s*보|글쎄|면\s*좋|했으면|바라|라면|이면|같아|같은데|듯|의\s*(?:딸|아들)|배\s*모양|장담|느낌|촉이|딱\s*보니/.test(x)) continue;
@@ -1234,7 +1231,7 @@ const turn = (snap?.note?.turns || 0) + (snap?.fresh || []).filter(m => msgRole(
 if (typeof preg.lastRoll === 'number' && preg.lastRoll > turn + 5) { const d = preg.lastRoll - turn, sh = (o, ks) => { if (o) for (const k of ks || Object.keys(o)) if (typeof o[k] === 'number') o[k] -= d; };
 sh(preg.fired); sh(preg.shown); sh(preg.seen); sh(preg, ['lastRoll', 'sexAt', 'sexFlipped', 'twinAt', 'wkAt', 'afterTurn']); for (const o of [preg.cur, preg.endNext, preg.miss, ...(preg.log || [])]) sh(o, ['from', 'until', 'turn', 'at']); pregSave(); }
 if (preg.genes == null) pregGeneAsk(mem);
-if (!preg.babies) { const n = pTwinSaid((preg.log || []).filter(x => x.ai).map(x => x.t).join('\n') + '\n' + stripBlocks(msgText([...(snap?.all || [])].reverse().find(m => msgRole(m) === 'assistant') || {}))); if (n) { preg.babies = n; pregSave(); } }
+if (preg.babies && !preg.babV) { delete preg.babies; preg.babV = 1; pregSave(); }
 const world = pWorld(mem); preg.era = world; if (preg.lossV == null && preg.start != null) preg.lossV = (day - preg.start) / 7 < 5 ? 2 : 1; if (preg.multV == null && preg.start != null) preg.multV = (day - preg.start) / 7 < 5 ? 2 : 1; if (preg.planV == null && preg.start != null) preg.planV = (day - preg.start) / 7 < 20 ? 2 : 1; const p = pregPlan(), age = day - preg.start, wk = Math.floor(age / 7), dd = ((age % 7) + 7) % 7;
 if (wk < 0) return;
 const all = (snap?.all || []).filter(isChat), chat = preg.rgId ? all.slice(all.findIndex(m => msgId(m) === preg.rgId) + 1) : all , lastAi = stripBlocks(msgText([...chat].reverse().find(m => msgRole(m) === 'assistant') || {}));
@@ -1823,7 +1820,7 @@ const next = checks.filter(c => day == null || preg.start + c[0] * 7 >= day - 14
 const sec = (h, em, body) => `<div class="pg-sec"><h3>${h}${em ? `<em>${em}</em>` : ''}</h3>${body}</div>`;
 const week = sec('🗓 이번 주', next ? `다음 ${ck} ${next[0]}주 · ${esc(next[1])}` : '', cur ? '<div class="pg-hid"><b>🎲</b><div><b>이번 주 일이 정해졌어요</b><br>이야기에서 나오면 여기 적혀요</div></div>' : '<p class="pg-s">지금 걸린 일은 없어요.</p>');
 const risk = wk < 6 ? `높은 시기예요(${world === 'modern' ? '심장 소리 확인 전' : '태기가 자리 잡기 전'})` : wk < 12 ? '조금씩 낮아지는 중 · 12주 지나면 안정기' : wk < 20 ? '안정기 들어섰어요 🍀' : '아주 낮아요 🍀';
-const baby = wk >= 4 ? sec('👶 아기', P_SIZE[wk] ? esc(P_SIZE[wk]) + '만 해요' : '', `<div class="pg-r"><span>발달</span><b>${esc(pDev(wk))}</b></div><div class="pg-r"><span>유산 위험</span><b>${risk}${twin ? ` · ${P_MULT[p.n]}라 조금 더 높아요` : ''}</b></div>`) : '';
+const baby = wk >= 4 ? sec('👶 아기', P_SIZE[wk] ? esc(P_SIZE[wk]) + '만 해요' : '', `<div class="pg-r"><span>발달</span><b>${esc(pDev(wk))}</b></div><div class="pg-r"><span>유산 위험</span><b>${risk}${twin ? ` · ${P_MULT[p.n]}라 조금 더 높아요` : ''}</b></div>${twin ? `<div class="pg-r"><span>생김새</span><b>${p.ident ? '일란성 · 둘이 똑같이 생김 · ' + esc(babyLooks(p, 0) || '엄마·아빠를 고루 닮음') : '이란성 · ' + p.sex.map((x, i) => P_ORD[i] + (sexKnown ? (x === '남' ? ' 아들' : ' 딸') : '') + ': ' + esc(babyLooks(p, i) || '엄마·아빠를 고루 닮음')).join(' / ')}</b></div>` : ''}`) : '';
 const now = wk < 13 ? '쉽게 피곤하고 졸려요' + (wk >= 6 && p.sick ? ' · 입덧 ' + (p.sick === 2 ? '심해요' : '있어요') : '') : wk >= 36 ? '언제든 진통이 올 수 있어요' : wk >= 28 ? '허리가 아프고 숨이 차요' : '비교적 편한 시기예요';
 const mom = sec('🤰 엄마 몸', '', `<div class="pg-r"><span>배</span><b>${esc(pBelly(wk, twin))}</b></div><div class="pg-r"><span>요즘</span><b>${now}</b></div>`);
 const scans = (preg.log || []).filter(x => x.ai && x.w != null && /초음파|검진|진찰|진맥|심장\s*소리|태기/.test(x.t)).map(x => `<div><b>${x.w}주</b><span>${esc(x.t)}</span></div>`);
