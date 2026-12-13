@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.244
+// @version      6.0.245
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4915,7 +4915,7 @@ const webBox = snapshot?.note?.web && !sceneOn ? `<div class="notice" style="mar
 const fullBox = realPc >= 85 ? `<div class="notice" style="margin:10px 0 0"><b>노트가 ${realPc}% 찼어요${injected > NOTE_LIMIT ? ` · ${fmt(NOTE_LIMIT)}자를 넘었어요` : ''}</b><br><small>오래된 사건을 장기기억 카드로 옮기면 노트가 줄어요.</small> <button class="linkbtn" data-act="ltmfull"${busyNow ? ' disabled' : ''}>장기기억으로 옮기기 ›</button></div>` : '';
 const injLine = !lastInj || !(sceneOn || !lastInj.all) ? '' : lastInj.all
 ? `<p class="muted" style="margin:8px 2px 0;font-size:12.5px">🌐 채팅에 넣는 기억 <b>${fmt(lastInj.chars)}</b>자 · 기억이 아직 적어서 전부 들어가요 <small>(채팅엔 장면에 맞는 것만 최대 ${fmt(INJ_MAX)}자 · 노트는 제한 없음)</small></p>`
-: `<details class="inj-card"${nav.injOpen !== false ? ' open' : ''}><summary data-act="injopen">${sceneOn ? `<b>이번 장면의 기억</b><details class="pg-hq qi inj-q"><summary class="nf-q" data-act="mdhelp" aria-label="설명">?</summary><span class="pg-hb"><span>필수 기억은 항상 넣고, 옛 일은 방금 쓴 말에 맞춰 골라요</span><span>📌 고정한 사건은 늘 들어가요 · 기억에서 사건마다 고정</span></span></details>` : `🌐 채팅에 넣는 기억 <b>${fmt(lastInj.chars)}</b>자 <small>/ ${lastInj.total !== injected ? '원문 포함' : '전체'} ${fmt(lastInj.total)}자</small>`}</summary><div data-injbody>${injBody()}</div></details>`;
+: `<details class="inj-card"${nav.injOpen !== false ? ' open' : ''}><summary data-act="injopen">${sceneOn ? `<b>이번 장면의 기억</b><details class="pg-hq qi inj-q"><summary class="nf-q" data-act="mdhelp" aria-label="설명">?</summary><span class="pg-hb"><span style="color:#D2546E;font-weight:700">노트에 넣어도 AI가 다 기억하는 건 아니에요 · 서버 상태 따라 흐릴 수 있어요</span><span>필수 기억은 항상 넣고, 옛 일은 방금 쓴 말에 맞춰 골라요</span><span>📌 고정한 사건은 늘 들어가요 · 기억에서 사건마다 고정</span></span></details>` : `🌐 채팅에 넣는 기억 <b>${fmt(lastInj.chars)}</b>자 <small>/ ${lastInj.total !== injected ? '원문 포함' : '전체'} ${fmt(lastInj.total)}자</small>`}</summary><div data-injbody>${injBody()}</div></details>`;
 const donut = `<details class="ncomp"><summary><div class="h3 comp-h"><span>${NOTE_LIMIT === NO_LIMIT ? '전체 기억 · 제한 없음' : `노트 ${realPc}% 참`}</span><span class="comp-n"><b>${fmt(injected)}</b>${NOTE_LIMIT === NO_LIMIT ? '자' : ` / ${fmt(NOTE_LIMIT)}자`}<button class="comp-mng" data-act="notes">📝 관리</button>${snapshot?.note ? `<button class="comp-mng" data-act="packold"${busyNow ? ' disabled' : ''} title="${(l => l.n ? `아직 안 줄인 오래된 사건 ${l.n}개 · ${l.times}번쯤 누르면 한 바퀴` : '간추릴 오래된 사건이 없어요')(packLeft())}">🗜 간추리기${packLeft().n ? ' ' + packLeft().n : ''}</button>` : ''}</span></div>
       ${NOTE_LIMIT === NO_LIMIT ? `<div class="nc-g nc-all" role="img" aria-label="전체 ${fmt(injected)}자">${parts.map(x => `<i style="width:${(x.len / total * 100).toFixed(1)}%;background:${secInfo(x.key).color}"></i>`).join('')}</div>` : `<div class="nc-g" role="img" aria-label="노트 ${fmt(injected)}자 / ${fmt(NOTE_LIMIT)}자"><i style="width:${pc}%"></i><u></u></div>`}
       <p class="nc-line">${(NOTE_LIMIT === NO_LIMIT ? parts.slice(0, 3) : parts).map(x => `${NOTE_LIMIT === NO_LIMIT ? `<i style="background:${secInfo(x.key).color}"></i>` : ''}${esc(x.key)} ${Math.round(x.len / total * 100)}%`).join(NOTE_LIMIT === NO_LIMIT ? '&emsp;' : ' · ')}<span class="nc-more">자세히</span></p></summary>
@@ -11747,7 +11747,7 @@ return new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous';
 function capBubble(b, names) {
 const B = b.getBoundingClientRect(), cs = getComputedStyle(b), items = [];
 const rel = q => ({ x: q.left - B.left, y: q.top - B.top, w: q.width, h: q.height });
-items.push({ t: 'box', ...rel(B), c: capClear(cs.backgroundColor) ? bgOf(b) : cs.backgroundColor, rad: capRad(cs) });
+items.push({ t: 'box', ...rel(B), c: capClear(cs.backgroundColor) ? (theme.skin === 'excel' ? '#ffffff' : bgOf(b)) : cs.backgroundColor, rad: capRad(cs) });
 { const bw = parseFloat(cs.borderTopWidth) || 0; if (bw >= .5 && cs.borderTopStyle !== 'none' && !capClear(cs.borderTopColor)) Object.assign(items[0], { bc: cs.borderTopColor, bw }); }
 if (theme.skin === 'mac') { const dk = document.body.dataset.theme === 'dark', mk = theme.bub && !thDark(theme.bub) ? theme.bub : '#DDE6FF';
 if (capIsMe(b)) items[0].c = dk ? thMix(mk, '#2A2B38', .78) : thMix(mk, '#ffffff', .45);
@@ -11822,7 +11822,7 @@ const srcs = [...new Set(bubs.flatMap(b => b.items.filter(i => i.t === 'img').ma
 await Promise.all(srcs.map(async s => imgs.set(s, await capImg(s))));
 { const fm = new Map(); for (const b of bubs) for (const i of b.items) if (i.t === 'ch') fm.set(i.font, (fm.get(i.font) || '') + i.ch);
 await Promise.all([...fm].map(([f, t]) => document.fonts?.load(f, t).catch(() => {}))); }
-const scr = document.querySelector('.bg-bg_screen'), pageBg = theme.skin === 'word' ? '#ffffff' : (() => { for (let e = list[0]?.parentElement; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!capClear(c)) return c; } return scr && !capClear(getComputedStyle(scr).backgroundColor) ? getComputedStyle(scr).backgroundColor : '#ffffff'; })();
+const scr = document.querySelector('.bg-bg_screen'), pageBg = theme.skin === 'word' || theme.skin === 'excel' ? '#ffffff' : (() => { for (let e = list[0]?.parentElement; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!capClear(c)) return c; } return scr && !capClear(getComputedStyle(scr).backgroundColor) ? getComputedStyle(scr).backgroundColor : '#ffffff'; })();
 const S = 3;
 const stamp = (d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`)(new Date());
 const job = { els: list, mask: cap.mask, bubs, imgs, pageBg, S, stamp, sep: cap.sep && bubs.length > 1, pad: 14, lost: srcs.filter(s => !imgs.get(s)).length };
