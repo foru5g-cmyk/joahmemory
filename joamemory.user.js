@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.246
+// @version      6.0.247
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -11747,7 +11747,7 @@ return new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous';
 function capBubble(b, names) {
 const B = b.getBoundingClientRect(), cs = getComputedStyle(b), items = [];
 const rel = q => ({ x: q.left - B.left, y: q.top - B.top, w: q.width, h: q.height });
-items.push({ t: 'box', ...rel(B), c: capClear(cs.backgroundColor) ? (theme.skin === 'excel' ? '#ffffff' : bgOf(b)) : cs.backgroundColor, rad: capRad(cs) });
+items.push({ t: 'box', ...rel(B), c: capClear(cs.backgroundColor) ? bgOf(b) : cs.backgroundColor, rad: capRad(cs) });
 { const bw = parseFloat(cs.borderTopWidth) || 0; if (bw >= .5 && cs.borderTopStyle !== 'none' && !capClear(cs.borderTopColor)) Object.assign(items[0], { bc: cs.borderTopColor, bw }); }
 if (theme.skin === 'mac') { const dk = document.body.dataset.theme === 'dark', mk = theme.bub && !thDark(theme.bub) ? theme.bub : '#DDE6FF';
 if (capIsMe(b)) items[0].c = dk ? thMix(mk, '#2A2B38', .78) : thMix(mk, '#ffffff', .45);
@@ -11822,7 +11822,7 @@ const srcs = [...new Set(bubs.flatMap(b => b.items.filter(i => i.t === 'img').ma
 await Promise.all(srcs.map(async s => imgs.set(s, await capImg(s))));
 { const fm = new Map(); for (const b of bubs) for (const i of b.items) if (i.t === 'ch') fm.set(i.font, (fm.get(i.font) || '') + i.ch);
 await Promise.all([...fm].map(([f, t]) => document.fonts?.load(f, t).catch(() => {}))); }
-const scr = document.querySelector('.bg-bg_screen'), pageBg = theme.skin === 'word' || theme.skin === 'excel' ? '#ffffff' : (() => { for (let e = list[0]?.parentElement; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!capClear(c)) return c; } return scr && !capClear(getComputedStyle(scr).backgroundColor) ? getComputedStyle(scr).backgroundColor : '#ffffff'; })();
+const scr = document.querySelector('.bg-bg_screen'), pageBg = theme.skin === 'word' ? '#ffffff' : (() => { for (let e = list[0]?.parentElement; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!capClear(c)) return c; } return scr && !capClear(getComputedStyle(scr).backgroundColor) ? getComputedStyle(scr).backgroundColor : '#ffffff'; })();
 const S = 3;
 const stamp = (d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`)(new Date());
 const job = { els: list, mask: cap.mask, bubs, imgs, pageBg, S, stamp, sep: cap.sep && bubs.length > 1, pad: 14, lost: srcs.filter(s => !imgs.get(s)).length };
@@ -11848,7 +11848,7 @@ const cut = []; for (let i = 0; i < n; i++) { if (set.has(i)) continue; cut.push
 cut.sort((a, c) => a[0] - c[0]); const rg = []; for (const c of cut) { const l = rg[rg.length - 1]; if (l && c[0] <= l[1]) l[1] = Math.max(l[1], c[1]); else rg.push([...c]); }
 const map = y => { let d = 0; for (const [a, z] of rg) { if (y >= z) d += z - a; else if (y > a) return a - d; } return y - d; };
 const gone = y => rg.some(([a, z]) => y >= a && y < z), items = [];
-for (const it of b.items) { if (it.t === 'box') { if (it !== b.items[0] && gone(it.y + it.h / 2)) continue; const y = map(it.y), h = map(it.y + it.h) - y; if (h > .5) items.push({ ...it, y, h }); continue; }
+for (const it of b.items) { if (it.t === 'box') { const y = map(it.y), h = map(it.y + it.h) - y; if (h > .5) items.push({ ...it, y, h }); continue; }
 const c = it.y + it.h / 2; if (!gone(c)) items.push({ ...it, y: it.y + (map(c) - c) }); }
 const cb = Math.max(0, ...items.slice(1).map(i => i.y + i.h)), h = cb ? Math.min(map(b.h), Math.ceil(cb + b.pb)) : map(b.h); if (items[0]) items[0].h = h;
 return { ...b, h, items, blocks: [] };
