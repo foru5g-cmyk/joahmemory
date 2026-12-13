@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.243
+// @version      6.0.244
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -339,7 +339,7 @@ const fxNewer = (note, cid) => (note?.fx || 0) > (FX_AT.get(cid) || 0);
 const fxInheritOff = async (cid, src) => { if (!cid || !src || cid === src) return; { const v = String(await getValue('fxmodel:' + src, '') || ''); if (v && v !== '{}' && !String(await getValue('fxmodel:' + cid, '') || '')) { await setValue('fxmodel:' + cid, v); try { if (chatIdFromPath() === cid) FX_MDL = JSON.parse(v); } catch (_) {} } } let mine = []; try { mine = JSON.parse(String(await getValue('noinj:' + cid, '[]')) || '[]'); } catch (_) {} if (mine.length) return;
 const v = String(await getValue('noinj:' + src, '') || ''); if (!v || v === '[]') return; await setValue('noinj:' + cid, v); try { if (chatIdFromPath() === cid) NO_INJ = new Set(JSON.parse(v)); } catch (_) {} };
 let styFix = { c: '', d: null }, styAutoOn = false;
-const styLoad = async c => { let d = null; try { d = JSON.parse(String(await getValue('styfix:' + c, '') || 'null')); } catch (_) {} styFix = { c, d }; styAutoOn = String(await getValue('styAuto', 'off')) === 'on'; };
+const styLoad = async c => { let d = null; try { d = JSON.parse(String(await getValue('styfix:' + c, '') || 'null')); } catch (_) {} styFix = { c, d }; styAutoOn = false; };
 const styLeft = d => { if (!d) return 0; const k = d.keep ?? 10; if (!k) return Infinity; return Math.max(0, k - Math.max(0, (snapshot?.note?.turns || 0) + freshTurns() - (d.turn ?? 0))); };
 const styPersist = (cid, d) => { clearTimeout(styPersist.t); styPersist.t = setTimeout(() => { styPersist.q = (styPersist.q || Promise.resolve()).then(async () => { await setValue('styfix:' + cid, JSON.stringify(d)); if (nav.gsOn) gsModeSoon(cid); if (snapshot?.note && chatIdFromPath() === cid) await rewriteNote(cid, noteMemory()); }).catch(e => logErr('문체 보정', e.message)); }, 600); };
 const styAns = (n, list = snapshot?.all) => { const out = []; list = list || []; for (let i = list.length - 1; i >= 0 && out.length < n; i--) { const m = list[i]; if (msgRole(m) !== 'assistant' || isErrMsg(m)) continue;
@@ -359,7 +359,7 @@ if (/^(되풀이|틀|구조)$/.test(it.kind) && it.re?.of) return it.re.hit >= M
 return true; };
 const styNow = d => { if (!styAutoOn || !sceneOn || d && (d.cleared || !styLeft(d))) return []; const a = styAns(10), k = styFix.c + '|' + a.length + '|' + (a[a.length - 1] || ''); if (styNow.k !== k) { styNow.k = k; styNow.v = a.length < 5 ? [] : Object.entries(STY_END).map(([pat, [hit, r]]) => ({ kind: '구조', pat, n: a.filter(hit).length, of: a.length, ex: [], r })).filter(x => x.n / x.of >= x.r); } return styNow.v.filter(x => !d?.no?.includes(x.pat)); };
 const styPick = list => { const R = ['전개', '구조', '되풀이', '틀', '구절', '문두', '말투', '단어'], max = { 전개: 2, 구조: 3, 되풀이: 3, 틀: 2, 구절: 4, 문두: 1, 말투: 2, 단어: 6 }, n = {}; return list.map((x, i) => [x, R.indexOf(x.kind || ''), i]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1] || (b[0].n / (b[0].of || 5) || 0) - (a[0].n / (a[0].of || 5) || 0) || a[2] - b[2]).map(x => x[0]).filter(x => (n[x.kind] = (n[x.kind] || 0) + 1) <= max[x.kind]); };
-const styLines = () => { const d0 = styFix.c && styFix.c === chatIdFromPath() && !styFix.d?.cleared ? styFix.d : null, live = d0?.items?.length && styLeft(d0);
+const styLines = () => []; const styLinesOld = () => { const d0 = styFix.c && styFix.c === chatIdFromPath() && !styFix.d?.cleared ? styFix.d : null, live = d0?.items?.length && styLeft(d0);
 const d = { ...(d0 || {}), items: live ? d0.items.filter(it => styStill(d0, it)) : [] }; { const now = styFix.c === chatIdFromPath() ? styNow(styFix.d) : [], has = new Set(d.items.map(it => it.pat)); d.items = [...now.filter(x => !has.has(x.pat)), ...d.items]; if (d.items.length && !d.at) d.at = Date.now(); }
 d.items = styPick(d.items); if (!d.items.length) return [];
 const day = d.items.length ? '(' + new Date(d.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) + ')' : '';
@@ -2104,7 +2104,7 @@ const pChips = pg ? `<span class="pg-wchip">${esc(preg.who || '유저')}${wk ? '
 const lOn = loveMode; if (lOn) love = love || {}; const day = lOn ? storyDay(noteMemory() || '') : null; if (lOn) loveSync(day, noteMemory() || '');
 const lChips = lOn && love.who ? `<span class="pg-wchip">💞 상대 · ${esc(love.who)}</span><span class="pg-wchip">${love.stage === 'broke' ? '💔 헤어짐' : love.stage === 'married' ? '💍 결혼' : '💗 연애 중'}</span><span class="pg-wchip">📅 ${esc(loveDays(day))}</span>${love.side ? `<span class="pg-wchip">🤫 ${esc(love.side)}</span>` : ''}${love.stage === 'broke' && love.exNew ? `<span class="pg-wchip">👀 ${esc(love.who)}의 새 사람 · ${esc(love.exNew)}</span>` : ''}` : `<span class="pg-wchip">${lOn ? '상대를 아직 못 찾았어요' : '꺼져 있어요'}</span>`;
 return `<div class="pg">${modeCard({ ic: '🍼', title: '임신', heart: pregHeart(), chips: pChips, open: 'preg' })}${modeCard({ ic: '💞', title: '현실 연애', heart: loveHeart(lOn), chips: lChips, open: 'love' })}${(() => { const d = styFix.c === chatIdFromPath() && !styFix.d?.cleared ? styFix.d : null, l = styLeft(d);
-return modeCard({ ic: '✍', title: '문체 보정', heart: styHeart(), sub: '12월 31일부터 조아닥으로 옮겨가요', chips: d ? `<span class="pg-wchip">${d.items.length ? '반복 ' + d.items.length + '개' : '반복 없음'}</span>${d.items.length ? `<span class="pg-wchip">${l === Infinity ? '계속 넣는 중' : l ? l + '턴 더 넣어요' : '끝남'}</span>` : ''}` : '<span class="pg-wchip">굳은 반복 찾아 노트에</span>', open: 'sty' }); })()}</div>`;
+return modeCard({ ic: '✍', title: '문체 보정', sub: '조아닥으로 옮겨갔어요' }); })()}</div>`;
 }
 const CR_PROF = 'https://crack-api.wrtn.ai/crack-api/profiles', CR_PRE = 'joanote-m';
 let crs = null, crPid = '', crAll = null, crMeta = null, crPre = null, crSynced = false;
