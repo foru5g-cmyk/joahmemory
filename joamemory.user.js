@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.231
+// @version      6.0.232
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -11084,7 +11084,6 @@ case 'lotput': { const t = lot?.t.find(x => x.id === arg); if (!t) return; t.put
 case 'pregmode': { if (pregLive()) pregMode = false; else { pregMode = true; preg = preg || { on: false }; pregChat = pregChat || chatIdFromPath(); if (preg.start != null) preg.on = true; preg.userOff = false; await pregSave(); } { const c = pregChat || chatIdFromPath(); if (c) { pregHeartV = pregMode; await setValue('pregHeart:' + c, pregMode ? 'on' : 'off'); } else { pregDef = pregMode; await setValue('pregMode', pregMode ? 'on' : 'off'); } } toast(pregMode ? '이 방 임신 기능을 켰어요' : '이 방 임신 기능을 껐어요 · 저절로 켜지지 않고 채팅에도 안 들어가요', 'ok', 3000); keepScroll(render); const cid = chatIdFromPath(); if (cid) { if (sceneOn) reinject(cid); else pregAppSync(cid).then(() => refresh()).then(render).catch(() => {}); } return; }
 case 'pregfix': {
 if (!preg) preg = { on: true }; const mem = noteMemory() || '', day = pregDay(mem, snapshot); if (day == null) return toast('이야기 속 날짜를 못 찾았어요. AI 답 머리말에 날짜가 있거나 정리를 한 번 하면 돼요.', 'err', 4000);
-if (!eraOf(eraLine(mem)) && (!preg.world || preg.world === 'auto') && nav.eraPick?.c !== chatIdFromPath()) return toast('이 이야기 세계관을 먼저 골라 주세요 · 📍 지금 장면의 세계관에서 고를 수 있어요', 'info', 4000);
 if (preg.start == null) { const ws = pregWhoDefault(mem), rel = pregKitRel(mem), ok = rel && day - rel.d >= 0 && day - rel.d <= 280, st = ok ? rel.d - 14 : day - 35, wk = Math.max(3, Math.floor((day - st) / 7));
 let who = ws.name; if (!who) { who = prompt('유저 캐릭터 이름을 못 찾았어요. 누가 임신했어요?', ''); if (!who) return; }
 if (!confirm(`${who} · ${ok ? '마지막 관계 ' + P_STR(rel.d) + ' 기준 ' : ''}${wk}주로 임신을 시작할까요?`)) return;
