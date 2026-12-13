@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.230
+// @version      6.0.231
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1681,7 +1681,8 @@ const faint = kw === 'modern' && !declared && !done && res === 'pos' && !Object.
 const pill = r => r ? ` <span class="pg-odds" title="${esc(kitOdds(r.t)[1].join(' · '))}">🍼 ${Math.round(kitChance(r.t) * 100)}% · ${kitKind(r.t)}</span>` : '';
 const md = d => { const m = P_STR(d).match(/(\d{1,2})\.(\d{1,2})$/); return m ? `${+m[1]}/${+m[2]}` : P_STR(d); };
 const nowhy = r => kitOdds(r.t)[1].some(x => /피임함|사후피임약|피임약 복용/.test(x)) ? '피임이 됐어요' : kitOdds(r.t)[1].includes('생리 중') ? '생리 중이었어요' : P_NOWHY[Math.floor(pR('nowhy' + r.d) * P_NOWHY.length)].replace(/\(.*\)/, '');
-const why = !last ? '최근 6주 안에 관계 기록이 없어요' : res === 'early' ? `아직 일러요 · ${md((recent[0] || last).d)} 관계 ${day - (recent[0] || last).d}일째` : (r => `${md(r.d)} 관계 · ${nowhy(r)}${pill(r)}${rl && rl.d !== r.d ? ` ·${md(rl.d)} 관계는 2주 뒤에` : ''}`)(tl || last);
+const relsA = [...testable, ...recent].filter(r => !last || last.d - r.d <= 14), allA = relsA.length > 1 ? Math.round((1 - relsA.reduce((q, r) => q * (1 - kitChance(r.t) * k), 1)) * 100) : null;
+const why = !last ? '최근 6주 안에 관계 기록이 없어요' : res === 'early' ? `아직 일러요 · ${md((recent[0] || last).d)} 관계 ${day - (recent[0] || last).d}일째` : (r => `${md(r.d)} 관계 · ${nowhy(r)}${allA ? ` <span class="pg-odds">🍼 ${allA}% · 관계 ${relsA.length}번(${kitKinds(relsA)})</span>` : pill(r)}${rl && rl.d !== r.d ? ` ·${md(rl.d)} 관계는 2주 뒤에` : ''}`)(tl || last);
 const force = [last && preg.start == null ? `<button class="pg-link" data-act="pregforce">✍️ 작가 설정</button>` : '', `<button class="pg-link" data-act="pgfix" aria-expanded="${!!nav.pgFix}">✏️ 관계 기록</button>`].filter(Boolean).join(' · ');
 if (done && done !== 'pos' && !declared) return `<div class="pg-card pg-kitdone"><b>${kcap.split(' ')[0]} 오늘 ${kname} · ${done === 'faint' ? '아주 흐린 줄…? · 이틀 뒤 다시 해 봐요' : done === 'evap' ? '회색 줄…? · 시약선(증발선)이라 임신 아니에요' : kw === 'modern' ? '한 줄' : kw === 'old' ? '태기 없음' : '구슬이 잠잠함'}</b><p class="pg-s">${why}${force ? ' · ' + force : ''}</p>${pregRelFixHtml(mem)}</div>`;
 const stick = kw === 'modern' ? `<div class="pg-stick"><span class="pg-win"><i class="c"></i><i class="t${faint || ef ? ' faint' : evap ? ' evap' : res === 'pos' ? ' on' : ''}"></i></span><small>C T</small></div>`
