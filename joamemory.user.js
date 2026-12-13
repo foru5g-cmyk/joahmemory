@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.232
+// @version      6.0.233
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1000,7 +1000,7 @@ const P_SYM = [
 const pTwinSaid = t => { let n = 0; for (const x of String(t || '').split(/(?<=[.!?。…\n])/)) {
 if (!/쌍둥이|쌍태아|삼둥이|twins|triplets/i.test(x) || !/임신|태아|초음파|아기집|심장\s*소리|뱃속|배\s*속|pregnan|ultrasound|heartbeat/i.test(x) || /\?|일까|일지|인지|아니|라면|이면|였으면|면\s*좋|같아|같은데|생후|낳은|태어난/.test(x)) continue;
 n = Math.max(n, /네\s*쌍둥이|사둥이|quadruplets/i.test(x) ? 4 : /세\s*쌍둥이|삼둥이|triplets/i.test(x) ? 3 : 2); } return n; };
-const P_TELL = /임신했어|임신했다고|임신이야|임신이에요|임신했습니다|임신\s*했어|(?:아기|애기|아이)가?\s*생겼|두\s*줄\s*이?\s*(?:이야|이었어|이에요|나왔|떴)|(?:우리|너의|네)\s*아기(?:야|를|가)|아빠가\s*(?:된|돼)|엄마가\s*(?:된|돼)|임신\s*사실을\s*(?:말|알리|털어|고백)/;
+const P_TELL = /임신했어|임신했다고|임신이야|임신이에요|임신했습니다|임신\s*했어|(?:아기|애기|아이)가?\s*생겼|두\s*줄\s*이?\s*(?:이야|이었어|이에요|나왔|떴)|(?:우리|너의|네)\s*아기(?:야|를|가)|아빠가\s*(?:된|돼)|엄마가\s*(?:된|돼)|임신\s*사실을\s*(?:말|알리|털어|고백)|임신\s*(?:\d{1,2}|[일이삼사오육칠팔구십]{1,3})\s*주\s*(?:차|째)?\s*(?:에|야|예요|이에요|입니다|이십니다|로|라고|라는)|(?:둘째|셋째|넷째|다섯째)\s*(?:를|을|아이를)?\s*임신|임신\s*(?:확인|판정)(?:을|이)?\s*(?:받|됐|되었|했)/;
 const pSexSaid = t => { const ss = String(t || '').split(/(?<=[.!?。…\n])/); for (const [i, x] of ss.entries()) {
 if (!/아기|태아|뱃속|배\s*속|성별|초음파|의사/.test((ss[i - 1] || '') + x) || /\?|일까|일지|인지|궁금|모르|아직|안\s*보|글쎄|면\s*좋|했으면|바라|라면|이면|같아|같은데|듯|의\s*(?:딸|아들)|배\s*모양|장담|느낌|촉이|딱\s*보니/.test(x)) continue;
 const m = /아들|남자\s*(?:아이|아기|애)|왕자님/.test(x), f = /딸(?!꾹|기)|여자\s*(?:아이|아기|애)|공주님/.test(x);
