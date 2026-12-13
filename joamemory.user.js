@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.241
+// @version      6.0.242
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2099,7 +2099,7 @@ if (love.log) love.log = love.log.slice(-60); loveSave(); return strip(text);
 }
 const loveHeart = on => modeHeart('loveon', on, '현실 연애', ['연인이 있는 방에서 알아서 들어가요', '어느 방에도 안 들어가요(기록은 그대로)']);
 function modeSummary() {
-const pg = pregMode && preg?.start != null && preg.on, wk = typeof preg?.wk === 'number' ? preg.wk + '주' : '';
+const pg = pregMode && preg?.start != null && preg.on, pd = pg ? lotDay() : null, wk = pd != null && pd >= preg.start ? Math.floor((pd - preg.start) / 7) + '주' : typeof preg?.wk === 'number' ? preg.wk + '주' : '';
 const pChips = pg ? `<span class="pg-wchip">${esc(preg.who || '유저')}${wk ? ' · ' + wk : ''}</span><span class="pg-wchip">👨 아빠 · ${esc(preg.fatherCands?.length > 1 ? '?' : preg.father || '미상')}</span>` : '<span class="pg-wchip">임테기 · 산모수첩</span>';
 const lOn = loveMode; if (lOn) love = love || {}; const day = lOn ? storyDay(noteMemory() || '') : null; if (lOn) loveSync(day, noteMemory() || '');
 const lChips = lOn && love.who ? `<span class="pg-wchip">💞 상대 · ${esc(love.who)}</span><span class="pg-wchip">${love.stage === 'broke' ? '💔 헤어짐' : love.stage === 'married' ? '💍 결혼' : '💗 연애 중'}</span><span class="pg-wchip">📅 ${esc(loveDays(day))}</span>${love.side ? `<span class="pg-wchip">🤫 ${esc(love.side)}</span>` : ''}${love.stage === 'broke' && love.exNew ? `<span class="pg-wchip">👀 ${esc(love.who)}의 새 사람 · ${esc(love.exNew)}</span>` : ''}` : `<span class="pg-wchip">${lOn ? '상대를 아직 못 찾았어요' : '꺼져 있어요'}</span>`;
