@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.236
+// @version      6.0.237
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1129,10 +1129,10 @@ const pickW = (list, r) => { let a = 0; for (const [v, w] of list) { a += w; if 
 const P_ERA = { modern: { loss: 1, still: 1, crisis: 0.01, weak: 0.02, ndeath: 0.003 }, old: { loss: 1.3, still: 5, crisis: 0.06, weak: 0.1, ndeath: 0.05 }, fantasy: { loss: 1, still: 2, crisis: 0.03, weak: 0.05, ndeath: 0.02 } };
 function pregPlan() {
 const era = P_ERA[preg.era] || P_ERA.modern;
-const n = preg.babies || (preg.multV === 2 ? (r => r < 0.005 ? 4 : r < 0.025 ? 3 : r < 0.12 ? 2 : 1)(pR('mult')) : preg.lossV === 2 && pR('trip') < 0.003 ? 3 : pR('twin') < 0.04 ? 2 : 1);
+const n = preg.babies || (preg.multV === 3 ? (r => r < 0.0002 ? 4 : r < 0.0022 ? 3 : r < 0.0322 ? 2 : 1)(pR('mult')) : preg.multV === 2 ? (r => r < 0.005 ? 4 : r < 0.025 ? 3 : r < 0.12 ? 2 : 1)(pR('mult')) : preg.lossV === 2 && pR('trip') < 0.003 ? 3 : pR('twin') < 0.04 ? 2 : 1);
 const hideTwin = n === 2 && !preg.babies && (preg.w0 || 0) < 12 && pR('hideTw') < 0.35;
 const sex0 = preg.sexFix?.length === n ? preg.sexFix : Array.from({ length: n }, (_, i) => preg.babies && preg.sexFix?.[i] || (pR('sex' + i) < 0.5 ? '남' : '여'));
-const ident = preg.multV === 2 && n === 2 && pR('ident') < 0.3 && !(preg.sexFix?.length === 2 && preg.sexFix[0] !== preg.sexFix[1]), sex = ident ? [sex0[0], sex0[0]] : sex0;
+const ident = preg.multV >= 2 && n === 2 && pR('ident') < 0.3 && !(preg.sexFix?.length === 2 && preg.sexFix[0] !== preg.sexFix[1]), sex = ident ? [sex0[0], sex0[0]] : sex0;
 let abn = pR('abn') < 0.015, chrom = pickW(P_CHROM, pR('chrom')), fp = !abn && pR('fp') < 0.18, minor = pR('minor') < 0.15, lowP = pR('plac') < 0.15, previa = lowP && pR('placfix') < 0.1;
 let struct = !abn && pR('struct') < 0.08 ? P_STRUCT[Math.floor(pR('structT') * P_STRUCT.length)] : '', cpc = pR('cpc') < 0.1;
 let serious = !abn && !struct && pR('ser') < 0.06 ? P_SERIOUS[Math.floor(pR('serT') * P_SERIOUS.length)] : null;
@@ -1232,7 +1232,7 @@ if (typeof preg.lastRoll === 'number' && preg.lastRoll > turn + 5) { const d = p
 sh(preg.fired); sh(preg.shown); sh(preg.seen); sh(preg, ['lastRoll', 'sexAt', 'sexFlipped', 'twinAt', 'wkAt', 'afterTurn']); for (const o of [preg.cur, preg.endNext, preg.miss, ...(preg.log || [])]) sh(o, ['from', 'until', 'turn', 'at']); pregSave(); }
 if (preg.genes == null) pregGeneAsk(mem);
 if (preg.babies && !preg.babV) { delete preg.babies; preg.babV = 1; pregSave(); }
-const world = pWorld(mem); preg.era = world; if (preg.lossV == null && preg.start != null) preg.lossV = (day - preg.start) / 7 < 5 ? 2 : 1; if (preg.multV == null && preg.start != null) preg.multV = (day - preg.start) / 7 < 5 ? 2 : 1; if (preg.planV == null && preg.start != null) preg.planV = (day - preg.start) / 7 < 20 ? 2 : 1; const p = pregPlan(), age = day - preg.start, wk = Math.floor(age / 7), dd = ((age % 7) + 7) % 7;
+const world = pWorld(mem); preg.era = world; if (preg.lossV == null && preg.start != null) preg.lossV = (day - preg.start) / 7 < 5 ? 2 : 1; if (preg.multV == null && preg.start != null) preg.multV = (day - preg.start) / 7 < 5 ? 3 : 1; if (preg.planV == null && preg.start != null) preg.planV = (day - preg.start) / 7 < 20 ? 2 : 1; const p = pregPlan(), age = day - preg.start, wk = Math.floor(age / 7), dd = ((age % 7) + 7) % 7;
 if (wk < 0) return;
 const all = (snap?.all || []).filter(isChat), chat = preg.rgId ? all.slice(all.findIndex(m => msgId(m) === preg.rgId) + 1) : all , lastAi = stripBlocks(msgText([...chat].reverse().find(m => msgRole(m) === 'assistant') || {}));
 const atHosp = P_HOSP[world].test(chat.slice(-2).map(m => stripBlocks(msgText(m))).join('\n') + '\n' + said);
@@ -1487,18 +1487,21 @@ return { name, cands };
 }
 const P_HAIR = /흑발|금발|은발|백발|적발|갈발|검은\s*머리|금빛\s*머리|은빛\s*머리|갈색\s*머리|붉은\s*머리|빨간\s*머리|하얀\s*머리|분홍\s*머리|파란\s*머리|애쉬\s*블론드|블론드/;
 const P_EYE = /벽안|흑안|금안|적안|푸른\s*눈|파란\s*눈|녹색\s*눈|초록\s*눈|회색\s*눈|잿빛\s*눈|갈색\s*눈|검은\s*눈|붉은\s*눈|금빛\s*눈|호박색\s*눈|보라색\s*눈|올리브색\s*눈/;
-const P_MARK = /보조개|쌍꺼풀|주근깨|눈물점|곱슬머리|곱슬|덧니|긴\s*속눈썹/g;
+const P_MARK = /(?:한쪽|왼쪽|오른쪽|양쪽|깊은)\s*보조개|보조개|속쌍꺼풀|쌍꺼풀|외꺼풀|홑꺼풀|주근깨|곱슬머리|곱슬|덧니|긴\s*속눈썹|짙은\s*눈썹/g;
 function babyLooks(p, i) {
 if (p.ident && i > 0) return '첫째와 똑같이 생김(일란성)';
+let r = babyLooks0(p, i, ''); if (!p.ident && i > 0) { const prev = Array.from({ length: i }, (_, k) => babyLooks(p, k)); for (let t = 1; t < 6 && prev.includes(r); t++) r = babyLooks0(p, i, '#' + t); } return r; }
+function babyLooks0(p, i, s) {
 const mem = noteMemory() || '', blk = n => { const b = (splitSections(mem).find(x => x.key === '인물')?.body || '').split('【').find(x => x.split('】')[0].includes(n)); return b || ''; };
 const mom = preg.who || '엄마', dad = preg.father && !(preg.fatherCands?.length > 1) ? preg.father : '아빠', tm = blk(mom), td = preg.father ? blk(preg.father) : '';
-const from = (re, k) => { const a = (tm.match(re) || [])[0], b = (td.match(re) || [])[0]; if (!a && !b) return null; const useDad = b && (!a || pR('lk' + k + i) < 0.5), one = [(useDad ? b : a).replace(/\s+/g, ' '), useDad ? dad : mom];
-if (preg.multV !== 2) return one; const v = pR('lv' + k + i), o = a && b && a !== b ? (useDad ? a : b).replace(/\s+/g, ' ') : '';
+const from = (re, k) => { const a = (tm.match(re) || [])[0], b = (td.match(re) || [])[0]; if (!a && !b) return null; const useDad = b && (!a || pR('lk' + k + i + s) < 0.5), one = [(useDad ? b : a).replace(/\s+/g, ' '), useDad ? dad : mom];
+if (!(preg.multV >= 2) && !(p.n > 1)) return one; const v = pR('lv' + k + i + s), o = a && b && a !== b ? (useDad ? a : b).replace(/\s+/g, ' ') : '';
 return o && v < 0.3 ? [`${one[0]}에 ${o} 빛이 섞임`, `${mom}·${dad}`] : v < 0.6 ? one : [(v < 0.8 ? '조금 옅은 ' : '조금 짙은 ') + one[0], one[1]]; };
 const out = [], h = from(P_HAIR, 'h'), e = from(P_EYE, 'e');
 if (h) out.push(`${h[0]}(${h[1]})`); if (e) out.push(`${e[0]}(${e[1]})`);
-const marks = [...new Set([...(tm.match(P_MARK) || []).map(x => [x, mom]), ...(td.match(P_MARK) || []).map(x => [x, dad])].map(x => x.join('|')))].map(x => x.split('|')).filter((_, k) => pR('mk' + k + i) < 0.5);
+const marks = [...new Set([...(tm.match(P_MARK) || []).map(x => [x, mom]), ...(td.match(P_MARK) || []).map(x => [x, dad])].map(x => x.join('|')))].map(x => x.split('|')).filter((_, k) => pR('mk' + k + i + s) < 0.5);
 for (const [m, w] of marks.slice(0, 2)) out.push(`${m}(${w})`);
+for (const g of (p.genes?.[i] || []).filter(g => !/(?<!반)점|흉터|문신|피어싱/.test(g.t)).slice(0, 2)) out.push(`${g.t}(${g.from === '엄마' ? mom : g.from === '아빠' ? dad : g.from})`);
 if (out.length < 2) out.push(babyLook(p, i).replace(/엄마/g, mom).replace(/아빠/g, dad));
 return out.join(' · ');
 }
@@ -1528,7 +1531,7 @@ const P_GRP = /^(?:[두세네]|둘|셋|넷|여러|모든|모두)\s*(?:사람|명
 const P_REL_TXT = {콘돔: '콘돔을 끼고', '콘돔 찢어짐': '콘돔이 찢어짐', 피임약: '피임약을 먹음', 사후피임약: '사후피임약', 질외사정: '질외 사정', 질내사정: '피임 없이 질내 사정', '피임 안 함': '피임 없이' };
 const pRelWho = (t, mem) => { const w = (String(t).match(/^([^\n·]+?)와 관계/) || [])[1]?.trim(); if (pRelWho.m !== mem) { pRelWho.m = mem; pRelWho.p = pPeople(mem).filter(p => !p.me); } if (w) return (pRelWho.p.find(p => p.name === w || personAlias(p.name).includes(w)) || {}).name || w; return (pRelWho.p.find(p => nameIn(t, p.name)) || {}).name || ''; };
 const relAiText = (r, src) => [`${r.with || ''}와 관계`, P_REL_TXT[r.prot] || '', r.times > 1 ? `여러 번(${r.times}번)` : '', r.in > 0 ? `질내 ${r.in}번` : '', (src.match(/배란일|배란기|가임기|생리\s*중|생리하는\s*날|생리\s*기간|안전한\s*날|안전일/) || [''])[0]].filter(Boolean).join(' · ');
-const P_GENE_PROMPT = '두 사람(엄마·아빠)의 인물 설정을 읽고, 아기에게 핏줄로 이어질 수 있는 타고난 특징만 고른다: 종족(수인·엘프·뱀파이어·혼혈 등)과 그 종족의 귀·꼬리·눈 같은 특징, 혈통으로 이어지는 능력·체질, 집안 대대로 이어지는 외모(머리색·눈색). 나중에 생긴 것과 성격은 고르지 않는다. 두 사람이 다른 종족이면 아기가 어느 쪽 종족을 받는지를 특징 하나로 적는다. p는 그 세계관에서 아기에게 이어질 확률(설정에 없으면 상식대로). JSON 하나만: {"genes":[{"from":"엄마|아빠","t":"짧은 특징","p":0.5}]} · 없으면 {"genes":[]}';
+const P_GENE_PROMPT = '두 사람(엄마·아빠)의 인물 설정을 읽고, 아기에게 핏줄로 이어질 수 있는 타고난 특징만 고른다: 종족(수인·엘프·뱀파이어·혼혈 등)과 그 종족의 귀·꼬리·눈 같은 특징, 혈통으로 이어지는 능력·체질, 집안 대대로 이어지는 외모(머리색·눈색). 나중에 생긴 것과 성격은 고르지 않는다(점·흉터·문신·피어싱은 유전이 아님). 두 사람이 다른 종족이면 아기가 어느 쪽 종족을 받는지를 특징 하나로 적는다. p는 그 세계관에서 아기에게 이어질 확률(설정에 없으면 상식대로). JSON 하나만: {"genes":[{"from":"엄마|아빠","t":"짧은 특징","p":0.5}]} · 없으면 {"genes":[]}';
 async function pregGeneAsk(mem) {
 if (pregGeneAsk.busy || pregGeneAsk.failed || !pregHasKey || !preg || preg.genes) return; pregGeneAsk.busy = true; const cid = pregChat;
 try {
@@ -1820,7 +1823,7 @@ const next = checks.filter(c => day == null || preg.start + c[0] * 7 >= day - 14
 const sec = (h, em, body) => `<div class="pg-sec"><h3>${h}${em ? `<em>${em}</em>` : ''}</h3>${body}</div>`;
 const week = sec('🗓 이번 주', next ? `다음 ${ck} ${next[0]}주 · ${esc(next[1])}` : '', cur ? '<div class="pg-hid"><b>🎲</b><div><b>이번 주 일이 정해졌어요</b><br>이야기에서 나오면 여기 적혀요</div></div>' : '<p class="pg-s">지금 걸린 일은 없어요.</p>');
 const risk = wk < 6 ? `높은 시기예요(${world === 'modern' ? '심장 소리 확인 전' : '태기가 자리 잡기 전'})` : wk < 12 ? '조금씩 낮아지는 중 · 12주 지나면 안정기' : wk < 20 ? '안정기 들어섰어요 🍀' : '아주 낮아요 🍀';
-const baby = wk >= 4 ? sec('👶 아기', P_SIZE[wk] ? esc(P_SIZE[wk]) + '만 해요' : '', `<div class="pg-r"><span>발달</span><b>${esc(pDev(wk))}</b></div><div class="pg-r"><span>유산 위험</span><b>${risk}${twin ? ` · ${P_MULT[p.n]}라 조금 더 높아요` : ''}</b></div>${twin ? `<div class="pg-r"><span>생김새</span><b>${p.ident ? '일란성 · 둘이 똑같이 생김 · ' + esc(babyLooks(p, 0) || '엄마·아빠를 고루 닮음') : '이란성 · ' + p.sex.map((x, i) => P_ORD[i] + (sexKnown ? (x === '남' ? ' 아들' : ' 딸') : '') + ': ' + esc(babyLooks(p, i) || '엄마·아빠를 고루 닮음')).join(' / ')}</b></div>` : ''}`) : '';
+const baby = wk >= 4 ? sec('👶 아기', P_SIZE[wk] ? esc(P_SIZE[wk]) + '만 해요' : '', `<div class="pg-r"><span>발달</span><b>${esc(pDev(wk))}</b></div><div class="pg-r"><span>유산 위험</span><b>${risk}${twin ? ` · ${P_MULT[p.n]}라 조금 더 높아요` : ''}</b></div>${twin && wk >= 36 ? `<div class="pg-r"><span>생김새</span><b>${p.ident ? '일란성 · 둘이 똑같이 생김 · ' + esc(babyLooks(p, 0) || '엄마·아빠를 고루 닮음') : '이란성 · ' + [...p.sex.reduce((m, x, i) => { const lk = babyLooks(p, i) || '엄마·아빠를 고루 닮음', nm = P_ORD[i] + (sexKnown ? (x === '남' ? ' 아들' : ' 딸') : ''); return m.set(lk, [...(m.get(lk) || []), nm]); }, new Map())].map(([lk, ns]) => ns.join('·') + ': ' + esc(lk)).join(' / ')}</b></div>` : ''}`) : '';
 const now = wk < 13 ? '쉽게 피곤하고 졸려요' + (wk >= 6 && p.sick ? ' · 입덧 ' + (p.sick === 2 ? '심해요' : '있어요') : '') : wk >= 36 ? '언제든 진통이 올 수 있어요' : wk >= 28 ? '허리가 아프고 숨이 차요' : '비교적 편한 시기예요';
 const mom = sec('🤰 엄마 몸', '', `<div class="pg-r"><span>배</span><b>${esc(pBelly(wk, twin))}</b></div><div class="pg-r"><span>요즘</span><b>${now}</b></div>`);
 const scans = (preg.log || []).filter(x => x.ai && x.w != null && /초음파|검진|진찰|진맥|심장\s*소리|태기/.test(x.t)).map(x => `<div><b>${x.w}주</b><span>${esc(x.t)}</span></div>`);
