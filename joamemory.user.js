@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.240
+// @version      6.0.241
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1500,9 +1500,9 @@ if (!(preg.multV >= 2) && !(p.n > 1)) return one; const v = pR('lv' + k + i + s)
 return o && v < 0.3 ? [`${one[0]}에 ${o} 빛이 섞임`, `${mom}·${dad}`] : v < 0.6 ? one : [(v < 0.8 ? '조금 옅은 ' : '조금 짙은 ') + one[0], one[1]]; };
 const out = [], h = from(P_HAIR, 'h'), e = from(P_EYE, 'e');
 if (h) out.push(`${h[0]}(${h[1]})`); if (e) out.push(`${e[0]}(${e[1]})`);
-const marks = [...new Set([...(tm.match(P_MARK) || []).map(x => [x, mom]), ...(td.match(P_MARK) || []).map(x => [x, dad])].map(x => x.join('|')))].map(x => x.split('|')).filter((_, k) => pR('mk' + k + i + s) < 0.5);
-for (const [m, w] of marks.slice(0, 2)) out.push(`${m}(${w})`);
-for (const g of (p.genes?.[i] || []).filter(g => !/(?<!반)점|흉터|문신|피어싱/.test(g.t)).slice(0, 2)) out.push(`${g.t}(${g.from === '엄마' ? mom : g.from === '아빠' ? dad : g.from})`);
+const marks = [...new Set([...(tm.match(P_MARK) || []).map(x => [x, mom]), ...(td.match(P_MARK) || []).map(x => [x, dad])].map(x => x.join('|')))].map(x => x.split('|')).filter((_, k) => pR('mk' + k + i + s) < 0.5), grp = t => /꺼풀/.test(t) ? 'lid' : /보조개/.test(t) ? 'dim' : /곱슬/.test(t) ? 'curl' : /눈썹/.test(t) ? 'brow' : t, seen = new Set();
+for (const [m, w] of marks) if (!seen.has(grp(m))) { seen.add(grp(m)); out.push(`${m}(${w})`); }
+for (const g of (p.genes?.[i] || []).filter(g => !/(?<!반)점|흉터|문신|피어싱/.test(g.t) && !(e && /눈(?!썹|매)|안$/.test(g.t)) && !(h && /머리|발$/.test(g.t)) && !seen.has(grp(g.t)))) if (!seen.has(grp(g.t))) { seen.add(grp(g.t)); out.push(`${g.t}(${g.from === '엄마' ? mom : g.from === '아빠' ? dad : g.from})`); }
 if (out.length < 2) out.push(babyLook(p, i).replace(/엄마/g, mom).replace(/아빠/g, dad));
 return out.join(' · ');
 }
@@ -1824,7 +1824,7 @@ const next = checks.filter(c => day == null || preg.start + c[0] * 7 >= day - 14
 const sec = (h, em, body) => `<div class="pg-sec"><h3>${h}${em ? `<em>${em}</em>` : ''}</h3>${body}</div>`;
 const week = sec('🗓 이번 주', next ? `다음 ${ck} ${next[0]}주 · ${esc(next[1])}` : '', cur ? '<div class="pg-hid"><b>🎲</b><div><b>이번 주 일이 정해졌어요</b><br>이야기에서 나오면 여기 적혀요</div></div>' : '<p class="pg-s">지금 걸린 일은 없어요.</p>');
 const risk = wk < 6 ? `높은 시기예요(${world === 'modern' ? '심장 소리 확인 전' : '태기가 자리 잡기 전'})` : wk < 12 ? '조금씩 낮아지는 중 · 12주 지나면 안정기' : wk < 20 ? '안정기 들어섰어요 🍀' : '아주 낮아요 🍀';
-const baby = wk >= 4 ? sec('👶 아기', P_SIZE[wk] ? esc(P_SIZE[wk]) + '만 해요' : '', `<div class="pg-r"><span>발달</span><b>${esc(pDev(wk))}</b></div><div class="pg-r"><span>유산 위험</span><b>${risk}${twin ? ` · ${P_MULT[p.n]}라 조금 더 높아요` : ''}</b></div>${wk >= 16 ? `<div class="pg-r"><span>생김새</span><b>${!nav.pgLook ? `<span data-act="pglook" role="button" title="눌러서 생김새 보기" style="cursor:pointer">🔍 눌러서 보기</span>` : !twin ? esc(babyLooks(p, 0) || '엄마·아빠를 고루 닮음') : p.ident ? '일란성 · 둘이 똑같이 생김 · ' + esc(babyLooks(p, 0) || '엄마·아빠를 고루 닮음') : '이란성 · ' + [...p.sex.reduce((m, x, i) => { const lk = babyLooks(p, i) || '엄마·아빠를 고루 닮음', nm = P_ORD[i] + (sexKnown ? (x === '남' ? ' 아들' : ' 딸') : ''); return m.set(lk, [...(m.get(lk) || []), nm]); }, new Map())].map(([lk, ns]) => ns.join('·') + ': ' + esc(lk)).join(' / ')}</b></div>` : ''}`) : '';
+const baby = wk >= 4 ? sec('👶 아기', P_SIZE[wk] ? esc(P_SIZE[wk]) + '만 해요' : '', `<div class="pg-r"><span>발달</span><b>${esc(pDev(wk))}</b></div><div class="pg-r"><span>유산 위험</span><b>${risk}${twin ? ` · ${P_MULT[p.n]}라 조금 더 높아요` : ''}</b></div>${wk >= 16 ? `<div class="pg-r"><span>생김새</span><b>${!nav.pgLook ? `<span data-act="pglook" role="button" title="눌러서 생김새 보기" style="cursor:pointer">🔍 눌러서 보기</span>` : !twin ? esc(babyLooks(p, 0) || '엄마·아빠를 고루 닮음') : p.ident ? '일란성 · 둘이 똑같이 생김 · ' + esc(babyLooks(p, 0) || '엄마·아빠를 고루 닮음') : '이란성 · ' + [...p.sex.reduce((m, x, i) => { const lk = babyLooks(p, i) || '엄마·아빠를 고루 닮음', nm = P_ORD[i] + (sexKnown ? (x === '남' ? ' 아들' : ' 딸') : ''); return m.set(lk, [...(m.get(lk) || []), nm]); }, new Map())].map(([lk, ns]) => ns.join('·') + ': ' + esc(lk)).join('<br>')}</b></div>` : ''}`) : '';
 const now = wk < 13 ? '쉽게 피곤하고 졸려요' + (wk >= 6 && p.sick ? ' · 입덧 ' + (p.sick === 2 ? '심해요' : '있어요') : '') : wk >= 36 ? '언제든 진통이 올 수 있어요' : wk >= 28 ? '허리가 아프고 숨이 차요' : '비교적 편한 시기예요';
 const mom = sec('🤰 엄마 몸', '', `<div class="pg-r"><span>배</span><b>${esc(pBelly(wk, twin))}</b></div><div class="pg-r"><span>요즘</span><b>${now}</b></div>`);
 const scans = (preg.log || []).filter(x => x.ai && x.w != null && /초음파|검진|진찰|진맥|심장\s*소리|태기/.test(x.t)).map(x => `<div><b>${x.w}주</b><span>${esc(x.t)}</span></div>`);
