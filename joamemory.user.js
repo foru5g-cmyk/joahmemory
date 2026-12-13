@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.224
+// @version      6.0.225
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4715,6 +4715,33 @@ document.addEventListener('joadoc:rename', async e => { // 조아닥 「조아 �
     const ed = await editedKeys(chatId), add = hit.map(s => s.key).filter(k => !ed.includes(k)); if (add.length) await setValue('edited:' + chatId, JSON.stringify([...ed, ...add]));
     reply({ ok: true, n: cnt }); toast(`조아닥이 확인한 이름으로 고쳤어요 · 「${from}」 → 「${to}」 ${cnt}곳`, 'ok', 4000);
   } catch (x) { reply({ ok: false, err: String(x?.message || x).slice(0, 100) }); toast('이름 고치기 실패 · ' + String(x?.message || x).slice(0, 80), 'err'); }
+  finally { busyOff(); await refresh(); render(); }
+});
+document.addEventListener('joadoc:habit', async e => {
+  let d; try { d = JSON.parse(e.detail); } catch (_) { return; }
+  const reply = o => document.dispatchEvent(new CustomEvent('joamemory:habitout', { detail: JSON.stringify(o) }));
+  const who = String(d?.who || '').trim().slice(0, 20), what = String(d?.what || '').trim().slice(0, 40), chatId = chatIdFromPath(), n = snapshot?.note;
+  if (!who || what.length < 2 || !chatId) return reply({ ok: false });
+  if (!n || loading || busyNow) return reply({ ok: false, wait: true });
+  if (n.sel && !(fullNote && fullNote.upto === n.upto)) return reply({ ok: false, part: true });
+  const tk = t => new Set((String(t).match(/[가-힣A-Za-z]{2,}/g) || []).map(w => w.slice(0, 2)).filter(w => w !== who.slice(0, 2)));
+  const want = tk(what), like = seg => { const b = tk(seg); let c = 0; for (const w of want) if (b.has(w)) c++; return c > 0 && c >= Math.ceil(Math.min(want.size, b.size) * 0.6); };
+  const list = splitSections(noteMemory()), s = list.find(x => x.key === '인물'); if (!s || !want.size) return reply({ ok: true, n: 0 });
+  const gone = [], cards = String(s.body).split('【');
+  for (let i = 1; i < cards.length; i++) { const j = cards[i].indexOf('】'); if (j < 0 || !cards[i].slice(0, j).includes(who)) continue;
+    cards[i] = cards[i].split('\n').map(l => { const segs = l.split(' · '); if (segs.length < 2) return l; const keep = segs.filter((g, k) => { if (!k && g.includes('】')) return true; const hit = like(g); if (hit) gone.push(g.trim()); return !hit; }); return keep.length ? keep.join(' · ') : null; }).filter(l => l !== null).join('\n'); }
+  if (!gone.length) return reply({ ok: true, n: 0 });
+  if (!window.confirm(`조아닥이 제작자 프롬으로 확인했어요.\n\n「${who}」 카드의 이 버릇이 제작자 프롬에 없대요(롤플에서 굳은 것)\n\n${gone.slice(0, 4).map(g => '· ' + g).join('\n')}\n\n조아 노트에서 뺄까요? 고정 설정은 그대로 둬요.`)) return reply({ ok: false, no: true });
+  busyOn(); render();
+  try {
+    s.body = cards.join('【');
+    const memory = joinSections(list);
+    if (n.parked) await park(chatId, memory, n.upto, n.turns, n.at);
+    else { const msg = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(memory, n.upto, n.turns, n.at || undefined, n.by || '', false)); }
+    await saveFull(chatId, n.upto, memory, n.turns, n.at);
+    const ed = await editedKeys(chatId); if (!ed.includes('인물')) await setValue('edited:' + chatId, JSON.stringify([...ed, '인물']));
+    reply({ ok: true, n: gone.length }); toast(`조아닥이 확인한 버릇을 조아 노트에서 뺐어요 · ${gone.length}곳`, 'ok', 4000);
+  } catch (x) { reply({ ok: false, err: String(x?.message || x).slice(0, 100) }); toast('버릇 빼기 실패 · ' + String(x?.message || x).slice(0, 80), 'err'); }
   finally { busyOff(); await refresh(); render(); }
 });
 document.addEventListener('joadoc:fix', async e => { // 조아닥 「조아 고정 설정에 넣기」
