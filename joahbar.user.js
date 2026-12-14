@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.2
+// @version      0.1.3
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,7 +16,7 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.2', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.3', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
   const set = (k, v) => GM_setValue(k, JSON.stringify(v));
 
@@ -58,7 +58,7 @@
       let hit = null; try { hit = locate(d); } catch (_) {}
       let el = hit?.el || null;
       if (el && isFixed(el)) { custom = custom.filter(x => x.id !== d.id); set('box:custom', custom); pick = pick.filter(x => x !== d.id); set('box:pick', pick); docHide(); el = null; }
-      if (!!el !== !!found[d.id]) changed = true;
+      if (!!el !== !!found[d.id] || (el && el !== found[d.id])) changed = true;
       found[d.id] = el;
       const want = !!el && pick.includes(d.id) && hit.root !== document, st = hidden.get(d.id);
       if (want && (!st || !st.isConnected || st.parentNode !== hit.root)) { st?.remove(); const n = document.createElement('style'); n.dataset.crackBox = d.id; n.textContent = tail(d) + '{display:none!important}'; hit.root.appendChild(n); hidden.set(d.id, n); }
@@ -198,7 +198,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     tip.classList.remove('on');
     if (b.hasAttribute('data-close')) return setOpen(false);
     if (b.hasAttribute('data-lock')) { lock = !lock; set('box:lock', lock); place(); draw(); return; }
-    if (b.dataset.ext) { if (!found[b.dataset.ext]) collect(); const el = found[b.dataset.ext]; if (!el) return; setOpen(false); el.click(); return; }
+    if (b.dataset.ext) { if (!found[b.dataset.ext]?.isConnected) collect(); const el = found[b.dataset.ext]; if (!el) return; setOpen(false); el.click(); return; }
     if (b.hasAttribute('data-add')) { pop = !(pop && !help); help = false; note = ''; collect(); draw(); return; }
     if (b.hasAttribute('data-help')) { pop = !(pop && help); help = pop; draw(); }
   });
