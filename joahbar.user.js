@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.27
+// @version      0.1.28
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -17,12 +17,13 @@
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.27', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.28', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
   let pick0 = get('box:pick', []), custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string' && (x.id[0] !== 'a' || pick0.includes(x.id)) && !/[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/.test(x.name) && !(x.path.length === 2 && /^#/.test(x.path[1])));
   let pick = get('box:pick', []), order = get('box:order', []), pos = get('box:pos', { side: 'l', y: 50 }), lock = get('box:lock', false);
+  { const seen = new Set(); custom = custom.filter(x => { const k = JSON.stringify(x.path); if (seen.has(k)) return false; seen.add(k); return true; }); pick = pick.filter(id => custom.some(x => x.id === id)); }
   const ALL = () => custom;
   const isFixed = el => { const b = el.closest('button'); return !!(el.closest('#memo-note-inline,button[aria-label="메시지 보내기"]') || (b && b.getAttribute('aria-haspopup') === 'dialog' && b.querySelector('img[src*="/model-icon/"]'))); };
   const found = {}, hidden = new Map(), watch = new Map(), ping = new Set(), mute = {};
@@ -63,7 +64,7 @@
   const hideClear = id => { const cur = hidden.get(id); if (!cur) return; if (cur.sheet) try { cur.sr.adoptedStyleSheets = cur.sr.adoptedStyleSheets.filter(x => x !== cur.sheet); } catch (_) {} cur.st?.remove(); hidden.delete(id); };
   const shownWhile = (d, fn) => {
     const cur = hidden.get(d.id), doc = d.sel || d.path.length === 1;
-    if (doc) { const keep = hideCss.textContent; hideCss.textContent = ALL().filter(x => x.id !== d.id && pick.includes(x.id) && (x.sel || x.path.length === 1)).map(x => tail(x) + '{display:none!important}').join('\n'); try { fn(); } finally { hideCss.textContent = keep; } return; }
+    if (doc) { const keep = hideCss.textContent; hideCss.textContent = ALL().filter(x => x.id !== d.id && tail(x) !== tail(d) && pick.includes(x.id) && (x.sel || x.path.length === 1)).map(x => tail(x) + '{display:none!important}').join('\n'); try { fn(); } finally { hideCss.textContent = keep; } return; }
     if (cur?.sheet) { const sr = cur.sr; sr.adoptedStyleSheets = sr.adoptedStyleSheets.filter(x => x !== cur.sheet); try { fn(); } finally { sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, cur.sheet]; } return; }
     if (cur?.st) { cur.st.disabled = true; try { fn(); } finally { cur.st.disabled = false; } return; }
     fn();
@@ -195,8 +196,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
       const el = ev.composedPath().find(n => n instanceof Element && n.matches('button,[role=button],a,[onclick]')) || ev.composedPath()[0];
       if (!(el instanceof Element)) return;
       if (isFixed(el)) { note = '모델 · 조아 · 보내기 버튼은 그 자리에 둬요'; setOpen(true); pop = true; draw(); return; }
-      const it = { id: 'c' + Date.now().toString(36), icon: iconOf(el), name: nameOf(el), path: pathOf(el) };
-      custom = [...custom, it]; set('box:custom', custom); pick = [...pick, it.id]; set('box:pick', pick);
+      const it = { id: 'c' + Date.now().toString(36), icon: iconOf(el), name: nameOf(el), path: pathOf(el) }, same = custom.find(x => JSON.stringify(x.path) === JSON.stringify(it.path));
+      if (same) { if (!pick.includes(same.id)) { pick = [...pick, same.id]; set('box:pick', pick); } } else { custom = [...custom, it]; set('box:custom', custom); pick = [...pick, it.id]; set('box:pick', pick); }
       note = ''; collect(); setOpen(true); pop = true; draw();
     };
     const quit = ev => { if (ev.key === 'Escape') done(); };
