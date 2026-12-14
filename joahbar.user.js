@@ -1,0 +1,206 @@
+// ==UserScript==
+// @name         조아바
+// @namespace    joahbar
+// @version      0.1.0
+// @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
+// @license      All Rights Reserved
+// @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
+// @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
+// @match        https://crack.wrtn.ai/*
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @run-at       document-idle
+// ==/UserScript==
+(function () {
+  'use strict';
+  if (document.getElementById('crack-box')) return;
+
+  const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
+  const set = (k, v) => GM_setValue(k, JSON.stringify(v));
+
+  const KNOWN = [
+    { id: 'crumb', icon: '🍪', name: 'Crumb', path: ['#cracker-calendar-launch'] },
+    { id: 'pip', icon: '👣', name: 'Pip', path: ['#little-steps-host', 'button[aria-label="Pip"]'] },
+    { id: 'scene', icon: '🎬', name: '서사 컨트롤러', sel: 'button[aria-label="서사 컨트롤러"]' },
+  ];
+  let custom = get('box:custom', []).filter(x => typeof x.path?.[x.path.length - 1] === 'string');
+  let pick = get('box:pick', []), order = get('box:order', []), pos = get('box:pos', { side: 'l', y: 50 }), lock = get('box:lock', false);
+  const ALL = () => [...KNOWN, ...custom];
+  const FIXED = 'button[aria-label="메시지 보내기"],#memo-note-inline,button[aria-haspopup="dialog"]:has(img[src*="/model-icon/"])';
+  const isFixed = el => !!el.closest(FIXED) || !!el.querySelector?.(FIXED);
+  const found = {}, hidden = new Map();
+  let open = false, pop = false, note = '';
+
+  const tops = () => [...document.body.children, ...document.documentElement.children].filter(h => h.shadowRoot && h.id !== 'crack-box');
+  const at = path => { let root = document, el = null; for (let i = 0; i < path.length; i++) { el = root.querySelector(path[i]); if (!el) return null; if (i < path.length - 1) { root = el.shadowRoot; if (!root) return null; } } return { el, root }; };
+  const locate = d => { if (d.path) return at(d.path); const el = document.querySelector(d.sel); if (el) return { el, root: document }; for (const h of tops()) { const e = h.shadowRoot.querySelector(d.sel); if (e) return { el: e, root: h.shadowRoot }; } return null; };
+  const tail = d => d.path ? d.path[d.path.length - 1] : d.sel;
+
+  const hideCss = document.createElement('style');
+  hideCss.dataset.crackBox = 'doc';
+  document.head.appendChild(hideCss);
+  const docHide = () => { hideCss.textContent = ALL().filter(d => pick.includes(d.id) && (d.sel || d.path.length === 1)).map(d => tail(d) + '{display:none!important}').join('\n'); };
+
+  const collect = () => {
+    let changed = false;
+    docHide();
+    for (const d of ALL()) {
+      let hit = null; try { hit = locate(d); } catch (_) {}
+      let el = hit?.el || null;
+      if (el && isFixed(el)) { if (!KNOWN.some(k => k.id === d.id)) { custom = custom.filter(x => x.id !== d.id); set('box:custom', custom); pick = pick.filter(x => x !== d.id); set('box:pick', pick); docHide(); } el = null; }
+      if (!!el !== !!found[d.id]) changed = true;
+      found[d.id] = el;
+      const want = !!el && pick.includes(d.id) && hit.root !== document, st = hidden.get(d.id);
+      if (want && (!st || !st.isConnected || st.parentNode !== hit.root)) { st?.remove(); const n = document.createElement('style'); n.dataset.crackBox = d.id; n.textContent = tail(d) + '{display:none!important}'; hit.root.appendChild(n); hidden.set(d.id, n); }
+      if (!want && st) { st.remove(); hidden.delete(d.id); }
+    }
+    if (changed && open) draw();
+  };
+  docHide();
+
+  const host = document.createElement('div');
+  host.id = 'crack-box';
+  document.documentElement.appendChild(host);
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>
+:host{all:initial;--glass:rgba(255,255,255,.86);--solid:#fff;--fg:#1c1b20;--sub:#8b8893;--line:rgba(28,27,32,.08);--soft:rgba(28,27,32,.06);--acc:#6b5bd6;font-family:'Pretendard Variable','Pretendard','Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:host{--glass:rgba(32,31,37,.86);--solid:#24232a;--fg:#edebf2;--sub:#9693a0;--line:rgba(255,255,255,.09);--soft:rgba(255,255,255,.07);--acc:#a99cf3}}
+*{box-sizing:border-box;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 8px 30px rgba(20,16,40,.16),0 0 0 1px var(--line)}
+.handle{position:fixed;left:0;top:var(--y,50%);z-index:2147483000;width:14px;height:44px;margin-top:-22px;border-radius:0 9px 9px 0;color:var(--sub);font-size:12px;line-height:44px;text-align:center;opacity:.6;touch-action:none;cursor:grab;transition:opacity .15s,width .15s,transform .25s}
+.lock .handle{cursor:pointer}
+.handle:hover,.drag .handle{opacity:1;width:18px}
+.drag .handle{cursor:grabbing;transition:none}
+.open .handle{transform:translateX(-100%);opacity:0;pointer-events:none}
+.dock{position:fixed;left:10px;top:var(--y,50%);z-index:2147482999;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:999px;transform:translate(calc(-100% - 14px),-50%);opacity:0;transition:transform .32s cubic-bezier(.2,.9,.25,1.15),opacity .2s;max-height:calc(100vh - 40px);overflow:auto;scrollbar-width:none}
+.dock::-webkit-scrollbar{display:none}
+.open .dock{transform:translate(0,-50%);opacity:1}
+.ap{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:19px;flex:none;transition:background .15s,transform .15s}
+.ap:hover{background:var(--soft);transform:scale(1.06)}
+.ap[aria-pressed=true]{background:var(--soft)}
+.sv{display:grid;place-items:center;width:20px;height:20px;color:var(--fg)}
+.sv svg{width:100%;height:100%}
+.ap.wait{opacity:.35}
+.ap img{width:22px;height:22px;border-radius:6px;object-fit:cover}
+.sep{width:20px;height:1px;background:var(--line);flex:none}
+.add{color:var(--sub);font-size:20px;font-weight:300}
+.small{width:28px;height:28px;color:var(--sub);font-size:13px}
+.pin[aria-pressed=true]{color:var(--acc);background:var(--soft)}
+.tip{position:fixed;z-index:2147483001;padding:4px 9px;border-radius:8px;background:var(--fg);color:var(--solid);font-size:11.5px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-4px,-50%);transition:opacity .12s,transform .12s}
+.tip.on{opacity:1;transform:translate(0,-50%)}
+.pop{position:fixed;left:72px;top:var(--y,50%);z-index:2147482998;width:min(280px,calc(100vw - 88px));max-height:min(520px,calc(100vh - 40px));overflow:auto;border-radius:18px;padding:14px;transform:translate(-8px,-50%);opacity:0;pointer-events:none;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s;color:var(--fg)}
+.pop.on{transform:translate(0,-50%);opacity:1;pointer-events:auto}
+.r .handle{left:auto;right:0;border-radius:9px 0 0 9px}
+.r.open .handle{transform:translateX(100%)}
+.r .dock{left:auto;right:10px;transform:translate(calc(100% + 14px),-50%)}
+.r.open .dock{transform:translate(0,-50%)}
+.r .pop{left:auto;right:72px;transform:translate(8px,-50%)}
+.r .pop.on{transform:translate(0,-50%)}
+.r .tip{transform:translate(calc(-100% + 4px),-50%)}
+.r .tip.on{transform:translate(-100%,-50%)}
+.ph{font-size:13.5px;font-weight:700;margin-bottom:8px}
+.lab{color:var(--sub);font-size:11px;font-weight:600;letter-spacing:.04em;margin:12px 4px 2px}
+.ph+.lab,.warn+.lab{margin-top:0}
+.it{display:flex;align-items:center;gap:10px;padding:7px 4px;border-radius:12px}
+.ic{width:32px;height:32px;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-size:16px;flex:none}
+.ic img{width:20px;height:20px;border-radius:5px;object-fit:cover}
+.tx{flex:1;min-width:0}
+.tx b{display:block;font-size:13px;font-weight:600}
+.tx small{display:block;color:var(--sub);font-size:11px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw{position:relative;width:34px;height:20px;border-radius:999px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);flex:none;transition:background .15s}
+.sw::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--solid);box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s}
+.sw[aria-checked=true]{background:var(--acc)}
+.sw[aria-checked=true]::after{transform:translateX(14px)}
+.mv{width:26px;height:26px;border-radius:8px;color:var(--sub);font-size:10px;flex:none}
+.mv:hover:not(:disabled){background:var(--soft);color:var(--fg)}
+.mv:disabled{opacity:.25;cursor:default}
+.grab{width:100%;margin-top:10px;padding:9px;border-radius:12px;background:var(--soft);color:var(--acc);font-size:12.5px;font-weight:600}
+.warn{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px}
+.note{color:var(--sub);font-size:11.5px;padding-top:8px;line-height:1.5}
+.banner{position:fixed;left:50%;top:16px;z-index:2147483001;transform:translate(-50%,-20px);opacity:0;pointer-events:none;padding:10px 16px;border-radius:999px;color:var(--fg);font-size:13px;font-weight:600;transition:transform .2s,opacity .2s}
+.banner small{color:var(--sub);font-weight:500;margin-left:6px}
+.banner.on{transform:translate(-50%,0);opacity:1}
+</style><div class="wrap"><button class="handle glass" aria-label="조아바 열기">›</button><nav class="dock glass" aria-label="조아바"></nav><section class="pop glass" aria-live="polite"></section><span class="tip"></span><div class="banner glass">독에 넣을 버튼을 눌러 주세요 <small>Esc 취소</small></div></div>`;
+
+  const wrap = root.querySelector('.wrap'), hd = root.querySelector('.handle'), dock = root.querySelector('.dock'), popEl = root.querySelector('.pop'), tip = root.querySelector('.tip'), banner = root.querySelector('.banner');
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const ico = i => /^https:/.test(i) ? '<img src="' + esc(i) + '" alt="">' : /^svg:<svg[\s>]/.test(i) && !/<(script|foreignObject)|\son\w+=|javascript:/i.test(i) ? '<span class="sv">' + i.slice(4) + '</span>' : esc(i);
+  const inDock = () => ALL().filter(d => pick.includes(d.id)).sort((a, b) => { const i = order.indexOf(a.id), j = order.indexOf(b.id); return (i < 0 ? 1e9 : i) - (j < 0 ? 1e9 : j); });
+
+  const draw = () => {
+    const L = inDock().map(d => `<button class="ap${found[d.id] ? '' : ' wait'}" data-ext="${d.id}" data-name="${esc(d.name)}" aria-label="${esc(d.name)}">${ico(d.icon)}</button>`);
+    dock.innerHTML = [...L, ...(L.length ? ['<i class="sep"></i>'] : []),
+      `<button class="ap add" data-add data-name="독에 넣기" aria-label="독에 넣기" aria-pressed="${pop}">+</button>`,
+      `<button class="ap small pin" data-lock data-name="${lock ? '고정됨 · 누르면 풀려요' : '손잡이 고정하기'}" aria-label="손잡이 고정" aria-pressed="${lock}">📌</button>`,
+      `<button class="ap small" data-close data-name="접기" aria-label="접기">${pos.side === 'r' ? '›' : '‹'}</button>`].join('');
+    popEl.classList.toggle('on', pop);
+    if (!pop) { popEl.innerHTML = ''; return; }
+    const ext = ALL().filter(d => found[d.id]), D = inDock();
+    popEl.innerHTML = '<p class="ph">독에 넣기</p>' + (note ? '<p class="warn">' + esc(note) + '</p>' : '') + '<p class="lab">넣을 수 있는 버튼</p>'
+      + (ext.length ? ext.map(d => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b><small>' + (pick.includes(d.id) ? '독에 있어요' : '원래 자리에 있어요') + '</small></span>' + (KNOWN.some(k => k.id === d.id) ? '' : '<button class="mv" data-rm="' + d.id + '" aria-label="목록에서 빼기">×</button>') + '<button class="sw" role="switch" aria-checked="' + pick.includes(d.id) + '" data-pk="' + d.id + '" aria-label="' + esc(d.name) + ' 독에 넣기"></button></div>').join('') : '<p class="note">알아본 확프가 아직 없어요</p>')
+      + '<button class="grab" data-grab>＋ 화면에서 버튼 골라 넣기</button>'
+      + (D.length > 1 ? '<p class="lab">독 순서</p>' + D.map((d, i) => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b></span><button class="mv" data-mv="' + d.id + '|-1" aria-label="위로"' + (i ? '' : ' disabled') + '>▲</button><button class="mv" data-mv="' + d.id + '|1" aria-label="아래로"' + (i < D.length - 1 ? '' : ' disabled') + '>▼</button></div>').join('') : '');
+  };
+
+  const selIn = (el, r) => { const tag = el.tagName.toLowerCase(), q = x => { try { return r.querySelectorAll(x).length === 1; } catch (_) { return false; } }; if (el.id && !/\d{3,}|:/.test(el.id) && q('#' + CSS.escape(el.id))) return '#' + CSS.escape(el.id); for (const a of ['aria-label', 'title', 'data-testid', 'name']) { const v = el.getAttribute(a); if (v) { const x = tag + '[' + a + '="' + CSS.escape(v) + '"]'; if (q(x)) return x; } } const parts = []; for (let n = el; n && n.parentElement && n !== r; n = n.parentElement) { let i = 1; for (let m = n.previousElementSibling; m; m = m.previousElementSibling) if (m.tagName === n.tagName) i++; parts.unshift(n.tagName.toLowerCase() + ':nth-of-type(' + i + ')'); if (n.id && q('#' + CSS.escape(n.id))) { parts[0] = '#' + CSS.escape(n.id); break; } } return parts.join(' > '); };
+  const pathOf = el => { const out = []; for (let n = el; n;) { const r = n.getRootNode(); out.unshift(selIn(n, r === document ? document : r)); n = r === document ? null : r.host; } return out; };
+  const nameOf = el => (el.getAttribute('aria-label') || el.title || (el.innerText || el.textContent || '').trim().split('\n')[0] || '').trim().replace(/\s+/g, ' ').slice(0, 20) || '버튼';
+  const iconOf = el => { const im = el.querySelector('img[src]'); if (im && /^https:/.test(im.src)) return im.src; const sv = el.querySelector('svg'); if (sv && !(el.innerText || '').trim() && sv.outerHTML.length < 6000) return 'svg:' + sv.outerHTML; const t = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').trim(), m = t.match(/\p{Extended_Pictographic}/u); return m ? m[0] : (t[0] || '•'); };
+  const grab = () => {
+    setOpen(false); banner.classList.add('on');
+    const stop = ev => { if (ev.composedPath().includes(host)) return; ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); };
+    const evs = ['pointerdown', 'mousedown', 'pointerup', 'mouseup'];
+    const done = () => { banner.classList.remove('on'); evs.forEach(t => document.removeEventListener(t, stop, true)); document.removeEventListener('click', take, true); document.removeEventListener('keydown', quit, true); };
+    const take = ev => {
+      if (ev.composedPath().includes(host)) return; stop(ev); done();
+      const el = ev.composedPath().find(n => n instanceof Element && n.matches('button,[role=button],a,[onclick]')) || ev.composedPath()[0];
+      if (!(el instanceof Element)) return;
+      if (isFixed(el)) { note = '모델 · 조아 · 보내기 버튼은 그 자리에 둬요'; setOpen(true); pop = true; draw(); return; }
+      const it = { id: 'c' + Date.now().toString(36), icon: iconOf(el), name: nameOf(el), path: pathOf(el) };
+      custom = [...custom, it]; set('box:custom', custom); pick = [...pick, it.id]; set('box:pick', pick);
+      note = ''; collect(); setOpen(true); pop = true; draw();
+    };
+    const quit = ev => { if (ev.key === 'Escape') done(); };
+    evs.forEach(t => document.addEventListener(t, stop, true));
+    document.addEventListener('click', take, true); document.addEventListener('keydown', quit, true);
+  };
+
+  const place = () => { wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + '%'); hd.textContent = pos.side === 'r' ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
+  const setOpen = v => { open = v; if (!v) { pop = false; note = ''; } else collect(); tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
+
+  { let st = null, moved = false;
+    hd.addEventListener('pointerdown', e => { st = { x: e.clientX, y: e.clientY }; moved = false; if (!lock) hd.setPointerCapture(e.pointerId); });
+    hd.addEventListener('pointermove', e => { if (!st || lock) return; if (!moved && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 6) return; moved = true; wrap.classList.add('drag'); pos = { side: e.clientX > innerWidth / 2 ? 'r' : 'l', y: Math.round(Math.min(85, Math.max(15, e.clientY / innerHeight * 100))) }; place(); });
+    hd.addEventListener('pointerup', () => { if (!st) return; st = null; wrap.classList.remove('drag'); if (moved) set('box:pos', pos); else setOpen(true); });
+    hd.addEventListener('pointercancel', () => { st = null; wrap.classList.remove('drag'); }); }
+
+  dock.addEventListener('pointerover', e => { const b = e.target.closest('[data-name]'); if (!b || pop) { tip.classList.remove('on'); return; } const r = b.getBoundingClientRect(); tip.textContent = b.dataset.name; tip.style.left = (pos.side === 'r' ? r.left - 14 : r.right + 14) + 'px'; tip.style.top = (r.top + r.height / 2) + 'px'; tip.classList.add('on'); });
+  dock.addEventListener('pointerleave', () => tip.classList.remove('on'));
+  dock.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    tip.classList.remove('on');
+    if (b.hasAttribute('data-close')) return setOpen(false);
+    if (b.hasAttribute('data-lock')) { lock = !lock; set('box:lock', lock); place(); draw(); return; }
+    if (b.dataset.ext) { if (!found[b.dataset.ext]) collect(); const el = found[b.dataset.ext]; if (!el) return; setOpen(false); el.click(); return; }
+    if (b.hasAttribute('data-add')) { pop = !pop; note = ''; collect(); draw(); }
+  });
+  popEl.addEventListener('click', e => {
+    const t = e.target.closest('[data-pk],[data-mv],[data-grab],[data-rm]'); if (!t) return;
+    if (t.hasAttribute('data-grab')) return grab();
+    if (t.dataset.rm) { const id = t.dataset.rm; custom = custom.filter(x => x.id !== id); set('box:custom', custom); pick = pick.filter(x => x !== id); set('box:pick', pick); delete found[id]; }
+    else if (t.dataset.pk) { const id = t.dataset.pk; pick = pick.includes(id) ? pick.filter(x => x !== id) : [...pick, id]; set('box:pick', pick); }
+    else if (t.dataset.mv) { const [id, d] = t.dataset.mv.split('|'), L = inDock().map(x => x.id), i = L.indexOf(id), j = i + Number(d); if (i >= 0 && j >= 0 && j < L.length) { [L[i], L[j]] = [L[j], L[i]]; order = L; set('box:order', order); } }
+    collect(); draw();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) setOpen(false); });
+  document.addEventListener('pointerdown', e => { if (open && !e.composedPath().includes(host)) setOpen(false); }, true);
+
+  place();
+  draw();
+  collect();
+  const mo = new MutationObserver(() => collect());
+  mo.observe(document.body, { childList: true });
+  mo.observe(document.documentElement, { childList: true });
+  for (const ms of [200, 800, 2000, 5000]) setTimeout(collect, ms);
+})();
