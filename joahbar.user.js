@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.29
+// @version      0.1.30
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -17,7 +17,7 @@
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.29', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.30', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
@@ -71,6 +71,17 @@
     if (cur?.st) { cur.st.disabled = true; try { fn(); } finally { cur.st.disabled = false; } return; }
     fn();
   };
+  const NOTICE = /flash|new|dot|badge|noti|alert|unread|update|ping|pulse|count/i;
+  const isNotice = m => {
+    if (m.type === 'attributes') {
+      const t = m.target, n = m.attributeName;
+      if (n === 'class') { const was = new Set(String(m.oldValue || '').split(/\s+/)); return [...t.classList].some(c => !was.has(c) && NOTICE.test(c)); }
+      if (n.startsWith('data-')) return NOTICE.test(n) && t.getAttribute(n) != null && m.oldValue == null;
+      return false;
+    }
+    if (m.type === 'characterData') return /\d/.test(m.target.data) && m.target.data !== m.oldValue;
+    return [...m.addedNodes].some(x => x.nodeType === 1 ? NOTICE.test((x.id || '') + ' ' + (typeof x.className === 'string' ? x.className : '')) || /^\s*\d+\+?\s*$/.test(x.textContent || '') : /^\s*\d+\+?\s*$/.test(x.data || ''));
+  };
   const collect = () => {
     let changed = false;
     if (Date.now() - lastScan > 4000) { lastScan = Date.now(); try { autoScan(); } catch (_) {} }
@@ -83,7 +94,7 @@
       found[d.id] = el;
       if (!!el && pick.includes(d.id) && hit.root !== document) hideSet(d.id, hit.root, tail(d)); else hideClear(d.id);
     }
-    for (const d of ALL()) { const el = pick.includes(d.id) ? found[d.id] : null, w = watch.get(d.id); if (w && w.el === el) continue; w?.mo.disconnect(); watch.delete(d.id); if (!el) continue; const mo = new MutationObserver(() => { if (ping.has(d.id) || Date.now() - (mute[d.id] || 0) < 3000) return; ping.add(d.id); wrap.classList.add('ping'); draw(); }); mo.observe(el, { attributes: true, attributeFilter: ['class', 'data-state', 'aria-label', 'title'], childList: true, subtree: true }); watch.set(d.id, { el, mo }); }
+    for (const d of ALL()) { const el = pick.includes(d.id) ? found[d.id] : null, w = watch.get(d.id); if (w && w.el === el) continue; w?.mo.disconnect(); watch.delete(d.id); if (!el) continue; const mo = new MutationObserver(list => { if (ping.has(d.id) || Date.now() - (mute[d.id] || 0) < 3000 || !list.some(isNotice)) return; ping.add(d.id); wrap.classList.add('ping'); draw(); }); mo.observe(el, { attributes: true, attributeOldValue: true, childList: true, subtree: true, characterData: true }); watch.set(d.id, { el, mo }); }
     if (changed && open) draw();
   };
   docHide();
