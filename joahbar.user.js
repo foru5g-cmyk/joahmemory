@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.22
+// @version      0.1.23
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,11 +16,11 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.22', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.23', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
-  let custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string');
+  let pick0 = get('box:pick', []), custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string' && (x.id[0] !== 'a' || pick0.includes(x.id)) && !/[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/.test(x.name));
   let pick = get('box:pick', []), order = get('box:order', []), pos = get('box:pos', { side: 'l', y: 50 }), lock = get('box:lock', false);
   const ALL = () => custom;
   const isFixed = el => { const b = el.closest('button'); return !!(el.closest('#memo-note-inline,button[aria-label="메시지 보내기"]') || (b && b.getAttribute('aria-haspopup') === 'dialog' && b.querySelector('img[src*="/model-icon/"]'))); };
@@ -40,7 +40,8 @@
   const floaters = () => {
     const out = [];
     for (const r of [document, ...tops().filter(h => h.id !== 'memo-note-host').map(h => h.shadowRoot)]) for (const el of r.querySelectorAll('button,[role=button]')) {
-      if (el.closest('#__next,#memo-note-host')) continue;
+      if (el.closest('#__next,#memo-note-host,[data-radix-popper-content-wrapper],[data-radix-portal],[role=dialog],[role=tooltip],[role=alert],[role=status],[aria-live],[data-sonner-toaster]')) continue;
+      const tx = (el.getAttribute('aria-label') || el.innerText || '').trim(); if (tx.length > 24 || /[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/.test(tx)) continue;
       const b = el.getBoundingClientRect(); if (!b.width || b.width > 140 || b.height > 90) continue;
       let n = el, fx = null; while (n && n !== document.documentElement) { if (getComputedStyle(n).position === 'fixed') { fx = n; break; } n = n.parentElement || n.getRootNode().host; }
       if (!fx) continue; const f = fx.getBoundingClientRect(); if (f.width > 160 || f.height > 160) continue;
@@ -152,7 +153,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   const wrap = root.querySelector('.wrap'), hd = root.querySelector('.handle'), dock = root.querySelector('.dock'), popEl = root.querySelector('.pop'), tip = root.querySelector('.tip'), banner = root.querySelector('.banner');
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const ico = i => /^https:/.test(i) ? '<img src="' + esc(i) + '" alt="">' : /^svg:<svg[\s>]/.test(i) && !/<(script|foreignObject)|\son\w+=|javascript:/i.test(i) ? '<span class="sv">' + i.slice(4) + '</span>' : esc(i);
-  const inDock = () => ALL().filter(d => pick.includes(d.id)).sort((a, b) => { const i = order.indexOf(a.id), j = order.indexOf(b.id); return (i < 0 ? 1e9 : i) - (j < 0 ? 1e9 : j); });
+  const inDock = () => ALL().filter(d => pick.includes(d.id) && found[d.id]).sort((a, b) => { const i = order.indexOf(a.id), j = order.indexOf(b.id); return (i < 0 ? 1e9 : i) - (j < 0 ? 1e9 : j); });
 
   const draw = () => {
     const L = inDock().map(d => `<button class="ap${found[d.id] ? '' : ' wait'}${ping.has(d.id) ? ' dot' : ''}" data-ext="${d.id}" data-name="${esc(d.name)}" aria-label="${esc(d.name)}">${ico(d.icon)}</button>`);
