@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.5
+// @version      0.1.6
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,7 +16,7 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.5', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.6', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
   const set = (k, v) => GM_setValue(k, JSON.stringify(v));
 
@@ -193,7 +193,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   const place = () => { wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + '%'); hd.textContent = pos.side === 'r' ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
   const PROPS = ['position', 'left', 'top', 'right', 'bottom', 'margin', 'z-index'];
   const topHost = el => { let h = el; while (h.getRootNode() !== document) h = h.getRootNode().host; return h; };
-  const unplace = () => { for (const [, x] of placed) { for (const k of PROPS) x.el.style.removeProperty(k); if (x.host !== x.el) { if (x.hz) x.host.style.setProperty('z-index', x.hz); else x.host.style.removeProperty('z-index'); } } placed.clear(); hideCss.disabled = false; for (const st of hidden.values()) st.disabled = false; };
+  const unplace = () => { for (const [, x] of placed) { for (const k of PROPS) x.el.style.removeProperty(k); if (x.host !== x.el) { if (x.hz) x.host.style.setProperty('z-index', x.hz); else x.host.style.removeProperty('z-index'); } } placed.clear(); docHide(); hideCss.disabled = false; for (const st of hidden.values()) st.disabled = false; };
   const placeLive = () => {
     if (!open) return;
     hideCss.disabled = true; for (const st of hidden.values()) st.disabled = true;
@@ -205,10 +205,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
       if (host !== el) host.style.setProperty('z-index', '2147483001', 'important');
       for (const [k, v] of [['position', 'fixed'], ['right', 'auto'], ['bottom', 'auto'], ['margin', '0'], ['z-index', '2147483001']]) el.style.setProperty(k, v, 'important');
       const sr = slot.getBoundingClientRect(), er = el.getBoundingClientRect();
+      if (er.width > 52 || er.height > 52) { for (const k of PROPS) el.style.removeProperty(k); const x = placed.get(d.id); if (x && x.host !== el) { if (x.hz) host.style.setProperty('z-index', x.hz); else host.style.removeProperty('z-index'); } placed.delete(d.id); const st = hidden.get(d.id); if (st) st.disabled = false; continue; }
       el.style.setProperty('left', Math.round(sr.left + (sr.width - er.width) / 2) + 'px', 'important');
       el.style.setProperty('top', Math.round(sr.top + (sr.height - er.height) / 2) + 'px', 'important');
       slot.classList.add('live');
     }
+    hideCss.textContent = ALL().filter(d => pick.includes(d.id) && d.path.length === 1 && !placed.has(d.id)).map(d => tail(d) + '{display:none!important}').join('\n'); hideCss.disabled = false;
   };
   const setOpen = v => { open = v; if (!v) { unplace(); pop = false; help = false; note = ''; } else { openAt = Date.now(); collect(); } tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
 
