@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.26
+// @version      0.1.27
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -17,7 +17,7 @@
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.26', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.27', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
@@ -61,6 +61,13 @@
     const st = document.createElement('style'); st.dataset.crackBox = id; st.textContent = rule; sr.appendChild(st); hidden.set(id, { sr, st });
   };
   const hideClear = id => { const cur = hidden.get(id); if (!cur) return; if (cur.sheet) try { cur.sr.adoptedStyleSheets = cur.sr.adoptedStyleSheets.filter(x => x !== cur.sheet); } catch (_) {} cur.st?.remove(); hidden.delete(id); };
+  const shownWhile = (d, fn) => {
+    const cur = hidden.get(d.id), doc = d.sel || d.path.length === 1;
+    if (doc) { const keep = hideCss.textContent; hideCss.textContent = ALL().filter(x => x.id !== d.id && pick.includes(x.id) && (x.sel || x.path.length === 1)).map(x => tail(x) + '{display:none!important}').join('\n'); try { fn(); } finally { hideCss.textContent = keep; } return; }
+    if (cur?.sheet) { const sr = cur.sr; sr.adoptedStyleSheets = sr.adoptedStyleSheets.filter(x => x !== cur.sheet); try { fn(); } finally { sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, cur.sheet]; } return; }
+    if (cur?.st) { cur.st.disabled = true; try { fn(); } finally { cur.st.disabled = false; } return; }
+    fn();
+  };
   const collect = () => {
     let changed = false;
     if (Date.now() - lastScan > 4000) { lastScan = Date.now(); try { autoScan(); } catch (_) {} }
@@ -218,7 +225,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     tip.classList.remove('on');
     if (b.hasAttribute('data-close')) return setOpen(false);
     if (b.hasAttribute('data-lock')) { lock = !lock; set('box:lock', lock); place(); draw(); return; }
-    if (b.dataset.ext) { mute[b.dataset.ext] = Date.now(); ping.delete(b.dataset.ext); wrap.classList.toggle('ping', ping.size > 0); if (!found[b.dataset.ext]?.isConnected) collect(); const el = found[b.dataset.ext]; if (!el) return; e.stopPropagation(); setOpen(false); setTimeout(() => el.click(), 60); return; }
+    if (b.dataset.ext) { mute[b.dataset.ext] = Date.now(); ping.delete(b.dataset.ext); wrap.classList.toggle('ping', ping.size > 0); if (!found[b.dataset.ext]?.isConnected) collect(); const el = found[b.dataset.ext]; if (!el) return; e.stopPropagation(); setOpen(false); const d = ALL().find(x => x.id === b.dataset.ext); setTimeout(() => shownWhile(d, () => el.click()), 60); return; }
     if (b.hasAttribute('data-add')) { pop = !(pop && !help); help = false; note = ''; collect(); draw(); return; }
     if (b.hasAttribute('data-help')) { pop = !(pop && help); help = pop; draw(); }
   });
