@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.37
+// @version      0.1.38
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -17,7 +17,7 @@
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.37', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.38', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
@@ -67,6 +67,8 @@
     try { const sh = new CSSStyleSheet(); sh.replaceSync(css); sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, sh]; hidden.set(id, { sr, sheet: sh }); return; } catch (_) {}
     const st = document.createElement('style'); st.dataset.crackBox = id; st.textContent = css; sr.appendChild(st); hidden.set(id, { sr, st });
   };
+  const passed = new Map();
+  const pass = (id, el) => { const old = passed.get(id); let fx = null; if (el && !el.closest('#__next')) for (let n = el.parentElement || el.getRootNode().host; n && n !== document.body && n !== document.documentElement; n = n.parentElement || n.getRootNode().host) { if (getComputedStyle(n).position !== 'fixed') continue; const r = n.getBoundingClientRect(); if (!n.shadowRoot && r.width <= 160 && r.height <= 160 && n.querySelectorAll('button,input,textarea,select,a[href],[role=button]').length === 1) fx = n; break; } if (old === fx) return; old?.style.removeProperty('pointer-events'); if (fx) { fx.style.setProperty('pointer-events', 'none', 'important'); passed.set(id, fx); } else passed.delete(id); };
   const hideClear = id => { const cur = hidden.get(id); if (!cur) return; if (cur.sheet) try { cur.sr.adoptedStyleSheets = cur.sr.adoptedStyleSheets.filter(x => x !== cur.sheet); } catch (_) {} cur.st?.remove(); hidden.delete(id); };
   const shownWhile = (d, fn) => {
     const cur = hidden.get(d.id), doc = d.sel || d.path.length === 1;
@@ -97,6 +99,7 @@
       if (!!el !== !!found[d.id] || (el && el !== found[d.id])) changed = true;
       found[d.id] = el;
       if (!!el && pick.includes(d.id) && hit.root !== document) hideSet(d.id, hit.root, tail(d)); else hideClear(d.id);
+      pass(d.id, el && pick.includes(d.id) ? el : null);
     }
     for (const d of ALL()) { const el = pick.includes(d.id) ? found[d.id] : null, w = watch.get(d.id); if (w && w.el === el) continue; w?.mo.disconnect(); watch.delete(d.id); if (!el) continue; const mo = new MutationObserver(list => { if (ping.has(d.id) || Date.now() - (mute[d.id] || 0) < 3000 || !list.some(isNotice)) return; ping.add(d.id); wrap.classList.add('ping'); draw(); }); mo.observe(el, { attributes: true, attributeOldValue: true, childList: true, subtree: true, characterData: true }); watch.set(d.id, { el, mo }); }
     docHide();
