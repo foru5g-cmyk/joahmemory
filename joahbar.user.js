@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.0
+// @version      0.1.1
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -18,14 +18,9 @@
   const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
   const set = (k, v) => GM_setValue(k, JSON.stringify(v));
 
-  const KNOWN = [
-    { id: 'crumb', icon: '🍪', name: 'Crumb', path: ['#cracker-calendar-launch'] },
-    { id: 'pip', icon: '👣', name: 'Pip', path: ['#little-steps-host', 'button[aria-label="Pip"]'] },
-    { id: 'scene', icon: '🎬', name: '서사 컨트롤러', sel: 'button[aria-label="서사 컨트롤러"]' },
-  ];
-  let custom = get('box:custom', []).filter(x => typeof x.path?.[x.path.length - 1] === 'string');
+  let custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string');
   let pick = get('box:pick', []), order = get('box:order', []), pos = get('box:pos', { side: 'l', y: 50 }), lock = get('box:lock', false);
-  const ALL = () => [...KNOWN, ...custom];
+  const ALL = () => custom;
   const FIXED = 'button[aria-label="메시지 보내기"],#memo-note-inline,button[aria-haspopup="dialog"]:has(img[src*="/model-icon/"])';
   const isFixed = el => !!el.closest(FIXED) || !!el.querySelector?.(FIXED);
   const found = {}, hidden = new Map();
@@ -41,13 +36,26 @@
   document.head.appendChild(hideCss);
   const docHide = () => { hideCss.textContent = ALL().filter(d => pick.includes(d.id) && (d.sel || d.path.length === 1)).map(d => tail(d) + '{display:none!important}').join('\n'); };
 
+  const floaters = () => {
+    const out = [];
+    for (const r of [document, ...tops().filter(h => h.id !== 'memo-note-host').map(h => h.shadowRoot)]) for (const el of r.querySelectorAll('button,[role=button]')) {
+      if (el.closest('#__next,#memo-note-host')) continue;
+      const b = el.getBoundingClientRect(); if (!b.width || b.width > 140 || b.height > 90) continue;
+      let n = el, fx = null; while (n && n !== document.documentElement) { if (getComputedStyle(n).position === 'fixed') { fx = n; break; } n = n.parentElement || n.getRootNode().host; }
+      if (!fx) continue; const f = fx.getBoundingClientRect(); if (f.width > 160 || f.height > 160) continue;
+      out.push(el);
+    }
+    return out;
+  };
+  const autoScan = () => { const seen = new Set(custom.map(d => JSON.stringify(d.path))); let add = false; for (const el of floaters()) { let path; try { path = pathOf(el); } catch (_) { continue; } const k = JSON.stringify(path); if (seen.has(k)) continue; seen.add(k); custom = [...custom, { id: 'a' + Date.now().toString(36) + custom.length, icon: iconOf(el), name: nameOf(el), path }]; add = true; } if (add) set('box:custom', custom); };
   const collect = () => {
     let changed = false;
+    try { autoScan(); } catch (_) {}
     docHide();
     for (const d of ALL()) {
       let hit = null; try { hit = locate(d); } catch (_) {}
       let el = hit?.el || null;
-      if (el && isFixed(el)) { if (!KNOWN.some(k => k.id === d.id)) { custom = custom.filter(x => x.id !== d.id); set('box:custom', custom); pick = pick.filter(x => x !== d.id); set('box:pick', pick); docHide(); } el = null; }
+      if (el && isFixed(el)) { custom = custom.filter(x => x.id !== d.id); set('box:custom', custom); pick = pick.filter(x => x !== d.id); set('box:pick', pick); docHide(); el = null; }
       if (!!el !== !!found[d.id]) changed = true;
       found[d.id] = el;
       const want = !!el && pick.includes(d.id) && hit.root !== document, st = hidden.get(d.id);
@@ -138,7 +146,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     if (!pop) { popEl.innerHTML = ''; return; }
     const ext = ALL().filter(d => found[d.id]), D = inDock();
     popEl.innerHTML = '<p class="ph">독에 넣기</p>' + (note ? '<p class="warn">' + esc(note) + '</p>' : '') + '<p class="lab">넣을 수 있는 버튼</p>'
-      + (ext.length ? ext.map(d => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b><small>' + (pick.includes(d.id) ? '독에 있어요' : '원래 자리에 있어요') + '</small></span>' + (KNOWN.some(k => k.id === d.id) ? '' : '<button class="mv" data-rm="' + d.id + '" aria-label="목록에서 빼기">×</button>') + '<button class="sw" role="switch" aria-checked="' + pick.includes(d.id) + '" data-pk="' + d.id + '" aria-label="' + esc(d.name) + ' 독에 넣기"></button></div>').join('') : '<p class="note">알아본 확프가 아직 없어요</p>')
+      + (ext.length ? ext.map(d => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b><small>' + (pick.includes(d.id) ? '독에 있어요' : '원래 자리에 있어요') + '</small></span>' + '<button class="mv" data-rm="' + d.id + '" aria-label="목록에서 빼기">×</button>' + '<button class="sw" role="switch" aria-checked="' + pick.includes(d.id) + '" data-pk="' + d.id + '" aria-label="' + esc(d.name) + ' 독에 넣기"></button></div>').join('') : '<p class="note">알아본 확프가 아직 없어요</p>')
       + '<button class="grab" data-grab>＋ 화면에서 버튼 골라 넣기</button>'
       + (D.length > 1 ? '<p class="lab">독 순서</p>' + D.map((d, i) => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b></span><button class="mv" data-mv="' + d.id + '|-1" aria-label="위로"' + (i ? '' : ' disabled') + '>▲</button><button class="mv" data-mv="' + d.id + '|1" aria-label="아래로"' + (i < D.length - 1 ? '' : ' disabled') + '>▼</button></div>').join('') : '');
   };
