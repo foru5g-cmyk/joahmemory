@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.249
+// @version      6.0.250
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1236,6 +1236,13 @@ if (preg.genes == null) pregGeneAsk(mem);
 const world = pWorld(mem); preg.era = world; if (preg.lossV == null && preg.start != null) preg.lossV = (day - preg.start) / 7 < 5 ? 2 : 1; if (preg.multV == null && preg.start != null) preg.multV = (day - preg.start) / 7 < 5 ? 3 : 1; if (preg.planV == null && preg.start != null) preg.planV = (day - preg.start) / 7 < 20 ? 2 : 1; const p = pregPlan(), age = day - preg.start, wk = Math.floor(age / 7), dd = ((age % 7) + 7) % 7;
 if (wk < 0) return;
 const all = (snap?.all || []).filter(isChat), chat = preg.rgId ? all.slice(all.findIndex(m => msgId(m) === preg.rgId) + 1) : all , lastAi = stripBlocks(msgText([...chat].reverse().find(m => msgRole(m) === 'assistant') || {}));
+if (preg.bornKids && !preg.sexChk && preg.shown?.labor != null && preg.shown.labor < turn && lastAi) {
+preg.sexChk = turn;
+const want = preg.bornKids.map(k => k.sex), son = /아들|남자\s*아이|사내\s*아이|남아|왕자님/.test(lastAi), dau = /딸(?!기)|여자\s*아이|여아|공주님/.test(lastAi);
+const wrong = son && !want.includes('남') ? '아들' : dau && !want.includes('여') ? '딸' : '';
+if (wrong) { const t = 'AI가 아기를 ' + wrong + '로 썼어요 · 정해진 건 ' + want.map(x => x === '남' ? '아들' : '딸').join('·') + '이에요'; pageToast(t); preg.log.push({ w: null, t, at: turn }); }
+pregSave();
+}
 const atHosp = P_HOSP[world].test(chat.slice(-2).map(m => stripBlocks(msgText(m))).join('\n') + '\n' + said);
 preg.fired ||= {}; preg.shown ||= {}; preg.log ||= []; preg.seen ||= {};
 if (preg.unaware && P_TELL.test(said) && !/못\s*하|아니야|아닐/.test(said)) { preg.unaware = false; preg.log.push({ w: wk, t: '임신 사실을 알게 됨', at: turn }); }
@@ -1344,6 +1351,7 @@ const lab = big.find(e => e.k === 'labor');
 if (lab && !bornNow && preg.shown.labor == null && ((preg.fired.labor != null && preg.fired.labor <= turn) || ((p.cs || preg.csSaid) && wk >= 37 && /수술실|수술\s*(?:하러|받으러|들어|준비|당일|시작)|입원|분만실/.test(chat.slice(-2).map(m => stripBlocks(msgText(m))).join('\n') + '\n' + said)))) todo.push('아기가 태어나면(정해진 결과): ' + lab.res);
 if (bornNow && preg.shown.labor == null) { preg.shown.labor = turn; const kept = lab ? pBornSaid(lab.res, lastAi + '\n' + said, pPeople(mem).map(x => x.name)) : []; preg.log.push({ w: wk, t: '출산' + (kept.length ? ' · ' + kept.join(' · ') : ''), at: turn, res: 1 }); }
 if (bornNow) {
+if (!preg.bornKids) preg.bornKids = p.sex.map((s, i) => ({ sex: s, look: babyLooks(p, i) }));
 L.length = 1; L.push(`※ 임신 · 이번 장면에서 아기가 태어남(주수·검진 이야기는 꺼내지 않음) · 태어난 아기: ${p.sex.map((s, i) => (p.n > 1 ? P_ORD[i] + ' ' : '') + (s === '남' ? '아들' : '딸') + ' · ' + babyLooks(p, i)).join(' / ')}${preg.father && !(preg.fatherCands?.length > 1) ? ' · 아빠 ' + preg.father : ''} — 아기 모습은 장면 안에서 눈에 보이는 대로 풀어 쓰기`);
 pregOut = L; pregSig = L.join('\n'); pregSave(); return; }
 if (soft.length) L.push(`※ 임신 · 지금 장면에 어울리면 곁들이기: ${soft.join(' / ')}`);
@@ -1357,7 +1365,8 @@ if (preg?.start == null) return;
 const wk = endDay != null ? Math.floor((endDay - preg.start) / 7) : null, w0 = preg.w0 || 0;
 const line = `${kind} · ${preg.who || ''} · ${P_STR(preg.start + w0 * 7)}(${w0}주) ~ ${endDay != null ? P_STR(endDay) + '(' + wk + '주)' : '?'}${why ? ' · ' + why : ''}`;
 const nth = (preg.books || []).filter(b => b.kind === '출산').length + (kind === '출산' ? 1 : 0), ORD = ['', '첫째', '둘째', '셋째', '넷째', '다섯째'];
-const book = { title: kind === '출산' ? `${ORD[nth] || nth + '번째'} 산모수첩` : kind === '회귀' ? '회귀 전 산모수첩' : `${kind} 기록`, kind, line, who: preg.who, father: preg.father || '', log: preg.log || [], at: Date.now() };
+const kids = kind !== '출산' ? null : preg.bornKids || (() => { try { if (!preg.seed) return null; const p = pregPlan(); return p.sex.map((s, i) => ({ sex: s, look: babyLooks(p, i) })); } catch (_) { return null; } })();
+const book = { title: kind === '출산' ? `${ORD[nth] || nth + '번째'} 산모수첩` : kind === '회귀' ? '회귀 전 산모수첩' : `${kind} 기록`, kind, line, who: preg.who, father: preg.father || '', log: preg.log || [], at: Date.now(), ...(kids ? { kids } : {}) };
 preg = { on: kind !== '출산', world: preg.world, peek: preg.peek, maleOk: preg.maleOk, kidHide: preg.kidHide, books: [...(preg.books || []), book], history: [...(preg.history || []), line], after: endDay ?? preg.after, afterV2: true, afterTurn: (snapshot?.note?.turns || 0) + freshTurns(),
 ...(kind === '유산' || kind === '사산' ? { undo: JSON.stringify({ ...preg, books: undefined, history: undefined, undo: undefined }) } : {}) };
 pregOut = []; pregSig = ''; pregSave();
@@ -1800,7 +1809,7 @@ const world = pWorld(mem); if (preg) preg.era = world; const p = started ? pregP
 const ck = world === 'modern' ? '검진' : '진찰', shown = preg?.shown || {}, who = esc(preg?.who || '');
 const dday = started && day != null ? Math.max(0, preg.start + 280 - day) : null;
 const sel = `<button class="pg-wchip" data-act="eraopen" aria-label="세계관 바꾸기">🌍 ${eraLabel(mem)}</button>${eraSheet(mem)}`;
-const books = preg?.books || [], bookHtml = books.length ? `<details class="pg-hist"><summary>📚 지난 산모수첩 ${books.length}권</summary>${books.map((b, i) => `<details class="pg-book1"><summary>📔 ${esc(b.title)} <small>${esc(b.line)}</small></summary>${b.father ? `<p class="pg-s">👨 아빠 · ${esc(b.father)}</p>` : ''}<ul class="pg-log">${(b.log || []).map((x, k) => [x, k]).sort(([x], [y]) => y.w - x.w || (y.at || 0) - (x.at || 0)).map(([x, k]) => `<li><em>${x.w}주</em>${esc(pNpc(x.t, b.father))}<button class="pg-link" data-act="pregbooklogdel" data-arg="${i}:${k}" aria-label="이 줄 지우기" style="margin-left:6px">×</button></li>`).join('') || '<li>기록이 없어요</li>'}</ul>${b.kind === '출산' ? `<p class="pg-s" style="text-align:right;margin:4px 0 0"><button class="pg-link" style="font-size:11px;font-weight:600;color:var(--graphite)" data-act="pregbooksex" data-arg="${i}">오류 수정하기</button></p>` : ''}</details>`).reverse().join('')}</details>` : '';
+const books = preg?.books || [], bookHtml = books.length ? `<details class="pg-hist"><summary>📚 지난 산모수첩 ${books.length}권</summary>${books.map((b, i) => `<details class="pg-book1"><summary>📔 ${esc(b.title)} <small>${esc(b.line)}</small></summary>${b.father ? `<p class="pg-s">👨 아빠 · ${esc(b.father)}</p>` : ''}${b.kids?.length ? `<p class="pg-s">👶 ${b.kids.map((k, j) => (b.kids.length > 1 ? P_ORD[j] + ' ' : '') + (k.sex === '남' ? '아들' : '딸') + (k.look ? ' · ' + esc(k.look) : '')).join(' / ')}</p>` : ''}<ul class="pg-log">${(b.log || []).map((x, k) => [x, k]).sort(([x], [y]) => y.w - x.w || (y.at || 0) - (x.at || 0)).map(([x, k]) => `<li><em>${x.w}주</em>${esc(pNpc(x.t, b.father))}<button class="pg-link" data-act="pregbooklogdel" data-arg="${i}:${k}" aria-label="이 줄 지우기" style="margin-left:6px">×</button></li>`).join('') || '<li>기록이 없어요</li>'}</ul>${b.kind === '출산' ? `<p class="pg-s" style="text-align:right;margin:4px 0 0"><button class="pg-link" style="font-size:11px;font-weight:600;color:var(--graphite)" data-act="pregbooksex" data-arg="${i}">오류 수정하기</button></p>` : ''}</details>`).reverse().join('')}</details>` : '';
 const hist = books.length ? bookHtml : (preg?.history || []).length ? `<details class="pg-hist"><summary>📝 지난 기록 ${preg.history.length}개</summary><ul class="pg-log">${preg.history.map((h, i) => `<li>${esc(h)} <button class="pg-link" data-act="preghdel" data-arg="${i}" aria-label="이 기록 지우기">×</button></li>`).reverse().join('')}</ul></details>` : '';
 const soon = '';
 const sw = pregHeart();
@@ -8730,9 +8739,9 @@ return seg + descHtml('map') + `<div class="meta"><span>${names.length}명 · �
 }
 
 const pregKids = (rel, ppl = new Map()) => { const used = new Set(), bs = (preg?.books || []).filter(b => b.kind === '출산' && b.who); return bs.flatMap(b => {
-const t = (b.log || []).map(x => x.t).join(' '), sx = [...new Set((t.match(/[남여]아/g) || []).map(x => x === '남아' ? '아들' : '딸'))];
-if (!sx.length) sx.push(...((t.match(/성별을 알게 됨: (\S+)/) || [])[1] || '').split('·').filter(Boolean));
-const many = /세쌍둥이/.test(t + (b.line || '')) ? 3 : /쌍둥이/.test(t + (b.line || '')) ? 2 : 1, nameds = [...ppl].filter(([n, d]) => !used.has(n) && n !== b.who && n !== b.father && (kidOf(d, b.who) || (b.father && kidOf(d, b.father)))).map(([n]) => n).slice(0, b === bs[bs.length - 1] ? 9 : many); nameds.forEach(n => used.add(n)); const named = nameds[0];
+const t = (b.log || []).map(x => x.t).join(' '), sx = b.kids?.length ? b.kids.map(k => k.sex === '남' ? '아들' : '딸') : [...new Set((t.match(/[남여]아/g) || []).map(x => x === '남아' ? '아들' : '딸'))];
+if (!sx.length && !b.kids?.length) sx.push(...((t.match(/성별을 알게 됨: (\S+)/) || [])[1] || '').split('·').filter(Boolean));
+const many = b.kids?.length || (/세쌍둥이/.test(t + (b.line || '')) ? 3 : /쌍둥이/.test(t + (b.line || '')) ? 2 : 1), nameds = [...ppl].filter(([n, d]) => !used.has(n) && n !== b.who && n !== b.father && (kidOf(d, b.who) || (b.father && kidOf(d, b.father)))).map(([n]) => n).slice(0, b === bs[bs.length - 1] ? 9 : many); nameds.forEach(n => used.add(n)); const named = nameds[0];
 if (nameds.length > 1) return nameds.filter(k => !rel.some(r => [r.from, r.to].includes(k) && [r.from, r.to].includes(b.who))).flatMap(k => [b.who, b.father].filter(Boolean).map(p => ({ from: p, to: k, text: '아기' })));
 const kid = named || b.title.replace(/\s*산모수첩$/, '') + ' ' + (sx.length ? sx.join('·') : '아기'); if (!named && (preg.kidHide || []).includes(kid)) return []; /* 인물 메뉴에서 지운 수첩 아이(이름 없이 태어나 「첫째 아들」로 뜨던 것)는 안 보임 */
 if (rel.some(r => [r.from, r.to].includes(kid) && [r.from, r.to].includes(b.who))) return [];
@@ -11194,7 +11203,7 @@ case 'pregdel': if (!confirm('지금 임신 기록을 지울까요? (채팅에 �
 case 'pregbooklogdel': { const [bi, k] = String(arg).split(':').map(Number), b = preg?.books?.[bi]; if (!b?.log?.[k]) return; b.log.splice(k, 1); await pregSave(); return keepScroll(render); }
 case 'pregbooksex': { const b = preg?.books?.[Number(arg)]; if (!b || !confirm('아기 성별을 바꿀까요? (아들↔딸 · 한 번 더 누르면 원래대로)')) return;
 const sw = t => String(t || '').replace(/아들|딸(?!꾹|기)|남아|여아/g, m => ({ 아들: '딸', 딸: '아들', 남아: '여아', 여아: '남아' })[m]);
-b.line = sw(b.line); for (const x of b.log || []) x.t = sw(x.t); await pregSave(); return keepScroll(render); }
+b.line = sw(b.line); for (const x of b.log || []) x.t = sw(x.t); if (b.kids) b.kids = b.kids.map(k => ({ ...k, sex: k.sex === '남' ? '여' : '남' })); await pregSave(); return keepScroll(render); }
 case 'preghdel': { if (!preg?.history) return; const i = Number(arg); if (!confirm('이 지난 기록을 지울까요?')) return; preg.history.splice(i, 1); await pregSave(); return keepScroll(render); }
 case 'kitwho': { const a = preg?.kitAsk; if (!a) return; delete preg.kitAsk;
 if (arg === 'none') Object.assign(preg, { unaware: true, secret: false, kitAt: -9 }); else { Object.assign(preg, { unaware: false, secret: arg === 'me' }); preg.log = [...(preg.log || []), { w: a.w, t: a.t, at: (snapshot?.note?.turns || 0) + freshTurns() - 1 }]; }
