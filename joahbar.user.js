@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.18
+// @version      0.1.19
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,7 +16,7 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.18', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.19', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
@@ -157,7 +157,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
       `<button class="ap small q" data-help data-name="쓰는 법" aria-label="쓰는 법" aria-pressed="${pop && help}">?</button>`].join('');
     popEl.classList.toggle('on', pop);
     if (!pop) { popEl.innerHTML = ''; return; }
-    if (help) { popEl.innerHTML = '<p class="ph">조아바 쓰는 법</p><ul class="how"><li>손잡이를 톡 누르면 열려요 · 닫을 땐 ‹ 버튼</li><li>손잡이를 꾹 누른 채 끌면 옮겨져요 · 📌로 고정</li><li><b>+</b>에서 독에 넣을 버튼을 켜요</li><li>목록에 없는 버튼은 <b>화면에서 버튼 골라 넣기</b></li><li>독 아이콘을 누르면 원래 버튼이 눌려요</li><li>확프에 새 알림이 오면 빨간 점이 떠요</li></ul><p class="note">조아바 ' + VER + '</p>'; return; }
+    if (help) { popEl.innerHTML = '<p class="ph">조아바 쓰는 법</p><ul class="how"><li>손잡이를 톡 누르면 열려요 · 바깥을 톡 누르면 닫혀요</li><li>손잡이를 꾹 누른 채 끌면 옮겨져요 · 📌로 고정</li><li><b>+</b>에서 독에 넣을 버튼을 켜요</li><li>목록에 없는 버튼은 <b>화면에서 버튼 골라 넣기</b></li><li>독 아이콘을 누르면 원래 버튼이 눌려요</li><li>확프에 새 알림이 오면 빨간 점이 떠요</li></ul><p class="note">조아바 ' + VER + '</p>'; return; }
     const ext = ALL().filter(d => found[d.id]), D = inDock();
     popEl.innerHTML = '<p class="ph">독에 넣기</p>' + (newVer ? '<a class="upd" href="' + RAW + '" target="_blank" rel="noopener">새 판 ' + esc(newVer) + ' · 업데이트</a>' : '') + (note ? '<p class="warn">' + esc(note) + '</p>' : '') + '<p class="lab">넣을 수 있는 버튼</p>'
       + (ext.length ? ext.map(d => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b><small>' + (pick.includes(d.id) ? '독에 있어요' : '원래 자리에 있어요') + '</small></span>' + '<button class="mv" data-rm="' + d.id + '" aria-label="목록에서 빼기">×</button>' + '<button class="sw" role="switch" aria-checked="' + pick.includes(d.id) + '" data-pk="' + d.id + '" aria-label="' + esc(d.name) + ' 독에 넣기"></button></div>').join('') : '<p class="note">알아본 확프가 아직 없어요</p>')
@@ -222,6 +222,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     collect(); draw();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) setOpen(false); });
+  { const inside = (x, y) => [dock, pop ? popEl : null].some(el => { if (!el) return false; const r = el.getBoundingClientRect(); return x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 6 && y <= r.bottom + 6; });
+    const outside = (x, y) => { if (open && Date.now() - openedAt > 500 && !inside(x, y)) setOpen(false); };
+    let ts = null;
+    document.addEventListener('touchstart', e => { const t = e.touches[0]; ts = t ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true, capture: true });
+    document.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (!ts || !t) return; const tap = Math.hypot(t.clientX - ts.x, t.clientY - ts.y) < 10 && Date.now() - ts.at < 500; ts = null; if (tap) outside(t.clientX, t.clientY); }, { passive: true, capture: true });
+    document.addEventListener('mousedown', e => { if (!ts) outside(e.clientX, e.clientY); }, true); }
 
   place();
   draw();
