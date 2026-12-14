@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.8
+// @version      0.1.9
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,7 +16,7 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.8', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.9', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
   const set = (k, v) => GM_setValue(k, JSON.stringify(v));
 
@@ -36,7 +36,7 @@
   const hideCss = document.createElement('style');
   hideCss.dataset.crackBox = 'doc';
   document.head.appendChild(hideCss);
-  const docHide = () => { hideCss.textContent = ALL().filter(d => pick.includes(d.id) && (d.sel || d.path.length === 1)).map(d => tail(d) + '{display:none!important}').join('\n'); };
+  const docHide = () => { const t = ALL().filter(d => pick.includes(d.id) && (d.sel || d.path.length === 1)).map(d => tail(d) + '{display:none!important}').join('\n'); if (hideCss.textContent !== t) hideCss.textContent = t; };
 
   const floaters = () => {
     const out = [];
@@ -78,7 +78,7 @@
 @media (prefers-color-scheme:dark){:host{--glass:rgba(32,31,37,.86);--solid:#24232a;--fg:#edebf2;--sub:#9693a0;--line:rgba(255,255,255,.09);--soft:rgba(255,255,255,.07);--acc:#a99cf3}}
 *{box-sizing:border-box;margin:0}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
-.glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 8px 30px rgba(20,16,40,.16),0 0 0 1px var(--line)}
+.glass{background:var(--solid);box-shadow:0 6px 20px rgba(20,16,40,.14),0 0 0 1px var(--line)}
 .handle{position:fixed;left:0;top:var(--y,50%);z-index:2147483000;width:14px;height:44px;margin-top:-22px;border-radius:0 9px 9px 0;color:var(--sub);font-size:12px;line-height:44px;text-align:center;opacity:.6;touch-action:none;cursor:grab;transition:opacity .15s,width .15s,transform .25s}
 .lock .handle{cursor:pointer}
 .handle:hover,.drag .handle{opacity:1;width:18px}
@@ -223,7 +223,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   place();
   draw();
   collect();
-  const mo = new MutationObserver(() => collect());
+  let soon = 0;
+  const mo = new MutationObserver(() => { if (soon) return; soon = setTimeout(() => { soon = 0; collect(); }, 600); });
   mo.observe(document.body, { childList: true });
   mo.observe(document.documentElement, { childList: true });
   for (const ms of [200, 800, 2000, 5000]) setTimeout(collect, ms);
