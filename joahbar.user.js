@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.9
+// @version      0.1.10
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,7 +16,7 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.9', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.10', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
   const set = (k, v) => GM_setValue(k, JSON.stringify(v));
 
@@ -50,9 +50,10 @@
     return out;
   };
   const autoScan = () => { const seen = new Set(custom.map(d => JSON.stringify(d.path))); let add = false; for (const el of floaters()) { let path; try { path = pathOf(el); } catch (_) { continue; } const k = JSON.stringify(path); if (seen.has(k)) continue; seen.add(k); custom = [...custom, { id: 'a' + Date.now().toString(36) + custom.length, icon: iconOf(el), name: nameOf(el), path }]; add = true; } if (add) set('box:custom', custom); };
+  let lastScan = 0;
   const collect = () => {
     let changed = false;
-    try { autoScan(); } catch (_) {}
+    if (Date.now() - lastScan > 4000) { lastScan = Date.now(); try { autoScan(); } catch (_) {} }
     docHide();
     for (const d of ALL()) {
       let hit = null; try { hit = locate(d); } catch (_) {}
@@ -190,7 +191,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   };
 
   const place = () => { wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + '%'); hd.textContent = pos.side === 'r' ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
-  const setOpen = v => { open = v; if (!v) { pop = false; help = false; note = ''; } else collect(); tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
+  const setOpen = v => { open = v; if (!v) { pop = false; help = false; note = ''; } tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
 
   { let st = null, moved = false;
     hd.addEventListener('pointerdown', e => { st = { x: e.clientX, y: e.clientY }; moved = false; if (!lock) hd.setPointerCapture(e.pointerId); });
@@ -213,7 +214,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     const t = e.target.closest('[data-pk],[data-mv],[data-grab],[data-rm]'); if (!t) return;
     if (t.hasAttribute('data-grab')) return grab();
     if (t.dataset.rm) { const id = t.dataset.rm; custom = custom.filter(x => x.id !== id); set('box:custom', custom); pick = pick.filter(x => x !== id); set('box:pick', pick); delete found[id]; }
-    else if (t.dataset.pk) { const id = t.dataset.pk; pick = pick.includes(id) ? pick.filter(x => x !== id) : [...pick, id]; set('box:pick', pick); }
+    else if (t.dataset.pk) { const id = t.dataset.pk, on = !pick.includes(id); pick = on ? [...pick, id] : pick.filter(x => x !== id); t.setAttribute('aria-checked', String(on)); const sm = t.parentElement.querySelector('small'); if (sm) sm.textContent = on ? '독에 있어요' : '원래 자리에 있어요'; setTimeout(() => { set('box:pick', pick); collect(); draw(); }, 0); return; }
     else if (t.dataset.mv) { const [id, d] = t.dataset.mv.split('|'), L = inDock().map(x => x.id), i = L.indexOf(id), j = i + Number(d); if (i >= 0 && j >= 0 && j < L.length) { [L[i], L[j]] = [L[j], L[i]]; order = L; set('box:order', order); } }
     collect(); draw();
   });
