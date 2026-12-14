@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.10
+// @version      0.1.11
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,7 +16,7 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.10', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.11', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
   const set = (k, v) => GM_setValue(k, JSON.stringify(v));
 
@@ -82,7 +82,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .glass{background:var(--solid);box-shadow:0 6px 20px rgba(20,16,40,.14),0 0 0 1px var(--line)}
 .handle{position:fixed;left:0;top:var(--y,50%);z-index:2147483000;width:14px;height:44px;margin-top:-22px;border-radius:0 9px 9px 0;color:var(--sub);font-size:12px;line-height:44px;text-align:center;opacity:.6;touch-action:none;cursor:grab;transition:opacity .15s,width .15s,transform .25s}
 .lock .handle{cursor:pointer}
-.handle:hover,.drag .handle{opacity:1;width:18px}
+@media (hover:hover){.handle:hover{opacity:1;width:18px}}
+.drag .handle{opacity:1;width:18px}
 .handle::before{content:'';position:absolute;top:-14px;bottom:-14px;left:0;right:-22px}
 .r .handle::before{left:-22px;right:0}
 @media (pointer:coarse){.handle{width:20px;height:60px;margin-top:-30px;line-height:60px;font-size:14px;opacity:.8}}
@@ -92,7 +93,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .dock::-webkit-scrollbar{display:none}
 .open .dock{transform:translate(0,-50%);opacity:1}
 .ap{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:19px;flex:none;transition:background .15s,transform .15s}
-.ap:hover{background:var(--soft);transform:scale(1.06)}
+@media (hover:hover){.ap:hover{background:var(--soft);transform:scale(1.06)}}
 .ap[aria-pressed=true]{background:var(--soft)}
 .sv{display:grid;place-items:center;width:20px;height:20px;color:var(--fg)}
 .sv svg{width:100%;height:100%}
@@ -128,7 +129,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .sw[aria-checked=true]{background:var(--acc)}
 .sw[aria-checked=true]::after{transform:translateX(14px)}
 .mv{width:26px;height:26px;border-radius:8px;color:var(--sub);font-size:10px;flex:none}
-.mv:hover:not(:disabled){background:var(--soft);color:var(--fg)}
+@media (hover:hover){.mv:hover:not(:disabled){background:var(--soft);color:var(--fg)}}
 .mv:disabled{opacity:.25;cursor:default}
 .grab{width:100%;margin-top:10px;padding:9px;border-radius:12px;background:var(--soft);color:var(--acc);font-size:12.5px;font-weight:600}
 .warn{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px}
@@ -199,7 +200,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     hd.addEventListener('pointerup', () => { if (!st) return; st = null; wrap.classList.remove('drag'); if (moved) set('box:pos', pos); else setOpen(true); });
     hd.addEventListener('pointercancel', () => { st = null; wrap.classList.remove('drag'); }); }
 
-  dock.addEventListener('pointerover', e => { const b = e.target.closest('[data-name]'); if (!b || pop) { tip.classList.remove('on'); return; } const r = b.getBoundingClientRect(); tip.textContent = b.dataset.name; tip.style.left = (pos.side === 'r' ? r.left - 14 : r.right + 14) + 'px'; tip.style.top = (r.top + r.height / 2) + 'px'; tip.classList.add('on'); });
+  dock.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('[data-name]'); if (!b || pop) { tip.classList.remove('on'); return; } const r = b.getBoundingClientRect(); tip.textContent = b.dataset.name; tip.style.left = (pos.side === 'r' ? r.left - 14 : r.right + 14) + 'px'; tip.style.top = (r.top + r.height / 2) + 'px'; tip.classList.add('on'); });
   dock.addEventListener('pointerleave', () => tip.classList.remove('on'));
   dock.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -214,7 +215,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     const t = e.target.closest('[data-pk],[data-mv],[data-grab],[data-rm]'); if (!t) return;
     if (t.hasAttribute('data-grab')) return grab();
     if (t.dataset.rm) { const id = t.dataset.rm; custom = custom.filter(x => x.id !== id); set('box:custom', custom); pick = pick.filter(x => x !== id); set('box:pick', pick); delete found[id]; }
-    else if (t.dataset.pk) { const id = t.dataset.pk, on = !pick.includes(id); pick = on ? [...pick, id] : pick.filter(x => x !== id); t.setAttribute('aria-checked', String(on)); const sm = t.parentElement.querySelector('small'); if (sm) sm.textContent = on ? '독에 있어요' : '원래 자리에 있어요'; setTimeout(() => { set('box:pick', pick); collect(); draw(); }, 0); return; }
+    else if (t.dataset.pk) { const id = t.dataset.pk, on = !pick.includes(id); pick = on ? [...pick, id] : pick.filter(x => x !== id); t.setAttribute('aria-checked', String(on)); const sm = t.parentElement.querySelector('small'); if (sm) sm.textContent = on ? '독에 있어요' : '원래 자리에 있어요'; setTimeout(() => { set('box:pick', pick); collect(); const L = dock.scrollTop; draw(); dock.scrollTop = L; }, 0); return; }
     else if (t.dataset.mv) { const [id, d] = t.dataset.mv.split('|'), L = inDock().map(x => x.id), i = L.indexOf(id), j = i + Number(d); if (i >= 0 && j >= 0 && j < L.length) { [L[i], L[j]] = [L[j], L[i]]; order = L; set('box:order', order); } }
     collect(); draw();
   });
