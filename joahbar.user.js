@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.24
+// @version      0.1.25
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -17,11 +17,11 @@
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.24', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.25', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
-  let pick0 = get('box:pick', []), custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string' && (x.id[0] !== 'a' || pick0.includes(x.id)) && !/[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/.test(x.name));
+  let pick0 = get('box:pick', []), custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string' && (x.id[0] !== 'a' || pick0.includes(x.id)) && !/[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/.test(x.name) && !(x.path.length === 2 && /^#/.test(x.path[1])));
   let pick = get('box:pick', []), order = get('box:order', []), pos = get('box:pos', { side: 'l', y: 50 }), lock = get('box:lock', false);
   const ALL = () => custom;
   const isFixed = el => { const b = el.closest('button'); return !!(el.closest('#memo-note-inline,button[aria-label="메시지 보내기"]') || (b && b.getAttribute('aria-haspopup') === 'dialog' && b.querySelector('img[src*="/model-icon/"]'))); };
@@ -29,7 +29,8 @@
   let open = false, pop = false, note = '', help = false, newVer = '';
 
   const tops = () => [...(document.body?.children || []), ...document.documentElement.children].filter(h => h.shadowRoot && h.id !== 'joahbar' && h.id !== 'crack-box');
-  const at = path => { if (path.length === 2) { for (const h of tops()) { let e = null; try { e = h.shadowRoot.querySelector(path[1]); } catch (_) {} if (e) return { el: e, root: h.shadowRoot }; } } let root = document, el = null; for (let i = 0; i < path.length; i++) { el = root.querySelector(path[i]); if (!el) return null; if (i < path.length - 1) { root = el.shadowRoot; if (!root) return null; } } return { el, root }; };
+  const at = path => { const hit = walk(path); if (hit || path.length !== 2 || !/\[(aria-label|title)=/.test(path[1])) return hit; for (const h of tops()) { let e = null; try { e = h.shadowRoot.querySelector(path[1]); } catch (_) {} if (e) return { el: e, root: h.shadowRoot }; } return null; };
+  const walk = path => { let root = document, el = null; for (let i = 0; i < path.length; i++) { el = root.querySelector(path[i]); if (!el) return null; if (i < path.length - 1) { root = el.shadowRoot; if (!root) return null; } } return { el, root }; };
   const locate = d => { if (d.path) return at(d.path); const el = document.querySelector(d.sel); if (el) return { el, root: document }; for (const h of tops()) { const e = h.shadowRoot.querySelector(d.sel); if (e) return { el: e, root: h.shadowRoot }; } return null; };
   const tail = d => d.path ? d.path[d.path.length - 1] : d.sel;
 
@@ -173,7 +174,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
       + (D.length > 1 ? '<p class="lab">독 순서</p>' + D.map((d, i) => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b></span><button class="mv" data-mv="' + d.id + '|-1" aria-label="위로"' + (i ? '' : ' disabled') + '>▲</button><button class="mv" data-mv="' + d.id + '|1" aria-label="아래로"' + (i < D.length - 1 ? '' : ' disabled') + '>▼</button></div>').join('') : '');
   };
 
-  const selIn = (el, r) => { const tag = el.tagName.toLowerCase(), q = x => { try { return r.querySelectorAll(x).length === 1; } catch (_) { return false; } }; if (el.id && !/\d{3,}|:/.test(el.id) && q('#' + CSS.escape(el.id))) return '#' + CSS.escape(el.id); for (const a of ['aria-label', 'title', 'data-testid', 'name']) { const v = el.getAttribute(a); if (v) { const x = tag + '[' + a + '="' + CSS.escape(v) + '"]'; if (q(x)) return x; } } const parts = []; for (let n = el; n && n.parentElement && n !== r; n = n.parentElement) { let i = 1; for (let m = n.previousElementSibling; m; m = m.previousElementSibling) if (m.tagName === n.tagName) i++; parts.unshift(n.tagName.toLowerCase() + ':nth-of-type(' + i + ')'); if (n.id && q('#' + CSS.escape(n.id))) { parts[0] = '#' + CSS.escape(n.id); break; } } return parts.join(' > '); };
+  const selIn = (el, r) => { const tag = el.tagName.toLowerCase(), q = x => { try { return r.querySelectorAll(x).length === 1; } catch (_) { return false; } }; for (const a of ['aria-label', 'title', 'data-testid', 'name']) { const v = el.getAttribute(a); if (v) { const x = tag + '[' + a + '="' + CSS.escape(v) + '"]'; if (q(x)) return x; } } if (el.id && !/\d{3,}|:/.test(el.id) && q('#' + CSS.escape(el.id))) return '#' + CSS.escape(el.id); const parts = []; for (let n = el; n && n.parentElement && n !== r; n = n.parentElement) { let i = 1; for (let m = n.previousElementSibling; m; m = m.previousElementSibling) if (m.tagName === n.tagName) i++; parts.unshift(n.tagName.toLowerCase() + ':nth-of-type(' + i + ')'); if (n.id && q('#' + CSS.escape(n.id))) { parts[0] = '#' + CSS.escape(n.id); break; } } return parts.join(' > '); };
   const pathOf = el => { const out = []; for (let n = el; n;) { const r = n.getRootNode(); out.unshift(selIn(n, r === document ? document : r)); n = r === document ? null : r.host; } return out; };
   const nameOf = el => (el.getAttribute('aria-label') || el.title || (el.innerText || el.textContent || '').trim().split('\n')[0] || '').trim().replace(/\s+/g, ' ').slice(0, 20) || '버튼';
   const iconOf = el => { const im = el.querySelector('img[src]'); if (im && /^https:/.test(im.src)) return im.src; const sv = el.querySelector('svg'); if (sv && !(el.innerText || '').trim() && sv.outerHTML.length < 6000) return 'svg:' + sv.outerHTML; const t = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').trim(), m = t.match(/\p{Extended_Pictographic}/u); return m ? m[0] : (t[0] || '•'); };
