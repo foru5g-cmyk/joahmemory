@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.247
+// @version      6.0.248
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2030,7 +2030,7 @@ love.cycles = loveCycTidy([...(love.cycles || []).filter(t => !t.includes(who + 
 const evs = (Array.isArray(d.events) ? d.events : []).map(e => ({ d: P_DAY2(e.d || ''), t: String(e.t || '').trim(), open: !!e.open, ...(e.solved && !e.open ? { solved: true } : {}), w: who })).filter(e => e.t);
 love.log = love.log || [];
 const bg = t => { const c = String(t).replace(/[^가-힣A-Za-z0-9]/g, ''), o = new Set(); for (let i = 0; i < c.length - 1; i++) o.add(c.slice(i, i + 2)); return o; }, sim = (p, q) => { const A = bg(p), B = bg(q); let n = 0; for (const x of A) if (B.has(x)) n++; return A.size && B.size ? n / Math.min(A.size, B.size) : 0; };
-for (const e of evs) { if (love.log.some(l => l.t === e.t)) continue; const k = force ? love.log.findIndex(l => l.d != null && l.d === e.d && (!l.w || l.w === who) && sim(l.t, e.t) >= 0.3) : -1; if (k >= 0) love.log[k] = { ...e, solved: !!(love.log[k].solved || (love.log[k].open && !e.open)) }; else love.log.push(e); }
+for (const e of evs) { if (love.log.some(l => l.t === e.t) || love.logDel?.includes(e.t)) continue; const k = force ? love.log.findIndex(l => l.d != null && l.d === e.d && (!l.w || l.w === who) && sim(l.t, e.t) >= 0.3) : -1; if (k >= 0) love.log[k] = { ...e, solved: !!(love.log[k].solved || (love.log[k].open && !e.open)) }; else love.log.push(e); }
 love.log.sort((a, b) => (a.d ?? 0) - (b.d ?? 0)); love.log = love.log.slice(-60); love.scanned = key; love.sumT = Math.max(love.sumT || 0, snapshot?.note?.turns || 0); loveSave(); if (nav.gsOn) gsSave(true);
 } catch (e) { if (force) toast('연애 기록 확인 실패 · ' + errMsg(e), 'err', 3500); else logErr('연애', '기록 확인 실패 · ' + e.message); }
 finally { loveScanBusy = ''; render(); }
@@ -2094,7 +2094,7 @@ const open0 = (love.log || []).filter(l => l.open && (!l.w || l.w === love.who))
 for (const [, t] of text.matchAll(/^\s*%%\s*연애\s*풀림\s*\|\s*(.+)$/gm)) { const n = t.trim().match(/^(\d{1,2})\)?$/), k = t.trim().slice(0, 10), x = n ? open0[+n[1] - 1] : (love.log || []).find(l => l.open && (l.t.includes(k) || k.includes(l.t.slice(0, 10)))); if (x) { x.open = false; x.solved = true; } }
 for (const [, d, t] of text.matchAll(/^\s*%%\s*연애(?!\s*(?:시작|풀림|동거|요즘))\s+([^|\n]*?)\s*\|\s*(.+)$/gm)) {
 const open = /\(안 풀림\)\s*$/.test(t), tt = t.replace(/\s*\(안 풀림\)\s*$/, '').trim(); love.log = love.log || [];
-if (tt && !love.log.some(l => l.t === tt)) love.log.push({ d: P_DAY2(d), t: tt, open, w: love.who || '' }); }
+if (tt && !love.log.some(l => l.t === tt) && !love.logDel?.includes(tt)) love.log.push({ d: P_DAY2(d), t: tt, open, w: love.who || '' }); }
 if (love.log) love.log = love.log.slice(-60); loveSave(); return strip(text);
 }
 const loveHeart = on => modeHeart('loveon', on, '현실 연애', ['연인이 있는 방에서 알아서 들어가요', '어느 방에도 안 들어가요(기록은 그대로)']);
@@ -2208,7 +2208,7 @@ const card2 = items.length ? `<section class="lv-sec"><h5>📦 남은 물건<em>
 const ai = mine.length, src = mine;
 const yOf = x => x.d == null ? '날짜 모름' : (P_STR(x.d).match(/^(\d{4})\.|^(\d+년차)\s/) || []).slice(1).find(Boolean) || '', lab = x => x.d == null ? '·' : esc(P_STR(x.d).replace(/^\d{4}\.|^\d+년차\s*/, ''));
 const L = src.slice().sort((p, q) => (q.d ?? -1e9) - (p.d ?? -1e9));
-const byYear = (list, y0 = null) => { let y = y0; return list.map(x => (yOf(x) !== y ? `<li class="lv-yr"><i>${esc(y = yOf(x))}</i></li>` : '') + `<li><em>${lab(x)}</em><span>${esc(x.t)}${x.open ? '<i class="lv-tag">안 풀림</i>' : x.solved ? '<i class="lv-tag lv-ok">풀림</i>' : ''}</span></li>`).join(''); };
+const byYear = (list, y0 = null) => { let y = y0; return list.map(x => (yOf(x) !== y ? `<li class="lv-yr"><i>${esc(y = yOf(x))}</i></li>` : '') + `<li><em>${lab(x)}</em><span>${esc(x.t)}${x.open ? '<i class="lv-tag">안 풀림</i>' : x.solved ? '<i class="lv-tag lv-ok">풀림</i>' : ''}</span><button class="pg-link" data-act="lovelogdel" data-arg="${love.log.indexOf(x)}" aria-label="이 기록 지우기">×</button></li>`).join(''); };
 const card3 = love.who ? `<details class="lv-sec lv-fold"${nav.lvLogFold ? '' : ' open'}><summary data-act="lvlogfold">📖 지나온 일${L.length ? ' ' + L.length : ''}${!ai && L.length ? '<em>노트에서</em>' : ''}</summary>${L.length ? `<ul class="lv-log">${byYear(L.slice(0, 5))}</ul>${L.length > 5 ? `<details class="lv-more"><summary>이전 ${L.length - 5}개 보기</summary><ul class="lv-log">${byYear(L.slice(5), yOf(L[4]))}</ul></details>` : ''}` : '<p class="lv-note" style="text-align:left">정리할 때 두 사람 관계가 흔들리거나 바뀐 일만 여기 적혀요.</p>'}</details>` : '';
 const rels = (() => { try { const { rel, me } = loveCtx(); if (!me || !love.who) return ''; const sp = pairs('호칭·말투');
 const row = (x, y) => { const r = rel.find(q => q.from === x && q.to === y), s1 = sp.find(q => q.from === x && q.to === y);
@@ -11131,6 +11131,7 @@ loveStash(day); Object.assign(love, { who: arg, ev: null, kinds: [], side: '', s
 if (arg && loveUnstash(arg)) { if (love.stage !== 'dating') { if (!love.cycles?.at(-1)?.includes(arg + '와 다시 사귐')) love.cycles = [...(love.cycles || []), when + `${arg}와 다시 사귐${(P_GAP(love.broke, day) ?? -1) >= 0 ? ` · ${day - love.broke}일 만에` : ''}`].slice(-30); loveAgain(day); } love.stage = 'dating'; love.stageBy = 'user'; love.stageK = loveKindNow(); }
 else love.stage = 'dating'; }
 love.whoBy = 'user'; love.whoAuto = auto; } nav.loveAll = false; loveSave(); return keepScroll(render);
+case 'lovelogdel': if (!love?.log) return; loveSnap('기록 지우기'); { const [x] = love.log.splice(Number(arg), 1); if (x) love.logDel = [...(love.logDel || []).filter(t => t !== x.t), x.t].slice(-30); } loveSave(); return keepScroll(render);
 case 'lovecycdel': if (!love?.cycles) return; loveSnap('기록 지우기'); { const [t] = love.cycles.splice(Number(arg), 1); if (t) love.cycDel = [...(love.cycDel || []).filter(x => x !== t), t].slice(-30); } loveSave(); return keepScroll(render);
 case 'attendnow': { attendFailDay = ''; await autoAttend(true); if (String(await getValue('attendDay', '')) !== kstDay()) toast('출석이 안 됐어요 · 크랙 크래커 화면에서 직접 눌러 주세요', 'err', 4000); return render(); }
 case 'lovequiet': if (!love) return; love.quiet = !love.quiet; loveSave(); toast(love.quiet ? '기록만 해요 · 채팅엔 연애 줄이 안 들어가요' : '다시 채팅에 연애 줄을 넣어요', 'ok', 2200); return keepScroll(render);
