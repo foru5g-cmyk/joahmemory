@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.14
+// @version      0.1.15
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,15 +16,14 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.14', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.15', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
   let custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string');
   let pick = get('box:pick', []), order = get('box:order', []), pos = get('box:pos', { side: 'l', y: 50 }), lock = get('box:lock', false);
   const ALL = () => custom;
-  const FIXED = 'button[aria-label="메시지 보내기"],#memo-note-inline,button[aria-haspopup="dialog"]:has(img[src*="/model-icon/"])';
-  const isFixed = el => !!el.closest(FIXED) || !!el.querySelector?.(FIXED);
+  const isFixed = el => { const b = el.closest('button'); return !!(el.closest('#memo-note-inline,button[aria-label="메시지 보내기"]') || (b && b.getAttribute('aria-haspopup') === 'dialog' && b.querySelector('img[src*="/model-icon/"]'))); };
   const found = {}, hidden = new Map(), watch = new Map(), ping = new Set(), mute = {};
   let open = false, pop = false, note = '', help = false, newVer = '';
 
@@ -65,7 +64,7 @@
       if (want && (!st || !st.isConnected || st.parentNode !== hit.root)) { st?.remove(); const n = document.createElement('style'); n.dataset.crackBox = d.id; n.textContent = tail(d) + '{display:none!important}'; hit.root.appendChild(n); hidden.set(d.id, n); }
       if (!want && st) { st.remove(); hidden.delete(d.id); }
     }
-    for (const d of ALL()) { const el = pick.includes(d.id) ? found[d.id] : null, w = watch.get(d.id); if (w && w.el === el) continue; w?.mo.disconnect(); watch.delete(d.id); if (!el) continue; const mo = new MutationObserver(() => { if (ping.has(d.id) || Date.now() - (mute[d.id] || 0) < 3000) return; ping.add(d.id); wrap.classList.add('ping'); draw(); }); mo.observe(el, { attributes: true, attributeFilter: ['class', 'data-state', 'aria-label', 'title'], childList: true, subtree: true, characterData: true }); watch.set(d.id, { el, mo }); }
+    for (const d of ALL()) { const el = pick.includes(d.id) ? found[d.id] : null, w = watch.get(d.id); if (w && w.el === el) continue; w?.mo.disconnect(); watch.delete(d.id); if (!el) continue; const mo = new MutationObserver(() => { if (ping.has(d.id) || Date.now() - (mute[d.id] || 0) < 3000) return; ping.add(d.id); wrap.classList.add('ping'); draw(); }); mo.observe(el, { attributes: true, attributeFilter: ['class', 'data-state', 'aria-label', 'title'], childList: true, subtree: true }); watch.set(d.id, { el, mo }); }
     if (changed && open) draw();
   };
   docHide();
@@ -225,12 +224,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   place();
   draw();
   collect();
-  let soon = 0;
-  const mo = new MutationObserver(() => { if (soon) return; soon = setTimeout(() => { soon = 0; collect(); }, 600); });
-  const watchBody = () => { if (document.body) { mo.observe(document.body, { childList: true }); collect(); } else setTimeout(watchBody, 50); };
-  watchBody();
+  const whenBody = () => { if (document.body) collect(); else setTimeout(whenBody, 100); };
+  whenBody();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) collect(); });
   mo.observe(document.documentElement, { childList: true });
-  for (const ms of [200, 800, 2000, 5000]) setTimeout(collect, ms);
+  for (const ms of [1500, 4000, 9000]) setTimeout(collect, ms);
   setTimeout(async () => {
     const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
     const last = get('box:upd', { at: 0, v: '' });
