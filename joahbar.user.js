@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.1
+// @version      0.1.2
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -9,12 +9,14 @@
 // @match        https://crack.wrtn.ai/*
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @connect      raw.githubusercontent.com
 // @run-at       document-idle
 // ==/UserScript==
 (function () {
   'use strict';
   if (document.getElementById('crack-box')) return;
 
+  const VER = '0.1.2', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
   const set = (k, v) => GM_setValue(k, JSON.stringify(v));
 
@@ -24,7 +26,7 @@
   const FIXED = 'button[aria-label="메시지 보내기"],#memo-note-inline,button[aria-haspopup="dialog"]:has(img[src*="/model-icon/"])';
   const isFixed = el => !!el.closest(FIXED) || !!el.querySelector?.(FIXED);
   const found = {}, hidden = new Map();
-  let open = false, pop = false, note = '';
+  let open = false, pop = false, note = '', help = false, newVer = '';
 
   const tops = () => [...document.body.children, ...document.documentElement.children].filter(h => h.shadowRoot && h.id !== 'crack-box');
   const at = path => { let root = document, el = null; for (let i = 0; i < path.length; i++) { el = root.querySelector(path[i]); if (!el) return null; if (i < path.length - 1) { root = el.shadowRoot; if (!root) return null; } } return { el, root }; };
@@ -125,6 +127,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .mv:disabled{opacity:.25;cursor:default}
 .grab{width:100%;margin-top:10px;padding:9px;border-radius:12px;background:var(--soft);color:var(--acc);font-size:12.5px;font-weight:600}
 .warn{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px}
+.q{font-size:13px;font-weight:700}
+.dot::before{content:'';position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;background:#e5484d}
+.how{padding-left:18px;display:grid;gap:6px;font-size:12.5px;line-height:1.5}
+.upd{display:block;margin-bottom:8px;padding:8px 10px;border-radius:10px;background:var(--acc);color:#fff;font-size:12.5px;font-weight:600;text-decoration:none;text-align:center}
 .note{color:var(--sub);font-size:11.5px;padding-top:8px;line-height:1.5}
 .banner{position:fixed;left:50%;top:16px;z-index:2147483001;transform:translate(-50%,-20px);opacity:0;pointer-events:none;padding:10px 16px;border-radius:999px;color:var(--fg);font-size:13px;font-weight:600;transition:transform .2s,opacity .2s}
 .banner small{color:var(--sub);font-weight:500;margin-left:6px}
@@ -139,13 +145,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   const draw = () => {
     const L = inDock().map(d => `<button class="ap${found[d.id] ? '' : ' wait'}" data-ext="${d.id}" data-name="${esc(d.name)}" aria-label="${esc(d.name)}">${ico(d.icon)}</button>`);
     dock.innerHTML = [...L, ...(L.length ? ['<i class="sep"></i>'] : []),
-      `<button class="ap add" data-add data-name="독에 넣기" aria-label="독에 넣기" aria-pressed="${pop}">+</button>`,
+      `<button class="ap add${newVer ? ' dot' : ''}" data-add data-name="독에 넣기" aria-label="독에 넣기" aria-pressed="${pop && !help}">+</button>`,
       `<button class="ap small pin" data-lock data-name="${lock ? '고정됨 · 누르면 풀려요' : '손잡이 고정하기'}" aria-label="손잡이 고정" aria-pressed="${lock}">📌</button>`,
-      `<button class="ap small" data-close data-name="접기" aria-label="접기">${pos.side === 'r' ? '›' : '‹'}</button>`].join('');
+      `<button class="ap small" data-close data-name="접기" aria-label="접기">${pos.side === 'r' ? '›' : '‹'}</button>`,
+      `<button class="ap small q" data-help data-name="쓰는 법" aria-label="쓰는 법" aria-pressed="${pop && help}">?</button>`].join('');
     popEl.classList.toggle('on', pop);
     if (!pop) { popEl.innerHTML = ''; return; }
+    if (help) { popEl.innerHTML = '<p class="ph">조아바 쓰는 법</p><ul class="how"><li>손잡이를 누르면 열려요 · 끌면 옮겨져요 · 📌로 고정</li><li><b>+</b>에서 독에 넣을 버튼을 켜요</li><li>목록에 없는 버튼은 <b>화면에서 버튼 골라 넣기</b></li><li>독 아이콘을 누르면 원래 버튼이 눌려요</li></ul><p class="note">조아바 ' + VER + '</p>'; return; }
     const ext = ALL().filter(d => found[d.id]), D = inDock();
-    popEl.innerHTML = '<p class="ph">독에 넣기</p>' + (note ? '<p class="warn">' + esc(note) + '</p>' : '') + '<p class="lab">넣을 수 있는 버튼</p>'
+    popEl.innerHTML = '<p class="ph">독에 넣기</p>' + (newVer ? '<a class="upd" href="' + RAW + '" target="_blank" rel="noopener">새 판 ' + esc(newVer) + ' · 업데이트</a>' : '') + (note ? '<p class="warn">' + esc(note) + '</p>' : '') + '<p class="lab">넣을 수 있는 버튼</p>'
       + (ext.length ? ext.map(d => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b><small>' + (pick.includes(d.id) ? '독에 있어요' : '원래 자리에 있어요') + '</small></span>' + '<button class="mv" data-rm="' + d.id + '" aria-label="목록에서 빼기">×</button>' + '<button class="sw" role="switch" aria-checked="' + pick.includes(d.id) + '" data-pk="' + d.id + '" aria-label="' + esc(d.name) + ' 독에 넣기"></button></div>').join('') : '<p class="note">알아본 확프가 아직 없어요</p>')
       + '<button class="grab" data-grab>＋ 화면에서 버튼 골라 넣기</button>'
       + (D.length > 1 ? '<p class="lab">독 순서</p>' + D.map((d, i) => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b></span><button class="mv" data-mv="' + d.id + '|-1" aria-label="위로"' + (i ? '' : ' disabled') + '>▲</button><button class="mv" data-mv="' + d.id + '|1" aria-label="아래로"' + (i < D.length - 1 ? '' : ' disabled') + '>▼</button></div>').join('') : '');
@@ -175,7 +183,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   };
 
   const place = () => { wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + '%'); hd.textContent = pos.side === 'r' ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
-  const setOpen = v => { open = v; if (!v) { pop = false; note = ''; } else collect(); tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
+  const setOpen = v => { open = v; if (!v) { pop = false; help = false; note = ''; } else collect(); tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
 
   { let st = null, moved = false;
     hd.addEventListener('pointerdown', e => { st = { x: e.clientX, y: e.clientY }; moved = false; if (!lock) hd.setPointerCapture(e.pointerId); });
@@ -191,7 +199,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     if (b.hasAttribute('data-close')) return setOpen(false);
     if (b.hasAttribute('data-lock')) { lock = !lock; set('box:lock', lock); place(); draw(); return; }
     if (b.dataset.ext) { if (!found[b.dataset.ext]) collect(); const el = found[b.dataset.ext]; if (!el) return; setOpen(false); el.click(); return; }
-    if (b.hasAttribute('data-add')) { pop = !pop; note = ''; collect(); draw(); }
+    if (b.hasAttribute('data-add')) { pop = !(pop && !help); help = false; note = ''; collect(); draw(); return; }
+    if (b.hasAttribute('data-help')) { pop = !(pop && help); help = pop; draw(); }
   });
   popEl.addEventListener('click', e => {
     const t = e.target.closest('[data-pk],[data-mv],[data-grab],[data-rm]'); if (!t) return;
@@ -211,4 +220,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   mo.observe(document.body, { childList: true });
   mo.observe(document.documentElement, { childList: true });
   for (const ms of [200, 800, 2000, 5000]) setTimeout(collect, ms);
+  setTimeout(async () => {
+    const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+    const last = get('box:upd', { at: 0, v: '' });
+    if (Date.now() - last.at < 12 * 3600e3) { if (last.v && newer(last.v, VER)) { newVer = last.v; draw(); } return; }
+    try { const t = await (await fetch(RAW + '?t=' + Date.now(), { cache: 'no-store' })).text(), v = (t.match(/@version\s+(\S+)/) || [])[1] || ''; set('box:upd', { at: Date.now(), v }); if (v && newer(v, VER)) { newVer = v; draw(); } } catch (_) {}
+  }, 3000);
 })();
