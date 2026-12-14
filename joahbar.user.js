@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.21
+// @version      0.1.22
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,7 +16,7 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.21', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.22', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
@@ -50,6 +50,14 @@
   };
   const autoScan = () => { const seen = new Set(custom.map(d => JSON.stringify(d.path))); let add = false; for (const el of floaters()) { let path; try { path = pathOf(el); } catch (_) { continue; } const k = JSON.stringify(path); if (seen.has(k)) continue; seen.add(k); custom = [...custom, { id: 'a' + Date.now().toString(36) + custom.length, icon: iconOf(el), name: nameOf(el), path }]; add = true; } if (add) set('box:custom', custom); };
   let lastScan = 0;
+  const hideSet = (id, sr, sel) => {
+    const cur = hidden.get(id);
+    if (cur && cur.sr === sr && (cur.sheet ? sr.adoptedStyleSheets.includes(cur.sheet) : cur.st?.parentNode === sr)) return;
+    hideClear(id); const rule = sel + '{display:none!important}';
+    try { const sh = new CSSStyleSheet(); sh.replaceSync(rule); sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, sh]; hidden.set(id, { sr, sheet: sh }); return; } catch (_) {}
+    const st = document.createElement('style'); st.dataset.crackBox = id; st.textContent = rule; sr.appendChild(st); hidden.set(id, { sr, st });
+  };
+  const hideClear = id => { const cur = hidden.get(id); if (!cur) return; if (cur.sheet) try { cur.sr.adoptedStyleSheets = cur.sr.adoptedStyleSheets.filter(x => x !== cur.sheet); } catch (_) {} cur.st?.remove(); hidden.delete(id); };
   const collect = () => {
     let changed = false;
     if (Date.now() - lastScan > 4000) { lastScan = Date.now(); try { autoScan(); } catch (_) {} }
@@ -60,9 +68,7 @@
       if (el && isFixed(el)) { custom = custom.filter(x => x.id !== d.id); set('box:custom', custom); pick = pick.filter(x => x !== d.id); set('box:pick', pick); docHide(); el = null; }
       if (!!el !== !!found[d.id] || (el && el !== found[d.id])) changed = true;
       found[d.id] = el;
-      const want = !!el && pick.includes(d.id) && hit.root !== document, st = hidden.get(d.id);
-      if (want && (!st || !st.isConnected || st.parentNode !== hit.root)) { st?.remove(); const n = document.createElement('style'); n.dataset.crackBox = d.id; n.textContent = tail(d) + '{display:none!important}'; hit.root.appendChild(n); hidden.set(d.id, n); }
-      if (!want && st) { st.remove(); hidden.delete(d.id); }
+      if (!!el && pick.includes(d.id) && hit.root !== document) hideSet(d.id, hit.root, tail(d)); else hideClear(d.id);
     }
     for (const d of ALL()) { const el = pick.includes(d.id) ? found[d.id] : null, w = watch.get(d.id); if (w && w.el === el) continue; w?.mo.disconnect(); watch.delete(d.id); if (!el) continue; const mo = new MutationObserver(() => { if (ping.has(d.id) || Date.now() - (mute[d.id] || 0) < 3000) return; ping.add(d.id); wrap.classList.add('ping'); draw(); }); mo.observe(el, { attributes: true, attributeFilter: ['class', 'data-state', 'aria-label', 'title'], childList: true, subtree: true }); watch.set(d.id, { el, mo }); }
     if (changed && open) draw();
@@ -232,7 +238,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   place();
   draw();
   collect();
-  const quickHide = n => { for (const d of ALL()) { if (!pick.includes(d.id) || d.path.length < 2) continue; let ok = false; try { ok = n.matches(d.path[0]); } catch (_) {} const go = (k = 0) => { const sr = n.shadowRoot; let inner = false; try { inner = !!sr?.querySelector(d.path[1]); } catch (_) {} if (!sr || (!ok && !inner)) { if (k < 20) setTimeout(() => go(k + 1), 25); return; } if (hidden.get(d.id)?.parentNode === sr) return; hidden.get(d.id)?.remove(); const st = document.createElement('style'); st.dataset.crackBox = d.id; st.textContent = d.path.length === 2 ? d.path[1] + '{display:none!important}' : ''; sr.appendChild(st); hidden.set(d.id, st); }; go(); } };
+  const quickHide = n => { for (const d of ALL()) { if (!pick.includes(d.id) || d.path.length < 2) continue; let ok = false; try { ok = n.matches(d.path[0]); } catch (_) {} const go = (k = 0) => { const sr = n.shadowRoot; let inner = false; try { inner = !!sr?.querySelector(d.path[1]); } catch (_) {} if (!sr || (!ok && !inner)) { if (k < 20) setTimeout(() => go(k + 1), 25); return; } hideSet(d.id, sr, d.path[d.path.length - 1]); }; go(); } };
   const mo = new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && n.id !== 'crack-box') quickHide(n); });
   mo.observe(document.documentElement, { childList: true });
   const whenBody = () => { if (document.body) { mo.observe(document.body, { childList: true }); for (const n of document.body.children) quickHide(n); collect(); } else setTimeout(whenBody, 30); };
