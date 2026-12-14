@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.12
+// @version      0.1.13
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,7 +16,7 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.12', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.13', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
   const set = (k, v) => GM_setValue(k, JSON.stringify(v));
 
@@ -80,7 +80,7 @@
 *{box-sizing:border-box;margin:0}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
 .glass{background:var(--solid);box-shadow:0 6px 20px rgba(20,16,40,.14),0 0 0 1px var(--line)}
-.handle{position:fixed;left:0;top:var(--y,50%);z-index:2147483000;width:14px;height:44px;margin-top:-22px;border-radius:0 9px 9px 0;color:var(--sub);font-size:12px;line-height:44px;text-align:center;opacity:.6;touch-action:none;cursor:grab;transition:opacity .15s,width .15s,transform .25s}
+.handle{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;position:fixed;left:0;top:var(--y,50%);z-index:2147483000;width:14px;height:44px;margin-top:-22px;border-radius:0 9px 9px 0;color:var(--sub);font-size:12px;line-height:44px;text-align:center;opacity:.6;touch-action:none;cursor:grab;transition:opacity .15s,width .15s,transform .25s}
 .lock .handle{cursor:pointer}
 @media (hover:hover){.handle:hover{opacity:1;width:18px}}
 .drag .handle{opacity:1;width:18px}
@@ -193,11 +193,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   const setOpen = v => { open = v; if (!v) { pop = false; help = false; note = ''; } tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
 
   { let st = null, moved = false;
-    let armT = 0, armed = false, t0 = 0;
-    const reset = () => { st = null; clearTimeout(armT); armed = false; wrap.classList.remove('drag'); };
+    let armT = 0, armed = false, t0 = 0, saveT = 0;
+    const reset = () => { if (st && moved) set('box:pos', pos); st = null; clearTimeout(armT); armed = false; moved = false; wrap.classList.remove('drag'); };
     hd.addEventListener('pointerdown', e => { st = { x: e.clientX, y: e.clientY }; moved = false; t0 = Date.now(); armed = !lock && e.pointerType === 'mouse'; clearTimeout(armT); if (!lock && !armed) armT = setTimeout(() => { armed = true; wrap.classList.add('drag'); navigator.vibrate?.(10); }, 400); try { hd.setPointerCapture(e.pointerId); } catch (_) {} });
-    hd.addEventListener('pointermove', e => { if (!st) return; const far = Math.hypot(e.clientX - st.x, e.clientY - st.y); if (!armed) { if (far > 10) { clearTimeout(armT); st.gone = true; } return; } if (!moved && far < 6) return; moved = true; wrap.classList.add('drag'); pos = { side: e.clientX > innerWidth / 2 ? 'r' : 'l', y: Math.round(Math.min(85, Math.max(15, e.clientY / innerHeight * 100))) }; place(); });
-    hd.addEventListener('pointerup', () => { if (!st) return; const tap = !moved && !st.gone && Date.now() - t0 < 400; const did = moved; reset(); if (did) set('box:pos', pos); else if (tap) setOpen(true); });
+    hd.addEventListener('pointermove', e => { if (!st) return; const far = Math.hypot(e.clientX - st.x, e.clientY - st.y); if (!armed) { if (far > 10) { clearTimeout(armT); st.gone = true; } return; } if (!moved && far < 6) return; moved = true; wrap.classList.add('drag'); pos = { side: e.clientX > innerWidth / 2 ? 'r' : 'l', y: Math.round(Math.min(85, Math.max(15, e.clientY / innerHeight * 100))) }; place(); clearTimeout(saveT); saveT = setTimeout(() => set('box:pos', pos), 300); });
+    hd.addEventListener('pointerup', () => { if (!st) return; const tap = !moved && !st.gone && Date.now() - t0 < 400; reset(); if (tap) setOpen(true); });
     hd.addEventListener('pointercancel', reset); }
 
   dock.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('[data-name]'); if (!b || pop) { tip.classList.remove('on'); return; } const r = b.getBoundingClientRect(); tip.textContent = b.dataset.name; tip.style.left = (pos.side === 'r' ? r.left - 14 : r.right + 14) + 'px'; tip.style.top = (r.top + r.height / 2) + 'px'; tip.classList.add('on'); });
