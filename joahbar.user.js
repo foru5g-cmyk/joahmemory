@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.13
+// @version      0.1.14
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -10,15 +10,15 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @connect      raw.githubusercontent.com
-// @run-at       document-idle
+// @run-at       document-start
 // ==/UserScript==
 (function () {
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.13', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
-  const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
-  const set = (k, v) => GM_setValue(k, JSON.stringify(v));
+  const VER = '0.1.14', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
+  const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
   let custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string');
   let pick = get('box:pick', []), order = get('box:order', []), pos = get('box:pos', { side: 'l', y: 50 }), lock = get('box:lock', false);
@@ -28,14 +28,14 @@
   const found = {}, hidden = new Map(), watch = new Map(), ping = new Set(), mute = {};
   let open = false, pop = false, note = '', help = false, newVer = '';
 
-  const tops = () => [...document.body.children, ...document.documentElement.children].filter(h => h.shadowRoot && h.id !== 'crack-box');
+  const tops = () => [...(document.body?.children || []), ...document.documentElement.children].filter(h => h.shadowRoot && h.id !== 'crack-box');
   const at = path => { let root = document, el = null; for (let i = 0; i < path.length; i++) { el = root.querySelector(path[i]); if (!el) return null; if (i < path.length - 1) { root = el.shadowRoot; if (!root) return null; } } return { el, root }; };
   const locate = d => { if (d.path) return at(d.path); const el = document.querySelector(d.sel); if (el) return { el, root: document }; for (const h of tops()) { const e = h.shadowRoot.querySelector(d.sel); if (e) return { el: e, root: h.shadowRoot }; } return null; };
   const tail = d => d.path ? d.path[d.path.length - 1] : d.sel;
 
   const hideCss = document.createElement('style');
   hideCss.dataset.crackBox = 'doc';
-  document.head.appendChild(hideCss);
+  (document.head || document.documentElement).appendChild(hideCss);
   const docHide = () => { const t = ALL().filter(d => pick.includes(d.id) && (d.sel || d.path.length === 1)).map(d => tail(d) + '{display:none!important}').join('\n'); if (hideCss.textContent !== t) hideCss.textContent = t; };
 
   const floaters = () => {
@@ -227,7 +227,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   collect();
   let soon = 0;
   const mo = new MutationObserver(() => { if (soon) return; soon = setTimeout(() => { soon = 0; collect(); }, 600); });
-  mo.observe(document.body, { childList: true });
+  const watchBody = () => { if (document.body) { mo.observe(document.body, { childList: true }); collect(); } else setTimeout(watchBody, 50); };
+  watchBody();
   mo.observe(document.documentElement, { childList: true });
   for (const ms of [200, 800, 2000, 5000]) setTimeout(collect, ms);
   setTimeout(async () => {
