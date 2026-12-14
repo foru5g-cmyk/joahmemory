@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.4
+// @version      0.1.5
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,7 +16,7 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.4', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.5', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
   const set = (k, v) => GM_setValue(k, JSON.stringify(v));
 
@@ -25,7 +25,8 @@
   const ALL = () => custom;
   const FIXED = 'button[aria-label="메시지 보내기"],#memo-note-inline,button[aria-haspopup="dialog"]:has(img[src*="/model-icon/"])';
   const isFixed = el => !!el.closest(FIXED) || !!el.querySelector?.(FIXED);
-  const found = {}, hidden = new Map(), watch = new Map(), ping = new Set(), mute = {};
+  const found = {}, hidden = new Map(), watch = new Map(), ping = new Set(), mute = {}, placed = new Map();
+  let openAt = 0;
   let open = false, pop = false, note = '', help = false, newVer = '';
 
   const tops = () => [...document.body.children, ...document.documentElement.children].filter(h => h.shadowRoot && h.id !== 'crack-box');
@@ -92,6 +93,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .ap[aria-pressed=true]{background:var(--soft)}
 .sv{display:grid;place-items:center;width:20px;height:20px;color:var(--fg)}
 .sv svg{width:100%;height:100%}
+.ap.live>*{visibility:hidden}
+.ap.live{background:none!important;transform:none!important}
 .ap.wait{opacity:.35}
 .ap img{width:22px;height:22px;border-radius:6px;object-fit:cover}
 .sep{width:20px;height:1px;background:var(--line);flex:none}
@@ -153,6 +156,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
       `<button class="ap small pin" data-lock data-name="${lock ? '고정됨 · 누르면 풀려요' : '손잡이 고정하기'}" aria-label="손잡이 고정" aria-pressed="${lock}">📌</button>`,
       `<button class="ap small" data-close data-name="접기" aria-label="접기">${pos.side === 'r' ? '›' : '‹'}</button>`,
       `<button class="ap small q" data-help data-name="쓰는 법" aria-label="쓰는 법" aria-pressed="${pop && help}">?</button>`].join('');
+    if (open) setTimeout(placeLive, Math.max(0, 340 - (Date.now() - openAt)));
     popEl.classList.toggle('on', pop);
     if (!pop) { popEl.innerHTML = ''; return; }
     if (help) { popEl.innerHTML = '<p class="ph">조아바 쓰는 법</p><ul class="how"><li>손잡이를 누르면 열려요 · 끌면 옮겨져요 · 📌로 고정</li><li><b>+</b>에서 독에 넣을 버튼을 켜요</li><li>목록에 없는 버튼은 <b>화면에서 버튼 골라 넣기</b></li><li>독 아이콘을 누르면 원래 버튼이 눌려요</li><li>확프에 새 알림이 오면 빨간 점이 떠요</li></ul><p class="note">조아바 ' + VER + '</p>'; return; }
@@ -187,7 +191,26 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   };
 
   const place = () => { wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + '%'); hd.textContent = pos.side === 'r' ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
-  const setOpen = v => { open = v; if (!v) { pop = false; help = false; note = ''; } else collect(); tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
+  const PROPS = ['position', 'left', 'top', 'right', 'bottom', 'margin', 'z-index'];
+  const topHost = el => { let h = el; while (h.getRootNode() !== document) h = h.getRootNode().host; return h; };
+  const unplace = () => { for (const [, x] of placed) { for (const k of PROPS) x.el.style.removeProperty(k); if (x.host !== x.el) { if (x.hz) x.host.style.setProperty('z-index', x.hz); else x.host.style.removeProperty('z-index'); } } placed.clear(); hideCss.disabled = false; for (const st of hidden.values()) st.disabled = false; };
+  const placeLive = () => {
+    if (!open) return;
+    hideCss.disabled = true; for (const st of hidden.values()) st.disabled = true;
+    for (const d of inDock()) {
+      const el = found[d.id], slot = dock.querySelector('[data-ext="' + d.id + '"]');
+      if (!el || !el.isConnected || !slot || el.closest('#__next')) continue;
+      const host = topHost(el), was = placed.get(d.id);
+      if (!was) placed.set(d.id, { el, host, hz: host !== el ? host.style.getPropertyValue('z-index') : '' });
+      if (host !== el) host.style.setProperty('z-index', '2147483001', 'important');
+      for (const [k, v] of [['position', 'fixed'], ['right', 'auto'], ['bottom', 'auto'], ['margin', '0'], ['z-index', '2147483001']]) el.style.setProperty(k, v, 'important');
+      const sr = slot.getBoundingClientRect(), er = el.getBoundingClientRect();
+      el.style.setProperty('left', Math.round(sr.left + (sr.width - er.width) / 2) + 'px', 'important');
+      el.style.setProperty('top', Math.round(sr.top + (sr.height - er.height) / 2) + 'px', 'important');
+      slot.classList.add('live');
+    }
+  };
+  const setOpen = v => { open = v; if (!v) { unplace(); pop = false; help = false; note = ''; } else { openAt = Date.now(); collect(); } tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
 
   { let st = null, moved = false;
     hd.addEventListener('pointerdown', e => { st = { x: e.clientX, y: e.clientY }; moved = false; if (!lock) hd.setPointerCapture(e.pointerId); });
@@ -215,7 +238,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     collect(); draw();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) setOpen(false); });
-  document.addEventListener('pointerdown', e => { if (open && !e.composedPath().includes(host)) setOpen(false); }, true);
+  document.addEventListener('pointerdown', e => {
+    if (!open) return; const path = e.composedPath(); if (path.includes(host)) return;
+    const hit = [...placed.entries()].find(([, x]) => path.includes(x.el));
+    if (hit) { mute[hit[0]] = Date.now(); ping.delete(hit[0]); wrap.classList.toggle('ping', ping.size > 0); document.addEventListener('click', () => setTimeout(() => setOpen(false), 0), { once: true, capture: true }); return; }
+    setOpen(false);
+  }, true);
+  addEventListener('resize', () => { if (open) placeLive(); });
 
   place();
   draw();
