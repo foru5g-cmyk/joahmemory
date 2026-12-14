@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.3
+// @version      0.1.4
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,7 +16,7 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.3', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.4', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
   const set = (k, v) => GM_setValue(k, JSON.stringify(v));
 
@@ -25,7 +25,7 @@
   const ALL = () => custom;
   const FIXED = 'button[aria-label="메시지 보내기"],#memo-note-inline,button[aria-haspopup="dialog"]:has(img[src*="/model-icon/"])';
   const isFixed = el => !!el.closest(FIXED) || !!el.querySelector?.(FIXED);
-  const found = {}, hidden = new Map();
+  const found = {}, hidden = new Map(), watch = new Map(), ping = new Set(), mute = {};
   let open = false, pop = false, note = '', help = false, newVer = '';
 
   const tops = () => [...document.body.children, ...document.documentElement.children].filter(h => h.shadowRoot && h.id !== 'crack-box');
@@ -64,6 +64,7 @@
       if (want && (!st || !st.isConnected || st.parentNode !== hit.root)) { st?.remove(); const n = document.createElement('style'); n.dataset.crackBox = d.id; n.textContent = tail(d) + '{display:none!important}'; hit.root.appendChild(n); hidden.set(d.id, n); }
       if (!want && st) { st.remove(); hidden.delete(d.id); }
     }
+    for (const d of ALL()) { const el = pick.includes(d.id) ? found[d.id] : null, w = watch.get(d.id); if (w && w.el === el) continue; w?.mo.disconnect(); watch.delete(d.id); if (!el) continue; const mo = new MutationObserver(() => { if (ping.has(d.id) || Date.now() - (mute[d.id] || 0) < 3000) return; ping.add(d.id); wrap.classList.add('ping'); draw(); }); mo.observe(el, { attributes: true, attributeFilter: ['class', 'data-state', 'aria-label', 'title'], childList: true, subtree: true, characterData: true }); watch.set(d.id, { el, mo }); }
     if (changed && open) draw();
   };
   docHide();
@@ -128,6 +129,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .grab{width:100%;margin-top:10px;padding:9px;border-radius:12px;background:var(--soft);color:var(--acc);font-size:12.5px;font-weight:600}
 .warn{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px}
 .q{font-size:13px;font-weight:700}
+.ping .handle::after{content:'';position:absolute;top:6px;right:3px;width:6px;height:6px;border-radius:50%;background:#e5484d}
+.r.ping .handle::after{right:auto;left:3px}
+.handle{position:fixed}
 .dot::before{content:'';position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;background:#e5484d}
 .how{padding-left:18px;display:grid;gap:6px;font-size:12.5px;line-height:1.5}
 .upd{display:block;margin-bottom:8px;padding:8px 10px;border-radius:10px;background:var(--acc);color:#fff;font-size:12.5px;font-weight:600;text-decoration:none;text-align:center}
@@ -143,7 +147,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   const inDock = () => ALL().filter(d => pick.includes(d.id)).sort((a, b) => { const i = order.indexOf(a.id), j = order.indexOf(b.id); return (i < 0 ? 1e9 : i) - (j < 0 ? 1e9 : j); });
 
   const draw = () => {
-    const L = inDock().map(d => `<button class="ap${found[d.id] ? '' : ' wait'}" data-ext="${d.id}" data-name="${esc(d.name)}" aria-label="${esc(d.name)}">${ico(d.icon)}</button>`);
+    const L = inDock().map(d => `<button class="ap${found[d.id] ? '' : ' wait'}${ping.has(d.id) ? ' dot' : ''}" data-ext="${d.id}" data-name="${esc(d.name)}" aria-label="${esc(d.name)}">${ico(d.icon)}</button>`);
     dock.innerHTML = [...L, ...(L.length ? ['<i class="sep"></i>'] : []),
       `<button class="ap add${newVer ? ' dot' : ''}" data-add data-name="독에 넣기" aria-label="독에 넣기" aria-pressed="${pop && !help}">+</button>`,
       `<button class="ap small pin" data-lock data-name="${lock ? '고정됨 · 누르면 풀려요' : '손잡이 고정하기'}" aria-label="손잡이 고정" aria-pressed="${lock}">📌</button>`,
@@ -151,7 +155,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
       `<button class="ap small q" data-help data-name="쓰는 법" aria-label="쓰는 법" aria-pressed="${pop && help}">?</button>`].join('');
     popEl.classList.toggle('on', pop);
     if (!pop) { popEl.innerHTML = ''; return; }
-    if (help) { popEl.innerHTML = '<p class="ph">조아바 쓰는 법</p><ul class="how"><li>손잡이를 누르면 열려요 · 끌면 옮겨져요 · 📌로 고정</li><li><b>+</b>에서 독에 넣을 버튼을 켜요</li><li>목록에 없는 버튼은 <b>화면에서 버튼 골라 넣기</b></li><li>독 아이콘을 누르면 원래 버튼이 눌려요</li></ul><p class="note">조아바 ' + VER + '</p>'; return; }
+    if (help) { popEl.innerHTML = '<p class="ph">조아바 쓰는 법</p><ul class="how"><li>손잡이를 누르면 열려요 · 끌면 옮겨져요 · 📌로 고정</li><li><b>+</b>에서 독에 넣을 버튼을 켜요</li><li>목록에 없는 버튼은 <b>화면에서 버튼 골라 넣기</b></li><li>독 아이콘을 누르면 원래 버튼이 눌려요</li><li>확프에 새 알림이 오면 빨간 점이 떠요</li></ul><p class="note">조아바 ' + VER + '</p>'; return; }
     const ext = ALL().filter(d => found[d.id]), D = inDock();
     popEl.innerHTML = '<p class="ph">독에 넣기</p>' + (newVer ? '<a class="upd" href="' + RAW + '" target="_blank" rel="noopener">새 판 ' + esc(newVer) + ' · 업데이트</a>' : '') + (note ? '<p class="warn">' + esc(note) + '</p>' : '') + '<p class="lab">넣을 수 있는 버튼</p>'
       + (ext.length ? ext.map(d => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b><small>' + (pick.includes(d.id) ? '독에 있어요' : '원래 자리에 있어요') + '</small></span>' + '<button class="mv" data-rm="' + d.id + '" aria-label="목록에서 빼기">×</button>' + '<button class="sw" role="switch" aria-checked="' + pick.includes(d.id) + '" data-pk="' + d.id + '" aria-label="' + esc(d.name) + ' 독에 넣기"></button></div>').join('') : '<p class="note">알아본 확프가 아직 없어요</p>')
@@ -198,7 +202,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     tip.classList.remove('on');
     if (b.hasAttribute('data-close')) return setOpen(false);
     if (b.hasAttribute('data-lock')) { lock = !lock; set('box:lock', lock); place(); draw(); return; }
-    if (b.dataset.ext) { if (!found[b.dataset.ext]?.isConnected) collect(); const el = found[b.dataset.ext]; if (!el) return; setOpen(false); el.click(); return; }
+    if (b.dataset.ext) { mute[b.dataset.ext] = Date.now(); ping.delete(b.dataset.ext); wrap.classList.toggle('ping', ping.size > 0); if (!found[b.dataset.ext]?.isConnected) collect(); const el = found[b.dataset.ext]; if (!el) return; setOpen(false); el.click(); return; }
     if (b.hasAttribute('data-add')) { pop = !(pop && !help); help = false; note = ''; collect(); draw(); return; }
     if (b.hasAttribute('data-help')) { pop = !(pop && help); help = pop; draw(); }
   });
