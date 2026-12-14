@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.11
+// @version      0.1.12
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -16,7 +16,7 @@
   'use strict';
   if (document.getElementById('crack-box')) return;
 
-  const VER = '0.1.11', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.12', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { return JSON.parse(GM_getValue(k, JSON.stringify(d))); } catch (_) { return d; } };
   const set = (k, v) => GM_setValue(k, JSON.stringify(v));
 
@@ -84,8 +84,6 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .lock .handle{cursor:pointer}
 @media (hover:hover){.handle:hover{opacity:1;width:18px}}
 .drag .handle{opacity:1;width:18px}
-.handle::before{content:'';position:absolute;top:-14px;bottom:-14px;left:0;right:-22px}
-.r .handle::before{left:-22px;right:0}
 @media (pointer:coarse){.handle{width:20px;height:60px;margin-top:-30px;line-height:60px;font-size:14px;opacity:.8}}
 .drag .handle{cursor:grabbing;transition:none}
 .open .handle{transform:translateX(-100%);opacity:0;pointer-events:none}
@@ -160,7 +158,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
       `<button class="ap small q" data-help data-name="쓰는 법" aria-label="쓰는 법" aria-pressed="${pop && help}">?</button>`].join('');
     popEl.classList.toggle('on', pop);
     if (!pop) { popEl.innerHTML = ''; return; }
-    if (help) { popEl.innerHTML = '<p class="ph">조아바 쓰는 법</p><ul class="how"><li>손잡이를 누르면 열려요 · 끌면 옮겨져요 · 📌로 고정</li><li><b>+</b>에서 독에 넣을 버튼을 켜요</li><li>목록에 없는 버튼은 <b>화면에서 버튼 골라 넣기</b></li><li>독 아이콘을 누르면 원래 버튼이 눌려요</li><li>확프에 새 알림이 오면 빨간 점이 떠요</li></ul><p class="note">조아바 ' + VER + '</p>'; return; }
+    if (help) { popEl.innerHTML = '<p class="ph">조아바 쓰는 법</p><ul class="how"><li>손잡이를 톡 누르면 열려요 · 꾹 누른 채 끌면 옮겨져요 · 📌로 고정</li><li><b>+</b>에서 독에 넣을 버튼을 켜요</li><li>목록에 없는 버튼은 <b>화면에서 버튼 골라 넣기</b></li><li>독 아이콘을 누르면 원래 버튼이 눌려요</li><li>확프에 새 알림이 오면 빨간 점이 떠요</li></ul><p class="note">조아바 ' + VER + '</p>'; return; }
     const ext = ALL().filter(d => found[d.id]), D = inDock();
     popEl.innerHTML = '<p class="ph">독에 넣기</p>' + (newVer ? '<a class="upd" href="' + RAW + '" target="_blank" rel="noopener">새 판 ' + esc(newVer) + ' · 업데이트</a>' : '') + (note ? '<p class="warn">' + esc(note) + '</p>' : '') + '<p class="lab">넣을 수 있는 버튼</p>'
       + (ext.length ? ext.map(d => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b><small>' + (pick.includes(d.id) ? '독에 있어요' : '원래 자리에 있어요') + '</small></span>' + '<button class="mv" data-rm="' + d.id + '" aria-label="목록에서 빼기">×</button>' + '<button class="sw" role="switch" aria-checked="' + pick.includes(d.id) + '" data-pk="' + d.id + '" aria-label="' + esc(d.name) + ' 독에 넣기"></button></div>').join('') : '<p class="note">알아본 확프가 아직 없어요</p>')
@@ -195,10 +193,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   const setOpen = v => { open = v; if (!v) { pop = false; help = false; note = ''; } tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
 
   { let st = null, moved = false;
-    hd.addEventListener('pointerdown', e => { st = { x: e.clientX, y: e.clientY }; moved = false; if (!lock) hd.setPointerCapture(e.pointerId); });
-    hd.addEventListener('pointermove', e => { if (!st || lock) return; if (!moved && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 6) return; moved = true; wrap.classList.add('drag'); pos = { side: e.clientX > innerWidth / 2 ? 'r' : 'l', y: Math.round(Math.min(85, Math.max(15, e.clientY / innerHeight * 100))) }; place(); });
-    hd.addEventListener('pointerup', () => { if (!st) return; st = null; wrap.classList.remove('drag'); if (moved) set('box:pos', pos); else setOpen(true); });
-    hd.addEventListener('pointercancel', () => { st = null; wrap.classList.remove('drag'); }); }
+    let armT = 0, armed = false, t0 = 0;
+    const reset = () => { st = null; clearTimeout(armT); armed = false; wrap.classList.remove('drag'); };
+    hd.addEventListener('pointerdown', e => { st = { x: e.clientX, y: e.clientY }; moved = false; t0 = Date.now(); armed = !lock && e.pointerType === 'mouse'; clearTimeout(armT); if (!lock && !armed) armT = setTimeout(() => { armed = true; wrap.classList.add('drag'); navigator.vibrate?.(10); }, 400); try { hd.setPointerCapture(e.pointerId); } catch (_) {} });
+    hd.addEventListener('pointermove', e => { if (!st) return; const far = Math.hypot(e.clientX - st.x, e.clientY - st.y); if (!armed) { if (far > 10) { clearTimeout(armT); st.gone = true; } return; } if (!moved && far < 6) return; moved = true; wrap.classList.add('drag'); pos = { side: e.clientX > innerWidth / 2 ? 'r' : 'l', y: Math.round(Math.min(85, Math.max(15, e.clientY / innerHeight * 100))) }; place(); });
+    hd.addEventListener('pointerup', () => { if (!st) return; const tap = !moved && !st.gone && Date.now() - t0 < 400; const did = moved; reset(); if (did) set('box:pos', pos); else if (tap) setOpen(true); });
+    hd.addEventListener('pointercancel', reset); }
 
   dock.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('[data-name]'); if (!b || pop) { tip.classList.remove('on'); return; } const r = b.getBoundingClientRect(); tip.textContent = b.dataset.name; tip.style.left = (pos.side === 'r' ? r.left - 14 : r.right + 14) + 'px'; tip.style.top = (r.top + r.height / 2) + 'px'; tip.classList.add('on'); });
   dock.addEventListener('pointerleave', () => tip.classList.remove('on'));
