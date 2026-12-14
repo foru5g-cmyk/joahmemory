@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.32
+// @version      0.1.33
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -17,7 +17,7 @@
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.32', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.33', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
@@ -26,7 +26,8 @@
   { const seen = new Set(); custom = custom.filter(x => { const k = JSON.stringify(x.path); if (seen.has(k)) return false; seen.add(k); return true; }); pick = pick.filter(id => custom.some(x => x.id === id)); }
   const ALL = () => custom;
   const inputBox = () => { const send = [...document.querySelectorAll('button[aria-label="메시지 보내기"]')].find(b => b.offsetParent); let n = send; while (n && n !== document.body) { if (n.querySelector('textarea,[contenteditable="true"]')) return n; n = n.parentElement; } return null; };
-  const notOk = el => { if (!el.closest('#__next')) return false; const box = inputBox(); return !box || !box.contains(el) || !!el.closest('textarea,[contenteditable="true"]'); };
+  const inHead = el => { const h = document.querySelector('button[aria-label="메시지 검색"]')?.parentElement?.parentElement, b = el.closest('button,[role="button"]'); return !!(h && b && h.contains(b) && !/^(메시지 검색|사이드 패널 열기)$/.test(b.getAttribute('aria-label') || '') && !/typo-|hover:bg-accent/.test(String(b.className))); };
+  const notOk = el => { if (!el.closest('#__next') || inHead(el)) return false; const box = inputBox(); return !box || !box.contains(el) || !!el.closest('textarea,[contenteditable="true"]'); };
   const isFixed = el => { const b = el.closest('button'); return !!(el.closest('#memo-note-inline,button[aria-label="메시지 보내기"]') || (b && b.getAttribute('aria-haspopup') === 'dialog' && b.querySelector('img[src*="/model-icon/"]'))); };
   const found = {}, hidden = new Map(), watch = new Map(), ping = new Set(), mute = {};
   let open = false, pop = false, note = '', help = false, newVer = '';
@@ -37,14 +38,16 @@
   const locate = d => { if (d.path) return at(d.path); const el = document.querySelector(d.sel); if (el) return { el, root: document }; for (const h of tops()) { const e = h.shadowRoot.querySelector(d.sel); if (e) return { el: e, root: h.shadowRoot }; } return null; };
   const tail = d => d.path ? d.path[d.path.length - 1] : d.sel;
 
+  const HIDE = '{display:none!important;visibility:hidden!important;position:fixed!important;left:-9999px!important;width:0!important;height:0!important;opacity:0!important;pointer-events:none!important}';
   const hideCss = document.createElement('style');
   hideCss.dataset.crackBox = 'doc';
   (document.head || document.documentElement).appendChild(hideCss);
-  const docHide = () => { const t = ALL().filter(d => pick.includes(d.id) && (d.sel || d.path.length === 1)).map(d => tail(d) + '{display:none!important}').join('\n'); if (hideCss.textContent !== t) hideCss.textContent = t; };
+  const docHide = () => { const t = ALL().filter(d => pick.includes(d.id) && (d.sel || d.path.length === 1)).map(d => tail(d) + HIDE).join('\n'); if (hideCss.textContent !== t) hideCss.textContent = t; };
 
   const floaters = () => {
     const out = [];
     for (const r of [document, ...tops().filter(h => h.id !== 'memo-note-host').map(h => h.shadowRoot)]) for (const el of r.querySelectorAll('button,[role=button]')) {
+      if (el.closest('#__next') && inHead(el)) { out.push(el); continue; }
       if (el.closest('#__next,#memo-note-host,[data-radix-popper-content-wrapper],[data-radix-portal],[role=dialog],[role=tooltip],[role=alert],[role=status],[aria-live],[data-sonner-toaster]')) continue;
       const tx = (el.getAttribute('aria-label') || el.innerText || '').trim(); if (tx.length > 24 || /[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/.test(tx)) continue;
       const b = el.getBoundingClientRect(); if (!b.width || b.width > 140 || b.height > 90) continue;
@@ -59,14 +62,14 @@
   const hideSet = (id, sr, sel) => {
     const cur = hidden.get(id);
     if (cur && cur.sr === sr && (cur.sheet ? sr.adoptedStyleSheets.includes(cur.sheet) : cur.st?.parentNode === sr)) return;
-    hideClear(id); const rule = sel + '{display:none!important}';
+    hideClear(id); const rule = sel + HIDE;
     try { const sh = new CSSStyleSheet(); sh.replaceSync(rule); sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, sh]; hidden.set(id, { sr, sheet: sh }); return; } catch (_) {}
     const st = document.createElement('style'); st.dataset.crackBox = id; st.textContent = rule; sr.appendChild(st); hidden.set(id, { sr, st });
   };
   const hideClear = id => { const cur = hidden.get(id); if (!cur) return; if (cur.sheet) try { cur.sr.adoptedStyleSheets = cur.sr.adoptedStyleSheets.filter(x => x !== cur.sheet); } catch (_) {} cur.st?.remove(); hidden.delete(id); };
   const shownWhile = (d, fn) => {
     const cur = hidden.get(d.id), doc = d.sel || d.path.length === 1;
-    if (doc) { const keep = hideCss.textContent; hideCss.textContent = ALL().filter(x => x.id !== d.id && tail(x) !== tail(d) && pick.includes(x.id) && (x.sel || x.path.length === 1)).map(x => tail(x) + '{display:none!important}').join('\n'); try { fn(); } finally { hideCss.textContent = keep; } return; }
+    if (doc) { const keep = hideCss.textContent; hideCss.textContent = ALL().filter(x => x.id !== d.id && tail(x) !== tail(d) && pick.includes(x.id) && (x.sel || x.path.length === 1)).map(x => tail(x) + HIDE).join('\n'); try { fn(); } finally { hideCss.textContent = keep; } return; }
     if (cur?.sheet) { const sr = cur.sr; sr.adoptedStyleSheets = sr.adoptedStyleSheets.filter(x => x !== cur.sheet); try { fn(); } finally { sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, cur.sheet]; } return; }
     if (cur?.st) { cur.st.disabled = true; try { fn(); } finally { cur.st.disabled = false; } return; }
     fn();
