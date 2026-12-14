@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.248
+// @version      6.0.249
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -11605,7 +11605,8 @@ let box = box0.parentElement;
 for (let i = 0; i < 8 && box; i++, box = box.parentElement) {
 const btns = [...box.querySelectorAll('button')].filter(b => b !== inlineBtn && b.offsetParent !== null && !host.contains(b) && !floatingIn(b, box));
 if (btns.length < 3) continue;
-const send = btns.filter(b => b.querySelector(SEND_ICON)).pop() || btns.reduce((best, b) => {
+const sendEl = [...document.querySelectorAll('button[aria-label="메시지 보내기"]')].find(b => b.offsetParent !== null); if (sendEl && !box.contains(sendEl)) continue; const named = sendEl || null;
+const send = named || btns.filter(b => b.querySelector(SEND_ICON)).pop() || btns.reduce((best, b) => {
 const r = b.getBoundingClientRect(), br = best.getBoundingClientRect();
 return r.right > br.right + 1 || (Math.abs(r.right - br.right) <= 1 && r.bottom > br.bottom) ? b : best;
 });
@@ -11621,7 +11622,7 @@ if (!chatIdFromPath()) { inlineBtn.remove(); return; }
 const kids = [...anchor.children].filter(k => k !== inlineBtn && (k.matches?.('button') || k.querySelector?.('button'))), last = kids[kids.length - 1];
 const [box, before] = !anchor.matches('button') && kids.length >= 2 && last ? [anchor, last] : [anchor.parentElement, anchor];
 let gap = 0; for (let n = inlineBtn.nextElementSibling; n && n !== before && gap < 3; n = n.nextElementSibling) gap++;
-if (!inlineBtn.isConnected || !(box.contains(inlineBtn) || box.parentElement?.contains(inlineBtn))) { box.insertBefore(inlineBtn, before); inlineBtn.style.margin = '0 4px 0 auto'; }
+if (!inlineBtn.isConnected || inlineBtn.parentElement !== box) { box.insertBefore(inlineBtn, before); inlineBtn.style.margin = '0 4px 0 auto'; }
 } }
 }
 let placeTimer = null;
