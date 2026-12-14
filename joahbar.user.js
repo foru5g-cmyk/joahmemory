@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.33
+// @version      0.1.34
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -17,7 +17,7 @@
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.33', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.34', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
@@ -26,7 +26,7 @@
   { const seen = new Set(); custom = custom.filter(x => { const k = JSON.stringify(x.path); if (seen.has(k)) return false; seen.add(k); return true; }); pick = pick.filter(id => custom.some(x => x.id === id)); }
   const ALL = () => custom;
   const inputBox = () => { const send = [...document.querySelectorAll('button[aria-label="메시지 보내기"]')].find(b => b.offsetParent); let n = send; while (n && n !== document.body) { if (n.querySelector('textarea,[contenteditable="true"]')) return n; n = n.parentElement; } return null; };
-  const inHead = el => { const h = document.querySelector('button[aria-label="메시지 검색"]')?.parentElement?.parentElement, b = el.closest('button,[role="button"]'); return !!(h && b && h.contains(b) && !/^(메시지 검색|사이드 패널 열기)$/.test(b.getAttribute('aria-label') || '') && !/typo-|hover:bg-accent/.test(String(b.className))); };
+  const inHead = el => { const h = document.querySelector('button[aria-label="메시지 검색"]')?.parentElement?.parentElement, b = el.closest('button,[role="button"]'); return !!(h && b && h.contains(b) && !/^(메시지 검색|사이드 패널 열기)$/.test(b.getAttribute('aria-label') || '') && !/typo-|hover:bg-accent/.test(String(b.className)) && (b.innerText || '').trim().length <= 4 && !b.querySelector('h1,h2,h3,a[href]') && !b.closest('a[href]')); };
   const notOk = el => { if (!el.closest('#__next') || inHead(el)) return false; const box = inputBox(); return !box || !box.contains(el) || !!el.closest('textarea,[contenteditable="true"]'); };
   const isFixed = el => { const b = el.closest('button'); return !!(el.closest('#memo-note-inline,button[aria-label="메시지 보내기"]') || (b && b.getAttribute('aria-haspopup') === 'dialog' && b.querySelector('img[src*="/model-icon/"]'))); };
   const found = {}, hidden = new Map(), watch = new Map(), ping = new Set(), mute = {};
