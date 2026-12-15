@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.250
+// @version      6.0.251
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -5716,7 +5716,7 @@ return sheetBox('AI · 정리', SHEET_Q('AI · 정리', [...(how ? [how] : []), 
       ${sRow('ETC 모델', `<select data-set="etcModel">${etcOpts()}</select>`, '키를 넣은 회사 모델만 나와요')}
       </details></div><div${tab === 'sum' ? '' : ' inert'}>
       ${sRow('정리 주기', `<select data-out="cyclepick">${CYCLES.map(c => opt(c, `${c}턴마다`, cycle)).join('')}</select>`)}
-      ${sceneOn ? sRow('채팅에 넣기', sw('inject', injectOn)) + sRow('자동 정리', sw('autosum', autoSumOn)) + sRow('AI로 한 번 더 고르기', sw('injai', injSet.ai === 'on', injSet.ai === 'on' ? 'off' : 'on'), '떠올린 기억이 장면에 맞는지 AI가 봐요') + sRow('장기기억 자동 지우기', sw('ltmwipe', ltmWipeOn), '정리할 때 크랙 카드를 지워요 · 못 되돌려요') + sRow('단기 기억·관계도·목표도 지우기', sw('sumwipe', sumWipeOn), '크랙이 요약 메모리를 새로 쓰면 그 턴에 바로 지워요 · 목표는 지우는 대신 점 하나로 비워 둬요(크랙이 그때만 지우게 해 줘요) · 예전에 잠긴 칸은 못 지울 수 있어요 · 못 되돌려요') : sRow('줄인 사건 묻기', '<input type="checkbox" class="switch" data-set="ltmAsk">', '짧아진 사건을 장기기억에 넣을지 물어요')}</div></div>`);
+      ${sceneOn ? sRow('채팅에 넣기', sw('inject', injectOn)) + sRow('자동 정리', sw('autosum', autoSumOn)) + sRow('AI로 한 번 더 고르기', sw('injai', injSet.ai === 'on', injSet.ai === 'on' ? 'off' : 'on'), '떠올린 기억이 장면에 맞는지 AI가 봐요') + sRow('장기기억 자동 지우기', sw('ltmwipe', ltmWipeOn), '정리할 때 크랙 카드를 지워요 · 못 되돌려요<br><button type="button" class="linkbtn" data-act="k3open">남길 장면 정하기 ›</button>') + sRow('단기 기억·관계도·목표도 지우기', sw('sumwipe', sumWipeOn), '크랙이 요약 메모리를 새로 쓰면 그 턴에 바로 지워요 · 목표는 지우는 대신 점 하나로 비워 둬요(크랙이 그때만 지우게 해 줘요) · 예전에 잠긴 칸은 못 지울 수 있어요 · 못 되돌려요') : sRow('줄인 사건 묻기', '<input type="checkbox" class="switch" data-set="ltmAsk">', '짧아진 사건을 장기기억에 넣을지 물어요')}</div></div>`);
 }
 root.addEventListener('toggle', e => { if (e.target.dataset?.k === 'gsguide') nav.gsGuide = e.target.open; }, true);
 var tlOld = null;
@@ -7658,16 +7658,17 @@ if (back && items.length) { await refresh(); if (nav.gsOn) gsSave(true); }
 } catch (e) { toast('되살리기 실패 · ' + errMsg(e), 'err'); }
 finally { busyOff(); render(); ltmLoad(); }
 }
-async function ltmSweep(chatId, keep = new Set()) { let n = 0;
-for (let i = 0; i < 25; i++) { const list = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=longTerm&orderBy=newest&filter=all'))?.data?.summaries || []).map(x => ({ id: String(x.id || x._id || ''), title: String(x.title || '') })).filter(x => x.id && !keep.has(x.title)); if (!list.length) break;
+async function ltmSweep(chatId, keep = new Set(), keepUser = false) { let n = 0;
+for (let i = 0; i < 25; i++) { const list = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=longTerm&orderBy=newest&filter=all'))?.data?.summaries || []).map(x => ({ id: String(x.id || x._id || ''), title: String(x.title || ''), by: String(x.createdBy || '') })).filter(x => x.id && !keep.has(x.title) && !(keepUser && x.by === 'user')); if (!list.length) break;
 for (let k = 0; k < list.length; k += 5) await Promise.all(list.slice(k, k + 5).map(x => crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(x.id)))); n += list.length; }
 return n; }
 function sumWipe(say, newOnly) { return sumWipe.p = (sumWipe.p || Promise.resolve()).then(() => sumWipe0(say, newOnly)).catch(() => {}); }
 async function sumWipe0(say = false, newOnly = false) {
-const chatId = chatIdFromPath(); if (!sumWipeOn || !sceneOn || !chatId || sumWipe.busy) return;
+const chatId = chatIdFromPath(); if ((!sumWipeOn && !(ltmWipeOn && newOnly)) || !sceneOn || !chatId || sumWipe.busy) return;
 sumWipe.busy = true; const res = [];
-try { for (const [type, name] of [['shortTerm', '단기 기억'], ['relationship', '관계도'], ['goal', '목표']]) { let n = 0, why = '';
-for (let i = 0; i < 25 && !why; i++) { const ids = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=' + type + '&orderBy=newest&filter=all'))?.data?.summaries || []).filter(x => (!newOnly || x.isNew) && (x.id || x._id) && !(type === 'goal' && x.summary === '.')); if (!ids.length) break;
+try { const k3 = ltmWipeOn && newOnly && (await k3Get(chatId, 'keep3')).on;
+for (const [type, name] of [...(sumWipeOn ? [['shortTerm', '단기 기억'], ['relationship', '관계도'], ['goal', '목표']] : []), ...(k3 ? [['longTerm', '장기기억']] : [])]) { let n = 0, why = '';
+for (let i = 0; i < 25 && !why; i++) { const ids = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=' + type + '&orderBy=newest&filter=all'))?.data?.summaries || []).filter(x => (!newOnly || x.isNew) && (x.id || x._id) && !(type === 'goal' && x.summary === '.') && !(type === 'longTerm' && x.createdBy === 'user')); if (!ids.length) break;
 for (let k = 0; k < ids.length && !why; k += 5) for (const r of await Promise.allSettled(ids.slice(k, k + 5).map(x => crack(type === 'goal' ? 'PATCH' : 'DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(x.id || x._id), type === 'goal' ? { title: x.title, summary: '.' } : undefined)))) { if (r.status === 'fulfilled') n++; else why = errMsg(r.reason); } }
 if (n || (why && !newOnly)) res.push(name + ' ' + n + (type === 'goal' ? '개 비움' : '개 지움') + (why ? '(나머지는 크랙이 안 받아 줌 · ' + String(why).slice(0, 60) + ')' : '')); }
 if (res.length) logErr('요약 메모리', res.join(' · '), chatId); { const turn = sumWipe.seen?.size || 0; if (newOnly && res.length && sumWipe.said !== turn) { sumWipe.said = turn; const b = out('sumbox'); if (b) { b.innerHTML = `<b>크랙 요약 메모리를 지웠어요</b><small>${esc(res.map(x => x.replace(/ [지비]움/, '')).join(' · '))}</small>`; b.classList.add('on'); clearTimeout(sumWipe.box); sumWipe.box = setTimeout(() => b.classList.remove('on'), 3000); } } }
@@ -7678,7 +7679,7 @@ async function ltmWipe() {
 const chatId = chatIdFromPath(); if (!ltmWipeOn || !sceneOn || !chatId || ltmWipe.busy) return;
 ltmWipe.busy = true;
 try { let orig = []; try { orig = JSON.parse(String(await getValue('ltmorig:' + chatId, '') || '[]')) || []; } catch (_) {}
-await ltmSweep(chatId, new Set(orig.filter(o => o.items?.length).map(o => o.title)));
+await ltmSweep(chatId, new Set(orig.filter(o => o.items?.length).map(o => o.title)), (await k3Get(chatId, 'keep3')).on);
 } catch (e) { logErr('장기기억', '자동 지우기 실패 · ' + e.message, chatId); } finally { ltmWipe.busy = false; }
 }
 async function ltmWipeAll() {
@@ -7692,6 +7693,53 @@ if (ltmOrig.length) { ltmOrig = []; await setValue('ltmorig:' + chatId, '[]'); }
 toast(n ? n + '장 지웠어요' + (items.length ? ' · 사건 ' + items.length + '개를 노트에 되살렸어요' : '') : '지울 카드가 없어요', n ? 'ok' : 'info', 3500);
 if (items.length) { await refresh(); if (nav.gsOn) gsSave(true); }
 } catch (e) { toast('지우기 실패 · ' + errMsg(e), 'err'); logErr('장기기억', '모두 지우기 실패 · ' + e.message, chatId); } finally { ltmWipe.busy = false; }
+}
+const K3_MARK = '⁠', K3_REC = /고백|사귀|연인|결혼|혼인|약혼|임신|출산|이별|헤어|이혼|죽|사망|처음|첫 |약속|계약|키스|동거|이사|화해|다툼|싸움|본명|승급/, k3T = t => String(t || '').split(K3_MARK).join('');
+let keepSt = null;
+const k3Events = () => itemBlocks(splitSections(noteMemory()).find(x => x.key === '날짜로그')?.body || '').items.filter(it => !it.del).map(it => ({ key: itemKey(it.key), name: String(it.key).trim(), text: it.lines.slice(1).filter(l => !PROOF_LINE.test(l)).map(l => l.replace(/^\s*[-•+]\s*/, '').trim()).filter(Boolean).join(' ') })).filter(c => c.text);
+const k3Line = (c, n = 110) => { const [d, t0] = ltmSplit(c), sum = /\(요약\)/.test(t0), t = t0.replace(/\s*\(요약\)\s*$/, '').trim(); return ltmFit((d ? d + ' ' : '') + (sum || !t ? c.text : t), n); };
+function k3Plan(ev, picks) {
+const user = etcUsers()[0] || '', on = ev.filter(c => picks[c.key]), pins = on.filter(c => picks[c.key] === 2), stars = on.filter(c => picks[c.key] !== 2), cards = [];
+for (const c of pins) { const [d, t] = ltmSplit(c); cards.push({ kind: 2, n: 1, title: ltmFitTitle(t.replace(/\s*\(요약\)\s*$/, '') || c.text), summary: ltmFitBody((d ? d + '. ' : '') + c.text) }); }
+let cur = null, no = 0;
+for (const c of stars) { const l = '- ' + k3Line(c); if (!cur || [...(cur.summary + '\n' + l)].length > LTM_S) { cur = { kind: 1, n: 0, title: (user ? user + ' ' : '') + '지나온 일 ' + (++no), summary: '' }; cards.push(cur); } cur.summary += (cur.summary ? '\n' : '') + l; cur.n++; }
+return { cards, pinN: pins.length, starN: stars.length, over: cards.length > 3 };
+}
+const k3Get = async (chatId, kind) => { let o = null; try { o = JSON.parse(String(await getValue(kind + ':' + chatId, '') || 'null')); } catch (_) {} return { on: false, picks: {}, ids: [], ...(o || {}), kind, chat: chatId }; };
+const k3Set = st => setValue(st.kind + ':' + st.chat, JSON.stringify({ on: st.on, picks: st.picks, ids: st.ids }));
+async function k3List(chatId, type) { const list = []; let cursor = '';
+for (let i = 0; i < 10; i++) { const d = (await crack('GET', ltmUrl(chatId) + '?limit=20&type=' + type + '&orderBy=newest&filter=all' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '')))?.data || {}; list.push(...(d.summaries || []).map(x => ({ id: String(x.id || x._id || ''), title: String(x.title || ''), summary: String(x.summary || ''), by: String(x.createdBy || '') })).filter(x => x.id)); cursor = d.nextCursor || ''; if (!cursor || !(d.summaries || []).length) break; }
+return list; }
+const k3Mine = (st, x) => st.ids.includes(x.id) || x.title.endsWith(K3_MARK);
+async function k3Put(chatId, type, st, cards) {
+const list = await k3List(chatId, type), left = list.filter(x => k3Mine(st, x)), want = cards.map(c => ({ title: ltmFit(k3T(c.title), LTM_T - 1) + K3_MARK, summary: c.summary })), same = (x, w) => k3T(x.title) === k3T(w.title) && x.summary === w.summary; let n = 0;
+for (const w of want) { const i = left.findIndex(x => same(x, w)); if (i >= 0) { left.splice(i, 1); w.ok = 1; } }
+for (const w of want.filter(w => !w.ok)) { const x = left.shift(); if (x) await crack('PATCH', ltmUrl(chatId) + '/' + encodeURIComponent(x.id), { title: w.title, summary: w.summary }); else await crack('POST', ltmUrl(chatId), { type, title: w.title, summary: w.summary }); n++; }
+for (const x of left) { await crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(x.id)); n++; }
+const now = n ? await k3List(chatId, type) : list;
+st.ids = now.filter(x => x.by !== 'assistant' && (x.title.endsWith(K3_MARK) || want.some(w => same(x, w)))).map(x => x.id); st.user = now.filter(x => x.by === 'user' && !st.ids.includes(x.id)).length; await k3Set(st);
+return n; }
+async function k3Sync(kind, say) {
+const chatId = chatIdFromPath(); if (!sceneOn || !chatId || k3Sync.busy) return; const st = await k3Get(chatId, kind); if (!st.on && !st.ids.length) return;
+k3Sync.busy = true; if (say) render();
+try { const ev = k3Events(); let cards = [];
+if (st.on) { const plan = k3Plan(ev, st.picks); if (plan.over) { if (say) toast('3칸을 넘어요 · 장면을 줄이거나 📌을 한 줄로 바꿔 주세요', 'err', 4500); return; } cards = plan.cards; }
+const n = await k3Put(chatId, 'longTerm', st, cards);
+if (chatIdFromPath() === chatId) keepSt = st;
+if (say) toast(!st.on ? '크랙에 넣었던 칸을 뺐어요' : cards.length ? '장기기억에 ' + cards.length + '칸을 넣었어요' + (n ? '' : ' · 바뀐 게 없어요') : '고른 게 없어서 넣은 칸이 없어요', 'ok', 3500);
+} catch (e) { logErr('남길 장면', errMsg(e), chatId); if (say) toast('크랙에 넣지 못했어요 · ' + errMsg(e), 'err', 5000); } finally { k3Sync.busy = false; if (say) render(); }
+}
+const k3Pill = (t, c) => '<i class="pill" style="background:var(--' + c + ');color:var(--ink2);margin-left:4px">' + t + '</i>';
+function keepHtml() {
+const st = keepSt; if (!st || st.chat !== chatIdFromPath()) return emptyBox('불러오는 중이에요…');
+const ev = k3Events(), plan = k3Plan(ev, st.picks), n = plan.pinN + plan.starN;
+return sRow('고른 장면 3칸은 남기기', sw('k3on', st.on), '켜면 고른 장면과 내가 크랙에서 직접 추가한 칸은 남고, 크랙이 쓴 카드만 지워져요 · 끄면 전부 지워요')
++ '<p class="secdesc">웹 모드 · 고른 장면만 크랙 장기기억 3칸에 넣어요 · 노트에 적힌 글만 줄여 넣어요 · 조아 노트는 그대로 채팅에 들어가요 · 노트가 바뀌면 정리할 때 같이 고쳐요</p>'
++ (st.user ? '<div class="notice">내가 크랙에서 직접 추가한 칸 <b>' + st.user + '개</b>는 안 지워요 · 크랙은 최신 3칸만 읽어요</div>' : '')
++ '<div class="meta"><span><b>📌 ' + plan.pinN + ' · ★ ' + plan.starN + '</b> · ' + plan.cards.length + '/3칸' + (plan.over ? ' · <b style="color:#D7263D">3칸을 넘어요</b>' : '') + '</span><span><button class="linkbtn" data-act="k3rec">추천대로</button> · <button class="linkbtn" data-act="k3none">모두 해제</button></span></div>'
++ (ev.length ? ev.map(c => { const m = st.picks[c.key] || 0, [d, t] = ltmSplit(c); return '<label class="ltm-pick"><input type="checkbox" data-act="k3t" data-arg="' + esc(c.key) + '"' + (m ? ' checked' : '') + '><span><b>' + esc(t || c.name) + (K3_REC.test(c.name + c.text) ? k3Pill('추천', 'lilac') : '') + (m === 2 ? k3Pill('📌 한 칸', 'apricot') : '') + '</b><small>' + (d ? esc(d) + ' · ' : '') + esc(ltmFit(c.text, 90)) + '</small>' + (m ? '<small><button class="linkbtn" data-act="k3pin" data-arg="' + esc(c.key) + '">' + (m === 2 ? '한 줄로 바꾸기' : '한 칸 통째로') + '</button></small>' : '') + '</span></label>'; }).join('')
++ '<div style="margin-top:12px"><button class="btn wide" data-act="k3put"' + (busyNow || k3Sync.busy || plan.over || !st.on ? ' disabled' : '') + '>' + (k3Sync.busy ? '크랙에 넣는 중…' : '고른 장면 ' + n + '개를 크랙 장기기억에 넣기') + '</button></div>'
+: emptyBox('노트에 사건이 아직 없어요. 정리하면 여기에 나와요.'));
 }
 const ltmSplit = c => { const t = String(c.name || c.key).replace(/^\[|\]$/g, ''), i = t.indexOf('-'); return i > 0 && i <= 24 && /\d/.test(t.slice(0, i)) ? [t.slice(0, i).trim(), t.slice(i + 1).trim()] : ['', t]; };
 const ltmDay = d => { let m = String(d).match(/(\d{4})[.\/](\d{1,2})[.\/](\d{1,2})/); if (m) return +m[1] * 372 + +m[2] * 31 + +m[3];
@@ -9607,6 +9655,7 @@ if (nav.view === 'pick') { title = nav.pickKind === 'room' ? '회귀 · 이 방'
 if (nav.view === 'changes') { title = '회차별 바뀐 것'; sub = '정리할 때마다 무엇이 바뀌었는지'; }
 if (nav.view === 'notes') { title = '노트 관리'; sub = '고치기 · 채팅에 넣고 빼기를 한 곳에서'; }
 if (nav.view === 'ltm') { title = '장기기억'; sub = '크랙 자체 기억 · 노트에서 덜어 낸 옛 사건'; }
+if (nav.view === 'keep3') { title = '남길 장면'; sub = '크랙 장기기억 3칸'; }
 const back = nav.view ? `<button class="hbtn" data-act="back" aria-label="뒤로">${icon('back', 'currentColor', 20)}</button>`
 : inSettings ? `<button class="hbtn" data-act="tab" data-arg="home" aria-label="뒤로">${icon('back', 'currentColor', 20)}</button>` : '';
 const editing = nav.view === 'edit' || nav.view === 'pvEdit';
@@ -9637,6 +9686,7 @@ main.innerHTML =nav.fbSheet ? fbSheetHtml() : devAskHtml() + packAskHtml() + etc
 : nav.view === 'pick' ? pickView()
 : nav.view === 'changes' ? changesView(histList)
 : nav.view === 'ltm' ? ltmHtml()
+: nav.view === 'keep3' ? keepHtml()
 : nav.view === 'notes' ? notesHtml()
 : nav.view === 'errlog' ? `<section class="errl"><p class="muted" style="margin:0 2px 10px">이 방에서 안 될 때 남는 기록이에요(이 기기에만). 문제를 물어볼 땐 '복사'해서 같이 보내 주세요.</p>
         <div class="actions" style="grid-template-columns:1fr 1fr;margin-bottom:12px"><button class="btn pri" data-act="errcopy">복사</button><button class="btn" data-act="errclear">지우기</button></div>
@@ -10545,7 +10595,7 @@ if (!parked) await updateInjCtx(chatId, snapshot, memory, stripBlocks(msgText([.
 if (!parked) { const put = () => writeMessage(chatId, msgId(carrier), stripBlocks(msgText(carrier)).trimEnd() + buildBlock(memory, draft.uptoId, draft.turns, savedAt)); try { await put(); } catch (e) { const c2 = NO_CARRIER.has(msgId(carrier)) && pickCarrier(now.all); if (!c2 || c2 === carrier) throw e; carrier = c2; await put(); } }
 ownUpto = draft.uptoId; lap('채팅에 쓰기');
 if (sceneOn && draft.before?.memory && !draft.restore && !draft.carry) await origKeep(chatId, [[draft.before.memory, memory]]);
-await saveFull(chatId, draft.uptoId, memory, draft.turns, savedAt); ltmWipe(); sumWipe(); if (styAutoOn) { const sr = summarize.sty || ''; summarize.sty = '';  setTimeout(() => styleCheck(true, 0, sr).catch(() => {}), 8000); }
+await saveFull(chatId, draft.uptoId, memory, draft.turns, savedAt); ltmWipe(); sumWipe(); k3Sync('keep3'); if (styAutoOn) { const sr = summarize.sty || ''; summarize.sty = '';  setTimeout(() => styleCheck(true, 0, sr).catch(() => {}), 8000); }
 if (draft.lastSeen) { lastSeenMap = draft.lastSeen; await setValue('lastseen:' + chatId, JSON.stringify(lastSeenMap)); }
 if (draft.restore) { const k = now.all.findIndex(m => msgId(m) === draft.uptoId); await setValue('autoHold:' + chatId, JSON.stringify({ upto: draft.uptoId, fresh: k < 0 ? cycle : now.all.slice(k + 1).filter(m => isChat(m) && msgRole(m) === 'user').length })); }
 if (draft.before && !draft.restore) await pushHistory(chatId, { at: Date.now(), ...(m => m && m !== 'new' ? { md: m } : {})(draft.fromFile ? 'file' : draft.mode), from: draft.before.turns, to: draft.turns, before: draft.before.memory, beforeUpto: draft.before.upto, after: memory, afterUpto: draft.uptoId, ...(draft.carry?.mode === 'rback' ? { rg: 1, preg: pregWas, love: loveWas } : {}), ...(preg && pregChat === chatId ? { pregA: JSON.stringify(preg) } : {}), ...(love && loveChat === chatId && (love.who || love.log?.length) ? { loveA: JSON.stringify(love) } : {}) });
@@ -10896,6 +10946,12 @@ try { await rewriteNote(cid, after); nav.hookUndo = { cid, before, after }; awai
 catch (err) { toast('바꾸기 실패 · ' + errMsg(err), 'err'); } finally { busyOff(); keepScroll(render); } return; }
 case 'ncfold': { const d = el.closest('details'); if (d) { d.open = false; d.scrollIntoView({ block: 'nearest' }); } return; }
 case 'tab': histList = [];  nav.tab = arg; nav.view = null; if (arg === 'mode') nav.modeSub = null; nav.themeOpen = false; nav.fxEdit = null; nav.fxLib = false; nav.fxDel = false; quiet(); { const t0 = performance.now(); render(); const ms = performance.now() - t0; if (ms > 400) logErr('느림', `${arg} 탭 그리기 ${(ms / 1000).toFixed(1)}초`); } out('main').scrollTop = 0; return;
+case 'k3open': { const cid = chatIdFromPath(); if (!cid) return; const st = keepSt = await k3Get(cid, 'keep3'); nav.view = 'keep3'; nav.key = null; render(); out('main').scrollTop = 0;
+k3List(cid, 'longTerm').then(l => { st.user = l.filter(x => x.by === 'user' && !k3Mine(st, x)).length; if (st.user && nav.view === 'keep3' && chatIdFromPath() === cid) keepScroll(render); }).catch(() => {}); return; }
+case 'k3on': { const st = keepSt; if (!st || st.chat !== chatIdFromPath()) return; st.on = !!el.checked; await k3Set(st); keepScroll(render); return k3Sync(st.kind, true); }
+case 'k3t': case 'k3pin': { const st = keepSt; if (!st || st.chat !== chatIdFromPath()) return; if (act === 'k3pin') st.picks[arg] = st.picks[arg] === 2 ? 1 : 2; else if (el.checked) st.picks[arg] = 1; else delete st.picks[arg]; await k3Set(st); return keepScroll(render); }
+case 'k3rec': case 'k3none': { const st = keepSt; if (!st || st.chat !== chatIdFromPath()) return; st.picks = act === 'k3none' ? {} : Object.fromEntries(k3Events().filter(c => K3_REC.test(c.name + c.text)).map(c => [c.key, 1])); await k3Set(st); return keepScroll(render); }
+case 'k3put': return k3Sync('keep3', true);
 case 'ltmopen': nav.view = 'ltm'; nav.key = null; if (!ltmData || ltmData.chatId !== chatIdFromPath() || Date.now() - ltmData.at > 30000) { if (ltmData?.chatId !== chatIdFromPath()) ltmData = null; ltmLoad(); } ltmBy = String(await getValue('ltmBy', '')); { const m = String(await getValue('model', DEFAULT_MODEL)); nav.ltmHasKey = !!String(await getValue(keyOf(m), '')).trim(); } render(); out('main').scrollTop = 0; return;
 case 'ltmload': if (ltmData?.err) ltmData = null; return ltmLoad();
 case 'ltmadd': return (ltmBy || (nav.ltmHasKey === false ? 'file' : 'api')) === 'file' ? ltmCopy() : ltmAdd();
