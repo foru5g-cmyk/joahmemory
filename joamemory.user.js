@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.265
+// @version      6.0.266
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4175,7 +4175,7 @@ const d = { v: MY_VER, lv: latestVer || '', h: HANDLER || '', stay: IS_STAY ? 1 
   note: n ? { t: n.turns || 0, sel: n.sel ? 1 : 0, full: fullNote && fullNote.upto === n.upto ? 1 : 0, up: n.upto ? (ids.has(n.upto) ? 1 : 0) : -1 } : 0, msgs: all.length, fresh: snapshot ? freshTurns() : -1, cyc: cycle,
   run: run ? { m: Math.round((now - run.at) / 6e4), n: run.n || 0 } : 0, hold: hold ? { f: hold.fresh, t: String(hold.t || '').slice(0, 30) } : 0, miss: autoMiss?.c === c ? String(autoMiss.t || '').slice(0, 30) : '', sent: c && sendSeen.c === c ? 1 : 0,
   ext: [...new Set([...document.body.children, ...document.documentElement.children].filter(e => e.shadowRoot && e.id !== 'memo-note-host').map(e => e.id || e.tagName.toLowerCase()).concat(['jd-btn', 'joahbar', 'crack-box', 'jm-cap-btn'].filter(id => document.getElementById(id))))].slice(0, 12), gm: typeof GM_getValue === 'function' || typeof GM !== 'undefined' ? 1 : 0,
-  err: (errLog || []).filter(x => !c || x.room === c).slice(-10).map(x => [Math.round((now - x.at) / 6e4), x.where, String(x.msg || '').slice(0, 120)]) };
+  err: (errLog || []).filter(x => !c || x.room === c).slice(-3).map(x => [Math.round((now - x.at) / 6e4), String(x.where || '').slice(0, 6), String(x.msg || '').slice(0, 60)]) };
 const has = re => d.err.some(e => re.test(e[2])), vn = v => String(v || '').split('.').map(Number), la = vn(latestVer), my = vn(MY_VER), old = !!(latestVer && MY_VER) && ((la[0] - (my[0] || 0)) || (la[1] - (my[1] || 0)) || (la[2] - (my[2] || 0))) > 0;
 const checks = [
   [dup <= 1, 'e', '조아메모리 하나만 켜져 있어요', '조아메모리가 ' + dup + '개 켜져 있어요', '하나를 지우고 남은 하나만 써 주세요'],
@@ -4184,6 +4184,8 @@ const checks = [
   [!!key || pv === 'chatgpt', 'e', 'AI 키가 있어요', 'AI 키가 없어요', '조아메모리 위 열쇠에서 넣어 주세요'],
   [!has(/크레딧|quota|billing|402|403|PERMISSION|API key/i), 'e', 'AI 키·크레딧에서 막힌 기록이 없어요', 'AI 키나 크레딧 쪽에서 막혔어요', '구글 클라우드·키·크레딧을 확인해 주세요'],
   [!autoSumOn ? false : true, 'e', '자동 정리가 켜져 있어요', '자동 정리가 꺼져 있어요', '설정에서 켜 주세요'],
+  ...(() => { const why = d.miss || d.hold?.t || '', W = { '정리할 때예요': ['이 기기에서 보낸 방이 아니거나 폰에서 창을 열어 둔 채라 자동 정리를 쉬어요', '이 기기에서 한 번 보내거나 조아 창을 닫아 주세요'], '첫 정리를 기다려요': ['정리한 기억이 없는 방이라 자동 정리를 쉬어요', '정리하기를 한 번 눌러 주세요'], '이 기기엔 전체 기억이 없어요': ['이 기기엔 전체 기억이 없어서 자동 정리를 쉬어요', '드라이브에서 받거나 처음부터 다시 만들어 주세요'], '자동 정리 키가 없어요': ['AI 키가 없어서 자동 정리를 쉬어요', '조아메모리 위 열쇠에서 넣어 주세요'], '안전 필터에 막혔어요': ['AI 안전 필터에 막혀서 자동 정리를 쉬어요', '다른 AI로 바꾸거나 직접 정리해 주세요'], '자동 정리가 안 됐어요': ['자동 정리가 실패해서 몇 턴 쉬어요', '오류 코드를 댓글에 올려 주세요'], '정리한 걸 채팅에 못 넣었어요': ['정리는 됐는데 채팅에 못 넣어서 몇 턴 쉬어요', '오류 코드를 댓글에 올려 주세요'], '자동 정리가 끊겼어요': ['정리 중에 페이지가 닫혀서 한 번 쉬어요', '다음 턴에 다시 돌아요 · 계속되면 오류 코드를 올려 주세요'] }, hit = Object.keys(W).find(k => why.includes(k)), left = n ? Math.max(0, cycle - (d.fresh || 0)) : -1;
+    return [[!hit, hit && /끊겼|안 됐|못 넣/.test(hit) ? 'a' : 'e', left >= 0 ? '자동 정리 잘 기다리는 중 · 다음 정리까지 ' + left + '턴' : '자동 정리 대기 중', hit ? W[hit][0] : '', hit ? W[hit][1] : '']]; })(),
   [!(n && n.upto && !ids.has(n.upto) && all.length > 5), 'e', '정리한 마지막 메시지가 채팅에 있어요', '정리한 마지막 메시지가 채팅에 없어요', '지우거나 리롤·분기했을 수 있어요'],
   [!(n?.sel && !d.note.full), 'e', '이 기기에 전체 기억이 있어요', '이 기기엔 전체 기억이 없어요', '다른 기기에서 정리한 방이에요 · 드라이브에서 받아 주세요'],
   [!has(/이 기기에서 보낸 방으로 안 보여/), 'e', '이 기기에서 보낸 방이에요', '다른 기기·앱에서 보낸 방이에요', '이 기기는 자동 정리를 쉬어요'],
@@ -4193,7 +4195,7 @@ const checks = [
 ].map(([ok, k, good, bad, fix]) => ({ ok, k, t: ok ? good : bad, fix: ok ? '' : fix }));
 for (const x of checks) if (!x.ok) (x.k === 'e' ? env : ask).push(x.t + ' · ' + x.fix);
 const verdict = env.length ? '환경 문제예요 · ' + env.join(' / ') : ask.length ? '확인해 봐야 해요 · ' + ask.join(' / ') : '이상 없어 보여요';
-const code = 'JOA1:' + btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+let code = 'JOA1:' + btoa(unescape(encodeURIComponent(JSON.stringify(d)))); try { if (typeof CompressionStream === 'function') { const z = new Uint8Array(await new Response(new Blob([JSON.stringify(d)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); let b = ''; for (const x of z) b += String.fromCharCode(x); const c2 = 'JOA2:' + btoa(b); if (c2.length < code.length) code = c2; } } catch (_) {}
 return { verdict, head: env.length ? '환경 문제예요' : ask.length ? '확인해 봐야 해요' : '이상 없어 보여요', checks, at: now, chat: c, text: '조아메모리 점검 · ' + verdict + '\n(오류 코드는 댓글에 올려 주세요 · 대화 글·노트·키는 안 들어 있어요)\n' + code };
 }
 function toast(text, kind = 'info', ms = 0) {
