@@ -1,6 +1,6 @@
 // ==UserScript==
-// @name         조아메모리ෆ
-// @namespace    memo-note.v2
+// @name         조아메모리 BETA
+// @namespace    memo-note.beta
 // @version      6.1.0
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
@@ -118,13 +118,13 @@ const t = Date.now();
 try {
 if (typeof GM_getValue === 'function') return await GM_getValue(key, fallback);
 if (hasGM && GM.getValue) return await GM.getValue(key, fallback);
-try { const v = localStorage.getItem('memo-note:' + key); return v === null ? fallback : v; } catch (_) { return fallback; }
+try { const v = localStorage.getItem('memo-note-beta:' + key); return v === null ? fallback : v; } catch (_) { return fallback; }
 } finally { io.gm += Date.now() - t; io.n++; }
 }
 const DB_KEY = /^(hist|seen|pregsnap|lovesnap|emb|ltmorig|ltmcache|injlog|heirEdit):/;
 const DB_SLOW = /^(full|orig):/, DB_SLOW_OK = 5, dbSlowSeen = new Set();
 let dbP = null;
-const db = () => dbP ||= new Promise(res => { try { const r = indexedDB.open('joamemory', 2); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); if (!d.objectStoreNames.contains('hist')) d.createObjectStore('hist', { keyPath: ['chat', 'at'] }); }; r.onsuccess = () => { r.result.onversionchange = () => { try { r.result.close(); } catch (_) {} dbP = null; };  res(r.result); try { navigator.storage?.persist?.(); } catch (_) {} }; r.onerror = r.onblocked = () => res(null); } catch (_) { res(null); } });
+const db = () => dbP ||= new Promise(res => { try { const r = indexedDB.open('joamemory_beta', 2); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); if (!d.objectStoreNames.contains('hist')) d.createObjectStore('hist', { keyPath: ['chat', 'at'] }); }; r.onsuccess = () => { r.result.onversionchange = () => { try { r.result.close(); } catch (_) {} dbP = null; };  res(r.result); try { navigator.storage?.persist?.(); } catch (_) {} }; r.onerror = r.onblocked = () => res(null); } catch (_) { res(null); } });
 const dbDo = async (mode, fn, name = 'kv') => { const t0 = Date.now(); try { const d = await db(); if (!d || !d.objectStoreNames.contains(name)) throw new Error('DB 없음'); return await new Promise((res, rej) => { const t = d.transaction(name, mode), q = fn(t.objectStore(name)); t.oncomplete = () => res(q?.result); t.onerror = t.onabort = () => rej(t.error || new Error('DB 실패')); }); } finally { io.db += Date.now() - t0; io.dn++; } };
 const HIST_MAX = 30, histRange = c => IDBKeyRange.bound([c, -Infinity], [c, Infinity]);
 const histPackL = l => l.map((h, i) => { const nx = l[i + 1]; if (!nx || h.after == null || h.after !== nx.before) return h; const { after, ...r } = h; return { ...r, aN: 1 }; });
@@ -196,7 +196,7 @@ return gmSet(key, value);
 async function gmSet(key, value) {
 if (typeof GM_setValue === 'function') return GM_setValue(key, value);
 if (hasGM && GM.setValue) return GM.setValue(key, value);
-try { localStorage.setItem('memo-note:' + key, value); } catch (_) {}
+try { localStorage.setItem('memo-note-beta:' + key, value); } catch (_) {}
 }
 
 const msgId = m => String(m?._id || m?.id || m?.messageId || '');
@@ -333,8 +333,8 @@ const memTouch = async (cid, t = Date.now()) => { if (!cid || !t) return; MEM_AT
 const memStale = (c, full, myMe) => !!(c?.sel && !c.parked && full && full.upto === c.upto && (c.me || 0) > (myMe || 0));
 const memLater = (c, me, room) => { if (!(c?.me > 0) || !((me || 0) > c.me)) return false; const k = room + '|' + c.me; if (!(memLater.s ||= new Set()).has(k)) { memLater.s.add(k); logErr('분기', `다른 방(${String(room || '').slice(0, 8)}…) 기억은 분기한 뒤에 고쳐진 것이라 그대로는 안 씀 · 분기 때 정리본을 찾아봄`); } return true; };
 const memTake = (c, g, stale) => !!(g && (g.upto === c.upto || (g.turns && g.turns === c.turns && g.at && g.at === c.at)) && (!stale || (g.me || 0) >= (c.me || 0)));
-const fxRepair = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem('jm_fxrep') || '{}') || {}; } catch (_) {} const now = Date.now(); for (const k in d) if (now - d[k] > 864e5) delete d[k];
-return { has: k => !!d[k], add: k => { d[k] = Date.now(); try { localStorage.setItem('jm_fxrep', JSON.stringify(d)); } catch (_) {} } }; })();
+const fxRepair = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem('jmb_fxrep') || '{}') || {}; } catch (_) {} const now = Date.now(); for (const k in d) if (now - d[k] > 864e5) delete d[k];
+return { has: k => !!d[k], add: k => { d[k] = Date.now(); try { localStorage.setItem('jmb_fxrep', JSON.stringify(d)); } catch (_) {} } }; })();
 const fxNewer = (note, cid) => (note?.fx || 0) > (FX_AT.get(cid) || 0);
 const fxInheritOff = async (cid, src) => { if (!cid || !src || cid === src) return; { const v = String(await getValue('fxmodel:' + src, '') || ''); if (v && v !== '{}' && !String(await getValue('fxmodel:' + cid, '') || '')) { await setValue('fxmodel:' + cid, v); try { if (chatIdFromPath() === cid) FX_MDL = JSON.parse(v); } catch (_) {} } } let mine = []; try { mine = JSON.parse(String(await getValue('noinj:' + cid, '[]')) || '[]'); } catch (_) {} if (mine.length) return;
 const v = String(await getValue('noinj:' + src, '') || ''); if (!v || v === '[]') return; await setValue('noinj:' + cid, v); try { if (chatIdFromPath() === cid) NO_INJ = new Set(JSON.parse(v)); } catch (_) {} };
@@ -4145,16 +4145,16 @@ let nav = fresh();
 
 let errLog = null;
 const errHere = () => { const id = chatIdFromPath(); return (errLog || []).filter(x => !id || x.room === id); };
-const CRUMB = new Map(), crumbSave = () => { try { CRUMB.size ? localStorage.setItem('jm_crumb', JSON.stringify({ w: [...CRUMB.values()], at: Date.now(), h: document.hidden ? 1 : 0 })) : localStorage.removeItem('jm_crumb'); } catch (_) {} };
-const lastAct = text => { try { localStorage.setItem('jm_last', JSON.stringify({ t: text, at: Date.now() })); } catch (_) {} };
+const CRUMB = new Map(), crumbSave = () => { try { CRUMB.size ? localStorage.setItem('jmb_crumb', JSON.stringify({ w: [...CRUMB.values()], at: Date.now(), h: document.hidden ? 1 : 0 })) : localStorage.removeItem('jmb_crumb'); } catch (_) {} };
+const lastAct = text => { try { localStorage.setItem('jmb_last', JSON.stringify({ t: text, at: Date.now() })); } catch (_) {} };
 const crumbOn = (k, text) => { lastAct(text); if (CRUMB.get(k) === text) return; CRUMB.set(k, text); crumbSave(); }, crumbOff = k => { if (CRUMB.delete(k)) crumbSave(); };
-addEventListener('pagehide', () => { try { localStorage.removeItem('jm_crumb'); } catch (_) {} });
+addEventListener('pagehide', () => { try { localStorage.removeItem('jmb_crumb'); } catch (_) {} });
 document.addEventListener('visibilitychange', () => { if (CRUMB.size) crumbSave(); });
-{ try { const now = Date.now(), prev = Number(localStorage.getItem('jm_open')) || 0, nav0 = performance.getEntriesByType?.('navigation')?.[0]?.type || '?', la = JSON.parse(localStorage.getItem('jm_last') || 'null');
-localStorage.setItem('jm_open', String(now));
+{ try { const now = Date.now(), prev = Number(localStorage.getItem('jmb_open')) || 0, nav0 = performance.getEntriesByType?.('navigation')?.[0]?.type || '?', la = JSON.parse(localStorage.getItem('jmb_last') || 'null');
+localStorage.setItem('jmb_open', String(now));
 if (prev && now - prev < 18e4 && location.pathname.includes('/episodes/')) setTimeout(() => logErr('다시 열림', Math.round((now - prev) / 1000) + '초 만에 다시 열림 · 열린 방식 ' + nav0 + ' · ' + (HANDLER || '이름 없음') + (pagePatchOff ? ' · 빠른 쓰기 꺼짐' : '') + (la?.t ? ' · 직전에 한 일: ' + la.t + ' (' + Math.round((now - la.at) / 1000) + '초 전)' : ' · 직전에 한 일 없음')), 3000);
 } catch (_) {} }
-let crumbSeen = false; const crumbCheck = () => { if (crumbSeen) return; crumbSeen = true; try { const c = JSON.parse(localStorage.getItem('jm_crumb') || 'null'); localStorage.removeItem('jm_crumb'); if (c?.w?.length && Date.now() - c.at < 6e5) logErr('튕김', '지난번에 페이지가 꺼질 때 하던 일: ' + c.w.join(' · ').slice(0, 200) + (c.h == null ? '' : c.h ? ' · 화면을 떠나 있던 중(다른 앱·화면 꺼짐 · 사파리가 뒤 탭을 정리했을 수 있어요)' : ' · 보는 중에 꺼짐')); } catch (_) {} };
+let crumbSeen = false; const crumbCheck = () => { if (crumbSeen) return; crumbSeen = true; try { const c = JSON.parse(localStorage.getItem('jmb_crumb') || 'null'); localStorage.removeItem('jmb_crumb'); if (c?.w?.length && Date.now() - c.at < 6e5) logErr('튕김', '지난번에 페이지가 꺼질 때 하던 일: ' + c.w.join(' · ').slice(0, 200) + (c.h == null ? '' : c.h ? ' · 화면을 떠나 있던 중(다른 앱·화면 꺼짐 · 사파리가 뒤 탭을 정리했을 수 있어요)' : ' · 보는 중에 꺼짐')); } catch (_) {} };
 async function logErr(where, msg, room = chatIdFromPath() || '') {
 try { if (!errLog) { try { errLog = JSON.parse(String(await getValue('errlog', '[]')) || '[]'); } catch (_) { errLog = []; } }
 const m = String(msg?.message || msg || '').slice(0, 300), last = errLog[errLog.length - 1];
