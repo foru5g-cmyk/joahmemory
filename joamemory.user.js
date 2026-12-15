@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.251
+// @version      6.0.252
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -5716,7 +5716,7 @@ return sheetBox('AI · 정리', SHEET_Q('AI · 정리', [...(how ? [how] : []), 
       ${sRow('ETC 모델', `<select data-set="etcModel">${etcOpts()}</select>`, '키를 넣은 회사 모델만 나와요')}
       </details></div><div${tab === 'sum' ? '' : ' inert'}>
       ${sRow('정리 주기', `<select data-out="cyclepick">${CYCLES.map(c => opt(c, `${c}턴마다`, cycle)).join('')}</select>`)}
-      ${sceneOn ? sRow('채팅에 넣기', sw('inject', injectOn)) + sRow('자동 정리', sw('autosum', autoSumOn)) + sRow('AI로 한 번 더 고르기', sw('injai', injSet.ai === 'on', injSet.ai === 'on' ? 'off' : 'on'), '떠올린 기억이 장면에 맞는지 AI가 봐요') + sRow('장기기억 자동 지우기', sw('ltmwipe', ltmWipeOn), '정리할 때 크랙 카드를 지워요 · 못 되돌려요<br><button type="button" class="linkbtn" data-act="k3open">남길 장면 정하기 ›</button>') + sRow('단기 기억·관계도·목표도 지우기', sw('sumwipe', sumWipeOn), '크랙이 요약 메모리를 새로 쓰면 그 턴에 바로 지워요 · 목표는 지우는 대신 점 하나로 비워 둬요(크랙이 그때만 지우게 해 줘요) · 예전에 잠긴 칸은 못 지울 수 있어요 · 못 되돌려요') : sRow('줄인 사건 묻기', '<input type="checkbox" class="switch" data-set="ltmAsk">', '짧아진 사건을 장기기억에 넣을지 물어요')}</div></div>`);
+      ${sceneOn ? sRow('채팅에 넣기', sw('inject', injectOn)) + sRow('자동 정리', sw('autosum', autoSumOn)) + sRow('AI로 한 번 더 고르기', sw('injai', injSet.ai === 'on', injSet.ai === 'on' ? 'off' : 'on'), '떠올린 기억이 장면에 맞는지 AI가 봐요') + sRow('장기기억 자동 지우기', sw('ltmwipe', ltmWipeOn), '정리할 때 크랙 카드를 지워요 · 못 되돌려요<br><button type="button" class="linkbtn" data-act="k3open">남길 장면 정하기 ›</button>') + sRow('단기 기억·관계도·목표도 지우기', sw('sumwipe', sumWipeOn), '크랙이 새로 쓰면 그 턴에 지워요 · 못 되돌려요') : sRow('줄인 사건 묻기', '<input type="checkbox" class="switch" data-set="ltmAsk">', '짧아진 사건을 장기기억에 넣을지 물어요')}</div></div>`);
 }
 root.addEventListener('toggle', e => { if (e.target.dataset?.k === 'gsguide') nav.gsGuide = e.target.open; }, true);
 var tlOld = null;
