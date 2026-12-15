@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.266
+// @version      6.0.267
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4195,8 +4195,10 @@ const checks = [
 ].map(([ok, k, good, bad, fix]) => ({ ok, k, t: ok ? good : bad, fix: ok ? '' : fix }));
 for (const x of checks) if (!x.ok) (x.k === 'e' ? env : ask).push(x.t + ' · ' + x.fix);
 const verdict = env.length ? '환경 문제예요 · ' + env.join(' / ') : ask.length ? '확인해 봐야 해요 · ' + ask.join(' / ') : '이상 없어 보여요';
-let code = 'JOA1:' + btoa(unescape(encodeURIComponent(JSON.stringify(d)))); try { if (typeof CompressionStream === 'function') { const z = new Uint8Array(await new Response(new Blob([JSON.stringify(d)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); let b = ''; for (const x of z) b += String.fromCharCode(x); const c2 = 'JOA2:' + btoa(b); if (c2.length < code.length) code = c2; } } catch (_) {}
-return { verdict, head: env.length ? '환경 문제예요' : ask.length ? '확인해 봐야 해요' : '이상 없어 보여요', checks, at: now, chat: c, text: '조아메모리 점검 · ' + verdict + '\n(오류 코드는 댓글에 올려 주세요 · 대화 글·노트·키는 안 들어 있어요)\n' + code };
+const pack = async o => { const t = JSON.stringify(o); let c1 = 'JOA1:' + btoa(unescape(encodeURIComponent(t))); try { if (typeof CompressionStream === 'function') { const z = new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); let b = ''; for (const x of z) b += String.fromCharCode(x); const c2 = 'JOA2:' + btoa(b); if (c2.length < c1.length) c1 = c2; } } catch (_) {} return c1; };
+let code = await pack(d); for (let k = 0; code.length > 900 && k < 6; k++) { if (d.err.length) d.err.pop(); else if (d.ext.length) d.ext = []; else break; code = await pack(d); }
+const head = env.length ? '환경 문제예요' : ask.length ? '확인해 봐야 해요' : '이상 없어 보여요';
+return { verdict, head, checks, at: now, chat: c, text: '조아메모리 ' + MY_VER + ' 점검 · ' + head + (env.length + ask.length ? ' (' + (env.length + ask.length) + '개)' : '') + '\n' + code };
 }
 function toast(text, kind = 'info', ms = 0) {
 if (kind === 'err') logErr('알림', text);
