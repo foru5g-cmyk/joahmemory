@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.264
+// @version      6.0.265
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4155,6 +4155,16 @@ if (errLog.some(x => x.where === where && x.msg === m && Date.now() - x.at < (/�
 errLog.push({ at: Date.now(), where, msg: m, room }); { const mine = errLog.filter(x => x.room === room); if (mine.length > 20) { const old = new Set(mine.slice(0, mine.length - 20)); errLog = errLog.filter(x => !old.has(x)); } }  errLog = errLog.slice(-200);
 await setValue('errlog', JSON.stringify(errLog)); } catch (_) {}
 }
+let diagRes = null;
+function diagHtml() {
+const r = diagRes; if (!r || r.chat !== (chatIdFromPath() || '')) return emptyBox('점검하는 중이에요…');
+const bad = r.checks.filter(x => !x.ok), good = r.checks.filter(x => x.ok), tone = bad.some(x => x.k === 'e') ? 'var(--blush)' : bad.length ? 'var(--apricot)' : 'var(--sage, var(--lilac))';
+return '<div class="notice" style="background:' + tone + '"><b>' + esc(r.head) + '</b>' + (bad.length ? '' : '<br><small>문제가 계속되면 오류 코드를 댓글에 올려 주세요</small>') + '</div>'
++ bad.map(x => '<div class="ltm-pick"><span style="color:#D7263D;font-weight:800;width:16px;flex:none">✕</span><span><b>' + esc(x.t) + '</b><small>' + esc(x.fix) + '</small></span></div>').join('')
++ (good.length ? '<details class="ltm-how"' + (bad.length ? '' : ' open') + '><summary>괜찮은 것 ' + good.length + '개 ›</summary>' + good.map(x => '<div class="ltm-pick"><span style="color:#2FB36B;font-weight:800;width:16px;flex:none">✓</span><span><b>' + esc(x.t) + '</b></span></div>').join('') + '</details>' : '')
++ '<div class="actions" style="grid-template-columns:1fr 1fr;margin-top:12px"><button class="btn ghost" data-act="diagrun">다시 점검</button><button class="btn" data-act="diagcopy">오류 코드 복사</button></div>'
++ '<p class="muted" style="margin:8px 2px 0;font-size:12px">오류 코드는 댓글에 올려 주세요 · 대화 글·노트·키는 안 들어 있어요 · ' + new Date(r.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + ' 점검</p>';
+}
 async function joaDiag() {
 const c = chatIdFromPath() || '', now = Date.now(), env = [], ask = [];
 let run = null, hold = null; try { run = JSON.parse(String(await getValue('autoRun:' + c, '') || 'null')); } catch (_) {} try { hold = JSON.parse(String(await getValue('autoHold:' + c, '') || 'null')); } catch (_) {}
@@ -4166,21 +4176,25 @@ const d = { v: MY_VER, lv: latestVer || '', h: HANDLER || '', stay: IS_STAY ? 1 
   run: run ? { m: Math.round((now - run.at) / 6e4), n: run.n || 0 } : 0, hold: hold ? { f: hold.fresh, t: String(hold.t || '').slice(0, 30) } : 0, miss: autoMiss?.c === c ? String(autoMiss.t || '').slice(0, 30) : '', sent: c && sendSeen.c === c ? 1 : 0,
   ext: [...new Set([...document.body.children, ...document.documentElement.children].filter(e => e.shadowRoot && e.id !== 'memo-note-host').map(e => e.id || e.tagName.toLowerCase()).concat(['jd-btn', 'joahbar', 'crack-box', 'jm-cap-btn'].filter(id => document.getElementById(id))))].slice(0, 12), gm: typeof GM_getValue === 'function' || typeof GM !== 'undefined' ? 1 : 0,
   err: (errLog || []).filter(x => !c || x.room === c).slice(-10).map(x => [Math.round((now - x.at) / 6e4), x.where, String(x.msg || '').slice(0, 120)]) };
-if (dup > 1) env.push('조아메모리가 ' + dup + '개 켜져 있어요 · 하나를 지우고 남은 하나만 써 주세요');
-if (!d.gm) env.push('확장 앱이 조아메모리 저장소를 못 줘요 · 조아메모리를 지우고 다시 깔아 주세요');
-if (d.err.some(e => /충돌|다른 확프|겹쳐/.test(e[2]))) env.push('다른 확장 프로그램과 겹친 기록이 있어요 · 하나씩 꺼 보며 확인해 주세요');
-if (!key && pv !== 'chatgpt') env.push('AI 키가 없어요');
-if (d.err.some(e => /크레딧|quota|billing|402|403|PERMISSION|API key/i.test(e[2]))) env.push('AI 키나 크레딧 쪽에서 막혔어요 · 구글 클라우드·키를 확인해 주세요');
-if (n && n.upto && !ids.has(n.upto) && all.length > 5) env.push('정리한 마지막 메시지가 채팅에 없어요 · 지우거나 리롤·분기했을 수 있어요');
-if (n?.sel && !d.note.full) env.push('이 기기엔 전체 기억이 없어요 · 다른 기기에서 정리한 방이에요');
-if (d.err.some(e => /이 기기에서 보낸 방으로 안 보여/.test(e[2]))) env.push('다른 기기·앱에서 보낸 방이라 이 기기는 자동 정리를 쉬어요');
-if (!autoSumOn) env.push('자동 정리가 꺼져 있어요');
-{ const vn = v => String(v || '').split('.').map(Number), a = vn(latestVer), b = vn(MY_VER); if (latestVer && MY_VER && a.some((x, i) => x !== (b[i] || 0)) && (a[0] - (b[0] || 0) || a[1] - (b[1] || 0) || a[2] - (b[2] || 0)) > 0) env.push('최신 판이 아니에요 · 지금 ' + MY_VER + ' · 최신 ' + latestVer + ' · 업데이트해 주세요'); }
-if (run && now - run.at < 36e5) ask.push('끊긴 정리 표시가 남아 있어요');
-if (d.err.some(e => /TypeError|ReferenceError|undefined|null/.test(e[2]))) ask.push('조아 안쪽 오류가 찍혀 있어요');
+const has = re => d.err.some(e => re.test(e[2])), vn = v => String(v || '').split('.').map(Number), la = vn(latestVer), my = vn(MY_VER), old = !!(latestVer && MY_VER) && ((la[0] - (my[0] || 0)) || (la[1] - (my[1] || 0)) || (la[2] - (my[2] || 0))) > 0;
+const checks = [
+  [dup <= 1, 'e', '조아메모리 하나만 켜져 있어요', '조아메모리가 ' + dup + '개 켜져 있어요', '하나를 지우고 남은 하나만 써 주세요'],
+  [!!d.gm, 'e', '저장소가 잘 열려요', '확장 앱이 조아메모리 저장소를 못 줘요', '조아메모리를 지우고 다시 깔아 주세요'],
+  [!old, 'e', '최신 판이에요' + (MY_VER ? ' · ' + MY_VER : ''), '최신 판이 아니에요 · 지금 ' + MY_VER + ' · 최신 ' + latestVer, '업데이트해 주세요'],
+  [!!key || pv === 'chatgpt', 'e', 'AI 키가 있어요', 'AI 키가 없어요', '조아메모리 위 열쇠에서 넣어 주세요'],
+  [!has(/크레딧|quota|billing|402|403|PERMISSION|API key/i), 'e', 'AI 키·크레딧에서 막힌 기록이 없어요', 'AI 키나 크레딧 쪽에서 막혔어요', '구글 클라우드·키·크레딧을 확인해 주세요'],
+  [!autoSumOn ? false : true, 'e', '자동 정리가 켜져 있어요', '자동 정리가 꺼져 있어요', '설정에서 켜 주세요'],
+  [!(n && n.upto && !ids.has(n.upto) && all.length > 5), 'e', '정리한 마지막 메시지가 채팅에 있어요', '정리한 마지막 메시지가 채팅에 없어요', '지우거나 리롤·분기했을 수 있어요'],
+  [!(n?.sel && !d.note.full), 'e', '이 기기에 전체 기억이 있어요', '이 기기엔 전체 기억이 없어요', '다른 기기에서 정리한 방이에요 · 드라이브에서 받아 주세요'],
+  [!has(/이 기기에서 보낸 방으로 안 보여/), 'e', '이 기기에서 보낸 방이에요', '다른 기기·앱에서 보낸 방이에요', '이 기기는 자동 정리를 쉬어요'],
+  [!has(/충돌|다른 확프|겹쳐/), 'e', '다른 확장과 겹친 기록이 없어요', '다른 확장 프로그램과 겹친 기록이 있어요', '하나씩 꺼 보며 확인해 주세요'],
+  [!(run && now - run.at < 36e5), 'a', '끊긴 정리 표시가 없어요', '끊긴 정리 표시가 남아 있어요', '오류 코드를 댓글에 올려 주세요'],
+  [!has(/TypeError|ReferenceError|undefined|null/), 'a', '안쪽 오류 기록이 없어요', '조아 안쪽 오류가 찍혀 있어요', '오류 코드를 댓글에 올려 주세요'],
+].map(([ok, k, good, bad, fix]) => ({ ok, k, t: ok ? good : bad, fix: ok ? '' : fix }));
+for (const x of checks) if (!x.ok) (x.k === 'e' ? env : ask).push(x.t + ' · ' + x.fix);
 const verdict = env.length ? '환경 문제예요 · ' + env.join(' / ') : ask.length ? '확인해 봐야 해요 · ' + ask.join(' / ') : '이상 없어 보여요';
 const code = 'JOA1:' + btoa(unescape(encodeURIComponent(JSON.stringify(d))));
-return { verdict, text: '조아메모리 점검 · ' + verdict + '\n(오류 코드는 댓글에 올려 주세요 · 대화 글·노트·키는 안 들어 있어요)\n' + code };
+return { verdict, head: env.length ? '환경 문제예요' : ask.length ? '확인해 봐야 해요' : '이상 없어 보여요', checks, at: now, chat: c, text: '조아메모리 점검 · ' + verdict + '\n(오류 코드는 댓글에 올려 주세요 · 대화 글·노트·키는 안 들어 있어요)\n' + code };
 }
 function toast(text, kind = 'info', ms = 0) {
 if (kind === 'err') logErr('알림', text);
@@ -9639,7 +9653,7 @@ return seg + box(memSetHtml() + (nav.etcSheet ? etcSheetHtml() : ''))
           ${sRow('숫자 읽기 고치기', sw('numFix'), 'AI 답이 끝나면 틀린 게 확실한 숫자 읽기만 채팅 글에서 바로 고쳐요 · 열일곱 년 → 십칠 년 · 십칠 살 → 열일곱 살 · AI 안 써요')}
           <button type="button" class="srow throw" data-act="numfixall"${busyNow ? ' disabled' : ''}><div><b>지난 답도 숫자 읽기 고치기</b><small>이 방 AI 답 전체에서 찾아 미리보기로 보여 줘요 · 아닌 건 빼고 고쳐요</small></div><em class="bk-chev">›</em></button></div>`)
 + box(`<div class="jump">
-        <button data-act="diagcopy"><b>🩺 점검 코드 복사</b><span class="v">문제가 있을 때 눌러서 댓글에 올려 주세요</span></button>
+        <button data-act="diagopen"><b>🩺 점검하기</b><span class="v">문제가 있을 때 눌러 보세요</span></button>
         <button data-act="injected"><b>들어간 노트 보기</b><span class="v">${spotOf(snapshot) || '직전 답변'}</span></button>
         <button data-act="history"><b>정리 기록 · 쓴 돈</b><span class="v">${usage.filter(r => !r.label).length ? `${usage.filter(r => !r.label).length}번 정리` : ''}</span></button>
         <button data-act="errlog"><b>오류 기록</b><span class="v">${errHere().length ? `${errHere().length}개` : '없음'}</span></button>
@@ -9711,6 +9725,7 @@ if (nav.view === 'pick') { title = nav.pickKind === 'room' ? '회귀 · 이 방'
 if (nav.view === 'changes') { title = '회차별 바뀐 것'; sub = '정리할 때마다 무엇이 바뀌었는지'; }
 if (nav.view === 'notes') { title = '노트 관리'; sub = '고치기 · 채팅에 넣고 빼기를 한 곳에서'; }
 if (nav.view === 'ltm') { title = '장기기억'; sub = '크랙 자체 기억 · 노트에서 덜어 낸 옛 사건'; }
+if (nav.view === 'diag') { title = '점검'; sub = '이 기기 · 이 방'; }
 if (nav.view === 'keep3') { title = '남길 장면'; sub = '크랙 장기기억 3칸'; }
 const back = nav.view ? `<button class="hbtn" data-act="back" aria-label="뒤로">${icon('back', 'currentColor', 20)}</button>`
 : inSettings ? `<button class="hbtn" data-act="tab" data-arg="home" aria-label="뒤로">${icon('back', 'currentColor', 20)}</button>` : '';
@@ -9742,6 +9757,7 @@ main.innerHTML =nav.fbSheet ? fbSheetHtml() : devAskHtml() + packAskHtml() + etc
 : nav.view === 'pick' ? pickView()
 : nav.view === 'changes' ? changesView(histList)
 : nav.view === 'ltm' ? ltmHtml()
+: nav.view === 'diag' ? diagHtml()
 : nav.view === 'keep3' ? keepHtml()
 : nav.view === 'notes' ? notesHtml()
 : nav.view === 'errlog' ? `<section class="errl"><p class="muted" style="margin:0 2px 10px">이 방에서 안 될 때 남는 기록이에요(이 기기에만). 문제를 물어볼 땐 '복사'해서 같이 보내 주세요.</p>
@@ -11146,7 +11162,8 @@ const keys = await listKeys(), cid = chatIdFromPath() || '', by = {}; let all = 
 for (const k of keys) { const n = String(await getValue(k, '') ?? '').length + String(k).length, kind = String(k).split(':')[0]; all += n; by[kind] = (by[kind] || 0) + n; if (cid && String(k).endsWith(':' + cid)) here += n; }
 const mb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + '백만 자' : Math.round(n / 1000).toLocaleString() + '천 자', top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => k + ' ' + mb(n)).join(' · ');
 nav.storeSize = mb(all); logErr('저장', `전체 ${mb(all)}(${keys.length}개) · 이 방 ${mb(here)} · 큰 순서: ${top}`); toast(`이 기기 저장 ${mb(all)} · 이 방 ${mb(here)} · 자세한 건 오류 기록에 적었어요`, 'info', 6000); return render(); }
-case 'diagcopy': { let r = null; try { r = await joaDiag(); } catch (e) { r = { verdict: '점검 실패', text: '조아메모리 점검 실패 · ' + errMsg(e) }; } try { await navigator.clipboard.writeText(r.text); toast('복사했어요 · 오류 코드는 댓글에 올려 주세요 · ' + r.verdict, 'ok', 7000); } catch (_) { prompt('아래 글을 길게 눌러 복사해 주세요', r.text); } return; }
+case 'diagopen': case 'diagrun': { nav.prevView = nav.view === 'diag' ? nav.prevView : nav.view; nav.view = 'diag'; diagRes = null; render(); out('main').scrollTop = 0; try { diagRes = await joaDiag(); } catch (e) { diagRes = { chat: chatIdFromPath() || '', head: '점검하지 못했어요 · ' + errMsg(e), checks: [], at: Date.now(), text: '조아메모리 점검 실패 · ' + errMsg(e) }; } if (nav.view === 'diag') render(); return; }
+case 'diagcopy': { let r = diagRes && diagRes.chat === (chatIdFromPath() || '') ? diagRes : null; if (!r) try { r = await joaDiag(); } catch (e) { r = { verdict: '점검 실패', text: '조아메모리 점검 실패 · ' + errMsg(e) }; } try { await navigator.clipboard.writeText(r.text); toast('복사했어요 · 오류 코드는 댓글에 올려 주세요 · ' + r.verdict, 'ok', 7000); } catch (_) { prompt('아래 글을 길게 눌러 복사해 주세요', r.text); } return; }
 case 'errlog': { if (!errLog) { try { errLog = JSON.parse(String(await getValue('errlog', '[]')) || '[]'); } catch (_) { errLog = []; } } nav.prevView = nav.view; nav.view = 'errlog'; render(); out('main').scrollTop = 0; return; }
 case 'errcopy': { const t = [...errHere()].reverse().map(x => `[${new Date(x.at).toLocaleString('ko-KR')}] ${x.where} · ${x.msg}${x.room ? ' · 방 ' + x.room : ''}`).join('\n');
 const v = typeof GM_info !== 'undefined' ? GM_info.script?.version || '' : ''; try { await navigator.clipboard.writeText('조아메모리 ' + v + ' · ' + (HANDLER || '이름 없음') + (IS_STAY ? ' · 아이폰(빠른 쓰기 꺼짐)' : '') + ' 오류 기록\n' + (t || '(없음)')); toast('복사했어요 · 그대로 붙여 넣어 보내 주세요', 'ok', 3000); } catch (_) { toast('복사가 막혔어요. 화면을 길게 눌러 복사해 주세요.', 'info', 4000); } return; }
