@@ -1,4 +1,4 @@
-// joa-etc 6.1.1
+// joa-etc 6.1.2
 const LOT_HAN = n => (n >= 20 ? '二三四'[Math.floor(n / 10) - 2] : '') + (n >= 10 ? '十' : '') + (n % 10 ? '一二三四五六七八九'[n % 10 - 1] : '');
 const LOT_RUNE = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺ';
 const lotBall = (n, on, E) => E === LOT_ERA.old ? `<span class="lt-stick${on ? ' on' : ''}">${LOT_HAN(n)}</span>` : E === LOT_ERA.west ? `<span class="lt-tkt${on ? '' : ' off'}">${n}</span>` : E === LOT_ERA.fantasy ? `<span class="lt-rune${on ? '' : ' off'}"><i>${LOT_RUNE[n % 9]}</i>${n}</span>` : `<span class="lt-ball${on ? '' : ' off'}${E === LOT_ERA.fantasy ? ' gold' : ''}" style="--b:${n <= 10 ? '#FFC94D' : n <= 20 ? '#7EB8F2' : n <= 30 ? '#FF8FA3' : n <= 40 ? '#B9B3D6' : '#8FD6A2'}">${n}</span>`;
