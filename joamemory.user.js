@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.272
+// @version      6.0.273
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6322,7 +6322,7 @@ return n ? avatar(n) : `<span class="av ph-anon">${esc([...String(idOrName || '?
 const idFor = n => idOf[n] || n;
 const clk = phClock(), bar = `<div class="ph-status"><b>${clk.t}</b>${PH_STATUS}</div>`;
 const screen = (body, title = '', right = '', back = false) => `${bar}${title || right || back ? `<div class="ph-nav"><button data-act="phback">‹</button><b>${title}</b>${right || '<span></span>'}</div>` : ''}<div class="ph-body">${body}</div>`;
-const pic = (item, path, big) => item?.img && /^(?:data:image\/|https:\/\/)/i.test(item.img) ? `<img class="ph-img" src="${esc(item.img)}" alt="${esc(item.photo || '')}">`
+const pic = (item, path, big) => item?.img && /^data:image\//i.test(item.img) ? `<img class="ph-img" src="${esc(item.img)}" alt="${esc(item.photo || '')}">`
 : `<span class="ph-fake">${esc(item?.emoji || '📷')}${big ? `<small>${esc(item?.photo || '')}</small>` : ''}</span>`;
 const bubbles = (th, cls) => { const lastMe = th.map(x => !!x.me).lastIndexOf(true);
 return th.map((x, i, a) => { const gap = i > 0 && x.time && a[i - 1].time && x.time !== a[i - 1].time && i % 6 === 0, tail = i === a.length - 1 || !!a[i + 1].me !== !!x.me;
