@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.270
+// @version      6.0.271
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4178,6 +4178,8 @@ const d = { v: MY_VER, lv: latestVer || '', h: HANDLER || '', stay: IS_STAY ? 1 
   ext: [...new Set([...document.body.children, ...document.documentElement.children].filter(e => e.shadowRoot && e.id !== 'memo-note-host').map(e => e.id || e.tagName.toLowerCase()).concat(['jd-btn', 'joahbar', 'crack-box', 'jm-cap-btn'].filter(id => document.getElementById(id))))].slice(0, 12), gm: typeof GM_getValue === 'function' || typeof GM !== 'undefined' ? 1 : 0,
   err: (errLog || []).filter(x => !c || x.room === c).slice(-3).map(x => [Math.round((now - x.at) / 6e4), String(x.where || '').slice(0, 6), String(x.msg || '').slice(0, 60)]) };
 let kt = ''; if (key || pv === 'chatgpt' || pv === 'firebase') { try { if (pv === 'firebase') { const r = String(await fbTest()); if (!/^✅/.test(r)) kt = r.replace(/^❌\s*/, '').slice(0, 60); } else await askModel1('한 낱말로만 답해.', '연결 확인', '🩺점검 연결', false, false); } catch (e) { const m = errMsg(e); logErr('연동', '점검 연결 시험 · ' + m.slice(0, 300)); kt = /크레딧이 없어요|먼저 넣어 주세요/.test(m) ? m.split(' · ')[0] : /HTTP 40[13]\b/.test(m) ? '키가 틀렸거나 막혔어요' : /HTTP 404\b/.test(m) ? '이 키로 못 쓰는 모델이에요' : /HTTP (429|5\d\d)\b/.test(m) ? '서버가 바빠요' : m.slice(0, 50); } } d.kt = kt;
+let oth = [], cf = []; try { const H = /\[\s*\]\(#\s*(["'])([\s\S]*?)\1\)|\[\/\/\]:\s*#\s*\(([^\n]*)\)|<!--([\s\S]*?)-->/g, seen = new Set(); let joaN = ''; for (const m of (snapshot?.all || []).filter(m => msgRole(m) === 'user').slice(-10)) { const t = msgText(m); let x; H.lastIndex = 0; while ((x = H.exec(t))) { const b = String(x[2] ?? x[3] ?? x[4] ?? '').trim(); if (b.length < 20) continue; if (/^MEMO_(NOTE|STY)/.test(b)) { joaN = b; continue; } if (/^MEMO_/.test(b)) continue; const k = b.slice(0, 80); if (!seen.has(k)) { seen.add(k); oth.push(b); } } }
+  if (oth.length && joaN && !kt && (key || pv === 'chatgpt' || pv === 'firebase')) { const r = String(await askModel1('두 기억 글을 견줘서 서로 어긋나는 사실(이름·관계·나이·설정·사건 순서)만 찾아 한 줄에 하나씩 써. 말투·분량·빠진 내용 차이는 빼. 없으면 「없음」 한 마디만.', '[조아 기억]\n' + joaN.slice(0, 6000) + '\n\n[다른 확프 글]\n' + oth.join('\n---\n').slice(0, 4000), '🩺점검 기억 엉킴', false, false)); cf = r.split('\n').map(l => l.replace(/^[-*·•\d.)\s]+/, '').trim()).filter(l => l && !/^「?없음/.test(l)).slice(0, 3).map(l => l.slice(0, 60)); } } catch (e) { logErr('연동', '점검 기억 엉킴 · ' + errMsg(e).slice(0, 200)); } d.oth = oth.length; d.cf = cf;
 const has = re => d.err.some(e => re.test(e[2])), vn = v => String(v || '').split('.').map(Number), la = vn(latestVer), my = vn(MY_VER), old = !!(latestVer && MY_VER) && ((la[0] - (my[0] || 0)) || (la[1] - (my[1] || 0)) || (la[2] - (my[2] || 0))) > 0;
 const checks = [
   [dup <= 1, 'e', '조아메모리 하나만 켜져 있어요', '조아메모리가 ' + dup + '개 켜져 있어요', '하나를 지우고 남은 하나만 써 주세요'],
@@ -4193,6 +4195,8 @@ const checks = [
   [!(n?.sel && !d.note.full), 'e', '이 기기에 전체 기억이 있어요', '이 기기엔 전체 기억이 없어요', '다른 기기에서 정리한 방이에요 · 드라이브에서 받아 주세요'],
   [!has(/이 기기에서 보낸 방으로 안 보여/), 'e', '이 기기에서 보낸 방이에요', '다른 기기·앱에서 보낸 방이에요', '이 기기는 자동 정리를 쉬어요'],
   [!has(/충돌|다른 확프|겹쳐/), 'e', '다른 확장과 겹친 기록이 없어요', '다른 확장 프로그램과 겹친 기록이 있어요', '하나씩 꺼 보며 확인해 주세요'],
+  [true, 'a', oth.length ? '다른 확프도 채팅에 글을 넣고 있어요 (' + oth.length + '개)' : '다른 확프가 채팅에 넣는 글은 없어요', '', ''],
+  [!cf.length, 'e', '조아 기억이 다른 확프 글과 안 엉켜요', '조아 기억과 다른 확프 글이 어긋나요 · ' + cf.join(' / '), '기억·요약 확프는 하나만 켜거나, 틀린 쪽을 고쳐 주세요'],
   [!(run && now - run.at < 36e5), 'a', '끊긴 정리 표시가 없어요', '끊긴 정리 표시가 남아 있어요', '오류 코드를 댓글에 올려 주세요'],
   [!has(/TypeError|ReferenceError|undefined|null/), 'a', '안쪽 오류 기록이 없어요', '조아 안쪽 오류가 찍혀 있어요', '오류 코드를 댓글에 올려 주세요'],
 ].map(([ok, k, good, bad, fix]) => ({ ok, k, t: ok ? good : bad, fix: ok ? '' : fix }));
