@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.253
+// @version      6.0.263
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4155,6 +4155,33 @@ if (errLog.some(x => x.where === where && x.msg === m && Date.now() - x.at < (/�
 errLog.push({ at: Date.now(), where, msg: m, room }); { const mine = errLog.filter(x => x.room === room); if (mine.length > 20) { const old = new Set(mine.slice(0, mine.length - 20)); errLog = errLog.filter(x => !old.has(x)); } }  errLog = errLog.slice(-200);
 await setValue('errlog', JSON.stringify(errLog)); } catch (_) {}
 }
+async function joaDiag() {
+const c = chatIdFromPath() || '', now = Date.now(), env = [], ask = [];
+let run = null, hold = null; try { run = JSON.parse(String(await getValue('autoRun:' + c, '') || 'null')); } catch (_) {} try { hold = JSON.parse(String(await getValue('autoHold:' + c, '') || 'null')); } catch (_) {}
+if (!errLog) { try { errLog = JSON.parse(String(await getValue('errlog', '[]')) || '[]'); } catch (_) { errLog = []; } }
+const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL, pv = provOf(m), key = pv === 'chatgpt' ? '' : String(await getValue(keyOf(m), '')).trim();
+const n = snapshot?.note, all = snapshot?.all || [], ids = new Set(all.map(msgId)), dup = document.querySelectorAll('#memo-note-host').length;
+const d = { v: MY_VER, lv: latestVer || '', h: HANDLER || '', stay: IS_STAY ? 1 : 0, mob: /Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? 1 : 0, dup, web: sceneOn ? 1 : 0, auto: autoSumOn ? 1 : 0, inj: injectOn ? 1 : 0, lw: ltmWipeOn ? 1 : 0, sw: sumWipeOn ? 1 : 0, pv, key: pv === 'chatgpt' ? 'login' : key ? 1 : 0, room: c.slice(-6),
+  note: n ? { t: n.turns || 0, sel: n.sel ? 1 : 0, full: fullNote && fullNote.upto === n.upto ? 1 : 0, up: n.upto ? (ids.has(n.upto) ? 1 : 0) : -1 } : 0, msgs: all.length, fresh: snapshot ? freshTurns() : -1, cyc: cycle,
+  run: run ? { m: Math.round((now - run.at) / 6e4), n: run.n || 0 } : 0, hold: hold ? { f: hold.fresh, t: String(hold.t || '').slice(0, 30) } : 0, miss: autoMiss?.c === c ? String(autoMiss.t || '').slice(0, 30) : '', sent: c && sendSeen.c === c ? 1 : 0,
+  ext: [...new Set([...document.body.children, ...document.documentElement.children].filter(e => e.shadowRoot && e.id !== 'memo-note-host').map(e => e.id || e.tagName.toLowerCase()).concat(['jd-btn', 'joahbar', 'crack-box', 'jm-cap-btn'].filter(id => document.getElementById(id))))].slice(0, 12), gm: typeof GM_getValue === 'function' || typeof GM !== 'undefined' ? 1 : 0,
+  err: (errLog || []).filter(x => !c || x.room === c).slice(-10).map(x => [Math.round((now - x.at) / 6e4), x.where, String(x.msg || '').slice(0, 120)]) };
+if (dup > 1) env.push('조아메모리가 ' + dup + '개 켜져 있어요 · 하나를 지우고 남은 하나만 써 주세요');
+if (!d.gm) env.push('확장 앱이 조아메모리 저장소를 못 줘요 · 조아메모리를 지우고 다시 깔아 주세요');
+if (d.err.some(e => /충돌|다른 확프|겹쳐/.test(e[2]))) env.push('다른 확장 프로그램과 겹친 기록이 있어요 · 하나씩 꺼 보며 확인해 주세요');
+if (!key && pv !== 'chatgpt') env.push('AI 키가 없어요');
+if (d.err.some(e => /크레딧|quota|billing|402|403|PERMISSION|API key/i.test(e[2]))) env.push('AI 키나 크레딧 쪽에서 막혔어요 · 구글 클라우드·키를 확인해 주세요');
+if (n && n.upto && !ids.has(n.upto) && all.length > 5) env.push('정리한 마지막 메시지가 채팅에 없어요 · 지우거나 리롤·분기했을 수 있어요');
+if (n?.sel && !d.note.full) env.push('이 기기엔 전체 기억이 없어요 · 다른 기기에서 정리한 방이에요');
+if (d.err.some(e => /이 기기에서 보낸 방으로 안 보여/.test(e[2]))) env.push('다른 기기·앱에서 보낸 방이라 이 기기는 자동 정리를 쉬어요');
+if (!autoSumOn) env.push('자동 정리가 꺼져 있어요');
+{ const vn = v => String(v || '').split('.').map(Number), a = vn(latestVer), b = vn(MY_VER); if (latestVer && MY_VER && a.some((x, i) => x !== (b[i] || 0)) && (a[0] - (b[0] || 0) || a[1] - (b[1] || 0) || a[2] - (b[2] || 0)) > 0) env.push('최신 판이 아니에요 · 지금 ' + MY_VER + ' · 최신 ' + latestVer + ' · 업데이트해 주세요'); }
+if (run && now - run.at < 36e5) ask.push('끊긴 정리 표시가 남아 있어요');
+if (d.err.some(e => /TypeError|ReferenceError|undefined|null/.test(e[2]))) ask.push('조아 안쪽 오류가 찍혀 있어요');
+const verdict = env.length ? '환경 문제예요 · ' + env.join(' / ') : ask.length ? '확인해 봐야 해요 · ' + ask.join(' / ') : '이상 없어 보여요';
+const code = 'JOA1:' + btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+return { verdict, text: '조아메모리 점검 · ' + verdict + '\n(아래 코드를 그대로 보내 주세요 · 대화 글·노트·키는 안 들어 있어요)\n' + code };
+}
 function toast(text, kind = 'info', ms = 0) {
 if (kind === 'err') logErr('알림', text);
 const t = out('toast'); t.textContent = text; t.className = 'toast on t-' + kind;
@@ -5716,7 +5743,7 @@ return sheetBox('AI · 정리', SHEET_Q('AI · 정리', [...(how ? [how] : []), 
       ${sRow('ETC 모델', `<select data-set="etcModel">${etcOpts()}</select>`, '키를 넣은 회사 모델만 나와요')}
       </details></div><div${tab === 'sum' ? '' : ' inert'}>
       ${sRow('정리 주기', `<select data-out="cyclepick">${CYCLES.map(c => opt(c, `${c}턴마다`, cycle)).join('')}</select>`)}
-      ${sceneOn ? sRow('채팅에 넣기', sw('inject', injectOn)) + sRow('자동 정리', sw('autosum', autoSumOn)) + sRow('AI로 한 번 더 고르기', sw('injai', injSet.ai === 'on', injSet.ai === 'on' ? 'off' : 'on'), '떠올린 기억이 장면에 맞는지 AI가 봐요') + sRow('장기기억 자동 지우기', sw('ltmwipe', ltmWipeOn), '정리할 때 크랙 카드를 지워요 · 못 되돌려요') + sRow('단기 기억·관계도·목표도 지우기', sw('sumwipe', sumWipeOn), '크랙이 요약 메모리를 새로 쓰면 그 턴에 바로 지워요 · 목표는 지우는 대신 점 하나로 비워 둬요(크랙이 그때만 지우게 해 줘요) · 예전에 잠긴 칸은 못 지울 수 있어요 · 못 되돌려요') : sRow('줄인 사건 묻기', '<input type="checkbox" class="switch" data-set="ltmAsk">', '짧아진 사건을 장기기억에 넣을지 물어요')}</div></div>`);
+      ${sceneOn ? sRow('채팅에 넣기', sw('inject', injectOn)) + sRow('자동 정리', sw('autosum', autoSumOn)) + sRow('AI로 한 번 더 고르기', sw('injai', injSet.ai === 'on', injSet.ai === 'on' ? 'off' : 'on'), '떠올린 기억이 장면에 맞는지 AI가 봐요') + sRow('장기기억 자동 지우기', sw('ltmwipe', ltmWipeOn), '정리할 때 크랙 카드를 지워요 · 못 되돌려요') + '<div style="margin:-4px 0 10px"><button type="button" class="linkbtn" data-act="k3open">남길 장면 정하기 ›</button></div>' + sRow('단기 기억·관계도·목표도 지우기', sw('sumwipe', sumWipeOn), '크랙이 새로 쓰면 그 턴에 지워요 · 못 되돌려요') : sRow('줄인 사건 묻기', '<input type="checkbox" class="switch" data-set="ltmAsk">', '짧아진 사건을 장기기억에 넣을지 물어요')}</div></div>`);
 }
 root.addEventListener('toggle', e => { if (e.target.dataset?.k === 'gsguide') nav.gsGuide = e.target.open; }, true);
 var tlOld = null;
@@ -7658,16 +7685,17 @@ if (back && items.length) { await refresh(); if (nav.gsOn) gsSave(true); }
 } catch (e) { toast('되살리기 실패 · ' + errMsg(e), 'err'); }
 finally { busyOff(); render(); ltmLoad(); }
 }
-async function ltmSweep(chatId, keep = new Set()) { let n = 0;
-for (let i = 0; i < 25; i++) { const list = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=longTerm&orderBy=newest&filter=all'))?.data?.summaries || []).map(x => ({ id: String(x.id || x._id || ''), title: String(x.title || '') })).filter(x => x.id && !keep.has(x.title)); if (!list.length) break;
+async function ltmSweep(chatId, keep = new Set(), keepUser = false) { let n = 0;
+for (let i = 0; i < 25; i++) { const list = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=longTerm&orderBy=newest&filter=all'))?.data?.summaries || []).map(x => ({ id: String(x.id || x._id || ''), title: String(x.title || ''), by: String(x.createdBy || '') })).filter(x => x.id && !keep.has(x.title) && !(keepUser && x.by === 'user')); if (!list.length) break;
 for (let k = 0; k < list.length; k += 5) await Promise.all(list.slice(k, k + 5).map(x => crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(x.id)))); n += list.length; }
 return n; }
 function sumWipe(say, newOnly) { return sumWipe.p = (sumWipe.p || Promise.resolve()).then(() => sumWipe0(say, newOnly)).catch(() => {}); }
 async function sumWipe0(say = false, newOnly = false) {
-const chatId = chatIdFromPath(); if (!sumWipeOn || !sceneOn || !chatId || sumWipe.busy) return;
+const chatId = chatIdFromPath(); if ((!sumWipeOn && !(ltmWipeOn && newOnly)) || !sceneOn || !chatId || sumWipe.busy) return;
 sumWipe.busy = true; const res = [];
-try { for (const [type, name] of [['shortTerm', '단기 기억'], ['relationship', '관계도'], ['goal', '목표']]) { let n = 0, why = '';
-for (let i = 0; i < 25 && !why; i++) { const ids = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=' + type + '&orderBy=newest&filter=all'))?.data?.summaries || []).filter(x => (!newOnly || x.isNew) && (x.id || x._id) && !(type === 'goal' && x.summary === '.')); if (!ids.length) break;
+try { const k3 = ltmWipeOn && newOnly && (await k3Get(chatId, 'keep3')).on;
+for (const [type, name] of [...(sumWipeOn ? [['shortTerm', '단기 기억'], ['relationship', '관계도'], ['goal', '목표']] : []), ...(k3 ? [['longTerm', '장기기억']] : [])]) { let n = 0, why = '';
+for (let i = 0; i < 25 && !why; i++) { const ids = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=' + type + '&orderBy=newest&filter=all'))?.data?.summaries || []).filter(x => (!newOnly || x.isNew) && (x.id || x._id) && !(type === 'goal' && x.summary === '.') && !(type === 'longTerm' && x.createdBy === 'user')); if (!ids.length) break;
 for (let k = 0; k < ids.length && !why; k += 5) for (const r of await Promise.allSettled(ids.slice(k, k + 5).map(x => crack(type === 'goal' ? 'PATCH' : 'DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(x.id || x._id), type === 'goal' ? { title: x.title, summary: '.' } : undefined)))) { if (r.status === 'fulfilled') n++; else why = errMsg(r.reason); } }
 if (n || (why && !newOnly)) res.push(name + ' ' + n + (type === 'goal' ? '개 비움' : '개 지움') + (why ? '(나머지는 크랙이 안 받아 줌 · ' + String(why).slice(0, 60) + ')' : '')); }
 if (res.length) logErr('요약 메모리', res.join(' · '), chatId); { const turn = sumWipe.seen?.size || 0; if (newOnly && res.length && sumWipe.said !== turn) { sumWipe.said = turn; const b = out('sumbox'); if (b) { b.innerHTML = `<b>크랙 요약 메모리를 지웠어요</b><small>${esc(res.map(x => x.replace(/ [지비]움/, '')).join(' · '))}</small>`; b.classList.add('on'); clearTimeout(sumWipe.box); sumWipe.box = setTimeout(() => b.classList.remove('on'), 3000); } } }
@@ -7678,7 +7706,7 @@ async function ltmWipe() {
 const chatId = chatIdFromPath(); if (!ltmWipeOn || !sceneOn || !chatId || ltmWipe.busy) return;
 ltmWipe.busy = true;
 try { let orig = []; try { orig = JSON.parse(String(await getValue('ltmorig:' + chatId, '') || '[]')) || []; } catch (_) {}
-await ltmSweep(chatId, new Set(orig.filter(o => o.items?.length).map(o => o.title)));
+await ltmSweep(chatId, new Set(orig.filter(o => o.items?.length).map(o => o.title)), (await k3Get(chatId, 'keep3')).on);
 } catch (e) { logErr('장기기억', '자동 지우기 실패 · ' + e.message, chatId); } finally { ltmWipe.busy = false; }
 }
 async function ltmWipeAll() {
@@ -7692,6 +7720,81 @@ if (ltmOrig.length) { ltmOrig = []; await setValue('ltmorig:' + chatId, '[]'); }
 toast(n ? n + '장 지웠어요' + (items.length ? ' · 사건 ' + items.length + '개를 노트에 되살렸어요' : '') : '지울 카드가 없어요', n ? 'ok' : 'info', 3500);
 if (items.length) { await refresh(); if (nav.gsOn) gsSave(true); }
 } catch (e) { toast('지우기 실패 · ' + errMsg(e), 'err'); logErr('장기기억', '모두 지우기 실패 · ' + e.message, chatId); } finally { ltmWipe.busy = false; }
+}
+const K3_MARK = '⁠', k3T = t => String(t || '').split(K3_MARK).join('');
+let keepSt = null;
+const K3_PROMPT = `너는 RP 기억 노트에서 유저가 고른 장면을 크랙 장기기억 카드로 옮기는 편집기다. 크랙은 이 카드들만 매 턴 읽는다. 아래 [카드 N]마다 카드 한 장을 만든다.
+[모든 카드] 제목 20자 이내. 내용 270~300자(공백·줄바꿈 포함 · 300자를 넘기지 않고 250자보다 짧게 쓰지 않는다). 내용은 줄바꿈으로 나눈다: 한 줄에 한 가지, 줄마다 '- ' 로 시작.
+[📌 카드] 장면 하나. 제목 = 그 장면에만 있는 장소·물건·행동 낱말 + 날짜(YYYY.MM.DD · 연도까지). 첫 줄 = 날짜(YYYY.MM.DD)·장소·누가. 그다음 줄들 = 일어난 순서대로 누가 먼저 무엇을 했고 → 상대가 어떤 말·행동으로 받았는지 → 어떻게 끝났나. 그 뒤로 달라진 것(사이·호칭·약속·비밀·누가 알게 됐나). 대사는 이 카드에 하나까지: 고백·싸움·이별·화해·약속·정체를 밝힘처럼 감정선·애정이 바뀐 결정적인 말이면 마지막 줄에 따옴표째 원문 그대로(길면 한 문장만) · 그런 말이 없으면 넣지 않는다.
+[★ 카드] 받은 장면 여럿을 날짜순으로. 장면마다 '- YYYY.MM.DD' 로 시작해(연도까지) 누가 무엇을 → 어떻게 끝났나, 그 일로 사이·약속·알게 된 것이 달라졌으면 그것까지. 장면 수로 300자를 고르게 나눠 꽉 채운다(장소·물건 이름으로 채움). 대사는 이 카드 전체에서 하나까지, 고백·싸움·이별·화해·약속·정체를 밝힘처럼 감정선·애정이 바뀐 결정적인 말일 때만 따옴표째 원문 그대로 · 그 밖의 대사는 따옴표 없이 무슨 말을 했는지만. 제목 = 그 카드의 중심 인물 이름 + 첫 날짜(YYYY.MM.DD · 연도까지)~끝 날짜(MM.DD).
+[하지 않을 것] 없던 일·숫자 보태기 / 대사 고쳐 쓰기·번역하기 / 평가하는 말 / 다른 카드 장면 끌어오기.
+[출력] JSON 하나: {"cards":[{"title":"","summary":""}]} · 받은 카드 순서대로, 카드 수 그대로.`;
+const k3Events = () => { const S = splitSections(noteMemory()), ms = (S.find(x => x.key === '이정표')?.body || '').split('\n').filter(l => l.trim()); return itemBlocks(S.find(x => x.key === '날짜로그')?.body || '').items.filter(it => !it.del).map(it => { const name = String(it.key).trim(), [d, t] = ltmSplit({ name }), ws = (t.match(/[가-힣A-Za-z]{2,}/g) || []).filter(w => w.length >= 2); const k = itemKey(it.key), L = origMap[k] && packIs(k, it.lines) ? String(origMap[k]).split('\n') : it.lines; return { key: k, name, text: L.slice(1).filter(l => !PROOF_LINE.test(l)).map(l => l.replace(/^\s*[-•+]\s*/, '').trim()).filter(Boolean).join(' '), rec: ms.some(l => (!d || l.includes(d.replace(/^\d{4}\./, ''))) && ws.filter(w => l.includes(w)).length >= 2) }; }).filter(c => c.text); };
+const k3Line = (c, n = 110) => { const [d, t0] = ltmSplit(c), sum = /\(요약\)/.test(t0), t = t0.replace(/\s*\(요약\)\s*$/, '').trim(); return ltmFit((d ? d + ' ' : '') + (sum || !t ? c.text : t), n); };
+function k3Plan(ev, picks, slots = 3) {
+const user = etcUsers()[0] || '', on = ev.filter(c => picks[c.key]), pins = on.filter(c => picks[c.key] === 2), stars = on.filter(c => picks[c.key] !== 2), cards = [];
+for (const c of pins) { const [d, t] = ltmSplit(c); cards.push({ kind: 2, n: 1, title: ltmFitTitle(t.replace(/\s*\(요약\)\s*$/, '') || c.text), summary: ltmFitBody((d ? d + '. ' : '') + c.text) }); }
+let cur = null, no = 0;
+for (const c of stars) { const l = '- ' + k3Line(c); if (!cur || [...(cur.summary + '\n' + l)].length > LTM_S) { cur = { kind: 1, n: 0, title: (user ? user + ' ' : '') + '지나온 일 ' + (++no), summary: '' }; cards.push(cur); } cur.summary += (cur.summary ? '\n' : '') + l; cur.n++; }
+return { cards, pinN: pins.length, starN: stars.length, slots, over: pins.length + Math.ceil(stars.length / 4) > slots || cards.length > slots };
+}
+const k3Lines = t => { const L = String(t || '').replace(/\r/g, '').replace(/\\n/g, '\n').replace(/(^|[.!?。」”"')\]])\s+-\s+(?=\S)/g, '$1\n- ').split('\n').map(l => l.trim()).filter(Boolean); return L.map(l => l.replace(/^[-•▸◆]\s*/, '')).map(l => /^\d{4}\.\d{1,2}\.\d{1,2}\.?\s/.test(l) ? l.replace(/^(\d{4}\.\d{1,2}\.\d{1,2})\.?\s+/, '【$1】 ') : '▸ ' + l); };
+const k3Trim = t => { const n = x => [...x.join('\n')].length; let L = k3Lines(t).map(l => l.trimEnd()).filter(l => l.trim()); if (n(L) <= LTM_S) return L.join('\n');
+L = L.map(l => /["“「]/.test(l) && [...l].length > 50 ? l.replace(/(["“「])([^"”」]*?[.!?。！？])\s[^"”」]*(["”」])/, '$1$2$3') : l);
+while (n(L) > LTM_S && L.length > 2) { const q = L.findIndex((l, i) => i && /["“「]/.test(l)), mid = L.map((l, i) => [i, [...l].length]).filter(([i]) => i && i !== q && i !== L.length - (q < 0 ? 0 : 99)).sort((a, b) => b[1] - a[1])[0]; if (!mid) break; L.splice(mid[0], 1); }
+return ltmFitBody(L.join('\n')); };
+const k3Words = t => new Set((String(t || '').match(/[가-힣A-Za-z]{2,}/g) || []).filter(w => !/^(그리고|그래서|에게|에서|으로|하며|했다|한다|희수|유저)$/.test(w)));
+const k3Same = (c, u) => { const d = (ltmSplit(c)[0].match(/\d{1,2}\.\d{1,2}$/) || [''])[0], ut = u.title + ' ' + u.summary; if (d && !ut.includes(d) && !ut.includes(d.replace(/^0/, '').replace(/\.0/, '.'))) return false; const a = k3Words(c.name + ' ' + c.text), b = k3Words(ut); let k = 0; for (const w of a) if (b.has(w)) k++; return k >= 4; };
+const k3Day = c => { const m = String(c.summary || '').match(/(\d{4})\.(\d{1,2})\.(\d{1,2})/); return m ? +m[1] * 400 + +m[2] * 32 + +m[3] : 0; };
+const k3Year = c => { if (/\d{4}\./.test(c.title)) return c; const y = (String(c.summary || '').match(/(\d{4})\.\d{1,2}\.\d{1,2}/) || [])[1]; return y ? { ...c, title: ltmFitTitle(c.title.replace(/(^|[^\d.])(\d{1,2}\.\d{1,2})/, '$1' + y + '.$2')) } : c; };
+const k3H = t => { let x = 0; for (let i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) | 0; return x + ':' + t.length; };
+async function k3Write(st, ev, slots = 3) {
+const on = ev.filter(c => st.picks[c.key]), pins = on.filter(c => st.picks[c.key] === 2), stars = on.filter(c => st.picks[c.key] !== 2), sig = k3H(K3_PROMPT + slots + JSON.stringify(on.map(c => [st.picks[c.key], c.name, c.text])));
+if (!on.length || !slots) return [];
+if (st.made?.sig === sig) return st.made.cards;
+const block = c => '▸ ' + c.name + '\n' + c.text, rest = Math.max(0, slots - pins.length), groups = []; if (rest) stars.forEach((c, i) => { const g = Math.floor(i * rest / stars.length); (groups[g] || (groups[g] = [])).push(c); }); const plan = [...pins.map(c => ['📌', [c]]), ...groups.filter(Boolean).map(g => ['★', g])];
+let cards = null;
+try { const o = parseJsonLoose(await askModel(K3_PROMPT, plan.map(([k, g], i) => '[카드 ' + (i + 1) + ' · ' + k + ']\n' + g.map(block).join('\n\n')).join('\n\n'), '🗜남길 장면', true));
+cards = (Array.isArray(o?.cards) ? o.cards : []).map(x => k3Year({ title: ltmFitTitle(String(x?.title || '')), summary: k3Trim(String(x?.summary || '')) })).filter(x => x.title && x.summary).slice(0, slots);
+if (cards.length < plan.length) cards = null; } catch (e) { logErr('남길 장면', 'AI로 못 줄임 · ' + errMsg(e) + ' · 노트 글을 그대로 잘라 넣어요', st.chat); }
+if (!cards) cards = k3Plan(ev, st.picks, slots).cards.slice(0, slots);
+st.made = { sig, cards }; return cards; }
+const k3Get = async (chatId, kind) => { let o = null; try { o = JSON.parse(String(await getValue(kind + ':' + chatId, '') || 'null')); } catch (_) {} return { on: false, picks: {}, ids: [], ...(o || {}), kind, chat: chatId }; };
+const k3Set = st => setValue(st.kind + ':' + st.chat, JSON.stringify({ on: st.on, picks: st.picks, ids: st.ids, made: st.made, put: st.put }));
+async function k3List(chatId, type) { const list = []; let cursor = '';
+for (let i = 0; i < 10; i++) { const d = (await crack('GET', ltmUrl(chatId) + '?limit=20&type=' + type + '&orderBy=newest&filter=all' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '')))?.data || {}; list.push(...(d.summaries || []).map(x => ({ id: String(x.id || x._id || ''), title: String(x.title || ''), summary: String(x.summary || ''), by: String(x.createdBy || '') })).filter(x => x.id)); cursor = d.nextCursor || ''; if (!cursor || !(d.summaries || []).length) break; }
+return list; }
+const k3Mine = (st, x) => st.ids.includes(x.id) || x.title.endsWith(K3_MARK);
+async function k3Put(chatId, type, st, cards, list0) {
+const list = list0 || await k3List(chatId, type), left = list.filter(x => k3Mine(st, x)), want = cards.slice().sort((a, b) => k3Day(a) - k3Day(b)).map(c => ({ title: ltmFit(k3T(c.title), LTM_T - 1) + K3_MARK, summary: c.summary })), same = (x, w) => k3T(x.title) === k3T(w.title) && x.summary === w.summary; let n = 0;
+const inOrder = left.length === want.length && want.every((w, i) => same(left[left.length - 1 - i], w));
+if (!inOrder) { for (const x of left) { await crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(x.id)); n++; } for (const w of want) { await crack('POST', ltmUrl(chatId), { type, title: w.title, summary: w.summary }); n++; } }
+const now = n ? await k3List(chatId, type) : list;
+st.ids = now.filter(x => x.by !== 'assistant' && (x.title.endsWith(K3_MARK) || want.some(w => same(x, w)))).map(x => x.id); st.user = now.filter(x => x.by === 'user' && !st.ids.includes(x.id)).length; await k3Set(st);
+return n; }
+async function k3Sync(kind, say) {
+const chatId = chatIdFromPath(); if (!sceneOn || !chatId || k3Sync.busy) return; const st = await k3Get(chatId, kind); if (!st.on && !st.ids.length) return;
+k3Sync.busy = true; if (say) render();
+try { const ev = k3Events(); let cards = [];
+const list = await k3List(chatId, 'longTerm'), mineU = list.filter(x => x.by === 'user' && !k3Mine(st, x)), slots = Math.max(0, 3 - mineU.length); st.user = mineU.length;
+if (st.on) { const plan = k3Plan(ev, st.picks, slots); if (plan.over && slots) { if (say) toast(slots + '칸을 넘어요 · 장면을 줄이거나 📌을 한 줄로 바꿔 주세요', 'err', 4500); return; } cards = await k3Write(st, ev, slots); }
+const keep = st.on && cards.length && st.put === st.made?.sig && st.ids.length === cards.length && list.filter(x => k3Mine(st, x)).length === cards.length, n = keep ? 0 : await k3Put(chatId, 'longTerm', st, cards, list); if (!keep) { st.put = st.on && cards.length ? st.made?.sig || '' : ''; await k3Set(st); }
+if (chatIdFromPath() === chatId) keepSt = st;
+if (say) toast(!st.on ? '크랙에 넣었던 칸을 뺐어요' : !slots ? '직접 추가한 칸이 ' + st.user + '개라 조아 자리가 없어요' : cards.length ? (n ? '장기기억에 ' + cards.length + '칸을 넣었어요' + (st.user ? ' · 직접 추가한 칸 ' + st.user + '개와 합쳐 3칸' : '') : '지금 크랙에 들어간 그대로예요') : '고른 게 없어서 넣은 칸이 없어요', 'ok', 3500);
+else if (st.on && st.user + cards.length > 3) pageToast('크랙 장기기억이 ' + (st.user + cards.length) + '칸이에요 · 크랙은 최신 3칸만 읽어요');
+} catch (e) { logErr('남길 장면', errMsg(e), chatId); if (say) toast('크랙에 넣지 못했어요 · ' + errMsg(e), 'err', 5000); } finally { k3Sync.busy = false; if (say) render(); }
+}
+const k3Pill = (t, c) => '<i class="pill" style="background:var(--' + c + ');color:var(--ink2);margin-left:4px">' + t + '</i>';
+function keepHtml() {
+const st = keepSt; if (!st || st.chat !== chatIdFromPath()) return emptyBox('불러오는 중이에요…');
+const slots = Math.max(0, 3 - (st.user || 0)), ev = k3Events(), plan = k3Plan(ev, st.picks, slots), n = plan.pinN + plan.starN, dup = c => (st.userCards || []).find(u => k3Same(c, u)), dupN = ev.filter(c => st.picks[c.key] && dup(c)).length;
+return sRow('고른 장면 3칸은 남기기', '<input type="checkbox" class="switch" data-act="k3on"' + (st.on ? ' checked' : '') + (busyNow || k3Sync.busy ? ' disabled' : '') + '>', '켜면 고른 장면과 내가 크랙에서 직접 추가한 칸은 남고, 크랙이 쓴 카드만 지워져요 · 끄면 전부 지워요')
++ '<div class="secdesc">고른 장면을 간추려 크랙 장기기억 3칸에 넣어요 · 📌 = 한 칸 · ★ = 한 줄 · 주의할 것 ' + '<details class="pg-hq qi" style="display:inline-block"><summary class="nf-q">?</summary><span class="pg-hb">· 고른 장면을 크랙 장기기억에 넣고, 장면을 바꿀 때만 그 칸을 덮어써요<br>· 글을 고치고 싶으면 크랙 요약 메모리에서 직접 고쳐요 · 장면을 바꾸기 전까지 그대로 둬요<br>· 크랙은 최신 3칸만 읽어요 · 내가 직접 추가한 칸만큼 조아 칸을 줄여요<br>· 크랙이 쓴 칸만 지워요 · 끄면 조아 칸만 빠져요</span></details>' + '</div>'
++ (st.user ? '<div class="notice">내가 크랙에서 직접 추가한 칸 <b>' + st.user + '개</b> · ' + (slots ? '조아는 ' + slots + '칸만 써요' : '조아 자리가 없어요') + (dupN ? '<br><b style="color:#D7263D">고른 장면 ' + dupN + '개가 내가 직접 넣은 칸과 같은 서사예요</b> · 빼면 칸을 아껴요' : '') + '</div>' : '')
++ '<div class="meta"><span><b>📌 ' + plan.pinN + ' · ★ ' + plan.starN + '</b> · ' + Math.min(plan.cards.length, 3) + '/' + slots + '칸' + (plan.over ? ' · <b style="color:#D7263D">' + slots + '칸을 넘어요</b>' : '') + '</span><span><button class="linkbtn" data-act="k3rec">이정표대로</button> · <button class="linkbtn" data-act="k3none">모두 해제</button></span></div>'
++ (ev.length ? ev.map(c => { const m = st.picks[c.key] || 0, [d, t] = ltmSplit(c); return '<label class="ltm-pick"><input type="checkbox" data-act="k3t" data-arg="' + esc(c.key) + '"' + (m ? ' checked' : '') + '><span><b>' + esc(t || c.name) + (c.rec ? k3Pill('이정표', 'lilac') : '') + (m === 2 ? k3Pill('📌 한 칸', 'apricot') : '') + (dup(c) ? k3Pill('직접 넣은 칸과 같음', 'blush') : '') + '</b><small>' + (d ? esc(d) + ' · ' : '') + esc(ltmFit(c.text, 90)) + '</small>' + (m ? '<small><button class="linkbtn" data-act="k3pin" data-arg="' + esc(c.key) + '">' + (m === 2 ? '한 줄로 바꾸기' : '한 칸 통째로') + '</button></small>' : '') + '</span></label>'; }).join('')
++ '<div style="margin-top:12px"><button class="btn wide" data-act="k3put"' + (busyNow || k3Sync.busy || plan.over || !st.on ? ' disabled' : '') + '>' + (k3Sync.busy ? '크랙에 넣는 중…' : '고른 장면 ' + n + '개를 크랙 장기기억에 넣기') + '</button></div>'
+: emptyBox('노트에 사건이 아직 없어요. 정리하면 여기에 나와요.'));
 }
 const ltmSplit = c => { const t = String(c.name || c.key).replace(/^\[|\]$/g, ''), i = t.indexOf('-'); return i > 0 && i <= 24 && /\d/.test(t.slice(0, i)) ? [t.slice(0, i).trim(), t.slice(i + 1).trim()] : ['', t]; };
 const ltmDay = d => { let m = String(d).match(/(\d{4})[.\/](\d{1,2})[.\/](\d{1,2})/); if (m) return +m[1] * 372 + +m[2] * 31 + +m[3];
@@ -9536,6 +9639,7 @@ return seg + box(memSetHtml() + (nav.etcSheet ? etcSheetHtml() : ''))
           ${sRow('숫자 읽기 고치기', sw('numFix'), 'AI 답이 끝나면 틀린 게 확실한 숫자 읽기만 채팅 글에서 바로 고쳐요 · 열일곱 년 → 십칠 년 · 십칠 살 → 열일곱 살 · AI 안 써요')}
           <button type="button" class="srow throw" data-act="numfixall"${busyNow ? ' disabled' : ''}><div><b>지난 답도 숫자 읽기 고치기</b><small>이 방 AI 답 전체에서 찾아 미리보기로 보여 줘요 · 아닌 건 빼고 고쳐요</small></div><em class="bk-chev">›</em></button></div>`)
 + box(`<div class="jump">
+        <button data-act="diagcopy"><b>🩺 점검 코드 복사</b><span class="v">문제가 있을 때 눌러서 보내 주세요</span></button>
         <button data-act="injected"><b>들어간 노트 보기</b><span class="v">${spotOf(snapshot) || '직전 답변'}</span></button>
         <button data-act="history"><b>정리 기록 · 쓴 돈</b><span class="v">${usage.filter(r => !r.label).length ? `${usage.filter(r => !r.label).length}번 정리` : ''}</span></button>
         <button data-act="errlog"><b>오류 기록</b><span class="v">${errHere().length ? `${errHere().length}개` : '없음'}</span></button>
@@ -9607,6 +9711,7 @@ if (nav.view === 'pick') { title = nav.pickKind === 'room' ? '회귀 · 이 방'
 if (nav.view === 'changes') { title = '회차별 바뀐 것'; sub = '정리할 때마다 무엇이 바뀌었는지'; }
 if (nav.view === 'notes') { title = '노트 관리'; sub = '고치기 · 채팅에 넣고 빼기를 한 곳에서'; }
 if (nav.view === 'ltm') { title = '장기기억'; sub = '크랙 자체 기억 · 노트에서 덜어 낸 옛 사건'; }
+if (nav.view === 'keep3') { title = '남길 장면'; sub = '크랙 장기기억 3칸'; }
 const back = nav.view ? `<button class="hbtn" data-act="back" aria-label="뒤로">${icon('back', 'currentColor', 20)}</button>`
 : inSettings ? `<button class="hbtn" data-act="tab" data-arg="home" aria-label="뒤로">${icon('back', 'currentColor', 20)}</button>` : '';
 const editing = nav.view === 'edit' || nav.view === 'pvEdit';
@@ -9637,6 +9742,7 @@ main.innerHTML =nav.fbSheet ? fbSheetHtml() : devAskHtml() + packAskHtml() + etc
 : nav.view === 'pick' ? pickView()
 : nav.view === 'changes' ? changesView(histList)
 : nav.view === 'ltm' ? ltmHtml()
+: nav.view === 'keep3' ? keepHtml()
 : nav.view === 'notes' ? notesHtml()
 : nav.view === 'errlog' ? `<section class="errl"><p class="muted" style="margin:0 2px 10px">이 방에서 안 될 때 남는 기록이에요(이 기기에만). 문제를 물어볼 땐 '복사'해서 같이 보내 주세요.</p>
         <div class="actions" style="grid-template-columns:1fr 1fr;margin-bottom:12px"><button class="btn pri" data-act="errcopy">복사</button><button class="btn" data-act="errclear">지우기</button></div>
@@ -10545,7 +10651,7 @@ if (!parked) await updateInjCtx(chatId, snapshot, memory, stripBlocks(msgText([.
 if (!parked) { const put = () => writeMessage(chatId, msgId(carrier), stripBlocks(msgText(carrier)).trimEnd() + buildBlock(memory, draft.uptoId, draft.turns, savedAt)); try { await put(); } catch (e) { const c2 = NO_CARRIER.has(msgId(carrier)) && pickCarrier(now.all); if (!c2 || c2 === carrier) throw e; carrier = c2; await put(); } }
 ownUpto = draft.uptoId; lap('채팅에 쓰기');
 if (sceneOn && draft.before?.memory && !draft.restore && !draft.carry) await origKeep(chatId, [[draft.before.memory, memory]]);
-await saveFull(chatId, draft.uptoId, memory, draft.turns, savedAt); ltmWipe(); sumWipe(); if (styAutoOn) { const sr = summarize.sty || ''; summarize.sty = '';  setTimeout(() => styleCheck(true, 0, sr).catch(() => {}), 8000); }
+await saveFull(chatId, draft.uptoId, memory, draft.turns, savedAt); ltmWipe(); sumWipe(); k3Sync('keep3'); if (styAutoOn) { const sr = summarize.sty || ''; summarize.sty = '';  setTimeout(() => styleCheck(true, 0, sr).catch(() => {}), 8000); }
 if (draft.lastSeen) { lastSeenMap = draft.lastSeen; await setValue('lastseen:' + chatId, JSON.stringify(lastSeenMap)); }
 if (draft.restore) { const k = now.all.findIndex(m => msgId(m) === draft.uptoId); await setValue('autoHold:' + chatId, JSON.stringify({ upto: draft.uptoId, fresh: k < 0 ? cycle : now.all.slice(k + 1).filter(m => isChat(m) && msgRole(m) === 'user').length })); }
 if (draft.before && !draft.restore) await pushHistory(chatId, { at: Date.now(), ...(m => m && m !== 'new' ? { md: m } : {})(draft.fromFile ? 'file' : draft.mode), from: draft.before.turns, to: draft.turns, before: draft.before.memory, beforeUpto: draft.before.upto, after: memory, afterUpto: draft.uptoId, ...(draft.carry?.mode === 'rback' ? { rg: 1, preg: pregWas, love: loveWas } : {}), ...(preg && pregChat === chatId ? { pregA: JSON.stringify(preg) } : {}), ...(love && loveChat === chatId && (love.who || love.log?.length) ? { loveA: JSON.stringify(love) } : {}) });
@@ -10896,6 +11002,12 @@ try { await rewriteNote(cid, after); nav.hookUndo = { cid, before, after }; awai
 catch (err) { toast('바꾸기 실패 · ' + errMsg(err), 'err'); } finally { busyOff(); keepScroll(render); } return; }
 case 'ncfold': { const d = el.closest('details'); if (d) { d.open = false; d.scrollIntoView({ block: 'nearest' }); } return; }
 case 'tab': histList = [];  nav.tab = arg; nav.view = null; if (arg === 'mode') nav.modeSub = null; nav.themeOpen = false; nav.fxEdit = null; nav.fxLib = false; nav.fxDel = false; quiet(); { const t0 = performance.now(); render(); const ms = performance.now() - t0; if (ms > 400) logErr('느림', `${arg} 탭 그리기 ${(ms / 1000).toFixed(1)}초`); } out('main').scrollTop = 0; return;
+case 'k3open': { const cid = chatIdFromPath(); if (!cid) return; const st = keepSt = await k3Get(cid, 'keep3'); nav.view = 'keep3'; nav.key = null; render(); out('main').scrollTop = 0;
+k3List(cid, 'longTerm').then(l => { const u = l.filter(x => x.by === 'user' && !k3Mine(st, x)); st.user = u.length; st.userCards = u.map(x => ({ title: x.title, summary: x.summary })); if (st.user && nav.view === 'keep3' && chatIdFromPath() === cid) keepScroll(render); }).catch(() => {}); return; }
+case 'k3on': { const st = keepSt; if (!st || st.chat !== chatIdFromPath()) return; st.on = !!el.checked; await k3Set(st); keepScroll(render); return k3Sync(st.kind, true); }
+case 'k3t': case 'k3pin': { const st = keepSt; if (!st || st.chat !== chatIdFromPath()) return; if (act === 'k3pin') st.picks[arg] = st.picks[arg] === 2 ? 1 : 2; else if (el.checked) st.picks[arg] = 1; else delete st.picks[arg]; await k3Set(st); return keepScroll(render); }
+case 'k3rec': case 'k3none': { const st = keepSt; if (!st || st.chat !== chatIdFromPath()) return; st.picks = act === 'k3none' ? {} : Object.fromEntries(k3Events().filter(c => c.rec).map(c => [c.key, 1])); await k3Set(st); return keepScroll(render); }
+case 'k3put': return k3Sync('keep3', true);
 case 'ltmopen': nav.view = 'ltm'; nav.key = null; if (!ltmData || ltmData.chatId !== chatIdFromPath() || Date.now() - ltmData.at > 30000) { if (ltmData?.chatId !== chatIdFromPath()) ltmData = null; ltmLoad(); } ltmBy = String(await getValue('ltmBy', '')); { const m = String(await getValue('model', DEFAULT_MODEL)); nav.ltmHasKey = !!String(await getValue(keyOf(m), '')).trim(); } render(); out('main').scrollTop = 0; return;
 case 'ltmload': if (ltmData?.err) ltmData = null; return ltmLoad();
 case 'ltmadd': return (ltmBy || (nav.ltmHasKey === false ? 'file' : 'api')) === 'file' ? ltmCopy() : ltmAdd();
@@ -11034,6 +11146,7 @@ const keys = await listKeys(), cid = chatIdFromPath() || '', by = {}; let all = 
 for (const k of keys) { const n = String(await getValue(k, '') ?? '').length + String(k).length, kind = String(k).split(':')[0]; all += n; by[kind] = (by[kind] || 0) + n; if (cid && String(k).endsWith(':' + cid)) here += n; }
 const mb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + '백만 자' : Math.round(n / 1000).toLocaleString() + '천 자', top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => k + ' ' + mb(n)).join(' · ');
 nav.storeSize = mb(all); logErr('저장', `전체 ${mb(all)}(${keys.length}개) · 이 방 ${mb(here)} · 큰 순서: ${top}`); toast(`이 기기 저장 ${mb(all)} · 이 방 ${mb(here)} · 자세한 건 오류 기록에 적었어요`, 'info', 6000); return render(); }
+case 'diagcopy': { let r = null; try { r = await joaDiag(); } catch (e) { r = { verdict: '점검 실패', text: '조아메모리 점검 실패 · ' + errMsg(e) }; } try { await navigator.clipboard.writeText(r.text); toast('복사했어요 · ' + r.verdict, 'ok', 6000); } catch (_) { prompt('아래 글을 길게 눌러 복사해 주세요', r.text); } return; }
 case 'errlog': { if (!errLog) { try { errLog = JSON.parse(String(await getValue('errlog', '[]')) || '[]'); } catch (_) { errLog = []; } } nav.prevView = nav.view; nav.view = 'errlog'; render(); out('main').scrollTop = 0; return; }
 case 'errcopy': { const t = [...errHere()].reverse().map(x => `[${new Date(x.at).toLocaleString('ko-KR')}] ${x.where} · ${x.msg}${x.room ? ' · 방 ' + x.room : ''}`).join('\n');
 const v = typeof GM_info !== 'undefined' ? GM_info.script?.version || '' : ''; try { await navigator.clipboard.writeText('조아메모리 ' + v + ' · ' + (HANDLER || '이름 없음') + (IS_STAY ? ' · 아이폰(빠른 쓰기 꺼짐)' : '') + ' 오류 기록\n' + (t || '(없음)')); toast('복사했어요 · 그대로 붙여 넣어 보내 주세요', 'ok', 3000); } catch (_) { toast('복사가 막혔어요. 화면을 길게 눌러 복사해 주세요.', 'info', 4000); } return; }
