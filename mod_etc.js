@@ -1,4 +1,4 @@
-// joa-etc 6.1.0
+// joa-etc 6.1.1
 const LOT_HAN = n => (n >= 20 ? '二三四'[Math.floor(n / 10) - 2] : '') + (n >= 10 ? '十' : '') + (n % 10 ? '一二三四五六七八九'[n % 10 - 1] : '');
 const LOT_RUNE = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺ';
 const lotBall = (n, on, E) => E === LOT_ERA.old ? `<span class="lt-stick${on ? ' on' : ''}">${LOT_HAN(n)}</span>` : E === LOT_ERA.west ? `<span class="lt-tkt${on ? '' : ' off'}">${n}</span>` : E === LOT_ERA.fantasy ? `<span class="lt-rune${on ? '' : ' off'}"><i>${LOT_RUNE[n % 9]}</i>${n}</span>` : `<span class="lt-ball${on ? '' : ' off'}${E === LOT_ERA.fantasy ? ' gold' : ''}" style="--b:${n <= 10 ? '#FFC94D' : n <= 20 ? '#7EB8F2' : n <= 30 ? '#FF8FA3' : n <= 40 ? '#B9B3D6' : '#8FD6A2'}">${n}</span>`;
@@ -159,7 +159,7 @@ return n ? avatar(n) : `<span class="av ph-anon">${esc([...String(idOrName || '?
 const idFor = n => idOf[n] || n;
 const clk = phClock(), bar = `<div class="ph-status"><b>${clk.t}</b>${PH_STATUS}</div>`;
 const screen = (body, title = '', right = '', back = false) => `${bar}${title || right || back ? `<div class="ph-nav"><button data-act="phback">‹</button><b>${title}</b>${right || '<span></span>'}</div>` : ''}<div class="ph-body">${body}</div>`;
-const pic = (item, path, big) => item?.img && /^(?:data:image\/|https:\/\/)/i.test(item.img) ? `<img class="ph-img" src="${esc(item.img)}" alt="${esc(item.photo || '')}">`
+const pic = (item, path, big) => item?.img && /^data:image\//i.test(item.img) ? `<img class="ph-img" src="${esc(item.img)}" alt="${esc(item.photo || '')}">`
 : `<span class="ph-fake">${esc(item?.emoji || '📷')}${big ? `<small>${esc(item?.photo || '')}</small>` : ''}</span>`;
 const bubbles = (th, cls) => { const lastMe = th.map(x => !!x.me).lastIndexOf(true);
 return th.map((x, i, a) => { const gap = i > 0 && x.time && a[i - 1].time && x.time !== a[i - 1].time && i % 6 === 0, tail = i === a.length - 1 || !!a[i + 1].me !== !!x.me;
