@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.1.1
+// @version      6.1.2
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4163,7 +4163,7 @@ errLog.push({ at: Date.now(), where, msg: m, room }); { const mine = errLog.filt
 await setValue('errlog', JSON.stringify(errLog)); } catch (_) {}
 }
 let diagRes = null;
-const X_ETC_URL = "https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/mod_etc.js", X_ETC_TAG = '// joa-etc ' + MY_VER;
+const X_ETC_URL = "https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/mod_etc.js", xEtcTag = () => '// joa-etc ' + MY_VER;
 let xEtcOn = false, xEtcBusy = false, xEtcSt = '';
 // 받는 코드는 고정 주소(내 GitHub main/mod_etc.js)에서만 받고, 조아 판 표시가 맞을 때만 돌림
 const xEtcRun = code => { eval(code); };
@@ -4174,8 +4174,8 @@ const xEtcGetHtml = () => '<div class="pg"><div class="pg-card" style="text-alig
   + '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0 14px">' + ['📱 폰', '💻 컴퓨터', '💬 커뮤', '📰 뉴스', '📖 위키', '📡 실시간톡', '🎲 베팅', '🎟 복권', '🌙 꿈', '🗣 토크', '⭐ 리뷰', '👥 단톡'].map(x => '<span style="font-size:12px;padding:4px 9px;border-radius:999px;background:var(--lilac,#EFEAFB)">' + x + '</span>').join('') + '</div>'
   + '<button class="btn pri" data-act="etcget" style="width:100%;font-size:15px;padding:12px"' + (xEtcBusy ? ' disabled' : '') + '>' + (xEtcBusy ? '받는 중…' : 'ETC 받기 · 약 300KB') + '</button>'
   + '<small style="display:block;margin-top:10px;opacity:.75">한 번만 받아요 · 기억·노트는 그대로예요' + (xEtcSt ? '<br>' + esc(xEtcSt) : '') + '</small></div></div>';
-const xEtcFetch = async () => { const res = await fetch(X_ETC_URL + '?t=' + Date.now(), { cache: 'no-store' }); if (!res.ok) throw new Error('HTTP ' + res.status); const c = await res.text(); if (!c.startsWith(X_ETC_TAG)) throw new Error('조아 판(' + MY_VER + ')과 ETC 판이 달라요'); return c; };
-setTimeout(async () => { let c = String(await getValue('xcode:etc', '') || ''); if (!c) return; if (!c.startsWith(X_ETC_TAG)) { try { c = await xEtcFetch(); await setValue('xcode:etc', c); } catch (e) { xEtcSt = '새 판에 맞춰 다시 받아 주세요 · ' + e.message; logErr('ETC', '새 판 받기 실패 · ' + e.message); try { render(); } catch (_) {} return; } } try { xEtcRun(c); xEtcOn = true; } catch (e) { xEtcSt = '켜기 실패 · ' + e.message; logErr('ETC', '켜기 실패 · ' + e.message); } try { render(); } catch (_) {} }, 0);
+const xEtcFetch = async () => { const res = await fetch(X_ETC_URL + '?t=' + Date.now(), { cache: 'no-store' }); if (!res.ok) throw new Error('HTTP ' + res.status); const c = await res.text(); if (!c.startsWith(xEtcTag())) throw new Error('조아 판(' + MY_VER + ')과 ETC 판이 달라요'); return c; };
+setTimeout(async () => { let c = String(await getValue('xcode:etc', '') || ''); if (!c) return; if (!c.startsWith(xEtcTag())) { try { c = await xEtcFetch(); await setValue('xcode:etc', c); } catch (e) { xEtcSt = '새 판에 맞춰 다시 받아 주세요 · ' + e.message; logErr('ETC', '새 판 받기 실패 · ' + e.message); try { render(); } catch (_) {} return; } } try { xEtcRun(c); xEtcOn = true; } catch (e) { xEtcSt = '켜기 실패 · ' + e.message; logErr('ETC', '켜기 실패 · ' + e.message); } try { render(); } catch (_) {} }, 0);
 function diagHtml() {
 const r = diagRes; if (!r || r.chat !== (chatIdFromPath() || '')) return emptyBox('점검하는 중이에요…');
 const bad = r.checks.filter(x => !x.ok), good = r.checks.filter(x => x.ok), tone = bad.some(x => x.k === 'e') ? 'var(--blush)' : bad.length ? 'var(--apricot)' : 'var(--sage, var(--lilac))';
