@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.267
+// @version      6.0.268
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4168,6 +4168,7 @@ return '<div class="notice" style="background:' + tone + '"><b>' + esc(r.head) +
 async function joaDiag() {
 const c = chatIdFromPath() || '', now = Date.now(), env = [], ask = [];
 let run = null, hold = null; try { run = JSON.parse(String(await getValue('autoRun:' + c, '') || 'null')); } catch (_) {} try { hold = JSON.parse(String(await getValue('autoHold:' + c, '') || 'null')); } catch (_) {}
+if (hold && !(hold.upto === (snapshot?.note?.upto || '') && freshTurns() < (Number(hold.fresh) || 0) + cycle)) hold = null;
 if (!errLog) { try { errLog = JSON.parse(String(await getValue('errlog', '[]')) || '[]'); } catch (_) { errLog = []; } }
 const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL, pv = provOf(m), key = pv === 'chatgpt' ? '' : String(await getValue(keyOf(m), '')).trim();
 const n = snapshot?.note, all = snapshot?.all || [], ids = new Set(all.map(msgId)), dup = document.querySelectorAll('#memo-note-host').length;
