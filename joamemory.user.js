@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.263
+// @version      6.0.264
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4180,7 +4180,7 @@ if (run && now - run.at < 36e5) ask.push('끊긴 정리 표시가 남아 있어�
 if (d.err.some(e => /TypeError|ReferenceError|undefined|null/.test(e[2]))) ask.push('조아 안쪽 오류가 찍혀 있어요');
 const verdict = env.length ? '환경 문제예요 · ' + env.join(' / ') : ask.length ? '확인해 봐야 해요 · ' + ask.join(' / ') : '이상 없어 보여요';
 const code = 'JOA1:' + btoa(unescape(encodeURIComponent(JSON.stringify(d))));
-return { verdict, text: '조아메모리 점검 · ' + verdict + '\n(아래 코드를 그대로 보내 주세요 · 대화 글·노트·키는 안 들어 있어요)\n' + code };
+return { verdict, text: '조아메모리 점검 · ' + verdict + '\n(오류 코드는 댓글에 올려 주세요 · 대화 글·노트·키는 안 들어 있어요)\n' + code };
 }
 function toast(text, kind = 'info', ms = 0) {
 if (kind === 'err') logErr('알림', text);
@@ -9639,7 +9639,7 @@ return seg + box(memSetHtml() + (nav.etcSheet ? etcSheetHtml() : ''))
           ${sRow('숫자 읽기 고치기', sw('numFix'), 'AI 답이 끝나면 틀린 게 확실한 숫자 읽기만 채팅 글에서 바로 고쳐요 · 열일곱 년 → 십칠 년 · 십칠 살 → 열일곱 살 · AI 안 써요')}
           <button type="button" class="srow throw" data-act="numfixall"${busyNow ? ' disabled' : ''}><div><b>지난 답도 숫자 읽기 고치기</b><small>이 방 AI 답 전체에서 찾아 미리보기로 보여 줘요 · 아닌 건 빼고 고쳐요</small></div><em class="bk-chev">›</em></button></div>`)
 + box(`<div class="jump">
-        <button data-act="diagcopy"><b>🩺 점검 코드 복사</b><span class="v">문제가 있을 때 눌러서 보내 주세요</span></button>
+        <button data-act="diagcopy"><b>🩺 점검 코드 복사</b><span class="v">문제가 있을 때 눌러서 댓글에 올려 주세요</span></button>
         <button data-act="injected"><b>들어간 노트 보기</b><span class="v">${spotOf(snapshot) || '직전 답변'}</span></button>
         <button data-act="history"><b>정리 기록 · 쓴 돈</b><span class="v">${usage.filter(r => !r.label).length ? `${usage.filter(r => !r.label).length}번 정리` : ''}</span></button>
         <button data-act="errlog"><b>오류 기록</b><span class="v">${errHere().length ? `${errHere().length}개` : '없음'}</span></button>
@@ -11146,7 +11146,7 @@ const keys = await listKeys(), cid = chatIdFromPath() || '', by = {}; let all = 
 for (const k of keys) { const n = String(await getValue(k, '') ?? '').length + String(k).length, kind = String(k).split(':')[0]; all += n; by[kind] = (by[kind] || 0) + n; if (cid && String(k).endsWith(':' + cid)) here += n; }
 const mb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + '백만 자' : Math.round(n / 1000).toLocaleString() + '천 자', top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => k + ' ' + mb(n)).join(' · ');
 nav.storeSize = mb(all); logErr('저장', `전체 ${mb(all)}(${keys.length}개) · 이 방 ${mb(here)} · 큰 순서: ${top}`); toast(`이 기기 저장 ${mb(all)} · 이 방 ${mb(here)} · 자세한 건 오류 기록에 적었어요`, 'info', 6000); return render(); }
-case 'diagcopy': { let r = null; try { r = await joaDiag(); } catch (e) { r = { verdict: '점검 실패', text: '조아메모리 점검 실패 · ' + errMsg(e) }; } try { await navigator.clipboard.writeText(r.text); toast('복사했어요 · ' + r.verdict, 'ok', 6000); } catch (_) { prompt('아래 글을 길게 눌러 복사해 주세요', r.text); } return; }
+case 'diagcopy': { let r = null; try { r = await joaDiag(); } catch (e) { r = { verdict: '점검 실패', text: '조아메모리 점검 실패 · ' + errMsg(e) }; } try { await navigator.clipboard.writeText(r.text); toast('복사했어요 · 오류 코드는 댓글에 올려 주세요 · ' + r.verdict, 'ok', 7000); } catch (_) { prompt('아래 글을 길게 눌러 복사해 주세요', r.text); } return; }
 case 'errlog': { if (!errLog) { try { errLog = JSON.parse(String(await getValue('errlog', '[]')) || '[]'); } catch (_) { errLog = []; } } nav.prevView = nav.view; nav.view = 'errlog'; render(); out('main').scrollTop = 0; return; }
 case 'errcopy': { const t = [...errHere()].reverse().map(x => `[${new Date(x.at).toLocaleString('ko-KR')}] ${x.where} · ${x.msg}${x.room ? ' · 방 ' + x.room : ''}`).join('\n');
 const v = typeof GM_info !== 'undefined' ? GM_info.script?.version || '' : ''; try { await navigator.clipboard.writeText('조아메모리 ' + v + ' · ' + (HANDLER || '이름 없음') + (IS_STAY ? ' · 아이폰(빠른 쓰기 꺼짐)' : '') + ' 오류 기록\n' + (t || '(없음)')); toast('복사했어요 · 그대로 붙여 넣어 보내 주세요', 'ok', 3000); } catch (_) { toast('복사가 막혔어요. 화면을 길게 눌러 복사해 주세요.', 'info', 4000); } return; }
