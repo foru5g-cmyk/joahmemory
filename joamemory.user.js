@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.273
+// @version      6.0.274
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -254,7 +254,7 @@ ontimeout: () => reject(new Error('응답 시간이 초과됐어요.')), onerror
 if (paged || len || !goog || !pureFetch()) { netDown(url); return reject(err); }
 viaPage('확장 프로그램 길이 끊겨서 브라우저 길로 다시 보냄', () => { netDown(url); err.message += ' · 다른 길로 다시 보낸 것도 ' + secs() + '에 끊김'; reject(err); }); }, onabort: () => reject(new Error('요청이 끊겼어요.')) }); };
 // 아이폰: 확장 프로그램 길은 오래 기다리면 아이폰이 끊어서(30~80초) 구글은 페이지 길부터 · 막히면(받은 글 없이) 확장 프로그램 길로
-if (goog && /iPhone|iPad|iPod/.test(navigator.userAgent) && pureFetch()) viaPage('아이폰이라 페이지 길로 보냄', e => { if (len) { netDown(url); return reject(new Error('네트워크 요청에 실패했어요.' + netHost(url) + ' · 페이지 길 · ' + secs() + ' 만에 끊김 · 받던 중(' + len.toLocaleString() + '자)')); } logErr('연동', '아이폰 페이지 길이 막혀서 확장 프로그램 길로 · ' + (e?.message || e) + ' · ' + secs()); viaGm(true); });
+if ((goog || /^https:\/\/api\.(anthropic|openai)\.com\//.test(url)) && /iPhone|iPad|iPod/.test(navigator.userAgent) && pureFetch()) viaPage('아이폰이라 페이지 길로 보냄', e => { if (len) { netDown(url); return reject(new Error('네트워크 요청에 실패했어요.' + netHost(url) + ' · 페이지 길 · ' + secs() + ' 만에 끊김 · 받던 중(' + len.toLocaleString() + '자)')); } logErr('연동', '아이폰 페이지 길이 막혀서 확장 프로그램 길로 · ' + (e?.message || e) + ' · ' + secs()); viaGm(true); });
 else viaGm(false);
 });
 }
@@ -554,7 +554,7 @@ const common = injCommon();
 const WK = new Map(), BW = new Map();
 const words = key => { let r = WK.get(key); if (!r) WK.set(key, r = [...new Set((String(key).replace(/^\[?[^\]]*?\d\s*-\s*/, '').split(/[:：]/)[0].match(/[가-힣A-Za-z0-9]{2,}/g) || []).map(injStem))].filter(w => w.length >= 2 && !INJ_STOP.has(w) && !/^\d+$/.test(w))); return r; };
 const nameW = new Set(cast.flatMap(p => personAlias(p.name)).filter(Boolean));
-const NOT_NOUN = /(?:[다며고서게면요죠까어아여해했던는은을를에와과도로른진된한든데져겨히]|(?<!타)운|이라)$/;
+const NOT_NOUN = /(?:[다며고서게면요죠까어아여해했던는은을를에와과도로른진된한든데져겨히]|(?<!타)운|이라)$|^못/;
 const PB = new Map(); if (packed.size) for (const it of secs.filter(x => x.key === '날짜로그').flatMap(x => ib(x).items)) { const k = itemKey(it.key); if (packed.has(k)) PB.set(it.key + '\u0000' + it.lines.join('\n'), k); }
 const packOf = (key, body) => { const k = PB.size ? PB.get(key + '\u0000' + body) : null; return k ? owOf(k) : null; };
 const bodyWords = (key, body) => { const id = key + '\u0000' + body; let r = BW.get(id); if (r) return r; const tw = new Set(words(key)), ow = packOf(key, body)?.toks; BW.set(id, r = (ow || [...new Set((String(body).split('\n').slice(1).join(' ').match(/[가-힣]{2,}/g) || []).map(injStem))]).filter(w => w.length >= 2 && !INJ_STOP.has(w) && !tw.has(w) && !nameW.has(w) && !nameW.has(injStem(w)) && !NOT_NOUN.test(w))); return r; };
