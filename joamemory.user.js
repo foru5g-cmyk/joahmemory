@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.274
+// @version      6.0.275
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -540,6 +540,12 @@ items.head = head; return items;
 }
 const OWC = new Map();
 const owOf = k => { const o = origMap[k]; if (!o) return null; let c = OWC.get(k); if (!c || c.src !== o) { if (OWC.size > 3000) OWC.clear(); const L = o.split('\n'), keep = L.filter(l => !PROOF_LINE.test(l)); c = { src: o, txt: keep.length === L.length ? o : keep.join('\n'), toks: [...new Set((keep.slice(1).join(' ').match(/[가-힣]{2,}/g) || []).map(injStem))] }; OWC.set(k, c); } return c; };
+const KO_DAYS = { 이틀: 2, 사흘: 3, 나흘: 4, 닷새: 5, 엿새: 6, 이레: 7, 일주일: 7, 여드레: 8, 아흐레: 9, 열흘: 10, 보름: 15 };
+const koNat = w => { const T = { 열: 10, 스물: 20, 스무: 20, 서른: 30 }, U = { 한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9 }; let n = 0; const t = Object.keys(T).find(k => w.startsWith(k)); if (t) { n = T[t]; w = w.slice(t.length); } return !w ? n || null : U[w] ? n + U[w] : null; };
+const relAgo = t => { const out = [], x = String(t || '');
+for (const m of x.matchAll(/(이틀|사흘|나흘|닷새|엿새|이레|일주일|여드레|아흐레|열흘|보름)\s*(?:전|이 지났|가 지났|이나 지났|만에|째)/g)) out.push(KO_DAYS[m[1]]);
+for (const m of x.matchAll(/(?<![가-힣0-9])(\d{1,3}|[일이삼사오육칠팔구십]{2,4}|[일이삼사오육칠팔구](?=\s*일)|(?:열|스물|스무|서른)?(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|열|스물|스무|서른)\s*(일|날|밤|주|달|개월)\s*(?:전|이 지났|가 지났|이나 지났|만에|째)/g)) { const n = koNum(m[1].replace(/\s+/g, '')); if (n) out.push(n * ({ 주: 7, 달: 30, 개월: 30 }[m[2]] || 1)); }
+return [...new Set(out)].filter(n => n >= 2 && n <= 400); };
 function selectInjection(memory, poolMode = false) {
 const packed = new Map(), all = stripProof(sceneOn ? origSwap(memory, packed) : memory, sceneOn), pool = [];
 const FO = new Map(), fullOf = (sec, it, t) => { const k = itemKey(it.key); if (sec !== '날짜로그' || !packed.has(k)) return t; let r = FO.get(k); if (r == null) FO.set(k, r = splitSections(stripProof('■ 날짜로그\n' + origMap[k], true))[0]?.body || t); return r; };
@@ -565,7 +571,8 @@ const scene = injCtx.scene ?? text;
 const why = new Map();
 const said = injCtx.said || '', saidDays = [];
 for (const m of yy4(said).matchAll(/(?:(\d{4})\s*[년.\/-]\s*)?(\d{1,2})\s*(?:월|[.\/])\s*(\d{1,2})\s*일?(?![\d])/g)) saidDays.push([+m[2], +m[3], m[1] || '']);
-const dayHit = key => { const m = String(key).match(/^\[?(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/); return !!m && saidDays.some(([mo, d, y]) => +m[2] === mo && +m[3] === d && (!y || y === m[1])); };
+const agoN = relAgo(said + '\n' + (injCtx.scene || '')), nowD = agoN.length ? storyDay(memory) : null, agoDays = nowD == null ? [] : agoN.map(n => nowD - n);
+const dayHit = key => { const m = String(key).match(/^\[?(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/); if (!m) return false; if (saidDays.some(([mo, d, y]) => +m[2] === mo && +m[3] === d && (!y || y === m[1]))) return true; const k = agoDays.length ? P_DAY(m[1] + '.' + m[2] + '.' + m[3]) : null; return k != null && agoDays.some(x => Math.abs(x - k) <= 1); };
 const has = (t, w) => /^[0-9]/.test(w) ? new RegExp('(?<![0-9])' + w).test(t) : /^[가-힣]/.test(w) ? nmIn(t, w) : t.includes(w);
 const saidW = [...new Set((said.match(/[가-힣]{2,}/g) || []).map(injStem))].filter(w => w.length >= 2 && !INJ_STOP.has(w));
 const inSaid = w => has(said, w) || saidW.some(x => x.length >= 2 && x.length >= w.length - 1 && w.endsWith(x) && !nameW.has(x));
@@ -1053,7 +1060,7 @@ return Math.min(d, 60);
 }
 const P_KO = { 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 구: 9 };
 const P_EN = Object.fromEntries('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ').map((w, i) => [w, i + 1]).concat([['thirty', 30], ['forty', 40]]));
-const koNum = s => { if (/^\d+$/.test(s)) return +s; const i = s.indexOf('십'); if (i < 0) return P_KO[s] || null; return (i ? P_KO[s.slice(0, i)] || 0 : 1) * 10 + (P_KO[s.slice(i + 1)] || 0); };
+const koNum = s => { if (/^\d+$/.test(s)) return +s; if (/[^일이삼사오육칠팔구십]/.test(s)) return koNat(s); const i = s.indexOf('십'); if (i < 0) return P_KO[s] || null; return (i ? P_KO[s.slice(0, i)] || 0 : 1) * 10 + (P_KO[s.slice(i + 1)] || 0); };
 const enNum = s => s.split('-').reduce((a, w) => a + (P_EN[w] || (/^\d+$/.test(w) ? +w : 0)), 0) || null;
 const pregOwn = (mem, who) => { const me = who ? personAlias(who) : [], npc = pPeople(mem).map(p => p.name).filter(n => !me.includes(n) && !(who && sameName(n, who))).flatMap(n => personAlias(n)).filter(a => !me.includes(a)); return { me, npc }; };
 const pregOther = (t, at, own) => { const b = t.slice(Math.max(0, at - 80), at), last = list => Math.max(-1, ...list.map(n => { let best = -1; for (let i = b.indexOf(n); n && i >= 0; i = b.indexOf(n, i + 1)) if (/^(?:가|이|는|은|의|도|】|\s*[:：,])/.test(b.slice(i + n.length))) best = i; return best; })); return last(own.npc) > last(own.me); };
