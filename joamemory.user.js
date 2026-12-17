@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.284
+// @version      6.0.285
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -471,7 +471,7 @@ return out;
 async function origKeep(chatId, list) { let n = 0;
 for (const [a, b] of list) for (const [k, v] of Object.entries(origDiff(a, b))) if (!origMap[k] || origMap[k].length < v.length) { origMap[k] = v; n++; }
 if (n) await setValue('orig:' + chatId, JSON.stringify(origMap)); return n; }
-let packSig = {};
+let packSig = {}, packMiss = {};
 const PKH = new Map(), packH = (k, t) => { let c = PKH.get(k); if (!c || c.t !== t) { if (PKH.size > 3000) PKH.clear(); PKH.set(k, c = { t, h: fxH(t) }); } return c.h; };
 const packIs = (k, lines) => { const v = packSig[k]; return !!v && String(v).replace(/^2:/, '') === packH(k, lines.join('\n')); };
 const packInherit = async (cid, src, store) => { if (!cid || !src || cid === src) return;
@@ -1010,6 +1010,13 @@ const P_DEV = [
 [34, '폐가 거의 다 자람 · 살이 올라 통통 · 공간이 좁아 밀어 대듯 움직임'], [36, '아래로 내려옴 · 몸을 굴리듯 묵직하게 움직임'], [38, '다 자람 · 언제 나와도 괜찮음 · 공간이 좁아 꿈틀대는 정도'],
 ];
 const P_CNT = ['', '하나', '둘', '셋', '넷'], P_MULT = ['', '', '쌍둥이', '세쌍둥이', '네쌍둥이'], P_ORD = ['첫째', '둘째', '셋째', '넷째'];
+const P_DAILY = [
+[4, 13, '속이 편한 날 · 오랜만에 잘 먹음'], [5, 13, '아침에 속이 울렁거려 물만 넘김', 's'], [5, 13, '지나가는 냄새에 낯빛이 변함', 's'], [5, 13, '한 가지 음식만 자꾸 찾음', 'm'], [5, 13, '좋아하던 음식 앞에서 손이 안 감', 's'], [4, 13, '손이 평소보다 따끈함'], [4, 13, '조금 걷고도 앉을 곳을 찾음'], [4, 13, '이른 저녁부터 눈이 감김'], [4, 13, '새벽에 자꾸 깸'], [6, 13, '자리를 자주 비움(화장실)'], [5, 13, '별것 아닌 일에 눈가가 붉어짐'], [5, 13, '괜히 날이 서 있다가 금방 풀림', 'm'], [4, 13, '기운이 반짝 나 평소보다 부지런함', 'm'], [5, 13, '일어서다 잠깐 어지러워 무언가를 짚음'], [5, 13, '스치기만 해도 가슴께를 움찔함'], [5, 13, '시큼한 냄새엔 얼굴이 풀림'], [4, 13, '평소와 똑같아 임신한 걸 잊을 만함'], [6, 13, '끼니때를 넘기면 얼굴이 하얘짐'],
+[14, 27, '속이 가라앉아 잘 먹음'], [14, 27, '움직임이 가벼움 · 기운이 돌아옴'], [14, 27, '허리춤이 답답해 자꾸 매만짐'], [14, 27, '더위를 타 볼이 발그레함'], [14, 27, '코가 막혀 숨소리가 조금 거칢'], [16, 27, '오래 서 있으면 발이 부음'], [16, 27, '일어날 때 허리를 짚음'], [14, 27, '한밤에 출출해함', 'm'], [14, 27, '자다가 다리에 쥐가 나 깸'], [14, 27, '머릿결에 윤이 남'], [18, 27, '조용할 때 태동이 톡톡', 'k'], [20, 27, '태동에 하던 말을 멈춤', 'mk'], [14, 27, '별일 없이 편안한 날'], [14, 27, '먹고 나면 속이 더부룩함'],
+[28, 42, '숨이 차 중간중간 쉬어 감'], [28, 42, '발이 부어 신이 꽉 낌'], [28, 42, '돌아눕기 힘들어 잠을 설침'], [28, 42, '배가 단단히 뭉쳤다 풀림'], [30, 42, '아기가 갈비뼈 쪽을 참', 'k'], [28, 42, '어디든 자꾸 기대앉음'], [28, 42, '계단을 천천히 오름'], [28, 42, '속이 쓰려 조금씩 나눠 먹음'], [28, 42, '손이 부어 물건을 놓침'], [28, 42, '태동이 세서 옷 위로 보임', 'k'], [28, 42, '몸은 무거워도 기분은 가벼움', 'm'], [28, 42, '아기가 얌전해 편안한 날', 'k'], [30, 42, '자리를 자주 비움(화장실)'],
+];
+const pDaily = (wk, slot, sick, me, unaware) => { const L = P_DAILY.filter(([a, b, , f = '']) => wk >= a && wk <= b && (sick || !f.includes('s')) && !(me && f.includes('m')) && !(unaware && f.includes('k'))); if (!L.length) return ''; const o = L.map((x, i) => [pR('dy' + i + x[2].length), x[2]]).sort((a, b) => a[0] - b[0]); let k = ((slot % o.length) + o.length) % o.length; const was = preg.dayB; if (was && was.s !== slot && was.t === o[k][1]) k = (k + 1) % o.length; preg.dayB = was?.s === slot && o.some(x => x[1] === was.t) ? was : { s: slot, t: o[k][1] }; return preg.dayB.t; };
+const pLabor = (p, n, said, cs, doc) => { const M = doc === '산부인과', S = cs ? [M ? '수술 준비 중' : '아기를 꺼낼 준비 중', M ? '수술실로 들어감' : doc + ' 손에 맡겨짐'] : ['진통이 시작됨', M ? '진통 간격이 짧아져 병원으로 감(이미 병원이면 분만실로)' : '진통 간격이 짧아져 ' + doc + '가 곁에 옴', '힘을 주는 중 · 거의 다 됨']; let k = p.rapid && !cs ? (n < 1 ? 0 : n < 2 ? 2 : 3) : Math.floor(n / 2); if (!cs && /분만실|힘을\s*(?:주|줘|줬)|머리가\s*보/.test(said)) k = Math.max(k, n >= 1 ? 2 : 1); return S[k] || ''; };
 const pBelly = (wk, twin) => (wk < 13 ? '아직 티 안 남' : wk < 16 ? '아랫배가 살짝 단단해짐' : wk < 20 ? '배가 조금씩 나옴(옷 입으면 잘 모름)' : wk < 24 ? '배가 눈에 띄게 나옴' : wk < 28 ? '누가 봐도 임신한 배' : wk < 32 ? '배가 많이 불러 앞이 잘 안 보임' : wk < 36 ? '배가 가득 차 숨이 차고 걸음이 뒤뚱' : '배가 아래로 처짐(아기가 내려옴)')
 + (twin && wk >= 16 ? ` · ${P_MULT[twin] || '쌍둥이'}라 더 큼` : '') + (wk >= 20 ? ` · 자궁 높이 약 ${Math.min(40, wk) + (twin ? 4 : 0)}cm` : '');
 const pDev = wk => (P_DEV.filter(d => d[0] <= wk).pop() || [0, ''])[1];
@@ -1235,12 +1242,13 @@ if (p.loss != null && p.loss <= 12 && preg.fired.loss == null && wk - p.loss >= 
 for (const e of big) if (e.w <= p.loss) { preg.fired[e.k] ??= turn; if (e.k !== 'loss' && preg.shown[e.k] == null) preg.shown[e.k] = -1; }
 preg.silent = 1; if (/^(?:lpre|loss|spot)$/.test(cur?.k || '')) preg.cur = cur = null;
 }
+const labDue = wk >= p.labor && preg.fired.labor == null && preg.fired.loss == null && big.find(e => e.k === 'labor'); if (labDue && cur) preg.cur = cur = null;
 if (!cur) {
-const b = big.filter(e => e.w <= wk && preg.fired[e.k] == null && !(preg.unaware && /병원|의사|검진|검사|초음파|진찰|진맥|산부인과|의원|치유사|연락이 옴/.test(e.t))).sort((x, y) => x.w - y.w)[0];
+const b = labDue || big.filter(e => e.w <= wk && preg.fired[e.k] == null && !(e.k === 'spot' && wk - e.w > 4) && !(preg.unaware && /병원|의사|검진|검사|초음파|진찰|진맥|산부인과|의원|치유사|연락이 옴/.test(e.t))).sort((x, y) => x.w - y.w)[0];
 let ev = b ? { k: b.k, t: b.t, kw: b.kw.source, big: b.res ? 1 : 0, wait: 0 } : null;
 if (b?.k === 'loss' && !preg.silent && !preg.hit?.lpre && (preg.lpreTry || 0) < 2) { const lp = big.find(e => e.k === 'lpre'); if (lp) { preg.lpreTry = (preg.lpreTry || 0) + 1; ev = { k: 'lpre', t: lp.t, kw: lp.kw.source, big: 0, wait: 0 }; } }
 if (!ev && !preg.silent && preg.lastRoll !== turn && pR('sym' + turn) < 0.3) {
-const recent = preg.recent || [], pool = P_SYM.filter(s => wk >= s[0] && wk <= s[1] && (p.sick || !/입덧/.test(s[2])) && (s[4] !== 'm' || world === 'modern') && !(me && P_INNER.test(s[2])) && !((preg.secret || preg.unaware) && P_KNOW.test(s[2])) && !(preg.unaware && /산모수첩|모르던 사람/.test(s[2])) && !recent.includes(s[2]));
+const recent = preg.recent || [], pool = P_SYM.filter(s => wk >= s[0] && wk <= s[1] && (p.sick || !/입덧/.test(s[2])) && !/^자꾸 하품/.test(s[2]) && (s[4] !== 'm' || world === 'modern') && !(me && P_INNER.test(s[2])) && !((preg.secret || preg.unaware) && P_KNOW.test(s[2])) && !(preg.unaware && /산모수첩|모르던 사람/.test(s[2])) && !recent.includes(s[2]));
 const at = preg.symAt || {}, fresh = pool.filter(x => !(preg.seenSym || []).includes(x[2])), pick = fresh.length ? fresh : pool.slice().sort((a, b) => (at[a[2]] || 0) - (at[b[2]] || 0)).slice(0, Math.max(1, Math.ceil(pool.length / 3)));
 if (pick.length) { let x = pR('symp' + turn) * pick.reduce((a, q) => a + 1 / (q[1] - q[0] + 1), 0), s = pick[pick.length - 1]; for (const q of pick) { if ((x -= 1 / (q[1] - q[0] + 1)) < 0) { s = q; break; } }
 ev = { k: 't' + turn, t: s[2], kw: s[3].source, wait: 0, soc: P_SYM.indexOf(s) >= P_SOC ? 1 : 0 }; preg.recent = [...recent, s[2]].slice(-10); preg.seenSym = [...new Set([...(preg.seenSym || []), s[2]])]; preg.symAt = { ...at, [s[2]]: turn }; preg.symDay = day; preg.symW = { ...(preg.symW || {}), [wk]: (preg.symW?.[wk] || 0) + 1 }; }
@@ -1299,11 +1307,11 @@ if (preg.ended) { pregSave(); return; }
 const anyShown = Object.keys(preg.shown).some(k => /^c\d/.test(k) && preg.shown[k] >= 0) || (preg.w0 || 0) > 8 || !!preg.babies, twinKnown = p.n > 1 && anyShown && (!p.hideTwin || preg.twinAt != null) ? p.n : 0;
 const sexKnown = preg.shown.sex != null;
 if (sexKnown && !preg.sexFix) { preg.sexFix = p.sex; pregSave(); }
-const body = '배: ' + pBelly(wk, twinKnown) + (wk >= 14 ? (preg.secret ? (wk >= 20 ? ' · 배를 숨기기 어려워짐(주변이 수상하게 봄)' : '') : preg.unaware ? ' · 배 변화가 겉으로 보임' : ' · 주변 인물은 배 크기에 맞게 알아봄') : '') + (wk < 13 ? ' · 쉽게 피곤하고 졸림' + (wk >= 6 && p.sick ? ' · 입덧 ' + (p.sick === 2 ? '심함' : '있음') : '') : wk >= 36 ? ' · 언제든 진통이 올 수 있음' : wk >= 28 ? ' · 허리가 아픔' : '');
+const body = '배: ' + pBelly(wk, twinKnown) + (wk >= 14 ? (preg.secret ? (wk >= 20 ? ' · 배를 숨기기 어려워짐(주변이 수상하게 봄)' : '') : preg.unaware ? ' · 배 변화가 겉으로 보임' : ' · 주변 인물은 배 크기에 맞게 알아봄') : '') + (wk >= 6 && wk < 13 && p.sick === 2 ? ' · 입덧이 심한 편' : wk >= 36 && preg.fired.labor == null ? ' · 언제든 진통이 올 수 있음' : '') + (d => d && preg.fired.labor == null && !(cur && !cur.big && !cur.soc) ? ' · 오늘 몸: ' + d : '')(pDaily(wk, age + (sceneOn ? Math.floor(turn / 6) : 0), p.sick, me, preg.unaware));
 const L = [`※ ■ 임신 = 정해진 사실(주수·결과 그대로) · NPC의 마음과 성격은 원래 관계대로${preg.unaware ? ` · 아직 아무도 임신을 모름 · 증상만 생김${me ? ' · 유저 캐릭터가 직접 확인할 때만 알게 됨(유저가 하지 않은 진찰·검사·통화는 없음)' : ''}` : preg.secret ? ` · ${who}만 아는 비밀: NPC는 눈치·의심까지만` : ''}${exBlind ? ` · 헤어진 ${exBlind}는 임신을 모름(유저 캐릭터가 말하거나 ${exBlind}가 직접 보기 전엔)` : ''}${!preg.unaware && !atHosp ? ' · 검진·검사 결과는 병원에 간 장면에서만 나옴(안 간 검사를 전화·서류로 지어내지 않음 · 필요하면 병원에 가자고 함)' : ''}`];
 const next = checks.find(c => preg.shown['c' + c[0]] == null && preg.start + c[0] * 7 >= day - 14), todo = [], soft = [];
 if (preg.wk !== wk) { preg.wk = wk; preg.wkAt = turn; }
-L.push(`※ 임신 지금: ${who}${me ? '(유저 캐릭터)' : ''} ${wk}주 ${dd}일(${P_STR(day)}) · 예정일 ${P_STR(preg.start + 280)}${preg.father && /친자|친부|유전자|DNA/i.test(chat.slice(-2).map(m => stripBlocks(msgText(m))).join('\n') + '\n' + said) ? ' · 아빠 ' + preg.father : ''} · 아기 ${anyShown ? (twinKnown ? P_MULT[p.n] : '한 명') : '몇 명인지 아직 모름'}${sexKnown || preg.fired.labor != null ? '(' + p.sex.map(x => x === '남' ? '아들' : '딸').join('·') + ')' : ''} · ${body}${preg.unaware ? '' : ' · 아기 모습은 주수에 맞게 자유롭게'} · 몸 변화·증상은 주수에 맞게, 장면에 어울릴 때만 알아서`);
+L.push(`※ 임신 지금: ${who}${me ? '(유저 캐릭터)' : ''} ${wk}주 ${dd}일(${P_STR(day)}) · 예정일 ${P_STR(preg.start + 280)}${preg.father && /친자|친부|유전자|DNA/i.test(chat.slice(-2).map(m => stripBlocks(msgText(m))).join('\n') + '\n' + said) ? ' · 아빠 ' + preg.father : ''} · 아기 ${anyShown ? (twinKnown ? P_MULT[p.n] : '한 명') : '몇 명인지 아직 모름'}${sexKnown || preg.fired.labor != null ? '(' + p.sex.map(x => x === '남' ? '아들' : '딸').join('·') + ')' : ''} · ${body}${preg.unaware ? '' : ' · 아기 모습은 주수에 맞게 자유롭게'} · 몸 상태는 장면에 어울릴 때만, 증상 이름을 대지 말고 하던 일·손에 든 것·곁 사람이 알아채는 모습에 스치듯 묻어나게(지난 답에 쓴 건 되풀이 안 함)`);
 if (preg.missPend?.length && !atHosp && !preg.unaware) { preg.missAsk ??= turn; if (turn - preg.missAsk < 3) todo.push(`지난 ${ck}에서 다시 볼 것이 있음 — 지금 장면의 몸 상태·일을 계기로 자연스럽게 ${P_DOC[eraNow(noteMemory() || '')] || P_DOC[world]}에 가게 이끎(결과는 가서 직접 들음 · 전화로는 알려 주지 않음)`); }
 if (wk >= 12 && preg.shown.sex == null && preg.sexAt == null) L.push(`※ 아기 성별: 아직 모름 · ${world === 'modern' ? '검사에서 듣거나 태어나기' : '태어나기'} 전엔 아들·딸을 정하지 않음`);
 if (next) {
@@ -1315,13 +1323,13 @@ if (turn - preg.seen[tag] < 3) todo.push(tag[0] === 'n' ? `곧 ${ck}${preg.secre
 }
 }
 if (p.serious && world === 'modern' && wk >= 24 && !(preg.shown.c21 > 0) && !preg.unaware && !atHosp) { if (preg.serCall == null) preg.serCall = turn; if (turn - preg.serCall < 3) todo.push(`${P_DOC[eraNow(noteMemory() || '')] || P_DOC[world]}에서 ${who}에게 연락: 정밀초음파를 아직 안 받았다며 꼭 와서 보자고 함${preg.secret ? '(본인에게만)' : ''}`); }
-if (cur && turn >= cur.from) { const sh = pNpc(pShort(cur.t), dad) + (cur.big ? '' : '(시대에 맞게)'); (cur.big || /^(?:lpre|loss|spot|ser|quiet|thr|rib|pe|labor)$/.test(cur.k) ? todo : soft).push(cur.soc ? sh : me && P_FEEL.test(cur.t) ? `${who}의 몸에 ${sh}` : `${who}에게 ${sh}${me ? '(NPC 눈에 보인 대로)' : ''}`); }
-if (!cur && !preg.endNext && !preg.silent && pR('lite' + turn) < 0.35) soft.push(`${who}에게 ${wk}주에 맞는 몸 변화가 드러남${me ? '(NPC 눈에 보인 대로)' : ''}`);
+if (cur && turn >= cur.from && !(cur.k === 'labor' && turn - preg.fired.labor >= 2)) { const sh = pNpc(pShort(cur.t), dad) + (cur.big ? '' : '(시대에 맞게)'); (cur.big || /^(?:lpre|loss|spot|ser|quiet|thr|rib|pe|labor)$/.test(cur.k) ? todo : soft).push(cur.soc ? sh : me && P_FEEL.test(cur.t) ? `${who}의 몸에 ${sh}` : `${who}에게 ${sh}${me ? '(NPC 눈에 보인 대로)' : ''}`); }
+if (!cur && !preg.endNext && !preg.silent && pR('lite' + turn) < 0.35) soft.push(`위의 「오늘 몸」이 ${who}에게 한 번 스침${me ? '(NPC 눈에 보인 대로)' : ''}`);
 if (preg.fired.loss != null && preg.endNext && turn > preg.fired.loss && cur?.k !== 'loss') todo.push(`${who}의 몸에서 ${preg.endNext.kind}이 계속 진행됨${preg.unaware ? '(본인은 임신을 모름)' : ''} · 증상이 이어지고 심해짐`);
 if (preg.kit && !preg.unaware) { if (preg.kitAt == null) preg.kitAt = turn; if (turn - preg.kitAt < 2) { const how = world === 'modern' ? '해 본 임신테스트기에 두 줄이 뜸' : world === 'old' ? '맥을 짚어 보니 태기가 있음' : (eraNow(noteMemory() || '') === 'west' ? '주치의가 진찰해 보니 아기가 생김' : '수정구슬로 보니 아기가 생김'); todo.push(preg.secret ? `${who}가 몰래 ${how}(임신 확정) — ${who}만 아는 비밀, NPC는 모름` : `${who}가 ${how}(임신 확정) — 장면에 드러내고 곁의 NPC 반응까지`); } }
 if (res.length) todo.push(`${ck} 결과(의사가 전함): ${res.join(', ')}`);
 const lab = big.find(e => e.k === 'labor');
-if (lab && !bornNow && preg.shown.labor == null && ((preg.fired.labor != null && preg.fired.labor <= turn) || ((p.cs || preg.csSaid) && wk >= 37 && /수술실|수술\s*(?:하러|받으러|들어|준비|당일|시작)|입원|분만실/.test(chat.slice(-2).map(m => stripBlocks(msgText(m))).join('\n') + '\n' + said)))) todo.push('아기가 태어나면(정해진 결과): ' + lab.res);
+if (lab && !bornNow && preg.shown.labor == null && ((preg.fired.labor != null && preg.fired.labor <= turn) || ((p.cs || preg.csSaid) && wk >= 37 && /수술실|수술\s*(?:하러|받으러|들어|준비|당일|시작)|입원|분만실/.test(chat.slice(-2).map(m => stripBlocks(msgText(m))).join('\n') + '\n' + said)))) { preg.fired.labor ??= turn; const st = pLabor(p, turn - preg.fired.labor, lastAi, !!(p.cs || preg.csSaid), P_DOC[eraNow(noteMemory() || '')] || P_DOC[world]), own = me ? ' · 유저 캐릭터의 말·행동은 안 씀' : ''; todo.push(st ? `출산이 진행됨: ${st}(이번 답은 여기까지 · 곁 사람의 말과 움직임으로${own}) · 태어날 때의 정해진 결과: ${lab.res}` : `이번 답에서 아기가 태어남${own} · 정해진 결과: ${lab.res}`); }
 if (bornNow && preg.shown.labor == null) { preg.shown.labor = turn; const kept = lab ? pBornSaid(lab.res, lastAi + '\n' + said, pPeople(mem).map(x => x.name)) : []; preg.log.push({ w: wk, t: '출산' + (kept.length ? ' · ' + kept.join(' · ') : ''), at: turn, res: 1 }); }
 if (bornNow) {
 if (!preg.bornKids) preg.bornKids = p.sex.map((s, i) => ({ sex: s, look: babyLooks(p, i) }));
@@ -7909,7 +7917,7 @@ const PACK_PROMPT = `너는 RP 기억 노트의 지난 사건을 간추리는 �
 아래 [사건]들은 이미 끝난 일이고, 원문은 따로 보관되어 있어서 그 장면이 다시 나오면 원문이 쓰인다. 여기서 만드는 것은 평소에 들고 다닐 짧은 판이다.
 
 [목표]
-사건마다 "나중에 이 일을 다시 꺼낼 때 틀리지 않을 만큼"만 남긴다. 전체 글자 수 30% 줄이기가 기준이고, 모자라도 괜찮다.
+사건마다 "나중에 이 일을 다시 꺼낼 때 틀리지 않을 만큼"만 남긴다. 사건마다 끝에 ※ 로 적힌 글자 수 안으로 줄인다. 앞쪽 사건만 줄이지 말고 마지막 사건까지 똑같이 줄인다. 원문을 거의 그대로 베낀 사건은 쓸모가 없어 버려진다.
 
 [남길 것 — 이 다섯 가지가 사건의 뼈대]
 1. 일의 줄기: 왜 → 무엇을 → 어떻게 끝났나. 줄 여러 개에 흩어져 있으면 → 로 한 줄에 잇는다.
@@ -7925,14 +7933,18 @@ const PACK_PROMPT = `너는 RP 기억 노트의 지난 사건을 간추리는 �
 [하지 않을 것]
 없던 일·숫자를 보태기 / 한 일을 안 한 일로, 하려던 일을 한 일로 바꾸기 / 사건을 합치거나 나누기 / 제목 줄과 '장소 · 사람' 줄 고치기.
 
-[마지막 확인 — 간추린 사건은 하나씩 원문과 맞춰 본다. 아래 넷 중 하나라도 어긋난 사건은 간추린 글이 버려지고 원문이 그대로 남는다]
-- 대사 밖에 있던 숫자가 전부 있다(같은 숫자를 되풀이한 것만 한 번으로 줄여도 된다). 숫자는 원문에 쓰인 모양 그대로 쓰고 한글로 풀지 않는다. 제목에 같은 숫자가 있어도 본문 것은 뺄 수 없다.
-- 남긴 따옴표 안의 말은 원문에 있는 그대로다(고쳐 쓰거나 중간을 건너뛰지 않는다). 대사가 있던 사건은 한 마디는 남긴다.
-- 원문 본문에 나온 사람 이름이 전부 본문에 있다.
-- 뒤집는 말이 전부 남아 있다: 하지 않음·하지 못함·없음·모름·아님, 그리고 취소·번복·거짓·사실은·알고 보니·미확인. 끝을 줄이는 것은 괜찮다.
+[줄이는 법]
+- 줄마다 먼저 "누가 무엇을 했고 어떻게 됐나"만 뽑아 한 줄로 쓰고, 왜·어떻게는 결과에 영향을 준 것만 덧붙인다.
+- 대사가 여럿이면 하나만 고르고, 나머지는 따옴표 없이 무슨 뜻이었는지만 적거나 뺀다.
+- 사람 이름과 큰 숫자(날짜·금액·약속한 것)는 챙긴다. 사소한 이름·숫자는 놓쳐도 프로그램이 원문에서 찾아 되붙이니, 겁내서 원문을 베끼지 않는다.
+
+[지킬 것 — 어긋난 사건은 버려진다]
+- 남긴 따옴표 안의 말은 원문에 있는 그대로다(고쳐 쓰거나 중간을 건너뛰지 않는다).
+- 원문에 없는 숫자를 쓰지 않는다. 숫자는 원문에 쓰인 모양 그대로 쓰고 한글로 풀지 않는다.
+- 하지 않음·하지 못함·없음·모름·거짓·취소를 반대로 적지 않는다.
 
 [출력]
-받은 사건 모두를 받은 순서대로 노트 형식 그대로(제목 줄 ▸ … 다음에 '- ' 줄들). 더 덜어 낼 게 없으면 그대로 돌려준다. 다른 말은 붙이지 않는다.`;
+받은 사건 모두를 받은 순서대로 노트 형식 그대로(제목 줄 ▸ … 다음에 '- ' 줄들). ※ 줄은 출력하지 않는다. 다른 말은 붙이지 않는다.`;
 const PACK_PROMPT2 = `너는 RP 기억 노트의 아주 오래된 사건을 한 줄로 접는 편집기다.
 아래 [사건]들은 끝난 지 오래됐고 이미 한 번 간추린 글이다. 원문은 따로 보관되어 있어서 그 일이 다시 나오면 원문이 쓰인다. 여기서 만드는 것은 "그런 일이 있었다"는 표지 한 줄이다.
 
@@ -7947,30 +7959,42 @@ const PACK_PROMPT2 = `너는 RP 기억 노트의 아주 오래된 사건을 한 
 const PACK_RETRY = `
 
 [다시 간추리기]
-아래 사건들은 방금 간추린 글이 마지막 확인에 걸려 버려졌다. 사건마다 끝에 ※ 로 걸린 이유가 적혀 있다. 그 이유가 다시 생기지 않게 고쳐서 간추린다. 덜 줄어도 괜찮다. ※ 줄은 출력하지 않는다.`;
+아래 사건들은 방금 간추린 글이 마지막 확인에 걸려 버려졌다. 사건마다 끝에 ※ 로 걸린 이유가 적혀 있다. 그 이유가 다시 생기지 않게 고쳐서 간추린다. 거의 안 줄었다고 적힌 사건은 절반 길이로 다시 쓴다. ※ 줄은 출력하지 않는다.`;
 const packBody = it => it.lines.slice(1).filter(l => l.trim() && !PROOF_LINE.test(l));
 const PACK_ONCE = 10000;
 const packLeft = () => { const m = snapshot?.note ? noteMemory() : '', s = Object.keys(packSig).length; if (packLeft.m !== m || packLeft.s !== s) { const t = m ? packTargets(m, true) : [], c = t.reduce((a, it) => a + packBody(it).join('\n').length, 0); packLeft.m = m; packLeft.s = s; const t2 = m ? packTargets(m, true, 2) : [], c2 = t2.reduce((a, it) => a + packBody(it).join('\n').length, 0); packLeft.v = { n: t.length, c, times: Math.ceil(c / PACK_ONCE), n2: t2.length, c2, times2: Math.ceil(c2 / PACK_ONCE) }; } return packLeft.v; };
-function packTargets(mem, all = false, level = 1) { const its = logItems(mem), out = []; let sum = 0;
+const packMissed = it => { const k = itemKey(it.key); return !!packMiss[k] && packMiss[k] === packH(k, it.lines.join('\n')); };
+const packCut = list => { const out = [], q = [...list.filter(it => !packMissed(it)), ...list.filter(packMissed)]; let sum = 0; for (const it of q) { const len = packBody(it).join('\n').length; if (sum + len > PACK_ONCE && out.length) break; out.push(it); sum += len; } const pick = new Set(out); return list.filter(it => pick.has(it)); };
+function packTargets(mem, all = false, level = 1) { const its = logItems(mem), out = [];
 if (level === 2) { for (const it of its.slice(0, Math.floor(its.length / 3))) { const k = itemKey(it.key), len = packBody(it).join('\n').length;
-if (injPins.has(k) || len < 150 || String(packSig[k] || '').startsWith('2:') || !packIs(k, it.lines)) continue; if (!all && sum + len > PACK_ONCE && out.length) break; out.push(it); sum += len; }
-return out; }
+if (injPins.has(k) || len < 150 || String(packSig[k] || '').startsWith('2:') || !packIs(k, it.lines)) continue; out.push(it); }
+return all ? out : packCut(out); }
 for (const it of its.slice(0, Math.floor(its.length * 2 / 3))) { const k = itemKey(it.key), len = packBody(it).join('\n').length;
-if (/\(요약\)/.test(it.lines[0]) || injPins.has(k) || len < 300 || packSig[k]) continue; if (!all && sum + len > PACK_ONCE && out.length) break; out.push(it); sum += len; }
-return out; }
+if (/\(요약\)/.test(it.lines[0]) || injPins.has(k) || len < 300 || packSig[k]) continue; out.push(it); }
+return all ? out : packCut(out); }
+const packBits = (ls, ml) => ls.flatMap((l, i) => { if (l === ml) return []; const t = bullet(l), m = t.replace(/["“][^"“”\n]*["”]|「[^」\n]*」/g, q => '\u0001'.repeat(q.length)), cut = []; let at = 0; for (const x of m.matchAll(/(?:[.!?。…]+["”』」]?\s+|\s*→\s*)/g)) { if (x.index + x[0].length - at < 12) continue; cut.push(t.slice(at, x.index + x[0].length)); at = x.index + x[0].length; } if (at < t.length) { if (cut.length && t.length - at < 12) cut[cut.length - 1] += t.slice(at); else cut.push(t.slice(at)); } return cut.map(x => ({ i, t: x.replace(/\s*→?\s*$/, '').trim() })).filter(x => x.t); });
+function packMend(A, B, ml, why) { const body = B.filter(l => l !== ml).map(l => ({ l })), src = packBits(A, ml), gram = t => { const x = String(t).replace(/[^가-힣A-Za-z0-9]/g, ''); return new Set(Array.from({ length: Math.max(0, x.length - 1) }, (_, i) => x.slice(i, i + 2))); }, G = src.map(x => gram(x.t));
+for (const b of body) { const g = gram(b.l); let best = 0; b.i = 0; G.forEach((q, j) => { let n = 0; for (const x of q) if (g.has(x)) n++; const v = n / Math.max(1, q.size); if (v > best || v === best && v > 0.5) { best = v; b.i = src[j].i; } }); }
+const txt = L => L.map(x => x.l).join('\n'), a = A.filter(l => l !== ml).join('\n'), used = new Set(); let w = why(a, txt(body));
+for (let n = 0; w && n < 12; n++) { if (!/빠짐|하나도 안 남음/.test(w)) return null;
+const c = src.filter(x => !used.has(x)).sort((x, y) => x.t.length - y.t.length).find(x => { const v = why(a, txt(body) + '\n- ' + x.t); return v !== w && (!v || /빠짐|하나도 안 남음/.test(v)); }); if (!c) return null;
+used.add(c); let at = body.length; for (let j = 0; j < body.length; j++) if (body[j].i > c.i) { at = j; break; } body.splice(at, 0, { l: '- ' + c.t, i: c.i }); w = why(a, txt(body)); }
+return w ? null : body.map(x => x.l); }
 function packCheck(targets, raw, names, aliasOf, level = 1) { const got = new Map(itemBlocks(String(raw).replace(/^\s*```[a-z]*\s*$/gm, '')).items.map(x => [itemKey(x.key), x])), lost = coreLost(names, aliasOf);
 return targets.map(it => { const k = itemKey(it.key), n = got.get(k), A = packBody(it).join('\n'), meta = evMetaAt(it.lines); let b = null;
-if (n) { const mj = evMetaAt(n.lines).j; b = n.lines.filter((l, i) => i && i !== mj && l.trim() && !PROOF_LINE.test(l) && !/^\s*[-•]?\s*※/.test(l)); if (meta.j > 0) b.unshift(it.lines[meta.j]); }
+if (n) { const mj = evMetaAt(n.lines).j; b = n.lines.filter((l, i) => i && i !== mj && l.trim() && !PROOF_LINE.test(l) && !/^\s*[-•]?\s*※/.test(l)); if (meta.j > 0) b.unshift(it.lines[meta.j]);
+if (level === 1 && b.length) { const ml = meta.j > 0 ? it.lines[meta.j] : null, fix = packMend(packBody(it), b, ml, lost.why); if (fix) b = [...(ml ? [ml] : []), ...fix]; } }
 const B = b ? b.join('\n') : '', ml = meta.j > 0 ? it.lines[meta.j] : null, wo = ls => ls.filter(l => l !== ml).join('\n'), Ax = wo(packBody(it)), Bx = b ? wo(b) : '';
 const why = !b ? 'AI가 이 사건을 안 돌려줌' : !Bx.trim() ? '본문이 비었음' : (level === 2 ? lost.why2(Ax, Bx) || (B.length > A.length * 0.6 ? '한 줄로 안 줄었음' : '') : lost.why(Ax, Bx) || (B.length > A.length * 0.9 ? '거의 안 줄었음' : '')), ok = !why;
 return { k, title: it.lines[0], before: A, after: ok ? B : A, ok, why, tried: B, lines: ok ? [it.lines[0], ...b, ...it.lines.slice(1).filter(l => PROOF_LINE.test(l))] : null }; }); }
 async function packOld(level = 1) { const cid = chatIdFromPath(); if (!cid || !snapshot?.note || busyNow) return;
 if (autoBusy) return toast('자동 정리가 도는 중이에요 · 끝난 뒤에 간추리기를 눌러 주세요', 'info', 3500);
+try { packMiss = JSON.parse(String(await getValue('packmiss:' + cid, '') || '{}')) || {}; } catch (_) { packMiss = {}; } if (chatIdFromPath() !== cid || busyNow) return;
 const mem = noteMemory(), targets = packTargets(mem, false, level), SYS = level === 2 ? PACK_PROMPT2 : PACK_PROMPT; if (!targets.length) return toast('더 간추릴 오래된 사건이 없어요 · 새 사건이 쌓이면 다시 생겨요.', 'info', 3500);
 const left = packLeft(), leftN = level === 2 ? left.n2 : left.n;
 logErr('간추리기', `시작 · ${level === 2 ? '2차' : '1차'} · 사건 ${targets.length}개 · 노트 1~${snapshot.note.turns}턴`, cid);
 busyOn(); startGen('pack', Math.round(targets.reduce((a, it) => a + packBody(it).join('\n').length, 0) * (level === 2 ? 0.25 : 0.75))); render(); out('main').scrollTop = 0; toast(`${level === 2 ? '2차 · 아주 오래된 사건' : '아직 안 줄인 오래된 사건'} ${leftN}개 중 ${targets.length}개를 간추리는 중이에요… (1~2분)`, 'info', 6000);
-try { const names = namesIn(mem), text = it => [it.lines[0], ...packBody(it)].join('\n'), ask = (list, sys) => askModel(sys, '[사건]\n' + list.join('\n'), '🗜간추리기');
+try { const names = namesIn(mem), text = it => { const B = packBody(it); return [it.lines[0], ...B, ...(level === 2 ? [] : ['※ ' + Math.round(B.join('\n').length * 0.06) * 10 + '자 안으로'])].join('\n'); }, ask = (list, sys) => askModel(sys, '[사건]\n' + list.join('\n'), '🗜간추리기');
 let rows = packCheck(targets, await ask(targets.map(text), SYS), names, personAlias, level);
 const bad = rows.filter(r => !r.ok);
 if (bad.length) try {
@@ -7979,6 +8003,7 @@ startGen('pack', Math.round(again.reduce((a, it) => a + packBody(it).join('\n').
 const fixed = packCheck(again, await ask(again.map(it => text(it) + '\n※ 방금 간추린 글이 버려진 이유: ' + bad.find(r => r.k === itemKey(it.key)).why), SYS + PACK_RETRY), names, personAlias, level);
 rows = rows.map(r => r.ok ? r : fixed.find(f => f.k === r.k && f.ok) || r); }
 catch (e) { logErr('간추리기', '걸린 사건 다시 쓰기 실패 · ' + String(e?.message || e).slice(0, 120)); }
+for (const r of rows) { const it = targets.find(x => itemKey(x.key) === r.k); if (r.ok || !it) delete packMiss[r.k]; else packMiss[r.k] = packH(r.k, it.lines.join('\n')); } await setValue('packmiss:' + cid, JSON.stringify(packMiss));
 nav.pack = { cid, rows, level }; toast('간추리기가 끝났어요 · 맨 위에서 결과를 확인해 주세요', 'ok', 4000); }
 catch (e) { toast('간추리기 실패 · ' + errMsg(e), 'err'); logErr('간추리기', e.message); }
 finally { busyOff(); render(); out('main').scrollTop = 0; } }
