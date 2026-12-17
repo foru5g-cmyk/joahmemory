@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.282
+// @version      6.0.283
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4156,7 +4156,7 @@ return '<svg viewBox="0 0 360 60" aria-hidden="true"><path d="' + d + '"/>' + cu
 function diagHtml() {
 const r = diagRes; if (!r || r.chat !== (chatIdFromPath() || '')) return emptyBox('점검하는 중이에요…');
 const bad = r.checks.filter(x => !x.ok), good = r.checks.filter(x => x.ok), st = DG_AT.map(p => { const b = bad.filter(x => x.at === p); return b.some(x => x.k === 'e') ? 'e' : b.length ? 'a' : ''; }), where = DG_AT.filter((p, i) => st[i]);
-const title = !r.checks.length ? r.head : !bad.length ? '막힌 곳이 없어요' : where.length > 1 ? where.length + '군데를 봐야 해요' : { '내 기기': '이 기기 쪽을 봐 주세요', '연결': '연결 쪽을 봐 주세요', '다른 확프': '다른 확프 쪽을 봐 주세요', '조아': '조아메모리 쪽 문제 같아요' }[where[0]];
+const title = !r.checks.length ? r.head : !bad.length ? '막힌 곳이 없어요' : where.length > 1 ? where.length + '군데를 봐야 해요' : { '내 기기': '이 기기 쪽을 봐 주세요', '연결': '연결 쪽을 봐 주세요', '다른 확프': '기억이 서로 다른 곳을 봐 주세요', '조아': '조아메모리 쪽 문제 같아요' }[where[0]];
 const mine = !bad.length || st[3];
 return '<div class="dg"><h3>' + esc(title) + '</h3>' + (r.checks.length ? '<div class="dg-th">' + diagThread(st) + '<div>' + DG_AT.map((p, i) => '<span class="' + st[i] + '">' + p + '<small>' + ({ e: '막힘', a: '확인' }[st[i]] || '괜찮음') + '</small></span>').join('') + '</div></div>' : '')
 + where.map(p => '<section><h4>' + p + '</h4>' + bad.filter(x => x.at === p).map(x => '<p><b>' + esc(x.t) + '</b>' + esc(x.fix) + '</p>').join('') + '</section>').join('')
@@ -4179,7 +4179,7 @@ const d = { v: MY_VER, lv: latestVer || '', h: HANDLER || '', stay: IS_STAY ? 1 
 let kt = ''; if (key || pv === 'chatgpt' || pv === 'firebase') { try { if (pv === 'firebase') { const r = String(await fbTest()); if (!/^✅/.test(r)) kt = r.replace(/^❌\s*/, '').slice(0, 60); } else await askModel1('한 낱말로만 답해.', '연결 확인', '🩺점검 연결', false, false); } catch (e) { const m = errMsg(e); logErr('연동', '점검 연결 시험 · ' + m.slice(0, 300)); kt = /크레딧이 없어요|먼저 넣어 주세요/.test(m) ? m.split(' · ')[0] : /HTTP 40[13]\b/.test(m) ? '키가 틀렸거나 막혔어요' : /HTTP 404\b/.test(m) ? '이 키로 못 쓰는 모델이에요' : /HTTP (429|5\d\d)\b/.test(m) ? '서버가 바빠요' : m.slice(0, 50); } } d.kt = kt;
 let oth = [], cf = [], cfBad = true; try { const H = /\[\s*\]\(#\s*(["'])([\s\S]*?)\1\)|\[\/\/\]:\s*#\s*\(([^\n]*)\)|<!--([\s\S]*?)-->/g, seen = new Set(), joaN = n ? String(noteMemory() || '') : ''; for (const m of all.filter(m => ['user', 'assistant'].includes(msgRole(m))).slice(-20)) { const t = msgText(m); let x; H.lastIndex = 0; while ((x = H.exec(t))) { const b = String(x[2] ?? x[3] ?? x[4] ?? '').trim(); if (b.length < 20 || /^MEMO_|조아닥/.test(b.slice(0, 40))) continue; if (msgRole(m) === 'assistant' && !/^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/.test(b)) continue; const k = b.slice(0, 80); if (!seen.has(k)) { seen.add(k); oth.push(b); } } }
   if (oth.length && joaN && !kt && (key || pv === 'chatgpt' || pv === 'firebase')) { const r = String(await askModel1('두 기억 글을 견줘서 서로 어긋나는 사실(이름·관계·나이·설정·사건 순서)만 찾아 한 줄에 하나씩 써. 말투·분량·빠진 내용 차이는 빼. 없으면 「없음」 한 마디만.', '[조아 기억]\n' + joaN.slice(0, 6000) + '\n\n[다른 확프 글]\n' + oth.join('\n---\n').slice(0, 4000), '🩺점검 기억 엉킴', false, false)); cf = r.split('\n').map(l => l.replace(/^[-*·•\d.)\s]+/, '').trim()).filter(l => l && !/^「?없음/.test(l)).slice(0, 3).map(l => l.slice(0, 60)); cfBad = false; } } catch (e) { logErr('연동', '점검 기억 엉킴 · ' + errMsg(e).slice(0, 200)); } d.oth = oth.length; d.cf = cf.length;
-const day = (errLog || []).filter(x => (!c || !x.room || x.room === c) && now - x.at < 864e5), NET = /Failed to fetch|Load failed|NetworkError|네트워크 요청에 실패|크랙 연결이 끊|확장 프로그램이 크랙에 못 닿/, has = re => day.some(x => re.test(x.msg)), crash = day.filter(x => x.where === '튕김' && !/화면을 떠나 있던 중/.test(x.msg)), again = day.filter(x => x.where === '다시 열림').length, extOn = d.ext.filter(x => !/^(?:jd-btn|joahbar|crack-box|jm-cap-btn)$/.test(x)), vn = v => String(v || '').split('.').map(Number), la = vn(latestVer), my = vn(MY_VER), old = !!(latestVer && MY_VER) && ((la[0] - (my[0] || 0)) || (la[1] - (my[1] || 0)) || (la[2] - (my[2] || 0))) > 0;
+const day = (errLog || []).filter(x => (!c || !x.room || x.room === c) && now - x.at < 864e5), NET = /Failed to fetch|Load failed|NetworkError|네트워크 요청에 실패|크랙 연결이 끊|확장 프로그램이 크랙에 못 닿/, has = re => day.some(x => re.test(x.msg)), crash = day.filter(x => x.where === '튕김' && !/화면을 떠나 있던 중/.test(x.msg)), extOn = d.ext.filter(x => !/^(?:jd-btn|joahbar|crack-box|jm-cap-btn)$/.test(x)), vn = v => String(v || '').split('.').map(Number), la = vn(latestVer), my = vn(MY_VER), old = !!(latestVer && MY_VER) && ((la[0] - (my[0] || 0)) || (la[1] - (my[1] || 0)) || (la[2] - (my[2] || 0))) > 0;
 const checks = [
   [dup <= 1, 'e', '조아메모리 하나만 켜져 있어요', '조아메모리가 ' + dup + '개 켜져 있어요', '하나를 지우고 남은 하나만 써 주세요', '내 기기'],
   [!!d.gm, 'e', '저장소가 잘 열려요', '확장 앱이 조아메모리 저장소를 못 줘요', '조아메모리를 지우고 다시 깔아 주세요', '내 기기'],
@@ -4195,8 +4195,7 @@ const checks = [
   [!(n && n.upto && !ids.has(n.upto) && all.length > 5), 'e', '정리한 마지막 메시지가 채팅에 있어요', '정리한 마지막 메시지가 채팅에 없어요', '지우거나 리롤·분기했을 수 있어요', '내 기기'],
   [!(n?.sel && !d.note.full), 'e', '이 기기에 전체 기억이 있어요', '이 기기엔 전체 기억이 없어요', '다른 기기에서 정리한 방이에요 · 드라이브에서 받아 주세요', '내 기기'],
   [!has(/이 기기에서 보낸 방으로 안 보여/), 'e', '이 기기에서 보낸 방이에요', '다른 기기·앱에서 보낸 방이에요', '이 기기는 자동 정리를 쉬어요', '내 기기'],
-  [!crash.length, 'a', '페이지가 꺼진 기록이 없어요', '하루 안에 페이지가 ' + crash.length + '번 꺼졌어요', '다른 확프를 끄고도 꺼지는지 봐 주세요 · 그래도 꺼지면 오류 코드를 올려 주세요', '내 기기'],
-  [again < 3, 'a', '페이지가 자꾸 다시 열리지 않아요', '하루 안에 페이지가 ' + again + '번 금방 다시 열렸어요', '직접 새로고침한 게 아니면 다른 확프를 끄고 다시 봐 주세요', '내 기기'],
+  [!crash.length, 'a', '페이지가 꺼진 기록이 없어요', '하루 안에 페이지가 ' + crash.length + '번 꺼졌어요', '오류 코드를 댓글에 올려 주시면 왜 꺼졌는지 찾아볼게요', '내 기기'],
   [!has(NET), 'a', '연결이 끊긴 기록이 없어요', '하루 안에 인터넷이나 크랙 연결이 끊겼어요', '와이파이·VPN·광고 차단 앱을 확인해 주세요', '연결'],
   [true, 'a', extOn.length ? '같이 켜진 다른 확프가 ' + extOn.length + '개 보여요' : '같이 켜진 다른 확프는 안 보여요', '', '', '다른 확프'],
   [true, 'a', oth.length ? '다른 확프도 채팅에 글을 넣고 있어요 · ' + oth.length + '개' : '다른 확프가 채팅에 넣는 글은 없어요', '', '', '다른 확프'],
