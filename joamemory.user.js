@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.283
+// @version      6.0.284
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4196,7 +4196,7 @@ const checks = [
   [!(n?.sel && !d.note.full), 'e', '이 기기에 전체 기억이 있어요', '이 기기엔 전체 기억이 없어요', '다른 기기에서 정리한 방이에요 · 드라이브에서 받아 주세요', '내 기기'],
   [!has(/이 기기에서 보낸 방으로 안 보여/), 'e', '이 기기에서 보낸 방이에요', '다른 기기·앱에서 보낸 방이에요', '이 기기는 자동 정리를 쉬어요', '내 기기'],
   [!crash.length, 'a', '페이지가 꺼진 기록이 없어요', '하루 안에 페이지가 ' + crash.length + '번 꺼졌어요', '오류 코드를 댓글에 올려 주시면 왜 꺼졌는지 찾아볼게요', '내 기기'],
-  [!has(NET), 'a', '연결이 끊긴 기록이 없어요', '하루 안에 인터넷이나 크랙 연결이 끊겼어요', '와이파이·VPN·광고 차단 앱을 확인해 주세요', '연결'],
+  [!kt || !has(NET), 'a', has(NET) ? '오늘 잠깐 끊긴 적이 있지만 지금 되면 괜찮아요' : '연결이 끊긴 기록이 없어요', '인터넷 연결이 자꾸 끊겨요', '와이파이나 데이터가 잘 되는지 봐 주세요', '연결'],
   [true, 'a', extOn.length ? '같이 켜진 다른 확프가 ' + extOn.length + '개 보여요' : '같이 켜진 다른 확프는 안 보여요', '', '', '다른 확프'],
   [true, 'a', oth.length ? '다른 확프도 채팅에 글을 넣고 있어요 · ' + oth.length + '개' : '다른 확프가 채팅에 넣는 글은 없어요', '', '', '다른 확프'],
   ...(!oth.length ? [] : cf.length ? [[false, 'a', '', '조아 기억과 다른 확프 글이 어긋나요 · ' + cf.join(' / '), '어느 쪽이 맞는지 보고 틀린 쪽을 고쳐 주세요', '다른 확프']] : cfBad ? [[false, 'a', '', '조아 기억과 다른 확프 글을 못 견줬어요', !n ? '정리한 뒤 다시 점검해 주세요' : 'AI 연결을 확인하고 다시 점검해 주세요', '다른 확프']] : [[true, 'a', '조아 기억이 다른 확프 글과 안 엉켜요', '', '', '다른 확프']]),
