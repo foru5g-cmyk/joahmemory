@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.280
+// @version      6.0.281
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -11935,7 +11935,8 @@ const cut = []; for (let i = 0; i < n; i++) { if (set.has(i)) continue; cut.push
 cut.sort((a, c) => a[0] - c[0]); const rg = []; for (const c of cut) { const l = rg[rg.length - 1]; if (l && c[0] <= l[1]) l[1] = Math.max(l[1], c[1]); else rg.push([...c]); }
 const map = y => { let d = 0; for (const [a, z] of rg) { if (y >= z) d += z - a; else if (y > a) return a - d; } return y - d; };
 const gone = y => rg.some(([a, z]) => y >= a && y < z), items = [];
-for (const it of b.items) { if (it.t === 'box') { const y = map(it.y), h = map(it.y + it.h) - y; if (h > .5) items.push({ ...it, y, h }); continue; }
+const ownOf = it => { const z = it.y + it.h; let own = [], near = -1, nd = 6; bl.forEach((q, i) => { const ov = Math.min(z, q.y + q.h) - Math.max(it.y, q.y); if (ov > Math.min(it.h, q.h) / 2) own.push(i); else if (-ov < nd) { nd = -ov; near = i; } }); if (!own.length && near >= 0) own = [near]; return own; };
+for (const it of b.items) { if (it.t === 'box') { const own = it === b.items[0] ? [] : ownOf(it); if (own.length && !own.some(i => set.has(i))) continue; if (own.length && own.every(i => set.has(i))) { const q = bl[own[0]].y; items.push({ ...it, y: it.y + map(q) - q }); continue; } const y = map(it.y), h = map(it.y + it.h) - y; if (h > .5) items.push({ ...it, y, h }); continue; }
 const c = it.y + it.h / 2; if (!gone(c)) items.push({ ...it, y: it.y + (map(c) - c) }); }
 const cb = Math.max(0, ...items.slice(1).map(i => i.y + i.h)), h = cb ? Math.min(map(b.h), Math.ceil(cb + b.pb)) : map(b.h); if (items[0]) items[0].h = h;
 return { ...b, h, items, blocks: [] };
