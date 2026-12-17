@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.41
+// @version      0.1.42
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -13,13 +13,13 @@
 // @run-at       document-start
 // ==/UserScript==
 // 업데이트하면 작은 창에 뜨는 공지 · [제목, 설명] · 큰따옴표로 한 줄에 적기
-const NEWS = [["확프가 밖으로 안 튀어나와요", "새로고침하거나 확프가 업데이트돼도 조아바 안에 그대로 있어요."], ["채팅방 바로가기가 생겼어요", "채팅방에서 + 를 누르고 추가하면, 아이콘 한 번에 그 방으로 가요. 충전이랑 알림도 돼요."], ["아이콘은 랜덤 이모지예요", "한번 정해지면 안 바뀌고, 지웠다 다시 넣으면 새로 뽑혀요."], ["다른 확프 새 판도 알려 줘요", "새 판이 나온 확프에 빨간 점이 떠요. 눌러서 열면 사라져요."], ["아이콘이 많아도 안 길어져요", "6개부터는 아래 메뉴가 화살표로 접혀요."]];
+const NEWS = [["확프가 밖으로 안 튀어나와요", "새로고침하거나 확프가 업데이트돼도 조아바 안에 있어요."], ["화면을 내려도 안 흔들려요", "폰에서 주소창이 접혀도 제자리에 있어요."], ["채팅방 바로가기가 생겼어요", "채팅방에서 + 를 누르고 추가하면, 아이콘 한 번에 그 방으로 가요. 충전이랑 알림도 돼요."], ["아이콘은 랜덤 이모지예요", "한번 정해지면 안 바뀌고, 지웠다 다시 넣으면 새로 뽑혀요."], ["아이콘이 많아도 안 길어져요", "6개부터는 아래 메뉴가 화살표로 접혀요."]];
 (function () {
   'use strict';
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.41', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.42', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
@@ -139,7 +139,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 @media (pointer:coarse){.handle{width:20px;height:60px;margin-top:-30px;line-height:60px;font-size:14px;opacity:.8}}
 .drag .handle{cursor:grabbing;transition:none}
 .open .handle{transform:translateX(-100%);opacity:0;pointer-events:none}
-.dock{position:fixed;left:10px;top:var(--y,50%);z-index:2147482999;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:999px;transform:translateX(calc(-100% - 14px));opacity:0;transition:transform .14s ease-out,opacity .1s;max-height:min(calc(100vh - 40px),calc(100dvh - 40px))}
+.dock{position:fixed;left:10px;top:var(--y,50%);z-index:2147482999;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:999px;transform:translateX(calc(-100% - 14px));opacity:0;transition:transform .14s ease-out,opacity .1s;max-height:calc(100vh - 40px);max-height:calc(100svh - 40px)}
 .ls{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:3px}
 .ls::-webkit-scrollbar{display:none}
 .more svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s}
@@ -205,7 +205,6 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 @media (pointer:coarse){.nm{font-size:16px}}
 .keep{flex:none;padding:7px 12px;border-radius:10px;background:var(--acc);color:var(--solid);font-size:12.5px;font-weight:700}
 .qk{display:flex;gap:6px;margin-top:4px}.qk button{padding:7px 11px;border-radius:10px;background:var(--soft);font-size:12.5px;font-weight:600}
-.keep.on{background:var(--soft);color:var(--fg)}
 .nl{display:grid;gap:9px;margin:0;padding:0;list-style:none;font-size:12.5px;line-height:1.5;color:var(--sub);word-break:keep-all}
 .nl b{display:block;color:var(--fg);font-size:13.5px}
 .slip{position:fixed;left:50%;top:50%;z-index:2147483001;width:min(264px,calc(100vw - 40px));padding:30px 18px 14px;border-radius:22px;color:var(--fg);transform:translate(-50%,-50%);animation:sl .18s ease-out}
@@ -236,7 +235,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     slip.innerHTML = '<div class="pk">' + (ic.length ? ic : ['🐰', '🍓', '🌙']).map(x => '<i>' + x + '</i>').join('') + '</div><h3>' + (up ? '조아바 새 판이 나왔어요' : '조아바가 새로워졌어요') + '</h3>' + (L.length ? newsHtml(L) : '') + '<div class="bt">' + (up ? '<button data-ok>나중에</button><a class="go" href="' + RAW + '" target="_blank" rel="noopener">업데이트</a>' : '<button class="go" data-ok>알겠어요</button>') + '</div>';
   };
   let seatH = 0;
-  const seat = () => { const mid = innerHeight * pos.y / 100, h = dock.offsetHeight; if (!tools) seatH = h; const top = Math.max(10, Math.min(mid - seatH / 2, innerHeight - h - 10)); dock.style.top = Math.round(top) + 'px'; };
+  const seat = () => { const mid = hd.offsetTop + hd.offsetHeight / 2, vh = mid * 100 / pos.y, h = dock.offsetHeight; if (!tools) seatH = h; const top = Math.max(10, Math.min(mid - seatH / 2, vh - h - 10)); dock.style.top = Math.round(top) + 'px'; };
   addEventListener('resize', () => seat());
   const draw = () => {
     const L = inDock().map(d => `<button class="ap${found[d.id] ? '' : ' wait'}${ping.has(d.id) ? ' dot' : ''}" data-ext="${d.id}" data-name="${esc(d.name)}" aria-label="${esc(d.name)}">${ico(d.e || d.icon)}</button>`);
@@ -253,7 +252,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     if (!pop) { popEl.innerHTML = ''; return; }
     if (help) { popEl.innerHTML = '<p class="ph">조아바 쓰는 법</p><ul class="how"><li>손잡이를 톡 누르면 열려요 · 바깥을 톡 누르면 닫혀요</li><li>손잡이를 꾹 누른 채 끌면 옮겨져요 · 📌로 고정</li><li>채팅방에서 <b>+</b> → <b>바로가기 추가</b>를 누르면 아이콘이 생겨요 · 누르면 그 방으로 가요</li><li>바로가기 이름은 눌러서 바꿔요 · 이름 앞에 이모지를 쓰면 아이콘이 그걸로 바뀌어요</li><li><b>+</b>에서 독에 넣을 확프 버튼을 켜요</li><li>아이콘이 6개부터는 아래 메뉴가 <b>화살표</b>로 접혀요</li><li>목록에 없는 버튼은 <b>화면에서 버튼 골라 넣기</b></li><li>독 아이콘을 누르면 원래 버튼이 눌려요</li><li>🔴 확프 아이콘에 빨간 점 = 그 확프에 새 판이나 알림 · 누르면 사라져요</li><li>🔵 ? 에 파란 점 = 조아바 새 판</li></ul>' + '<a class="ver" href="' + RAW + '" target="_blank" rel="noopener">조아바 ' + VER + (newVer ? ' · 새 판 ' + esc(newVer) + ' 받기' : ' · 최신') + ' ›</a>'; return; }
     const ext = ALL().filter(d => found[d.id]), D = inDock();
-    popEl.innerHTML = '<p class="lab" style="margin-top:0">지금 화면</p><div class="it"><span class="tx"><b>' + esc(pageAt()?.n || pageName()) + '</b></span><button class="keep' + (pageAt() ? ' on' : '') + '" data-keep>' + (pageAt() ? '바로가기 빼기' : '바로가기 추가') + '</button></div>' + (L2 => L2.length ? '<div class="qk">' + L2.map(x => '<button data-quick="' + x.p + '">' + x.e + ' ' + x.n + ' 추가</button>').join('') + '</div>' : '')(QUICK.filter(x => x.p !== here() && !pages.some(y => y.p === x.p)))
+    popEl.innerHTML = (pageAt() ? '' : '<p class="lab" style="margin-top:0">지금 화면</p><div class="it"><span class="tx"><b>' + esc(pageName()) + '</b></span><button class="keep" data-keep>바로가기 추가</button></div>') + (L2 => L2.length ? '<div class="qk">' + L2.map(x => '<button data-quick="' + x.p + '">' + x.e + ' ' + x.n + ' 추가</button>').join('') + '</div>' : '')(QUICK.filter(x => x.p !== here() && !pages.some(y => y.p === x.p)))
       + (pages.length ? '<p class="lab">바로가기</p>' + pages.map((x, i) => '<div class="it"><span class="ic">' + esc(pageIcon(x)) + '</span><span class="tx"><input class="nm" data-nm="' + i + '" maxlength="20" value="' + esc(x.n) + '" aria-label="이름 바꾸기"></span><button class="mv" data-pmv="' + i + '" aria-label="위로"' + (i ? '' : ' disabled') + '>▲</button><button class="mv" data-prm="' + i + '" aria-label="바로가기 빼기">×</button></div>').join('') : '') + (note ? '<p class="warn">' + esc(note) + '</p>' : '') + '<p class="lab">넣을 수 있는 버튼</p>'
       + (ext.length ? ext.map(d => '<div class="it"><span class="ic">' + ico(d.e || d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b><small>' + (pick.includes(d.id) ? '독에 있어요' : '원래 자리에 있어요') + '</small></span>' + '<button class="mv" data-rm="' + d.id + '" aria-label="목록에서 빼기">×</button>' + '<button class="sw" role="switch" aria-checked="' + pick.includes(d.id) + '" data-pk="' + d.id + '" aria-label="' + esc(d.name) + ' 독에 넣기"></button></div>').join('') : '<p class="note">알아본 확프가 아직 없어요</p>')
       + '<button class="grab" data-grab>＋ 화면에서 버튼 골라 넣기</button>'
@@ -285,7 +284,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     document.addEventListener('click', take, true); document.addEventListener('keydown', quit, true);
   };
 
-  const place = () => { wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + '%'); seat(); hd.textContent = pos.side === 'r' ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
+  const place = () => { wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + (CSS.supports('top', '1svh') ? 'svh' : '%')); seat(); hd.textContent = pos.side === 'r' ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
   let openedAt = 0, dragged = 0;
   const setOpen = v => { open = v; if (v) openedAt = Date.now(); if (!v) { pop = false; help = false; note = ''; tools = false; } tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
 
@@ -314,7 +313,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   });
   popEl.addEventListener('click', e => {
     const t = e.target.closest('[data-pk],[data-mv],[data-grab],[data-rm],[data-keep],[data-quick],[data-prm],[data-pmv]'); if (!t) return;
-    if (t.hasAttribute('data-keep') || t.dataset.quick || t.dataset.prm || t.dataset.pmv) { const i = +(t.dataset.pmv || 0); if (t.dataset.pmv) [pages[i - 1], pages[i]] = [pages[i], pages[i - 1]]; else if (t.dataset.prm) pages.splice(+t.dataset.prm, 1); else if (!t.dataset.quick && pageAt()) pages = pages.filter(x => x.p !== here()); else if (pages.length >= 12) note = '바로가기는 12개까지 넣을 수 있어요'; else pages.push({ ...(QUICK.find(x => x.p === (t.dataset.quick || here())) || { p: here(), n: pageName(), e: rndE() }) }); set('box:pages', pages); draw(); note = ''; return; }
+    if (t.hasAttribute('data-keep') || t.dataset.quick || t.dataset.prm || t.dataset.pmv) { const i = +(t.dataset.pmv || 0); if (t.dataset.pmv) [pages[i - 1], pages[i]] = [pages[i], pages[i - 1]]; else if (t.dataset.prm) pages.splice(+t.dataset.prm, 1); else if (pages.length >= 12) note = '바로가기는 12개까지 넣을 수 있어요'; else pages.push({ ...(QUICK.find(x => x.p === (t.dataset.quick || here())) || { p: here(), n: pageName(), e: rndE() }) }); set('box:pages', pages); draw(); note = ''; return; }
     if (t.hasAttribute('data-grab')) return grab();
     if (t.dataset.rm) { const id = t.dataset.rm, x = custom.find(c => c.id === id); if (x) { gone = [...gone.filter(k => k !== JSON.stringify(x.path)), JSON.stringify(x.path)].slice(-50); set('box:gone', gone); } custom = custom.filter(x => x.id !== id); set('box:custom', custom); pick = pick.filter(x => x !== id); set('box:pick', pick); delete found[id]; }
     else if (t.dataset.pk) { const id = t.dataset.pk, on = !pick.includes(id); pick = on ? [...pick, id] : pick.filter(x => x !== id); t.setAttribute('aria-checked', String(on)); const sm = t.parentElement.querySelector('small'); if (sm) sm.textContent = on ? '독에 있어요' : '원래 자리에 있어요'; setTimeout(() => { set('box:pick', pick); collect(); draw(); }, 0); return; }
