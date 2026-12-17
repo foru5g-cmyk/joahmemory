@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.40
+// @version      0.1.41
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -13,25 +13,26 @@
 // @run-at       document-start
 // ==/UserScript==
 // 업데이트하면 작은 창에 뜨는 공지 · [제목, 설명] · 큰따옴표로 한 줄에 적기
-const NEWS = [["채팅방 바로가기가 생겼어요", "채팅방에서 + 를 누르고 추가하면, 아이콘 한 번에 그 방으로 가요. 충전이랑 알림도 돼요."], ["아이콘은 랜덤 이모지예요", "한번 정해지면 안 바뀌고, 지웠다 다시 넣으면 새로 뽑혀요."], ["다른 확프 새 판도 알려 줘요", "새 판이 나온 확프에 빨간 점이 떠요. 눌러서 열면 사라져요."], ["아이콘이 많아도 안 길어져요", "6개부터는 아래 메뉴가 화살표로 접혀요."]];
+const NEWS = [["확프가 밖으로 안 튀어나와요", "새로고침하거나 확프가 업데이트돼도 조아바 안에 그대로 있어요."], ["채팅방 바로가기가 생겼어요", "채팅방에서 + 를 누르고 추가하면, 아이콘 한 번에 그 방으로 가요. 충전이랑 알림도 돼요."], ["아이콘은 랜덤 이모지예요", "한번 정해지면 안 바뀌고, 지웠다 다시 넣으면 새로 뽑혀요."], ["다른 확프 새 판도 알려 줘요", "새 판이 나온 확프에 빨간 점이 떠요. 눌러서 열면 사라져요."], ["아이콘이 많아도 안 길어져요", "6개부터는 아래 메뉴가 화살표로 접혀요."]];
 (function () {
   'use strict';
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.40', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.41', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
-  let pick0 = get('box:pick', []), custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string' && (x.id[0] !== 'a' || pick0.includes(x.id)) && !/[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/.test(x.name) && !(x.path.length === 2 && /^#/.test(x.path[1])));
+  let pick0 = get('box:pick', []), custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string' && (x.id[0] !== 'a' || pick0.includes(x.id)) && !/[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/.test(x.name) && !(x.path.length === 2 && /^#/.test(x.path[1]) && !/^#/.test(x.path[0])));
   let pick = get('box:pick', []), order = get('box:order', []), pos = get('box:pos', { side: 'l', y: 50 }), lock = get('box:lock', false), gone = get('box:gone', []);
   { const seen = new Set(); custom = custom.filter(x => { const k = JSON.stringify(x.path); if (seen.has(k)) return false; seen.add(k); return true; }); pick = pick.filter(id => custom.some(x => x.id === id)); }
-  let pages = get('box:pages', []).filter(x => x && /^\/(?!\/)/.test(x.p)), news = false, newNews = [];
+  const inCrack = p => { try { return typeof p === 'string' && p[0] === '/' && new URL(p, location.origin).origin === location.origin; } catch (_) { return false; } };
+  let pages = get('box:pages', []).filter(x => x && inCrack(x.p)), news = false, newNews = [];
   const here = () => location.pathname + location.search, pageAt = () => pages.find(x => x.p === here());
   const QUICK = [{ p: '/cracker', n: '충전', e: '💎' }, { p: '/notifications', n: '알림', e: '🔔' }];
   const pageName = () => QUICK.find(x => x.p === here())?.n || String(document.title || '').replace(/\s*[|·–—-]\s*(크랙|뤼튼|wrtn|crack).*$/i, '').trim().slice(0, 20) || '이 화면';
   const pageIcon = x => (x.n.match(/^\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*/u) || [x.e])[0];
-  const goPage = p => { if (p === here()) return; const a = [...document.querySelectorAll('a[href]')].find(x => { try { const u = new URL(x.href); return u.origin === location.origin && u.pathname + u.search === p; } catch (_) { return false; } }); if (a) a.click(); else location.assign(p); };
+  const goPage = p => { if (p === here() || !inCrack(p)) return; const a = [...document.querySelectorAll('a[href]')].find(x => { try { const u = new URL(x.href); return u.origin === location.origin && u.pathname + u.search === p; } catch (_) { return false; } }); if (a) a.click(); else location.assign(p); };
   const EMO = [...'🐰🐻🐱🐶🦊🐼🐹🐥🐧🐳🦋🐝🐢🦔🦉🍓🍒🍑🍋🍇🥝🍀🌷🌻🌵🍄🌙⭐🌈🔥🍪🍩🧁🍬🎈🎀🎧🎲🧸🔮💎🪐🫧'], EMOJI = /\p{Extended_Pictographic}/u;
   const rndE = () => { const used = new Set([...pages, ...custom].map(x => x.e)), L = EMO.filter(x => !used.has(x)), P = L.length ? L : EMO; return P[Math.floor(Math.random() * P.length)]; };
   const letter = d => !/^(https:|svg:)/.test(d.icon || '') && !EMOJI.test(d.icon || '');
@@ -57,7 +58,8 @@ const NEWS = [["채팅방 바로가기가 생겼어요", "채팅방에서 + 를 
   const hideCss = document.createElement('style');
   hideCss.dataset.crackBox = 'doc';
   (document.head || document.documentElement).appendChild(hideCss);
-  const docHide = () => { const t = ALL().filter(d => pick.includes(d.id) && (d.sel || d.path.length === 1)).map(d => tail(d) + rule(d)).join('\n'); if (hideCss.textContent !== t) hideCss.textContent = t; };
+  const hideSel = d => tail(d) + ',[data-joahbar-in="' + d.id + '"]';
+  const docHide = () => { const t = ALL().filter(d => pick.includes(d.id) && (d.sel || d.path.length === 1)).map(d => hideSel(d) + rule(d)).join('\n'); if (hideCss.textContent !== t) hideCss.textContent = t; };
 
   const floaters = () => {
     const out = [];
@@ -76,27 +78,28 @@ const NEWS = [["채팅방 바로가기가 생겼어요", "채팅방에서 + 를 
   let lastScan = 0;
   const hideSet = (id, sr, sel) => {
     const cur = hidden.get(id);
-    if (cur && cur.sr === sr && (cur.sheet ? sr.adoptedStyleSheets.includes(cur.sheet) : cur.st?.parentNode === sr)) return;
+    if (cur && cur.sr === sr && cur.sel === sel && (cur.sheet ? sr.adoptedStyleSheets.includes(cur.sheet) : cur.st?.parentNode === sr)) return;
     hideClear(id); const css = sel + GHOST;
-    try { const sh = new CSSStyleSheet(); sh.replaceSync(css); sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, sh]; hidden.set(id, { sr, sheet: sh }); return; } catch (_) {}
-    const st = document.createElement('style'); st.dataset.crackBox = id; st.textContent = css; sr.appendChild(st); hidden.set(id, { sr, st });
+    try { const sh = new CSSStyleSheet(); sh.replaceSync(css); sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, sh]; hidden.set(id, { sr, sel, sheet: sh }); return; } catch (_) {}
+    const st = document.createElement('style'); st.dataset.crackBox = id; st.textContent = css; sr.appendChild(st); hidden.set(id, { sr, sel, st });
   };
   const passed = new Map();
   const pass = (id, el) => { const old = passed.get(id); let fx = null; if (el && !el.closest('#__next')) for (let n = el.parentElement || el.getRootNode().host; n && n !== document.body && n !== document.documentElement; n = n.parentElement || n.getRootNode().host) { if (getComputedStyle(n).position !== 'fixed') continue; const r = n.getBoundingClientRect(); if (!n.shadowRoot && r.width <= 160 && r.height <= 160 && n.querySelectorAll('button,input,textarea,select,a[href],[role=button]').length === 1) fx = n; break; } if (old === fx) return; old?.style.removeProperty('pointer-events'); if (fx) { fx.style.setProperty('pointer-events', 'none', 'important'); passed.set(id, fx); } else passed.delete(id); };
   const hideClear = id => { const cur = hidden.get(id); if (!cur) return; if (cur.sheet) try { cur.sr.adoptedStyleSheets = cur.sr.adoptedStyleSheets.filter(x => x !== cur.sheet); } catch (_) {} cur.st?.remove(); hidden.delete(id); };
   const shownWhile = (d, fn) => {
     const cur = hidden.get(d.id), doc = d.sel || d.path.length === 1;
-    if (doc) { const keep = hideCss.textContent; hideCss.textContent = ALL().filter(x => x.id !== d.id && tail(x) !== tail(d) && pick.includes(x.id) && (x.sel || x.path.length === 1)).map(x => tail(x) + rule(x)).join('\n'); try { fn(); } finally { hideCss.textContent = keep; } return; }
+    if (doc) { const keep = hideCss.textContent; hideCss.textContent = ALL().filter(x => x.id !== d.id && tail(x) !== tail(d) && pick.includes(x.id) && (x.sel || x.path.length === 1)).map(x => hideSel(x) + rule(x)).join('\n'); try { fn(); } finally { hideCss.textContent = keep; } return; }
     if (cur?.sheet) { const sr = cur.sr; sr.adoptedStyleSheets = sr.adoptedStyleSheets.filter(x => x !== cur.sheet); try { fn(); } finally { sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, cur.sheet]; } return; }
     if (cur?.st) { cur.st.disabled = true; try { fn(); } finally { cur.st.disabled = false; } return; }
     fn();
   };
   const NOTICE = /flash|new|dot|badge|noti|alert|unread|update|ping|pulse|count/i;
   const NEWVER = /새 ?(?:버전|판)(?!\s*이에요)|업데이트 ?(?:있|가능|나왔)|(?:new version|update) available/i, BADGE = /(?:^|[-_\s])(?:dot|badge|noti|unread|alert)(?:$|[-_\s])/i;
+  const moving = t => NEWVER.test(String(t).replace(/\\/g, '')) || /\d\\?\.\d/.test(t);
   const marks = el => { const out = new Set(); for (const n of [el, ...el.querySelectorAll('*')]) { for (const a of n.attributes) if (/^(title|aria-label)$/.test(a.name) ? NEWVER.test(a.value) : a.name.startsWith('data-') && NOTICE.test(a.name)) out.add('!' + a.name + a.value); if (n !== el && (n.hidden || getComputedStyle(n).display === 'none')) continue; for (const c of [n.id, ...n.classList]) if (NOTICE.test(c)) out.add((n !== el && BADGE.test(c) ? '!' : '') + c); if (!n.children.length && /^\s*\d+\+?\s*$/.test(n.textContent)) out.add(n.textContent.trim()); } return out; };
   const known = {}, seen = get('box:ack', {}), check = d => { const el = pick.includes(d.id) && found[d.id]; if (!el) return false; const was = known[d.id], now = known[d.id] = marks(el); if (ping.has(d.id) || Date.now() - (mute[d.id] || 0) < 3000 || ![...now].some(x => was ? !was.has(x) : x[0] === '!' && !seen[d.id]?.includes(x))) return false; ping.add(d.id); wrap.classList.add('ping'); return true; };
   const bad = new Map(), relinkAt = new Map(), normN = t => String(t || '').replace(/v?\d+(?:\.\d+)+/gi, '').replace(/\s+/g, ' ').trim();
-  const relink = d => { const nm = normN(d.name), box = inputBox(); if (!nm && !d.icon) return null; let pool = []; try { pool = [...floaters(), ...(box ? box.querySelectorAll('button') : [])]; } catch (_) { return null; } const mine = new Set(); for (const o of ALL()) { if (o === d || (o.id[0] === 'a' && !pick.includes(o.id))) continue; try { const e = locate(o)?.el; if (e) mine.add(e); } catch (_) {} } const c = [...new Set(pool)].filter(x => !mine.has(x) && !isFixed(x) && !x.closest('#joahbar') && ((nm && nm !== '버튼' && normN(nameOf(x)) === nm) || (d.icon && iconOf(x) === d.icon))); if (c.length !== 1) return null; let np; try { np = pathOf(c[0]); } catch (_) { return null; } const k = JSON.stringify(np); d.path = np; if (!NEWVER.test(nameOf(c[0]))) d.name = nameOf(c[0]) || d.name; custom = custom.filter(o => o === d || !(o.id[0] === 'a' && !pick.includes(o.id) && JSON.stringify(o.path) === k)); set('box:custom', custom); docHide(); return c[0]; };
+  const relink = d => { const nm = normN(d.name), box = inputBox(); if (!nm && !d.icon) return null; let pool = []; try { pool = [...floaters(), ...(box ? box.querySelectorAll('button') : [])]; } catch (_) { return null; } const mine = new Set(); for (const o of ALL()) { if (o === d || (o.id[0] === 'a' && !pick.includes(o.id))) continue; try { const e = locate(o)?.el; if (e) mine.add(e); } catch (_) {} } const c = [...new Set(pool)].filter(x => !mine.has(x) && !isFixed(x) && !x.closest('#joahbar') && ((nm && nm !== '버튼' && normN(nameOf(x)) === nm) || (d.icon && iconOf(x) === d.icon))); if (c.length !== 1) return null; let np; try { np = pathOf(c[0]); } catch (_) { return null; } const k = JSON.stringify(np); d.path = np; d.name = nameOf(c[0]) || d.name; custom = custom.filter(o => o === d || !(o.id[0] === 'a' && !pick.includes(o.id) && JSON.stringify(o.path) === k)); set('box:custom', custom); docHide(); return c[0]; };
   const collect = () => {
     let changed = false;
     if (Date.now() - lastScan > 4000) { lastScan = Date.now(); try { autoScan(); } catch (_) {} }
@@ -109,7 +112,8 @@ const NEWS = [["채팅방 바로가기가 생겼어요", "채팅방에서 + 를 
       if (el && (isFixed(el) || (inputBox() && notOk(el)))) { bad.delete(d.id); custom = custom.filter(x => x.id !== d.id); set('box:custom', custom); pick = pick.filter(x => x !== d.id); set('box:pick', pick); docHide(); el = null; }
       if (!!el !== !!found[d.id] || (el && el !== found[d.id])) changed = true;
       found[d.id] = el;
-      if (!!el && pick.includes(d.id) && hit.root !== document) hideSet(d.id, hit.root, tail(d)); else hideClear(d.id);
+      if (el && pick.includes(d.id)) { if (el.getAttribute('data-joahbar-in') !== d.id) el.setAttribute('data-joahbar-in', d.id); if (moving(tail(d))) { const np = pathOf(el); if (!moving(np[np.length - 1])) { d.path = np; set('box:custom', custom); } } }
+      if (!!el && pick.includes(d.id) && hit.root !== document) hideSet(d.id, hit.root, hideSel(d)); else hideClear(d.id);
       pass(d.id, el && pick.includes(d.id) ? el : null);
     }
     for (const d of ALL()) { const el = pick.includes(d.id) ? found[d.id] : null, w = watch.get(d.id); if (w && w.el === el) continue; w?.mo.disconnect(); watch.delete(d.id); if (!el) continue; const mo = new MutationObserver(() => { if (check(d)) draw(); }); mo.observe(el, { attributes: true, childList: true, subtree: true, characterData: true }); if (check(d)) changed = true; watch.set(d.id, { el, mo }); }
@@ -256,9 +260,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
       + (D.length > 1 ? '<p class="lab">독 순서</p>' + D.map((d, i) => '<div class="it"><span class="ic">' + ico(d.e || d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b></span><button class="mv" data-mv="' + d.id + '|-1" aria-label="위로"' + (i ? '' : ' disabled') + '>▲</button><button class="mv" data-mv="' + d.id + '|1" aria-label="아래로"' + (i < D.length - 1 ? '' : ' disabled') + '>▼</button></div>').join('') : '');
   };
 
-  const selIn = (el, r) => { const tag = el.tagName.toLowerCase(), q = x => { try { return r.querySelectorAll(x).length === 1; } catch (_) { return false; } }; for (const a of ['aria-label', 'title', 'data-testid', 'name']) { const v = el.getAttribute(a); if (v) { const x = tag + '[' + a + '="' + CSS.escape(v) + '"]'; if (q(x)) return x; } } if (el.id && !/\d{3,}|:/.test(el.id) && q('#' + CSS.escape(el.id))) return '#' + CSS.escape(el.id); const parts = []; for (let n = el; n && n.parentElement && n !== r; n = n.parentElement) { let i = 1; for (let m = n.previousElementSibling; m; m = m.previousElementSibling) if (m.tagName === n.tagName) i++; parts.unshift(n.tagName.toLowerCase() + ':nth-of-type(' + i + ')'); if (n.id && q('#' + CSS.escape(n.id))) { parts[0] = '#' + CSS.escape(n.id); break; } } return parts.join(' > '); };
+  const selIn = (el, r) => { const tag = el.tagName.toLowerCase(), q = x => { try { return r.querySelectorAll(x).length === 1; } catch (_) { return false; } }; for (const a of ['aria-label', 'title', 'data-testid', 'name']) { const v = el.getAttribute(a); if (v && !moving(v)) { const x = tag + '[' + a + '="' + CSS.escape(v) + '"]'; if (q(x)) return x; } } if (el.id && !/\d{3,}|:/.test(el.id) && q('#' + CSS.escape(el.id))) return '#' + CSS.escape(el.id); const parts = []; for (let n = el; n && n !== r && (n.parentElement || r !== document); n = n.parentElement) { let i = 1; for (let m = n.previousElementSibling; m; m = m.previousElementSibling) if (m.tagName === n.tagName) i++; parts.unshift(n.tagName.toLowerCase() + ':nth-of-type(' + i + ')'); if (n.id && q('#' + CSS.escape(n.id))) { parts[0] = '#' + CSS.escape(n.id); break; } } return parts.join(' > '); };
   const pathOf = el => { const out = []; for (let n = el; n;) { const r = n.getRootNode(); out.unshift(selIn(n, r === document ? document : r)); n = r === document ? null : r.host; } return out; };
-  const nameOf = el => (el.getAttribute('aria-label') || el.title || (el.innerText || el.textContent || '').trim().split('\n')[0] || '').trim().replace(/\s+/g, ' ').slice(0, 20) || '버튼';
+  const nameOf = el => normN([el.getAttribute('aria-label'), el.title].find(x => x && !NEWVER.test(x)) || (el.innerText || el.textContent || '').trim().split('\n')[0] || '').trim().replace(/\s+/g, ' ').slice(0, 20) || '버튼';
   const iconOf = el => { const im = el.querySelector('img[src]'); if (im && /^https:/.test(im.src)) return im.src; const sv = el.querySelector('svg'); if (sv && !(el.innerText || '').trim() && sv.outerHTML.length < 6000) return 'svg:' + sv.outerHTML; const t = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').trim(), m = t.match(/\p{Extended_Pictographic}/u); return m ? m[0] : (t[0] || '•'); };
   const grab = () => {
     setOpen(false); banner.classList.add('on');
@@ -333,7 +337,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   draw();
   drawSlip();
   collect();
-  const quickHide = n => { for (const d of ALL()) { if (!pick.includes(d.id) || d.path.length < 2) continue; let ok = false; try { ok = n.matches(d.path[0]); } catch (_) {} const go = (k = 0) => { const sr = n.shadowRoot; let inner = false; try { inner = !!sr?.querySelector(d.path[1]); } catch (_) {} if (!sr || (!ok && !inner)) { if (k < 20) setTimeout(() => go(k + 1), 25); return; } hideSet(d.id, sr, d.path[d.path.length - 1]); }; go(); } };
+  const quickHide = n => { for (const d of ALL()) { if (!pick.includes(d.id) || d.path.length < 2) continue; let ok = false; try { ok = n.matches(d.path[0]); } catch (_) {} const go = (k = 0) => { const sr = n.shadowRoot; let inner = false; try { inner = !!sr?.querySelector(d.path[1]); } catch (_) {} if (!sr || !inner) { if (k < 20) setTimeout(() => go(k + 1), 25); if (ok && sr && k === 4) { relinkAt.delete(d.id); collect(); } if (!sr || !ok) return; } hideSet(d.id, sr, hideSel(d)); }; go(); } };
   const mo = new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.id === 'crack-box') n.remove(); else if (n.id !== 'joahbar') quickHide(n); } });
   mo.observe(document.documentElement, { childList: true });
   const whenBody = () => { if (document.body) { mo.observe(document.body, { childList: true }); for (const n of document.body.children) quickHide(n); collect(); } else setTimeout(whenBody, 30); };
