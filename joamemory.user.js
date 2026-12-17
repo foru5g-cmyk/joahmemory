@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.276
+// @version      6.0.277
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1549,10 +1549,10 @@ const mine = t => mine0(t).split('\n').filter(l => l && !P_PAST.test(l)).join('\
 for (const b of blocksOf(splitSections(mem).find(x => x.key === '날짜로그')?.body || '')) { const src = [b.title, ...b.lines].join('\n'), d = P_DAY(b.title); if (d == null) continue;
 const fx = preg?.relFix?.[pKey(src)], ai = pregHasKey && P_SEX.test(src) ? preg?.relAi?.[pKey(src)] : null;
 if (fx) { if (fx.mine) { out.push({ d: fx.d ?? d, t: relAiText({ ...(ai || {}), ...fx }, src), sure: 1 }); for (const y of ai?.more || []) out.push({ d: fx.d ?? d, t: relAiText(y, src), sure: 1 }); } continue; }
-if (ai) { if (ai.mine) for (const y of [ai, ...(ai.more || [])]) out.push({ d, t: relAiText(y, src), sure: 1 }); if (ai.mine && (ai.in == null || !ai.g2 && P_GRP.test(ai.with)) && preg && !pregRelAsk.failed?.has(pKey(src))) todo.push({ k: pKey(src), src, d }); continue; }
+if (ai) { if (ai.mine) for (const y of [ai, ...(ai.more || [])]) out.push({ d, t: relAiText(y, src), sure: 1, k: pKey(src) }); if (ai.mine && (ai.in == null || !ai.g2 && P_GRP.test(ai.with)) && preg && !pregRelAsk.failed?.has(pKey(src))) todo.push({ k: pKey(src), src, d }); continue; }
 if (preg?.rels?.some(r => r.d === d)) continue;
 if (pregHasKey && P_SEX.test(src) && preg && !pregRelAsk.failed?.has(pKey(src))) { todo.push({ k: pKey(src), src, d }); continue; }
-const t = mine(src); if (t) out.push({ d, t }); }
+const t = mine(src); if (t) out.push({ d, t, k: pKey(src) }); }
 { const ks = new Set(blocksOf(splitSections(mem).find(x => x.key === '날짜로그')?.body || '').map(b => pKey([b.title, ...b.lines].join('\n')))); for (const [k, v] of Object.entries(preg?.relKeep || {})) if (!ks.has(k) && v.mine !== false) out.push({ d: v.d, t: relAiText(v, ''), sure: 1 }); for (const v of preg?.relMan || []) if (v.mine !== false) out.push({ d: v.d, t: relAiText(v, ''), sure: 1 }); }
 for (const r of preg?.rels || []) { const o = out.find(y => y.d === r.d && (s => !s.a || !s.b || s.a === s.b)({ a: pRelWho(y.t, mem), b: pRelWho(r.t, mem) })); if (!o) out.push({ ...r, sure: 1, two: 1 }); else if (o.two) { if (!o.t.includes(r.t)) o.t += '\n' + r.t; } else { if (!o.sure) { o.t = r.t; o.two = 1; } o.sure = 1; } }
 if (preg?.rels?.length || preg?.relMan?.length || preg?.relKeep) out.sort((a, b) => a.d - b.d);
@@ -1617,7 +1617,7 @@ const kitKinds = rs => { const c = {}; for (const r of rs) { const k = kitKind(r
 const P_NOWHY = ['배란일이 아니었어요', '수정은 됐지만 착상이 안 됐어요(착상 실패 · 흔한 일이에요)', '수정이 안 됐어요', '이번엔 그냥 안 됐어요'];
 const kitCap = rels => { const cap = pBody()[0] > 1 ? 0.8 : 0.65, comb = q => 1 - rels.reduce((a, r) => a * (1 - kitChance(r.t) * q), 1); if (comb(1) <= cap) return 1; let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (comb(m) > cap) hi = m; else lo = m; } return lo; };
 function pregConceive(mem, day, ask = false) {
-const rels = pregKitRels(mem, ask).filter(r => r.d <= day && day - r.d <= 42 && (preg.after == null || r.d > preg.after));
+const rels = pregKitRels(mem, ask).filter(r => r.d <= day && day - r.d <= 42 && (preg.after == null || r.d > preg.after) && (preg.imp?.d == null || r.d > preg.imp.d || r.d === preg.imp.d && !preg.imp.k.includes(r.k) && !!(r.k || r.two)));
 const testable = rels.filter(r => day - r.d >= 14), recent = rels.filter(r => day - r.d < 14);
 const k = kitCap(rels), male = pregMaleNo(mem), conc = r => preg.forceRel === r.d || (!male && pR('conc' + r.d + (rels.some(x => x !== r && x.d === r.d) ? '|' + pRelWho(r.t, mem) : '')) < kitChance(r.t) * k), hit = testable.find(conc), soon = recent.find(r => day - r.d >= 7 && conc(r));
 return { hit, soon, testable, recent, k, last: rels[rels.length - 1] || null };
@@ -2997,10 +2997,13 @@ if (g.del) { if (k >= 0) merged.splice(k, 1); } else if (k >= 0) { const was = m
 return { ...it, lines: [it.lines[0], ...merged.flatMap(g => g.lines)] };
 }
 let proofsHidden = false;
+const P_SIGN = /임신|두\s*줄|테스트기|임테기|태동|입덧|초음파|산부인과|아기|아이를?\s*가[졌진]|배\s*속|뱃속|pregnan/i;
+function pregImport(mem, dr) { if (!dr.fromFile || dr.own || dr.carry?.mode === 'heir' || preg?.start != null) return; let p = null; if (dr.carry?.etc?.on && dr.carry.mode !== 'regress') try { p = JSON.parse(String(dr.carry.etc.store?.preg || 'null')); } catch (_) {} if (p && (p.seed || p.start != null)) return;
+const d = storyDay(mem); if (d == null) return; preg = preg || { on: false }; preg.imp = { d, k: blocksOf(splitSections(mem).find(x => x.key === '날짜로그')?.body || '').filter(b => P_DAY(b.title) === d).map(b => pKey([b.title, ...b.lines].join('\n'))) }; return pregSave(); }
 function pregTake(text) {
 if (preg?.askN) { preg.askN = 0; pregSave(); }
 const start = String(text).match(/^\s*%%\s*임신\s*시작\s*\|\s*(.+)$/m);
-if (start && (preg = preg || { on: false }).start == null) { preg.aiSaid = start[1].trim(); preg.ok = pKey(preg.aiSaid); pregSave(); }
+if (start && (snapshot?.fresh || []).some(m => isChat(m) && P_SIGN.test(stripBlocks(msgText(m)))) && (preg = preg || { on: false }).start == null) { preg.aiSaid = start[1].trim(); preg.ok = pKey(preg.aiSaid); pregSave(); }
 text = String(text).replace(/^\s*%%\s*임신\s*시작\s*\|.*$/gm, '');
 for (const [, d, w] of String(text).matchAll(/^\s*%%\s*관계\s+([^|\n]*?)\s*\|\s*(.+)$/gm)) { const dn = P_DAY(d); if (dn == null) continue;
 const [who, prot0, cnt] = w.split(/\s*·\s*/), prot = /^질[내외]$/.test(prot0) ? prot0 + '사정' : prot0, times = Math.min(20, parseInt(cnt, 10) || 1), t = relAiText({ with: who, prot: prot || '모름', times, in: prot === '질내사정' && times > 1 ? times : 0 }, ''); preg = preg || { on: false }; preg.rels ||= [];
@@ -5560,7 +5563,7 @@ if (!sceneOn && sizeOf(memory) > PATCH_MAX * (chat.filter(m => msgRole(m) === 'a
 const now0 = snapshot?.note;
 if (opt.regress && !otherRoom && snapshot?.note) return rgDraft(memory, turns || 0, '이 방 백업에서');
 const users0 = personsIn(splitSections(memory).find(x => x.key === '인물')?.body || '').filter(x => x.isUser).map(x => x.name);
-draft = { fromFile: true, sections: splitSections(opt.regress ? carryNote(memory, 'regress', users0) : memory), uptoId: upto, turns: turns || 0, chat: chatId, evidence: { ok: 0, bad: 0 }, kept: [], lost: [],
+draft = { fromFile: true, own: !!d?.chat && d.chat === chatId, sections: splitSections(opt.regress ? carryNote(memory, 'regress', users0) : memory), uptoId: upto, turns: turns || 0, chat: chatId, evidence: { ok: 0, bad: 0 }, kept: [], lost: [],
 ...(otherRoom || etc || opt.regress ? { carry: { base: memory, mode: opt.regress ? 'regress' : 'same', who: users0, srcTurns: Number(d?.turns) || 0, h: { heir: '', keep: [...users0], date: '', born: '' }, other: otherRoom && !opt.regress, fromOther: otherRoom, etc } } : {}),
 ...(now0 ? { before: { memory: noteMemory(), upto: now0.upto, turns: now0.turns } } : {}), back: { tab: nav.tab, setTab: nav.setTab, sheet: nav.sheet },
 sub: `파일에서 불러온 노트예요${here ? '' : ' (다른 기기·방의 노트라 지금 대화 끝에 붙여요)'}. 확인하고 채팅에 넣어 주세요.${now0 ? ' 넣기 전 노트는 설정 › 기억 › 되돌리기에 남아요.' : ''}` };
@@ -10593,6 +10596,7 @@ const pregWas = draft.carry?.mode === 'rback' && preg ? JSON.stringify(preg) : n
 const loveWas = draft.carry?.mode === 'rback' && love && loveChat === chatId ? JSON.stringify(love) : null;
 if (loveWas) { const bd = storyDay(noPast(draft.carry.base)); const x = bd != null ? loveRoll({ j: loveWas }, bd) : null; lovePut(x ? JSON.parse(x.j) : {}); }
 if (draft.restore && draft.pregBack) { try { pregPut(draft.pregBack); } catch (_) {} }
+if (pregChat === chatId) await pregImport(memory, draft);
 if (draft.restore && draft.loveBack && loveChat === chatId) { try { lovePut(JSON.parse(draft.loveBack)); } catch (_) {} }
 if (draft.carry?.mode === 'rback' && preg) { const bd = storyDay(noPast(draft.carry.base)); if (bd != null) pregRegress(bd, draft, await pregAt(chatId, draft.carry.T)); }
 if (!parked) await updateInjCtx(chatId, snapshot, memory, stripBlocks(msgText([...(snapshot?.all || [])].reverse().find(m => msgRole(m) === 'user') || {})), true); lap('뜻 검색·고르기');
@@ -11255,7 +11259,7 @@ case 'preglogdel': { const i = Number(arg), x = preg?.log?.[i]; if (!x) return; 
 if (/알게 됨/.test(x.t) && preg.start != null && !preg.log.some(y => /알게 됨/.test(y.t))) { preg.unaware = true; preg.kit = null; }
 for (const k of Object.keys(preg.shown || {})) if (preg.shown[k] === x.at) delete preg.shown[k];
 await pregSave(); toast('그 일만 지웠어요 · 임신 기록은 그대로예요', 'ok', 2500); return keepScroll(render); }
-case 'pregdel': if (!confirm('지금 임신 기록을 지울까요? (채팅에 더 안 들어가요 · 지난 기록은 남아요)')) return; preg = { on: false, userOff: true, world: preg?.world, peek: preg?.peek, maleOk: preg?.maleOk, books: preg?.books || [], history: preg?.history || [], after: preg?.after }; await pregSave(); nav.pgBook = false; return keepScroll(render);
+case 'pregdel': if (!confirm('지금 임신 기록을 지울까요? (채팅에 더 안 들어가요 · 지난 기록은 남아요)')) return; preg = { on: false, userOff: true, world: preg?.world, peek: preg?.peek, maleOk: preg?.maleOk, books: preg?.books || [], history: preg?.history || [], after: preg?.after, imp: preg?.imp }; await pregSave(); nav.pgBook = false; return keepScroll(render);
 case 'pregbooklogdel': { const [bi, k] = String(arg).split(':').map(Number), b = preg?.books?.[bi]; if (!b?.log?.[k]) return; b.log.splice(k, 1); await pregSave(); return keepScroll(render); }
 case 'pregbooksex': { const b = preg?.books?.[Number(arg)]; if (!b || !confirm('아기 성별을 바꿀까요? (아들↔딸 · 한 번 더 누르면 원래대로)')) return;
 const sw = t => String(t || '').replace(/아들|딸(?!꾹|기)|남아|여아/g, m => ({ 아들: '딸', 딸: '아들', 남아: '여아', 여아: '남아' })[m]);
@@ -11271,7 +11275,7 @@ pregArchive(arg, d, ''); return keepScroll(render); }
 case 'pregundo': { if (!preg?.undo) return; if (!confirm('마지막 유산·사산 기록을 지우고 그 임신을 건강하게 이어 갈까요?\n· 이 임신은 다시 유산·사산되지 않아요\n· 채팅에 이미 나온 장면은 바뀌지 않아요(그 답을 리롤하거나 고쳐 주세요)')) return;
 const old = JSON.parse(preg.undo); preg = { ...old, on: true, noLoss: true, endNext: null, books: (preg.books || []).slice(0, -1), history: (preg.history || []).slice(0, -1), log: (old.log || []).filter(x => !/→\s*(?:유산|사산)/.test(x.t)) };
 if (preg.fired) delete preg.fired.loss; if (preg.shown) delete preg.shown.loss; if (/^(?:loss|lpre)$/.test(preg.cur?.k || '')) preg.cur = null; await pregSave(); return keepScroll(render); }
-case 'pregreset': if (!confirm('지금 임신 기록을 지우고 처음부터 할까요? (주사위도 새로 굴려요 · 지난 기록은 남아요)')) return; preg = { on: true, world: preg?.world, peek: preg?.peek, maleOk: preg?.maleOk, books: preg?.books || [], history: preg?.history || [], after: preg?.after, reroll: (preg?.reroll || 0) + 1 }; await pregSave(); return keepScroll(render);
+case 'pregreset': if (!confirm('지금 임신 기록을 지우고 처음부터 할까요? (주사위도 새로 굴려요 · 지난 기록은 남아요)')) return; preg = { on: true, world: preg?.world, peek: preg?.peek, maleOk: preg?.maleOk, books: preg?.books || [], history: preg?.history || [], after: preg?.after, imp: preg?.imp, reroll: (preg?.reroll || 0) + 1 }; await pregSave(); return keepScroll(render);
 case 'wkrange': nav.rgKind = 'wiki'; nav.bdRange = true; return keepScroll(render);
 case 'wkupd': return makeWiki(0, 0, true);
 case 'wkdoc': nav.wkDoc = arg === '' ? null : Number(arg); nav.wkTab = ''; return keepView();
