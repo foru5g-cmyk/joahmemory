@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.281
+// @version      6.0.282
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -11881,6 +11881,8 @@ ln.sort((a, c) => a[0] - c[0]);
 const lh = ln.filter(x => !x[2]).map(x => x[1] - x[0]).sort((a, c) => a - c), gap = (lh[lh.length >> 1] || 16) * .6;
 for (const [y, z, im] of ln) { const l = blocks[blocks.length - 1];
 if (l && (y < l.y + l.h + 1 || !im && !l.im && y < l.y + l.h + gap)) l.h = Math.max(l.y + l.h, z) - l.y; else blocks.push({ y, h: z - y, im }); }
+for (const it of items.slice(1)) { if (it.t !== 'box') continue; const z = it.y + it.h, far = q => Math.max(it.y, q.y) - Math.min(z, q.y + q.h); let k = blocks.findIndex(q => -far(q) > Math.min(it.h, q.h) / 2); if (k < 0) { k = blocks.reduce((m, q, i) => far(q) < far(blocks[m]) ? i : m, 0); if (!blocks.length || far(blocks[k]) >= 6) continue; }
+const q = blocks[k], lo = k ? blocks[k - 1].y + blocks[k - 1].h : 0, hi = k < blocks.length - 1 ? blocks[k + 1].y : B.height, y = q.y - it.y <= 10 ? Math.max(lo, Math.min(q.y, it.y)) : q.y, e = z - q.y - q.h <= 10 ? Math.min(hi, Math.max(q.y + q.h, z)) : q.y + q.h; q.y = y; q.h = e - y; }
 if (!blocks.length) blocks.push({ y: 0, h: B.height });
 const cb = Math.max(0, ...items.slice(1).map(i => i.y + i.h)), H2 = cb ? Math.min(B.height, Math.ceil(cb + (parseFloat(cs.paddingBottom) || 16))) : B.height; items[0].h = H2;
 return { w: B.width, h: H2, x: B.left, me: capIsMe(b), items, blocks, pb: parseFloat(cs.paddingBottom) || 16 };
