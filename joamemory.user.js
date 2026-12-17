@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.277
+// @version      6.0.278
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -5758,7 +5758,7 @@ return sheetBox('AI · 정리', SHEET_Q('AI · 정리', [...(how ? [how] : []), 
       ${sRow('ETC 모델', `<select data-set="etcModel">${etcOpts()}</select>`, '키를 넣은 회사 모델만 나와요')}
       </details></div><div${tab === 'sum' ? '' : ' inert'}>
       ${sRow('정리 주기', `<select data-out="cyclepick">${CYCLES.map(c => opt(c, `${c}턴마다`, cycle)).join('')}</select>`)}
-      ${sceneOn ? sRow('채팅에 넣기', sw('inject', injectOn)) + sRow('자동 정리', sw('autosum', autoSumOn)) + sRow('AI로 한 번 더 고르기', sw('injai', injSet.ai === 'on', injSet.ai === 'on' ? 'off' : 'on'), '떠올린 기억이 장면에 맞는지 AI가 봐요') + sRow('장기기억 자동 지우기', sw('ltmwipe', ltmWipeOn), '정리할 때 크랙 카드를 지워요 · 못 되돌려요') + '<div style="margin:-4px 0 10px"><button type="button" class="linkbtn" data-act="k3open">남길 장면 정하기 ›</button></div>' + sRow('단기 기억·관계도·목표도 지우기', sw('sumwipe', sumWipeOn), '크랙이 새로 쓰면 그 턴에 지워요 · 못 되돌려요') : sRow('줄인 사건 묻기', '<input type="checkbox" class="switch" data-set="ltmAsk">', '짧아진 사건을 장기기억에 넣을지 물어요')}</div></div>`);
+      ${sceneOn ? sRow('채팅에 넣기', sw('inject', injectOn)) + sRow('자동 정리', sw('autosum', autoSumOn)) + sRow('AI로 한 번 더 고르기', sw('injai', injSet.ai === 'on', injSet.ai === 'on' ? 'off' : 'on'), '떠올린 기억이 장면에 맞는지 AI가 봐요') + sRow('장기기억 자동 지우기', sw('ltmwipe', ltmWipeOn), '정리할 때 크랙이 쓴 카드를 지워요 · 직접 추가한 건 최신 3개까지 남아요') + '<div style="margin:-4px 0 10px"><button type="button" class="linkbtn" data-act="k3open">남길 장면 정하기 ›</button></div>' + sRow('단기 기억·관계도·목표도 지우기', sw('sumwipe', sumWipeOn), '크랙이 새로 쓰면 그 턴에 지워요 · 못 되돌려요') : sRow('줄인 사건 묻기', '<input type="checkbox" class="switch" data-set="ltmAsk">', '짧아진 사건을 장기기억에 넣을지 물어요')}</div></div>`);
 }
 root.addEventListener('toggle', e => { if (e.target.dataset?.k === 'gsguide') nav.gsGuide = e.target.open; }, true);
 var tlOld = null;
@@ -7641,9 +7641,9 @@ if (back && items.length) { await refresh(); if (nav.gsOn) gsSave(true); }
 } catch (e) { toast('되살리기 실패 · ' + errMsg(e), 'err'); }
 finally { busyOff(); render(); ltmLoad(); }
 }
-async function ltmSweep(chatId, keep = new Set(), keepUser = false) { let n = 0;
-for (let i = 0; i < 25; i++) { const list = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=longTerm&orderBy=newest&filter=all'))?.data?.summaries || []).map(x => ({ id: String(x.id || x._id || ''), title: String(x.title || ''), by: String(x.createdBy || '') })).filter(x => x.id && !keep.has(x.title) && !(keepUser && x.by === 'user')); if (!list.length) break;
-for (let k = 0; k < list.length; k += 5) await Promise.all(list.slice(k, k + 5).map(x => crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(x.id)))); n += list.length; }
+async function ltmSweep(chatId) { let n = 0;
+for (let i = 0; i < 25; i++) { const list = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=longTerm&orderBy=newest&filter=all'))?.data?.summaries || []).map(x => String(x.id || x._id || '')).filter(Boolean); if (!list.length) break;
+for (let k = 0; k < list.length; k += 5) await Promise.all(list.slice(k, k + 5).map(id => crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(id)))); n += list.length; }
 return n; }
 function sumWipe(say, newOnly) { return sumWipe.p = (sumWipe.p || Promise.resolve()).then(() => sumWipe0(say, newOnly)).catch(() => {}); }
 async function sumWipe0(say = false, newOnly = false) {
@@ -7662,7 +7662,8 @@ async function ltmWipe() {
 const chatId = chatIdFromPath(); if (!ltmWipeOn || !sceneOn || !chatId || ltmWipe.busy) return;
 ltmWipe.busy = true;
 try { let orig = []; try { orig = JSON.parse(String(await getValue('ltmorig:' + chatId, '') || '[]')) || []; } catch (_) {}
-await ltmSweep(chatId, new Set(orig.filter(o => o.items?.length).map(o => o.title)), (await k3Get(chatId, 'keep3')).on);
+const keep = new Set(orig.filter(o => o.items?.length).map(o => o.title)), st = await k3Get(chatId, 'keep3'); let u = 0; const del = (await k3List(chatId, 'longTerm')).filter(x => !keep.has(x.title) && !k3Mine(st, x) && (x.by !== 'user' || ++u > 3));
+for (let k = 0; k < del.length; k += 5) await Promise.all(del.slice(k, k + 5).map(x => crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(x.id))));
 } catch (e) { logErr('장기기억', '자동 지우기 실패 · ' + e.message, chatId); } finally { ltmWipe.busy = false; }
 }
 async function ltmWipeAll() {
@@ -7744,7 +7745,7 @@ const k3Pill = (t, c) => '<i class="pill" style="background:var(--' + c + ');col
 function keepHtml() {
 const st = keepSt; if (!st || st.chat !== chatIdFromPath()) return emptyBox('불러오는 중이에요…');
 const slots = Math.max(0, 3 - (st.user || 0)), ev = k3Events(), plan = k3Plan(ev, st.picks, slots), n = plan.pinN + plan.starN, dup = c => (st.userCards || []).find(u => k3Same(c, u)), dupN = ev.filter(c => st.picks[c.key] && dup(c)).length;
-return sRow('고른 장면 3칸은 남기기', '<input type="checkbox" class="switch" data-act="k3on"' + (st.on ? ' checked' : '') + (busyNow || k3Sync.busy ? ' disabled' : '') + '>', '켜면 고른 장면과 내가 크랙에서 직접 추가한 칸은 남고, 크랙이 쓴 카드만 지워져요 · 끄면 전부 지워요')
+return sRow('고른 장면 3칸은 남기기', '<input type="checkbox" class="switch" data-act="k3on"' + (st.on ? ' checked' : '') + (busyNow || k3Sync.busy ? ' disabled' : '') + '>', '켜면 고른 장면을 크랙에 넣어 둬요 · 내가 크랙에서 직접 추가한 칸은 켜든 끄든 최신 3개까지 남아요')
 + '<div class="secdesc">고른 장면을 간추려 크랙 장기기억 3칸에 넣어요 · 📌 = 한 칸 · ★ = 한 줄 · 주의할 것 ' + '<details class="pg-hq qi" style="display:inline-block"><summary class="nf-q">?</summary><span class="pg-hb">· 고른 장면을 크랙 장기기억에 넣고, 장면을 바꿀 때만 그 칸을 덮어써요<br>· 글을 고치고 싶으면 크랙 요약 메모리에서 직접 고쳐요 · 장면을 바꾸기 전까지 그대로 둬요<br>· 크랙은 최신 3칸만 읽어요 · 내가 직접 추가한 칸만큼 조아 칸을 줄여요<br>· 크랙이 쓴 칸만 지워요 · 끄면 조아 칸만 빠져요</span></details>' + '</div>'
 + (st.user ? '<div class="notice">내가 크랙에서 직접 추가한 칸 <b>' + st.user + '개</b> · ' + (slots ? '조아는 ' + slots + '칸만 써요' : '조아 자리가 없어요') + (dupN ? '<br><b style="color:#D7263D">고른 장면 ' + dupN + '개가 내가 직접 넣은 칸과 같은 서사예요</b> · 빼면 칸을 아껴요' : '') + '</div>' : '')
 + '<div class="meta"><span><b>📌 ' + plan.pinN + ' · ★ ' + plan.starN + '</b> · ' + Math.min(plan.cards.length, 3) + '/' + slots + '칸' + (plan.over ? ' · <b style="color:#D7263D">' + slots + '칸을 넘어요</b>' : '') + '</span><span><button class="linkbtn" data-act="k3rec">이정표대로</button> · <button class="linkbtn" data-act="k3none">모두 해제</button></span></div>'
@@ -10980,7 +10981,7 @@ case 'famview': nav.famView = !nav.famView; render(); out('main').scrollTop = 0;
 case 'relpill': relPillOn = !relPillOn; await setValue('relPill', relPillOn ? 'on' : 'off'); render.keepGraph = true; return keepScroll(render);
 case 'sumwipe': if (el.checked && !confirm('크랙 요약 메모리의 단기 기억·관계도·목표를 생길 때마다 지울까요?\n\n· 크랙은 방금 새로 쓴 칸만, 그 턴에만 지우게 해 줘요 → AI 답이 끝나면 조아가 바로 지워요\n· 예전에 잠긴 칸은 못 지울 수 있어요(결과는 기록에 남아요)\n· 지운 건 되돌릴 수 없어요\n· 웹 모드인 방에서만 지워요')) { el.checked = false; return; }
 sumWipeOn = !!el.checked; await setValue('sumWipe', sumWipeOn ? 'on' : 'off'); toast(sumWipeOn ? '단기 기억·관계도·목표 지우기를 켰어요 · 지금 한 번 지워 볼게요' : '단기 기억·관계도·목표 지우기를 껐어요', 'ok', 3000); render(); if (sumWipeOn) sumWipe(true); return;
-case 'ltmwipe': if (el.checked && !confirm('정리할 때마다 크랙 장기기억 카드를 같이 지울까요?\n\n· 이 방에 지금 있는 카드도 지워져요\n· 지운 카드는 되돌릴 수 없어요\n· 웹 모드인 방에서만 지워요')) { el.checked = false; return; }
+case 'ltmwipe': if (el.checked && !confirm('정리할 때마다 크랙이 쓴 장기기억 카드를 같이 지울까요?\n\n· 이 방에 지금 있는 카드도 지워져요\n· 내가 직접 추가한 카드는 최신 3개까지 남아요(크랙은 최신 3개만 읽어요)\n· 지운 카드는 되돌릴 수 없어요\n· 웹 모드인 방에서만 지워요')) { el.checked = false; return; }
 ltmWipeOn = !!el.checked; await setValue('ltmWipe', ltmWipeOn ? 'on' : 'off'); toast(ltmWipeOn ? '장기기억 자동 지우기를 켰어요' : '장기기억 자동 지우기를 껐어요', 'ok', 3000); render(); if (ltmWipeOn) ltmWipe(); return;
 case 'autosum': autoSumOn = !!el.checked; await setValue('autoSum', autoSumOn ? 'on' : 'off');
 toast(autoSumOn ? '자동 정리를 켰어요 · 10턴마다 알아서 정리해요' : '자동 정리를 껐어요 · 이 기기에선 \'지금 바로 정리\'를 누를 때만 정리해요 · 기억 넣기는 그대로', 'ok', 4000); render(); if (autoSumOn) autoSum(); return;
