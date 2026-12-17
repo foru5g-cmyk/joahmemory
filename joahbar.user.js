@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.39
+// @version      0.1.40
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -12,25 +12,39 @@
 // @connect      raw.githubusercontent.com
 // @run-at       document-start
 // ==/UserScript==
+// 업데이트하면 작은 창에 뜨는 공지 · [제목, 설명] · 큰따옴표로 한 줄에 적기
+const NEWS = [["채팅방 바로가기가 생겼어요", "채팅방에서 + 를 누르고 추가하면, 아이콘 한 번에 그 방으로 가요. 충전이랑 알림도 돼요."], ["아이콘은 랜덤 이모지예요", "한번 정해지면 안 바뀌고, 지웠다 다시 넣으면 새로 뽑혀요."], ["다른 확프 새 판도 알려 줘요", "새 판이 나온 확프에 빨간 점이 떠요. 눌러서 열면 사라져요."], ["아이콘이 많아도 안 길어져요", "6개부터는 아래 메뉴가 화살표로 접혀요."]];
 (function () {
   'use strict';
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.39', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.40', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
 
   let pick0 = get('box:pick', []), custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string' && (x.id[0] !== 'a' || pick0.includes(x.id)) && !/[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/.test(x.name) && !(x.path.length === 2 && /^#/.test(x.path[1])));
   let pick = get('box:pick', []), order = get('box:order', []), pos = get('box:pos', { side: 'l', y: 50 }), lock = get('box:lock', false), gone = get('box:gone', []);
   { const seen = new Set(); custom = custom.filter(x => { const k = JSON.stringify(x.path); if (seen.has(k)) return false; seen.add(k); return true; }); pick = pick.filter(id => custom.some(x => x.id === id)); }
+  let pages = get('box:pages', []).filter(x => x && /^\/(?!\/)/.test(x.p)), news = false, newNews = [];
+  const here = () => location.pathname + location.search, pageAt = () => pages.find(x => x.p === here());
+  const QUICK = [{ p: '/cracker', n: '충전', e: '💎' }, { p: '/notifications', n: '알림', e: '🔔' }];
+  const pageName = () => QUICK.find(x => x.p === here())?.n || String(document.title || '').replace(/\s*[|·–—-]\s*(크랙|뤼튼|wrtn|crack).*$/i, '').trim().slice(0, 20) || '이 화면';
+  const pageIcon = x => (x.n.match(/^\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*/u) || [x.e])[0];
+  const goPage = p => { if (p === here()) return; const a = [...document.querySelectorAll('a[href]')].find(x => { try { const u = new URL(x.href); return u.origin === location.origin && u.pathname + u.search === p; } catch (_) { return false; } }); if (a) a.click(); else location.assign(p); };
+  const EMO = [...'🐰🐻🐱🐶🦊🐼🐹🐥🐧🐳🦋🐝🐢🦔🦉🍓🍒🍑🍋🍇🥝🍀🌷🌻🌵🍄🌙⭐🌈🔥🍪🍩🧁🍬🎈🎀🎧🎲🧸🔮💎🪐🫧'], EMOJI = /\p{Extended_Pictographic}/u;
+  const rndE = () => { const used = new Set([...pages, ...custom].map(x => x.e)), L = EMO.filter(x => !used.has(x)), P = L.length ? L : EMO; return P[Math.floor(Math.random() * P.length)]; };
+  const letter = d => !/^(https:|svg:)/.test(d.icon || '') && !EMOJI.test(d.icon || '');
+  { let ch = 0; for (const d of custom) if (!d.e && letter(d)) { d.e = rndE(); ch = 1; } if (ch) set('box:custom', custom); }
+  { let ch = 0; for (const x of pages) if (!x.e) { x.e = rndE(); ch = 1; } if (ch) set('box:pages', pages); }
+  const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
   const ALL = () => custom;
   const inputBox = () => { const send = [...document.querySelectorAll('button[aria-label="메시지 보내기"]')].find(b => b.offsetParent); let n = send; while (n && n !== document.body) { if (n.querySelector('textarea,[contenteditable="true"]')) return n; n = n.parentElement; } return null; };
   const inHead = el => { const h = document.querySelector('button[aria-label="메시지 검색"]')?.parentElement?.parentElement, b = el.closest('button,[role="button"]'); return !!(h && b && h.contains(b) && !/^(메시지 검색|사이드 패널 열기)$/.test(b.getAttribute('aria-label') || '') && !/typo-|hover:bg-accent/.test(String(b.className)) && (b.innerText || '').trim().length <= 4 && !b.querySelector('h1,h2,h3,a[href]') && !b.closest('a[href]')); };
   const notOk = el => { if (!el.closest('#__next') || inHead(el)) return false; const box = inputBox(); return !box || !box.contains(el) || !!el.closest('textarea,[contenteditable="true"]'); };
   const isFixed = el => { const b = el.closest('button'); return !!(el.closest('#memo-note-inline,button[aria-label="메시지 보내기"]') || (b && b.getAttribute('aria-haspopup') === 'dialog' && b.querySelector('img[src*="/model-icon/"]'))); };
   const found = {}, hidden = new Map(), watch = new Map(), ping = new Set(), mute = {};
-  let open = false, pop = false, note = '', help = false, newVer = '';
+  let tools = false, open = false, pop = false, note = '', help = false, newVer = '';
 
   const tops = () => [...(document.body?.children || []), ...document.documentElement.children].filter(h => h.shadowRoot && h.id !== 'joahbar' && h.id !== 'crack-box');
   const at = path => { const hit = walk(path); if (hit || path.length !== 2 || !/\[(aria-label|title)=/.test(path[1])) return hit; for (const h of tops()) { let e = null; try { e = h.shadowRoot.querySelector(path[1]); } catch (_) {} if (e) return { el: e, root: h.shadowRoot }; } return null; };
@@ -58,7 +72,7 @@
     }
     return out;
   };
-  const autoScan = () => { const seen = new Set([...custom.map(d => JSON.stringify(d.path)), ...gone]); let add = false; for (const el of floaters()) { let path; try { path = pathOf(el); } catch (_) { continue; } const k = JSON.stringify(path); if (seen.has(k)) continue; seen.add(k); custom = [...custom, { id: 'a' + Date.now().toString(36) + custom.length, icon: iconOf(el), name: nameOf(el), path }]; add = true; } if (add) set('box:custom', custom); };
+  const autoScan = () => { const seen = new Set([...custom.map(d => JSON.stringify(d.path)), ...gone]); let add = false; for (const el of floaters()) { let path; try { path = pathOf(el); } catch (_) { continue; } const k = JSON.stringify(path); if (seen.has(k)) continue; seen.add(k); custom = [...custom, { id: 'a' + Date.now().toString(36) + custom.length, icon: iconOf(el), name: nameOf(el), path }]; { const d = custom[custom.length - 1]; if (letter(d)) d.e = rndE(); } add = true; } if (add) set('box:custom', custom); };
   let lastScan = 0;
   const hideSet = (id, sr, sel) => {
     const cur = hidden.get(id);
@@ -78,18 +92,11 @@
     fn();
   };
   const NOTICE = /flash|new|dot|badge|noti|alert|unread|update|ping|pulse|count/i;
-  const isNotice = m => {
-    if (m.type === 'attributes') {
-      const t = m.target, n = m.attributeName;
-      if (n === 'class') { const was = new Set(String(m.oldValue || '').split(/\s+/)); return [...t.classList].some(c => !was.has(c) && NOTICE.test(c)); }
-      if (n.startsWith('data-')) return NOTICE.test(n) && t.getAttribute(n) != null && m.oldValue == null;
-      return false;
-    }
-    if (m.type === 'characterData') return /\d/.test(m.target.data) && m.target.data !== m.oldValue;
-    return [...m.addedNodes].some(x => x.nodeType === 1 ? NOTICE.test((x.id || '') + ' ' + (typeof x.className === 'string' ? x.className : '')) || /^\s*\d+\+?\s*$/.test(x.textContent || '') : /^\s*\d+\+?\s*$/.test(x.data || ''));
-  };
+  const NEWVER = /새 ?(?:버전|판)(?!\s*이에요)|업데이트 ?(?:있|가능|나왔)|(?:new version|update) available/i, BADGE = /(?:^|[-_\s])(?:dot|badge|noti|unread|alert)(?:$|[-_\s])/i;
+  const marks = el => { const out = new Set(); for (const n of [el, ...el.querySelectorAll('*')]) { for (const a of n.attributes) if (/^(title|aria-label)$/.test(a.name) ? NEWVER.test(a.value) : a.name.startsWith('data-') && NOTICE.test(a.name)) out.add('!' + a.name + a.value); if (n !== el && (n.hidden || getComputedStyle(n).display === 'none')) continue; for (const c of [n.id, ...n.classList]) if (NOTICE.test(c)) out.add((n !== el && BADGE.test(c) ? '!' : '') + c); if (!n.children.length && /^\s*\d+\+?\s*$/.test(n.textContent)) out.add(n.textContent.trim()); } return out; };
+  const known = {}, seen = get('box:ack', {}), check = d => { const el = pick.includes(d.id) && found[d.id]; if (!el) return false; const was = known[d.id], now = known[d.id] = marks(el); if (ping.has(d.id) || Date.now() - (mute[d.id] || 0) < 3000 || ![...now].some(x => was ? !was.has(x) : x[0] === '!' && !seen[d.id]?.includes(x))) return false; ping.add(d.id); wrap.classList.add('ping'); return true; };
   const bad = new Map(), relinkAt = new Map(), normN = t => String(t || '').replace(/v?\d+(?:\.\d+)+/gi, '').replace(/\s+/g, ' ').trim();
-  const relink = d => { const nm = normN(d.name), box = inputBox(); if (!nm && !d.icon) return null; let pool = []; try { pool = [...floaters(), ...(box ? box.querySelectorAll('button') : [])]; } catch (_) { return null; } const mine = new Set(); for (const o of ALL()) { if (o === d || (o.id[0] === 'a' && !pick.includes(o.id))) continue; try { const e = locate(o)?.el; if (e) mine.add(e); } catch (_) {} } const c = [...new Set(pool)].filter(x => !mine.has(x) && !isFixed(x) && !x.closest('#joahbar') && ((nm && nm !== '버튼' && normN(nameOf(x)) === nm) || (d.icon && iconOf(x) === d.icon))); if (c.length !== 1) return null; let np; try { np = pathOf(c[0]); } catch (_) { return null; } const k = JSON.stringify(np); d.path = np; d.name = nameOf(c[0]) || d.name; custom = custom.filter(o => o === d || !(o.id[0] === 'a' && !pick.includes(o.id) && JSON.stringify(o.path) === k)); set('box:custom', custom); docHide(); return c[0]; };
+  const relink = d => { const nm = normN(d.name), box = inputBox(); if (!nm && !d.icon) return null; let pool = []; try { pool = [...floaters(), ...(box ? box.querySelectorAll('button') : [])]; } catch (_) { return null; } const mine = new Set(); for (const o of ALL()) { if (o === d || (o.id[0] === 'a' && !pick.includes(o.id))) continue; try { const e = locate(o)?.el; if (e) mine.add(e); } catch (_) {} } const c = [...new Set(pool)].filter(x => !mine.has(x) && !isFixed(x) && !x.closest('#joahbar') && ((nm && nm !== '버튼' && normN(nameOf(x)) === nm) || (d.icon && iconOf(x) === d.icon))); if (c.length !== 1) return null; let np; try { np = pathOf(c[0]); } catch (_) { return null; } const k = JSON.stringify(np); d.path = np; if (!NEWVER.test(nameOf(c[0]))) d.name = nameOf(c[0]) || d.name; custom = custom.filter(o => o === d || !(o.id[0] === 'a' && !pick.includes(o.id) && JSON.stringify(o.path) === k)); set('box:custom', custom); docHide(); return c[0]; };
   const collect = () => {
     let changed = false;
     if (Date.now() - lastScan > 4000) { lastScan = Date.now(); try { autoScan(); } catch (_) {} }
@@ -105,7 +112,7 @@
       if (!!el && pick.includes(d.id) && hit.root !== document) hideSet(d.id, hit.root, tail(d)); else hideClear(d.id);
       pass(d.id, el && pick.includes(d.id) ? el : null);
     }
-    for (const d of ALL()) { const el = pick.includes(d.id) ? found[d.id] : null, w = watch.get(d.id); if (w && w.el === el) continue; w?.mo.disconnect(); watch.delete(d.id); if (!el) continue; const mo = new MutationObserver(list => { if (ping.has(d.id) || Date.now() - (mute[d.id] || 0) < 3000 || !list.some(isNotice)) return; ping.add(d.id); wrap.classList.add('ping'); draw(); }); mo.observe(el, { attributes: true, attributeOldValue: true, childList: true, subtree: true, characterData: true }); watch.set(d.id, { el, mo }); }
+    for (const d of ALL()) { const el = pick.includes(d.id) ? found[d.id] : null, w = watch.get(d.id); if (w && w.el === el) continue; w?.mo.disconnect(); watch.delete(d.id); if (!el) continue; const mo = new MutationObserver(() => { if (check(d)) draw(); }); mo.observe(el, { attributes: true, childList: true, subtree: true, characterData: true }); if (check(d)) changed = true; watch.set(d.id, { el, mo }); }
     docHide();
     if (changed && open) draw();
   };
@@ -128,9 +135,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 @media (pointer:coarse){.handle{width:20px;height:60px;margin-top:-30px;line-height:60px;font-size:14px;opacity:.8}}
 .drag .handle{cursor:grabbing;transition:none}
 .open .handle{transform:translateX(-100%);opacity:0;pointer-events:none}
-.dock{position:fixed;left:10px;top:var(--y,50%);z-index:2147482999;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:999px;transform:translate(calc(-100% - 14px),-50%);opacity:0;transition:transform .14s ease-out,opacity .1s;max-height:calc(100vh - 40px);overflow:auto;scrollbar-width:none}
-.dock::-webkit-scrollbar{display:none}
-.open .dock{transform:translate(0,-50%);opacity:1}
+.dock{position:fixed;left:10px;top:var(--y,50%);z-index:2147482999;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:999px;transform:translateX(calc(-100% - 14px));opacity:0;transition:transform .14s ease-out,opacity .1s;max-height:min(calc(100vh - 40px),calc(100dvh - 40px))}
+.ls{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:3px}
+.ls::-webkit-scrollbar{display:none}
+.more svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s}
+.more[aria-expanded=true] svg{transform:rotate(180deg)}
+.tl{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.tl.go{animation:tl .16s ease-out}@keyframes tl{from{opacity:0;clip-path:inset(0 0 100% 0)}}
+@media (prefers-reduced-motion:reduce){.tl.go{animation:none}}
+.open .dock{transform:none;opacity:1}
 .ap{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:19px;flex:none;transition:none}
 @media (hover:hover){.ap:hover{background:var(--soft);transform:scale(1.06)}}
 .ap[aria-pressed=true]{background:var(--soft)}
@@ -148,8 +161,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .pop.on{transform:translate(0,-50%);opacity:1;pointer-events:auto}
 .r .handle{left:auto;right:0;border-radius:9px 0 0 9px}
 .r.open .handle{transform:translateX(100%)}
-.r .dock{left:auto;right:10px;transform:translate(calc(100% + 14px),-50%)}
-.r.open .dock{transform:translate(0,-50%)}
+.r .dock{left:auto;right:10px;transform:translateX(calc(100% + 14px))}
+.r.open .dock{transform:none}
 .r .pop{left:auto;right:72px;transform:translate(8px,-50%)}
 .r .pop.on{transform:translate(0,-50%)}
 .r .tip{transform:translate(calc(-100% + 4px),-50%)}
@@ -173,41 +186,74 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .grab{width:100%;margin-top:10px;padding:9px;border-radius:12px;background:var(--soft);color:var(--acc);font-size:12.5px;font-weight:600}
 .warn{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px}
 .q{font-size:13px;font-weight:700}
-.ping .handle::after{content:'';position:absolute;top:6px;right:3px;width:6px;height:6px;border-radius:50%;background:#e5484d}
-.r.ping .handle::after{right:auto;left:3px}
+.ping .handle::after{content:'';position:absolute;top:6px;left:50%;margin-left:-3px;width:6px;height:6px;border-radius:50%;background:#e5484d}
 .handle{position:fixed}
-.udot::before{content:'';position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;background:#3b82f6}
-.dot::before{content:'';position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;background:#e5484d}
+.udot::before{content:'';position:absolute;left:50%;top:0;margin-left:-3px;width:6px;height:6px;border-radius:50%;background:#3b82f6}
+.dot::before{content:'';position:absolute;left:50%;top:1px;margin-left:-3px;width:6px;height:6px;border-radius:50%;background:#e5484d}
 .how{padding-left:18px;display:grid;gap:6px;font-size:12.5px;line-height:1.5}
-.upd{display:block;margin-bottom:8px;padding:8px 10px;border-radius:10px;background:var(--acc);color:#fff;font-size:12.5px;font-weight:600;text-decoration:none;text-align:center}
 .ver{display:block;margin-top:10px;color:var(--sub);font-size:12px;text-decoration:none}
 .ver:hover{color:var(--acc)}
 .note{color:var(--sub);font-size:11.5px;padding-top:8px;line-height:1.5}
+.pg{width:34px;height:34px;margin:3px 0;border-radius:12px;background:var(--soft);font-size:15px;font-weight:700}
+.pg[aria-current]{box-shadow:0 0 0 2px var(--acc)}
+.nm{width:100%;border:0;border-bottom:1px solid transparent;background:none;color:var(--fg);font:600 13px/1.5 inherit;font-family:inherit;padding:1px 0;outline:0}
+.nm:focus{border-color:var(--acc)}
+@media (pointer:coarse){.nm{font-size:16px}}
+.keep{flex:none;padding:7px 12px;border-radius:10px;background:var(--acc);color:var(--solid);font-size:12.5px;font-weight:700}
+.qk{display:flex;gap:6px;margin-top:4px}.qk button{padding:7px 11px;border-radius:10px;background:var(--soft);font-size:12.5px;font-weight:600}
+.keep.on{background:var(--soft);color:var(--fg)}
+.nl{display:grid;gap:9px;margin:0;padding:0;list-style:none;font-size:12.5px;line-height:1.5;color:var(--sub);word-break:keep-all}
+.nl b{display:block;color:var(--fg);font-size:13.5px}
+.slip{position:fixed;left:50%;top:50%;z-index:2147483001;width:min(264px,calc(100vw - 40px));padding:30px 18px 14px;border-radius:22px;color:var(--fg);transform:translate(-50%,-50%);animation:sl .18s ease-out}
+@keyframes sl{from{opacity:0;transform:translate(-50%,-46%)}}
+@media (prefers-reduced-motion:reduce){.slip{animation:none}}
+.slip[hidden]{display:none}
+.pk{position:absolute;left:14px;top:-19px;display:flex;gap:2px;padding:4px 6px;border-radius:999px;background:var(--solid);box-shadow:0 3px 10px rgba(20,16,40,.12),0 0 0 1px var(--line)}
+.pk i{display:grid;place-items:center;width:30px;height:30px;font-style:normal;font-size:16px}.pk img{width:20px;height:20px;border-radius:6px}
+.slip h3{font-size:16px;font-weight:700;margin-bottom:12px}
+.slip .nl{max-height:60vh;overflow:auto;scrollbar-width:none}.slip .nl::-webkit-scrollbar{display:none}
+.bt{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:14px}
+.bt>*{padding:9px 14px;border-radius:11px;color:var(--sub);font-size:13px;font-weight:700;text-decoration:none}
+.bt .go{background:var(--acc);color:var(--solid)}
 .banner{position:fixed;left:50%;top:16px;z-index:2147483001;transform:translate(-50%,-20px);opacity:0;pointer-events:none;padding:10px 16px;border-radius:999px;color:var(--fg);font-size:13px;font-weight:600;transition:transform .2s,opacity .2s}
 .banner small{color:var(--sub);font-weight:500;margin-left:6px}
 .banner.on{transform:translate(-50%,0);opacity:1}
-</style><div class="wrap"><button class="handle glass" aria-label="조아바 열기">›</button><nav class="dock glass" aria-label="조아바"></nav><section class="pop glass" aria-live="polite"></section><span class="tip"></span><div class="banner glass">독에 넣을 버튼을 눌러 주세요 <small>Esc 취소</small></div></div>`;
+</style><div class="wrap"><button class="handle glass" aria-label="조아바 열기">›</button><nav class="dock glass" aria-label="조아바"></nav><section class="pop glass" aria-live="polite"></section><span class="tip"></span><aside class="slip glass" hidden></aside><div class="banner glass">독에 넣을 버튼을 눌러 주세요 <small>Esc 취소</small></div></div>`;
 
-  const wrap = root.querySelector('.wrap'), hd = root.querySelector('.handle'), dock = root.querySelector('.dock'), popEl = root.querySelector('.pop'), tip = root.querySelector('.tip'), banner = root.querySelector('.banner');
+  const wrap = root.querySelector('.wrap'), hd = root.querySelector('.handle'), dock = root.querySelector('.dock'), popEl = root.querySelector('.pop'), tip = root.querySelector('.tip'), banner = root.querySelector('.banner'), slip = root.querySelector('.slip');
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const ico = i => /^https:/.test(i) ? '<img src="' + esc(i) + '" alt="">' : /^svg:<svg[\s>]/.test(i) && !/<(script|foreignObject)|\son\w+=|javascript:/i.test(i) ? '<span class="sv">' + i.slice(4) + '</span>' : esc(i);
   const inDock = () => ALL().filter(d => pick.includes(d.id) && found[d.id]).sort((a, b) => { const i = order.indexOf(a.id), j = order.indexOf(b.id); return (i < 0 ? 1e9 : i) - (j < 0 ? 1e9 : j); });
 
+  const newsHtml = L => '<ul class="nl">' + L.map(x => '<li><b>' + esc(x[0]) + '</b>' + esc(x[1]) + '</li>').join('') + '</ul>';
+  const drawSlip = () => {
+    const up = newVer && get('box:later', '') !== newVer, L = up ? newNews : NEWS; slip.hidden = !(up || news); if (slip.hidden) { slip.innerHTML = ''; return; }
+    const ic = [...pages.map(x => pageIcon(x)), ...inDock().map(d => ico(d.e || d.icon))].slice(0, 4);
+    slip.innerHTML = '<div class="pk">' + (ic.length ? ic : ['🐰', '🍓', '🌙']).map(x => '<i>' + x + '</i>').join('') + '</div><h3>' + (up ? '조아바 새 판이 나왔어요' : '조아바가 새로워졌어요') + '</h3>' + (L.length ? newsHtml(L) : '') + '<div class="bt">' + (up ? '<button data-ok>나중에</button><a class="go" href="' + RAW + '" target="_blank" rel="noopener">업데이트</a>' : '<button class="go" data-ok>알겠어요</button>') + '</div>';
+  };
+  let seatH = 0;
+  const seat = () => { const mid = innerHeight * pos.y / 100, h = dock.offsetHeight; if (!tools) seatH = h; const top = Math.max(10, Math.min(mid - seatH / 2, innerHeight - h - 10)); dock.style.top = Math.round(top) + 'px'; };
+  addEventListener('resize', () => seat());
   const draw = () => {
-    const L = inDock().map(d => `<button class="ap${found[d.id] ? '' : ' wait'}${ping.has(d.id) ? ' dot' : ''}" data-ext="${d.id}" data-name="${esc(d.name)}" aria-label="${esc(d.name)}">${ico(d.icon)}</button>`);
-    dock.innerHTML = [...L, ...(L.length ? ['<i class="sep"></i>'] : []),
-      `<button class="ap add${newVer ? ' udot' : ''}" data-add data-name="${newVer ? '조아바 새 판이 있어요' : '독에 넣기'}" aria-label="독에 넣기" aria-pressed="${pop && !help}">+</button>`,
+    const L = inDock().map(d => `<button class="ap${found[d.id] ? '' : ' wait'}${ping.has(d.id) ? ' dot' : ''}" data-ext="${d.id}" data-name="${esc(d.name)}" aria-label="${esc(d.name)}">${ico(d.e || d.icon)}</button>`);
+    const P = pages.map((x, i) => `<button class="ap pg" data-pg="${i}" data-name="${esc(x.n)}" aria-label="${esc(x.n)} 열기"${x.p === here() ? ' aria-current="page"' : ''}>${esc(pageIcon(x))}</button>`);
+    const n = P.length + L.length, many = n > 5, y = dock.querySelector('.ls')?.scrollTop || 0;
+    const T = [`<button class="ap add" data-add data-name="추가하기" aria-label="추가하기" aria-pressed="${pop && !help}">+</button>`,
       `<button class="ap small pin" data-lock data-name="${lock ? '고정됨 · 누르면 풀려요' : '손잡이 고정하기'}" aria-label="손잡이 고정" aria-pressed="${lock}">📌</button>`,
       `<button class="ap small" data-close data-name="접기" aria-label="접기">${pos.side === 'r' ? '›' : '‹'}</button>`,
-      `<button class="ap small q" data-help data-name="쓰는 법" aria-label="쓰는 법" aria-pressed="${pop && help}">?</button>`].join('');
+      `<button class="ap small q${newVer ? ' udot' : ''}" data-help data-name="${newVer ? '조아바 새 판이 있어요' : '쓰는 법'}" aria-label="쓰는 법" aria-pressed="${pop && help}">?</button>`].join('');
+    dock.innerHTML = (n ? '<div class="ls">' + [...P, ...(P.length && L.length ? ['<i class="sep"></i>'] : []), ...L].join('') + '</div><i class="sep"></i>' : '') + (many ? '<button class="ap small more' + (newVer && !tools ? ' udot' : '') + '" data-more data-name="' + (tools ? '메뉴 접기' : '메뉴 펼치기') + '" aria-label="' + (tools ? '메뉴 접기' : '메뉴 펼치기') + '" aria-expanded="' + !!tools + '"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button>' + (tools ? '<div class="tl' + (tools === 1 ? ' go' : '') + '">' + T + '</div>' : '') : T); if (tools) tools = 2;
+    seat();
+    if (y) dock.querySelector('.ls').scrollTop = y;
     popEl.classList.toggle('on', pop);
     if (!pop) { popEl.innerHTML = ''; return; }
-    if (help) { popEl.innerHTML = '<p class="ph">조아바 쓰는 법</p><ul class="how"><li>손잡이를 톡 누르면 열려요 · 바깥을 톡 누르면 닫혀요</li><li>손잡이를 꾹 누른 채 끌면 옮겨져요 · 📌로 고정</li><li><b>+</b>에서 독에 넣을 버튼을 켜요</li><li>목록에 없는 버튼은 <b>화면에서 버튼 골라 넣기</b></li><li>독 아이콘을 누르면 원래 버튼이 눌려요</li><li>🔴 확프 아이콘에 빨간 점 = 그 확프에 새 알림 · 누르면 사라져요</li><li>🔵 + 에 파란 점 = 조아바 새 판 · + 맨 위에서 업데이트</li></ul>' + (newVer ? '<a class="upd" href="' + RAW + '" target="_blank" rel="noopener">새 판 ' + esc(newVer) + ' 나왔어요 · 눌러서 업데이트</a>' : '') + '<a class="ver" href="' + RAW + '" target="_blank" rel="noopener">조아바 ' + VER + (newVer ? '' : ' · 최신') + ' ›</a>'; return; }
+    if (help) { popEl.innerHTML = '<p class="ph">조아바 쓰는 법</p><ul class="how"><li>손잡이를 톡 누르면 열려요 · 바깥을 톡 누르면 닫혀요</li><li>손잡이를 꾹 누른 채 끌면 옮겨져요 · 📌로 고정</li><li>채팅방에서 <b>+</b> → <b>바로가기 추가</b>를 누르면 아이콘이 생겨요 · 누르면 그 방으로 가요</li><li>바로가기 이름은 눌러서 바꿔요 · 이름 앞에 이모지를 쓰면 아이콘이 그걸로 바뀌어요</li><li><b>+</b>에서 독에 넣을 확프 버튼을 켜요</li><li>아이콘이 6개부터는 아래 메뉴가 <b>화살표</b>로 접혀요</li><li>목록에 없는 버튼은 <b>화면에서 버튼 골라 넣기</b></li><li>독 아이콘을 누르면 원래 버튼이 눌려요</li><li>🔴 확프 아이콘에 빨간 점 = 그 확프에 새 판이나 알림 · 누르면 사라져요</li><li>🔵 ? 에 파란 점 = 조아바 새 판</li></ul>' + '<a class="ver" href="' + RAW + '" target="_blank" rel="noopener">조아바 ' + VER + (newVer ? ' · 새 판 ' + esc(newVer) + ' 받기' : ' · 최신') + ' ›</a>'; return; }
     const ext = ALL().filter(d => found[d.id]), D = inDock();
-    popEl.innerHTML = '<p class="ph">독에 넣기</p>' + (newVer ? '<a class="upd" href="' + RAW + '" target="_blank" rel="noopener">새 판 ' + esc(newVer) + ' · 업데이트</a>' : '') + (note ? '<p class="warn">' + esc(note) + '</p>' : '') + '<p class="lab">넣을 수 있는 버튼</p>'
-      + (ext.length ? ext.map(d => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b><small>' + (pick.includes(d.id) ? '독에 있어요' : '원래 자리에 있어요') + '</small></span>' + '<button class="mv" data-rm="' + d.id + '" aria-label="목록에서 빼기">×</button>' + '<button class="sw" role="switch" aria-checked="' + pick.includes(d.id) + '" data-pk="' + d.id + '" aria-label="' + esc(d.name) + ' 독에 넣기"></button></div>').join('') : '<p class="note">알아본 확프가 아직 없어요</p>')
+    popEl.innerHTML = '<p class="lab" style="margin-top:0">지금 화면</p><div class="it"><span class="tx"><b>' + esc(pageAt()?.n || pageName()) + '</b></span><button class="keep' + (pageAt() ? ' on' : '') + '" data-keep>' + (pageAt() ? '바로가기 빼기' : '바로가기 추가') + '</button></div>' + (L2 => L2.length ? '<div class="qk">' + L2.map(x => '<button data-quick="' + x.p + '">' + x.e + ' ' + x.n + ' 추가</button>').join('') + '</div>' : '')(QUICK.filter(x => x.p !== here() && !pages.some(y => y.p === x.p)))
+      + (pages.length ? '<p class="lab">바로가기</p>' + pages.map((x, i) => '<div class="it"><span class="ic">' + esc(pageIcon(x)) + '</span><span class="tx"><input class="nm" data-nm="' + i + '" maxlength="20" value="' + esc(x.n) + '" aria-label="이름 바꾸기"></span><button class="mv" data-pmv="' + i + '" aria-label="위로"' + (i ? '' : ' disabled') + '>▲</button><button class="mv" data-prm="' + i + '" aria-label="바로가기 빼기">×</button></div>').join('') : '') + (note ? '<p class="warn">' + esc(note) + '</p>' : '') + '<p class="lab">넣을 수 있는 버튼</p>'
+      + (ext.length ? ext.map(d => '<div class="it"><span class="ic">' + ico(d.e || d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b><small>' + (pick.includes(d.id) ? '독에 있어요' : '원래 자리에 있어요') + '</small></span>' + '<button class="mv" data-rm="' + d.id + '" aria-label="목록에서 빼기">×</button>' + '<button class="sw" role="switch" aria-checked="' + pick.includes(d.id) + '" data-pk="' + d.id + '" aria-label="' + esc(d.name) + ' 독에 넣기"></button></div>').join('') : '<p class="note">알아본 확프가 아직 없어요</p>')
       + '<button class="grab" data-grab>＋ 화면에서 버튼 골라 넣기</button>'
-      + (D.length > 1 ? '<p class="lab">독 순서</p>' + D.map((d, i) => '<div class="it"><span class="ic">' + ico(d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b></span><button class="mv" data-mv="' + d.id + '|-1" aria-label="위로"' + (i ? '' : ' disabled') + '>▲</button><button class="mv" data-mv="' + d.id + '|1" aria-label="아래로"' + (i < D.length - 1 ? '' : ' disabled') + '>▼</button></div>').join('') : '');
+      + (D.length > 1 ? '<p class="lab">독 순서</p>' + D.map((d, i) => '<div class="it"><span class="ic">' + ico(d.e || d.icon) + '</span><span class="tx"><b>' + esc(d.name) + '</b></span><button class="mv" data-mv="' + d.id + '|-1" aria-label="위로"' + (i ? '' : ' disabled') + '>▲</button><button class="mv" data-mv="' + d.id + '|1" aria-label="아래로"' + (i < D.length - 1 ? '' : ' disabled') + '>▼</button></div>').join('') : '');
   };
 
   const selIn = (el, r) => { const tag = el.tagName.toLowerCase(), q = x => { try { return r.querySelectorAll(x).length === 1; } catch (_) { return false; } }; for (const a of ['aria-label', 'title', 'data-testid', 'name']) { const v = el.getAttribute(a); if (v) { const x = tag + '[' + a + '="' + CSS.escape(v) + '"]'; if (q(x)) return x; } } if (el.id && !/\d{3,}|:/.test(el.id) && q('#' + CSS.escape(el.id))) return '#' + CSS.escape(el.id); const parts = []; for (let n = el; n && n.parentElement && n !== r; n = n.parentElement) { let i = 1; for (let m = n.previousElementSibling; m; m = m.previousElementSibling) if (m.tagName === n.tagName) i++; parts.unshift(n.tagName.toLowerCase() + ':nth-of-type(' + i + ')'); if (n.id && q('#' + CSS.escape(n.id))) { parts[0] = '#' + CSS.escape(n.id); break; } } return parts.join(' > '); };
@@ -225,7 +271,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
       if (!(el instanceof Element)) { note = '버튼을 눌러 주세요'; setOpen(true); pop = true; draw(); return; }
       if (isFixed(el)) { note = '모델 · 조아 · 보내기 버튼은 그 자리에 둬요'; setOpen(true); pop = true; draw(); return; }
       if (notOk(el)) { note = '떠 있는 확프 버튼이랑 입력창 왼쪽 버튼만 넣을 수 있어요'; setOpen(true); pop = true; draw(); return; }
-      const it = { id: 'c' + Date.now().toString(36), icon: iconOf(el), name: nameOf(el), path: pathOf(el) }, same = custom.find(x => JSON.stringify(x.path) === JSON.stringify(it.path));
+      const it = { id: 'c' + Date.now().toString(36), icon: iconOf(el), name: nameOf(el), path: pathOf(el) }; if (letter(it)) it.e = rndE(); const same = custom.find(x => JSON.stringify(x.path) === JSON.stringify(it.path));
       gone = gone.filter(k => k !== JSON.stringify(it.path)); set('box:gone', gone);
       if (same) { if (!pick.includes(same.id)) { pick = [...pick, same.id]; set('box:pick', pick); } } else { custom = [...custom, it]; set('box:custom', custom); pick = [...pick, it.id]; set('box:pick', pick); }
       note = ''; collect(); setOpen(true); pop = true; draw();
@@ -235,9 +281,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     document.addEventListener('click', take, true); document.addEventListener('keydown', quit, true);
   };
 
-  const place = () => { wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + '%'); hd.textContent = pos.side === 'r' ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
+  const place = () => { wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + '%'); seat(); hd.textContent = pos.side === 'r' ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
   let openedAt = 0, dragged = 0;
-  const setOpen = v => { open = v; if (v) openedAt = Date.now(); if (!v) { pop = false; help = false; note = ''; } tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
+  const setOpen = v => { open = v; if (v) openedAt = Date.now(); if (!v) { pop = false; help = false; note = ''; tools = false; } tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
 
   { let st = null, moved = false, armed = false, armT = 0, dragged = 0;
     const move = (x, y) => { moved = true; wrap.classList.add('drag'); pos = { side: x > innerWidth / 2 ? 'r' : 'l', y: Math.round(Math.min(85, Math.max(15, y / innerHeight * 100))) }; place(); };
@@ -254,20 +300,26 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   dock.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     tip.classList.remove('on');
+    if (b.hasAttribute('data-more')) { tools = tools ? false : 1; if (!tools) { pop = false; help = false; } draw(); return; }
     if (b.hasAttribute('data-close')) return setOpen(false);
     if (b.hasAttribute('data-lock')) { lock = !lock; set('box:lock', lock); place(); draw(); return; }
-    if (b.dataset.ext) { mute[b.dataset.ext] = Date.now(); ping.delete(b.dataset.ext); wrap.classList.toggle('ping', ping.size > 0); if (!found[b.dataset.ext]?.isConnected) collect(); const el = found[b.dataset.ext]; if (!el) return; e.stopPropagation(); setOpen(false); const d = ALL().find(x => x.id === b.dataset.ext); setTimeout(() => shownWhile(d, () => el.click()), 60); return; }
+    if (b.dataset.pg) { const x = pages[+b.dataset.pg]; setOpen(false); if (x) goPage(x.p); return; }
+    if (b.dataset.ext) { mute[b.dataset.ext] = Date.now(); ping.delete(b.dataset.ext); if (found[b.dataset.ext]) { seen[b.dataset.ext] = [...marks(found[b.dataset.ext])].filter(x => x[0] === '!'); set('box:ack', seen); } wrap.classList.toggle('ping', ping.size > 0); if (!found[b.dataset.ext]?.isConnected) collect(); const el = found[b.dataset.ext]; if (!el) return; e.stopPropagation(); setOpen(false); const d = ALL().find(x => x.id === b.dataset.ext); setTimeout(() => shownWhile(d, () => el.click()), 60); return; }
     if (b.hasAttribute('data-add')) { pop = !(pop && !help); help = false; note = ''; collect(); draw(); return; }
     if (b.hasAttribute('data-help')) { pop = !(pop && help); help = pop; draw(); if (help) checkUpd(600e3); }
   });
   popEl.addEventListener('click', e => {
-    const t = e.target.closest('[data-pk],[data-mv],[data-grab],[data-rm]'); if (!t) return;
+    const t = e.target.closest('[data-pk],[data-mv],[data-grab],[data-rm],[data-keep],[data-quick],[data-prm],[data-pmv]'); if (!t) return;
+    if (t.hasAttribute('data-keep') || t.dataset.quick || t.dataset.prm || t.dataset.pmv) { const i = +(t.dataset.pmv || 0); if (t.dataset.pmv) [pages[i - 1], pages[i]] = [pages[i], pages[i - 1]]; else if (t.dataset.prm) pages.splice(+t.dataset.prm, 1); else if (!t.dataset.quick && pageAt()) pages = pages.filter(x => x.p !== here()); else if (pages.length >= 12) note = '바로가기는 12개까지 넣을 수 있어요'; else pages.push({ ...(QUICK.find(x => x.p === (t.dataset.quick || here())) || { p: here(), n: pageName(), e: rndE() }) }); set('box:pages', pages); draw(); note = ''; return; }
     if (t.hasAttribute('data-grab')) return grab();
     if (t.dataset.rm) { const id = t.dataset.rm, x = custom.find(c => c.id === id); if (x) { gone = [...gone.filter(k => k !== JSON.stringify(x.path)), JSON.stringify(x.path)].slice(-50); set('box:gone', gone); } custom = custom.filter(x => x.id !== id); set('box:custom', custom); pick = pick.filter(x => x !== id); set('box:pick', pick); delete found[id]; }
-    else if (t.dataset.pk) { const id = t.dataset.pk, on = !pick.includes(id); pick = on ? [...pick, id] : pick.filter(x => x !== id); t.setAttribute('aria-checked', String(on)); const sm = t.parentElement.querySelector('small'); if (sm) sm.textContent = on ? '독에 있어요' : '원래 자리에 있어요'; setTimeout(() => { set('box:pick', pick); collect(); const L = dock.scrollTop; draw(); dock.scrollTop = L; }, 0); return; }
+    else if (t.dataset.pk) { const id = t.dataset.pk, on = !pick.includes(id); pick = on ? [...pick, id] : pick.filter(x => x !== id); t.setAttribute('aria-checked', String(on)); const sm = t.parentElement.querySelector('small'); if (sm) sm.textContent = on ? '독에 있어요' : '원래 자리에 있어요'; setTimeout(() => { set('box:pick', pick); collect(); draw(); }, 0); return; }
     else if (t.dataset.mv) { const [id, d] = t.dataset.mv.split('|'), L = inDock().map(x => x.id), i = L.indexOf(id), j = i + Number(d); if (i >= 0 && j >= 0 && j < L.length) { [L[i], L[j]] = [L[j], L[i]]; order = L; set('box:order', order); } }
     collect(); draw();
   });
+  popEl.addEventListener('change', e => { const i = e.target.dataset.nm; if (i == null || !pages[+i]) return; pages[+i].n = e.target.value.trim().slice(0, 20) || pages[+i].n; set('box:pages', pages); draw(); });
+  for (const t of ['keydown', 'keyup', 'keypress']) popEl.addEventListener(t, e => { if (!e.target.matches('.nm')) return; e.stopPropagation(); if (t === 'keydown' && e.key === 'Enter' && !e.isComposing) e.target.blur(); });
+  slip.addEventListener('click', e => { if (!e.target.closest('[data-ok],a')) return; if (newVer) { set('box:later', newVer); set('box:seen', newVer); } else set('box:seen', VER); news = false; drawSlip(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) setOpen(false); });
   { const inside = (x, y) => [dock, pop ? popEl : null].some(el => { if (!el) return false; const r = el.getBoundingClientRect(); return x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 6 && y <= r.bottom + 6; });
     const outside = (x, y) => { if (open && Date.now() - openedAt > 500 && !inside(x, y)) setOpen(false); };
@@ -276,8 +328,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     document.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (!ts || !t) return; const tap = Math.hypot(t.clientX - ts.x, t.clientY - ts.y) < 10 && Date.now() - ts.at < 500; ts = null; if (tap) outside(t.clientX, t.clientY); }, { passive: true, capture: true });
     document.addEventListener('mousedown', e => { if (!ts) outside(e.clientX, e.clientY); }, true); }
 
+  if (get('box:seen', '') !== VER && !newer(get('box:seen', '0'), VER)) { if (custom.length || get('box:upd', null)) news = true; else set('box:seen', VER); }
   place();
   draw();
+  drawSlip();
   collect();
   const quickHide = n => { for (const d of ALL()) { if (!pick.includes(d.id) || d.path.length < 2) continue; let ok = false; try { ok = n.matches(d.path[0]); } catch (_) {} const go = (k = 0) => { const sr = n.shadowRoot; let inner = false; try { inner = !!sr?.querySelector(d.path[1]); } catch (_) {} if (!sr || (!ok && !inner)) { if (k < 20) setTimeout(() => go(k + 1), 25); return; } hideSet(d.id, sr, d.path[d.path.length - 1]); }; go(); } };
   const mo = new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.id === 'crack-box') n.remove(); else if (n.id !== 'joahbar') quickHide(n); } });
@@ -286,11 +340,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   whenBody();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) collect(); });
   for (const ms of [1500, 4000, 9000]) setTimeout(collect, ms);
-  const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
   const checkUpd = async gap => {
     const last = get('box:upd', { at: 0, v: '' });
-    if (Date.now() - last.at < gap) { if (last.v && newer(last.v, VER)) { newVer = last.v; draw(); } return; }
-    try { const t = await (await fetch(RAW + '?t=' + Date.now(), { cache: 'no-store' })).text(), v = (t.match(/@version\s+(\S+)/) || [])[1] || ''; set('box:upd', { at: Date.now(), v }); newVer = v && newer(v, VER) ? v : ''; draw(); } catch (_) {}
+    if (Date.now() - last.at < gap) { if (last.v && newer(last.v, VER)) { newVer = last.v; newNews = last.n || []; draw(); drawSlip(); } return; }
+    try { const t = await (await fetch(RAW + '?t=' + Date.now(), { cache: 'no-store' })).text(), v = (t.match(/@version\s+(\S+)/) || [])[1] || ''; let n = []; try { n = JSON.parse((t.match(/const NEWS = (\[.*\]);/) || [])[1] || '[]').filter(x => Array.isArray(x) && x.length === 2).slice(0, 4); } catch (_) {} set('box:upd', { at: Date.now(), v, n }); newVer = v && newer(v, VER) ? v : ''; newNews = newVer ? n : []; draw(); drawSlip(); } catch (_) {}
   };
   setTimeout(() => checkUpd(12 * 3600e3), 3000);
 })();
