@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.302
+// @version      6.0.303
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2105,7 +2105,7 @@ const pg = pregMode && preg?.start != null && preg.on, pd = pg ? lotDay() : null
 const pChips = pg ? `<span class="pg-wchip">${esc(preg.who || '유저')}${wk ? ' · ' + wk : ''}</span><span class="pg-wchip">👨 아빠 · ${esc(preg.fatherCands?.length > 1 ? '?' : preg.father || '미상')}</span>` : '<span class="pg-wchip">임테기 · 산모수첩</span>';
 const lOn = loveMode; if (lOn) love = love || {}; const day = lOn ? storyDay(noteMemory() || '') : null; if (lOn) loveSync(day, noteMemory() || '');
 const lChips = lOn && love.who ? `<span class="pg-wchip">💞 상대 · ${esc(love.who)}</span><span class="pg-wchip">${love.stage === 'broke' ? '💔 헤어짐' : love.stage === 'married' ? '💍 결혼' : '💗 연애 중'}</span><span class="pg-wchip">📅 ${esc(loveDays(day))}</span>${love.stage !== 'broke' && !love.slump && love.slumpEnd != null && day != null && day - love.slumpEnd >= 0 && day - love.slumpEnd < 7 ? '<span class="pg-wchip">🌱 마음 돌아오는 중 · ' + (day - love.slumpEnd + 1) + '/7일</span>' : ''}${love.side ? `<span class="pg-wchip">${love.poly ? '💞' : '🤫'} ${esc(love.side)}</span>` : ''}${love.stage === 'broke' && love.exNew ? `<span class="pg-wchip">👀 ${esc(love.who)}의 새 사람 · ${esc(love.exNew)}</span>` : ''}` : `<span class="pg-wchip">${lOn ? '상대를 아직 못 찾았어요' : '꺼져 있어요'}</span>`;
-return `<div class="pg">${modeCard({ ic: '🍼', title: '임신', heart: pregHeart(), chips: pChips, open: 'preg' })}${modeCard({ ic: '💞', title: '현실 연애', heart: loveHeart(lOn), chips: lChips, open: 'love' })}</div>`;
+return `<div class="pg">${modeCard({ ic: '🍼', title: '임신', heart: pregHeart(), chips: pChips, open: 'preg' })}${modeCard({ ic: '💞', title: '현실 연애', heart: loveHeart(lOn), chips: lChips, open: 'love' })}${modEach(m => m.card?.() || '').join('')}${modeCard({ ic: '🧩', title: '모드 마켓', sub: '받고 싶은 모드만 골라 받아요', open: 'market' })}</div>`;
 }
 const CR_PROF = 'https://crack-api.wrtn.ai/crack-api/profiles', CR_PRE = 'joanote-m';
 let crs = null, crPid = '', crAll = null, crMeta = null, crPre = null, crSynced = false;
@@ -2266,7 +2266,7 @@ const rel = agoText(n); lines.splice(i + 1, 0, first ? `※ ↑ 지금 이야기
 const shelf = shelfNames(whole).slice(-30).map(clean);
 const fg = fxGrpOut(lines); lines.splice(0, lines.length, ...fg.lines.map(rgOut));
 const meAt = Math.max(MEM_AT.get(chatIdFromPath()) || 0, ME_SEEN.get(chatIdFromPath()) || 0);
-const extra = [...(pregChat === chatIdFromPath() ? pregOut : []), ...(lotChat === chatIdFromPath() ? lotOut : []), ...(onceChat === chatIdFromPath() ? onceOut.map(clean) : []), ...(loveChat === chatIdFromPath() ? loveOut.map(clean) : [])];
+const extra = [...(pregChat === chatIdFromPath() ? pregOut : []), ...(lotChat === chatIdFromPath() ? lotOut : []), ...(onceChat === chatIdFromPath() ? onceOut.map(clean) : []), ...(loveChat === chatIdFromPath() ? loveOut.map(clean) : []), ...modOut(chatIdFromPath()).map(clean)];
 const head = `[ ](# "MEMO_NOTE v3 upto=${uptoId} turns=${turns} at=${at}${sel ? ' sel=1' : ''}${sceneOn ? ' web=1' : ''}${by ? ` by=${String(by).replace(/[\s"]/g, '_')}` : ''}${fxAt ? ' fx=' + fxAt : ''}${meAt ? ' me=' + meAt : ''}${fg.grp ? ' grp=' + fg.grp : ''}`;
 if (!lines.length && !extra.length) return '\n\n' + head + '\n    ※ END OF NOTE. NEVER copy/output. Continue RP as usual.\n    MEMO_NOTE_END")';
 return '\n\n' + [
@@ -5135,6 +5135,29 @@ a.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' })
 a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
 const BACKUP_KEYS = ['hist', 'orig', 'edited', 'quotes', 'etcnames', 'phone', 'pc', 'board', 'news', 'wiki', 'live', 'bet', 'if', 'talk', 'rv', 'gc', 'usage', 'ltmorig', 'ltmdone', 'pins', 'noinj', 'fixkeep', 'fxmodel', 'preg', 'love', 'styfix', 'pack', 'caldue', 'lineage'];
+const MOD_API = 1, MOD_URL = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/mods/', MODS = {}, modErr = {};
+let modList = null, modListAt = 0, modBusy = '';
+const modRun = code => { eval(code); };
+const modIds = async () => { try { return JSON.parse(String(await getValue('mods', '[]')) || '[]'); } catch (_) { return []; } };
+const modFetch = async f => { const r = await fetch(MOD_URL + f + '?t=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };
+const modEach = fn => Object.entries(MODS).flatMap(([id, m]) => { try { return [fn(m, id)]; } catch (e) { logErr('모드', id + ' · ' + e.message); return []; } });
+const modOut = c => modEach(m => m.out?.(c) || []).flat();
+let modDropAt = 0; const modSeen = new Map();
+async function modTick(c, snap) { let n = modDropAt > (modSeen.get(c) || 0); if (modSeen.size > 300) modSeen.clear(); modSeen.set(c, Date.now()); for (const [id, m] of Object.entries(MODS)) { try { if (await m.tick?.(c, snap)) n = true; } catch (e) { logErr('모드', id + ' · ' + e.message); } } return n; }
+async function modListGet(force) { if (modList && !force && Date.now() - modListAt < 6e5) return modList; try { const l = JSON.parse(await modFetch('list.json')); modList = Array.isArray(l) ? l : []; modListAt = Date.now(); delete modErr.list; } catch (e) { modList = modList || []; modErr.list = e.message; } return modList; }
+async function modStart(id, code) { const t = String(code).match(/^\/\/ joa-mod (\w+) (\d+) (\S+)/) || []; if (t[1] !== id) throw new Error('다른 파일이에요'); if (+t[2] !== MOD_API) throw new Error('이 조아 판과 맞지 않아요'); delete MODS[id]; modRun(code); const m = MODS[id]; if (!m) throw new Error('켜지지 않았어요'); m.v = t[3]; for (const k of m.keys || []) { if (!BACKUP_KEYS.includes(k)) BACKUP_KEYS.push(k); if (!GS_MODE.includes(k)) GS_MODE.push(k); } await m.init?.(); }
+async function modGet(id, quiet = false) { if (modBusy) return; modBusy = id; if (!quiet && isOpen()) render();
+try { const c = await modFetch(id + '.js'); await modStart(id, c); await setValue('xcode:' + id, c); const ids = await modIds(); if (!ids.includes(id)) { ids.push(id); await setValue('mods', JSON.stringify(ids)); } delete modErr[id]; if (!quiet) toast((MODS[id].name || id) + ' 모드를 받았어요', 'ok', 3000); }
+catch (e) { modErr[id] = e.message; logErr('모드', id + ' 받기 실패 · ' + e.message); if (!quiet) toast('받기 실패 · ' + e.message, 'err', 4500); } finally { modBusy = ''; if (isOpen()) render(); } }
+async function modDrop(id) { if (!confirm('이 모드를 지울까요?\n\n· 방마다 남긴 기록은 그대로 남아요\n· 다시 받으면 이어서 써요')) return; await setValue('xcode:' + id, ''); await setValue('mods', JSON.stringify((await modIds()).filter(x => x !== id))); delete MODS[id]; modDropAt = Date.now(); if (nav.modeSub === id) nav.modeSub = 'market'; toast('지웠어요', 'ok', 2500); render(); }
+function marketHtml() {
+if (!modList) { modListGet().then(() => { if (isOpen()) render(); }); return '<div class="pg"><div class="pg-card"><small>모드 목록을 받는 중…</small></div></div>'; }
+const rows = modList.filter(m => m && /^\w+$/.test(m.id)).map(m => { const on = !!MODS[m.id], busy = modBusy === m.id, err = modErr[m.id], up = on && m.v && m.v !== MODS[m.id].v;
+return modeCard({ ic: esc(m.ic || '🧩'), title: esc(m.name || m.id), sub: esc(m.desc || '') + ' · 약 ' + (Number(m.kb) || 0) + 'KB' + (on ? ' · 받음' : '') + (err ? ' · ⚠ ' + esc(err) : ''),
+body: '<div class="pg-chips">' + (on ? '<button class="btn" data-act="modesub" data-arg="' + m.id + '">열기</button>' + (up ? '<button class="btn" data-act="modget" data-arg="' + m.id + '">새 판 받기</button>' : '') + '<button class="btn ghost" data-act="moddrop" data-arg="' + m.id + '">지우기</button>' : '<button class="btn pri" data-act="modget" data-arg="' + m.id + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '받는 중…' : '받기') + '</button>') + '</div>' }); }).join('');
+return '<div class="pg">' + (rows || '<div class="pg-card"><small>' + (modErr.list ? '목록을 못 받았어요 · ' + esc(modErr.list) : '아직 모드가 없어요') + '</small></div>') + '<p class="muted" style="font-size:12px;margin:8px 4px">받은 모드는 이 기기에만 켜져요 · 지워도 방마다 남긴 기록은 그대로예요 · 기록은 백업·드라이브에 같이 들어가요</p></div>'; }
+setTimeout(async () => { const ids = await modIds(); if (!ids.length) return; for (const id of ids) { const c = String(await getValue('xcode:' + id, '') || ''); try { if (!c) throw new Error('받은 코드가 없어요'); await modStart(id, c); } catch (e) { modErr[id] = e.message; logErr('모드', id + ' 켜기 실패 · ' + e.message); } }
+try { if (isOpen()) render(); } catch (_) {} const L = await modListGet(); for (const m of L) if (MODS[m.id] && m.v && m.v !== MODS[m.id].v) await modGet(m.id, true); }, 0);
 async function backupData(light = false) {
 const chatId = chatIdFromPath(), n = snapshot?.note; if (!chatId) return null;
 const store = {};
@@ -5548,7 +5571,7 @@ const stay = L.filter(x => [FIXED, '세계관', '명대사', '감정선', SHELF]
 return joinSections([...stay, { key: '인물', body: keep.join('\n') }, { key: '인지·비밀', body: fact }, { key: PAST, body: [head, ...out.flat()].join('\n') }].filter(x => x.body.trim()));
 }
 async function putEtc(e, chatId, skip = []) {
-etcQuiet = true; try { for (const [k, v] of Object.entries(e.store)) if (BACKUP_KEYS.includes(k) && !skip.includes(k)) await setValue(k + ':' + chatId, String(v)); } finally { etcQuiet = false; tlDu = { c: '', v: { o: {}, m: [] } }; }
+etcQuiet = true; try { for (const [k, v] of Object.entries(e.store)) if ((BACKUP_KEYS.includes(k) || /^mod_\w+$/.test(k)) && !skip.includes(k)) await setValue(k + ':' + chatId, String(v)); } finally { etcQuiet = false; tlDu = { c: '', v: { o: {}, m: [] } }; }
 if (Array.isArray(e.fixlib) && e.fixlib.length) {
 let lib = []; try { lib = JSON.parse(String(await getValue('fixlib', '[]')) || '[]'); } catch (_) {}
 const have = new Set(lib.map(x => x.name)); lib = [...lib, ...e.fixlib.filter(x => x && x.name && x.text && !have.has(x.name))].slice(0, 100);
@@ -5711,6 +5734,7 @@ crumbOn('gspull', '드라이브에서 임신·연애 기록 받기' + await gsLe
 { const r = J(d.store.preg), base = pregSave.base?.c === chatId ? pregSave.base.s : (preg?.saved || 0);
 if (r && pregChat === chatId && (!preg || ((r.saved || 0) > base && !same(r, preg)))) { await setValue('preg:' + chatId, JSON.stringify(r)); if (chatIdFromPath() === chatId) await pregLoad(chatId); got = true; } }
 { const r = J(d.store.love), mine = await loveOf(chatId); if (r) { const next = mine ? loveMerge(mine, r) : r; if (!mine || !loveAll(next, mine)) { await setValue('love:' + chatId, JSON.stringify(next)); if (loveChat === chatId && chatIdFromPath() === chatId) await loveLoad(chatId); got = true; } } } 
+for (const k of Object.keys(d.store || {})) if (/^mod_\w+$/.test(k)) { let r = null, mine = null; try { r = JSON.parse(d.store[k]); } catch (_) {} try { mine = JSON.parse(String(await getValue(k + ':' + chatId, '') || 'null')); } catch (_) {} if (r && (!mine || (r.at || 0) > (mine.at || 0))) { await setValue(k + ':' + chatId, d.store[k]); modEach(m => m.reload?.(chatId)); got = true; } }
 for (const k of ['pregsnap', 'lovesnap']) { const next = snapMerge(String(await getValue(k + ':' + chatId, '') || ''), d.store[k]); if (next) await setValue(k + ':' + chatId, next); }
 done(); if (got) render();
 } catch (e) { logErr('연동', '임신·연애 받기 실패 · ' + e.message); } finally { gsPullStore.busy = false; crumbOff('gspull'); }
@@ -9781,7 +9805,7 @@ main.innerHTML =nav.fbSheet ? fbSheetHtml() : devAskHtml() + packAskHtml() + etc
         <div class="actions" style="grid-template-columns:1fr 1fr;margin-bottom:12px"><button class="btn pri" data-act="errcopy">복사</button><button class="btn" data-act="errclear">지우기</button></div>
         ${errHere().length ? '<ol class="errl-list">' + [...errHere()].reverse().map(x => `<li><small>${esc(new Date(x.at).toLocaleString('ko-KR'))} · ${esc(x.where)}</small><p>${esc(x.msg)}</p></li>`).join('') + '</ol>' : emptyBox('아직 오류가 없어요.')}</section>`
 : nav.tab === 'timeline' ? timelineHtml()
-: nav.tab === 'mode' ? (nav.modeSub ? `<p class="md-back"><button class="linkbtn" data-act="modesub" data-arg="">‹ 모드</button></p>` + (nav.modeSub === 'love' ? loveHtml() : modeHtml()) : modeSummary())
+: nav.tab === 'mode' ? (nav.modeSub ? `<p class="md-back"><button class="linkbtn" data-act="modesub" data-arg="">‹ 모드</button></p>` + (nav.modeSub === 'love' ? loveHtml() : nav.modeSub === 'market' ? marketHtml() : MODS[nav.modeSub]?.page ? (modEach(m => m === MODS[nav.modeSub] ? m.page() : '').join('') || '<div class="pg"><div class="pg-card"><small>모드 화면을 못 열었어요</small></div></div>') : modeHtml()) : modeSummary())
 : nav.tab === 'phone' ? (nav.dev === 'pc' ? pcHtml() : nav.dev === 'board' ? boardHtml() : nav.dev === 'news' ? newsHtml() : nav.dev === 'wiki' ? wikiHtml() : nav.dev === 'live' ? liveHtml() : nav.dev === 'bet' ? betHtml() : nav.dev === 'lot' ? lotHtml() : nav.dev === 'if' ? ifHtml() : nav.dev === 'talk' ? talkHtml() : nav.dev === 'rv' ? rvHtml() : nav.dev === 'gc' ? gcHtml() : phoneHtml())
 : nav.tab === 'story' ? memoryHtml(STORY_TABS)
 : nav.tab === 'now' ? memoryHtml(NOW_TABS, k => pplSeg('now:' + k))
@@ -9950,9 +9974,9 @@ if (!n || n.parked) return 'no-note';
 { const chat = snap.all.filter(isChat); if (kind === 'send' && msgRole(chat[chat.length - 1]) === 'user') return 'generating'; }
 let whole = await wholeOf(chatId, n);
 if (!whole && !n.sel) { await saveFull(chatId, n.upto, n.memory, n.turns, n.at); whole = n.memory; }
-if (whole) pregTick(snap, whole, kind === 'send' ? said : ''); const once = await onceTick(chatId, snap, kind === 'reroll' ? 1 : 0); loveTick(chatId, snap, kind === 'send' ? said : '', kind === 'reroll' ? 1 : 0); await lotLoad(chatId); lotTick(chatId); let pregNew = !!once || onceStale || pregSig !== (preg?.sig ?? '') || (!!love && loveSig !== (love.sig ?? '')) || lotSig !== (lot?.sig ?? '');
+if (whole) pregTick(snap, whole, kind === 'send' ? said : ''); const once = await onceTick(chatId, snap, kind === 'reroll' ? 1 : 0); loveTick(chatId, snap, kind === 'send' ? said : '', kind === 'reroll' ? 1 : 0); await lotLoad(chatId); lotTick(chatId); let pregNew = !!once || onceStale || pregSig !== (preg?.sig ?? '') || (!!love && loveSig !== (love.sig ?? '')) || lotSig !== (lot?.sig ?? '') || await modTick(chatId, snap);
 if (!whole) return 'no-full';
-{ const c0 = snap.all.find(m => msgId(m) === n.carrierId), t0 = c0 ? ((msgText(c0).match(V3_RE) || []).pop() || '') + ((msgText(snap.all.find(m => parseMore(m)?.of === n.carrierId) || {}).match(MORE_RE) || []).pop() || '') : ''; if (!pregNew && t0 && [...pregOut, ...(loveChat === chatId ? loveOut : []), ...lotOut].some(l => !t0.includes(l.slice(0, 24)))) pregNew = true; }
+{ const c0 = snap.all.find(m => msgId(m) === n.carrierId), t0 = c0 ? ((msgText(c0).match(V3_RE) || []).pop() || '') + ((msgText(snap.all.find(m => parseMore(m)?.of === n.carrierId) || {}).match(MORE_RE) || []).pop() || '') : ''; if (!pregNew && t0 && [...pregOut, ...(loveChat === chatId ? loveOut : []), ...lotOut, ...modOut(chatId)].some(l => !t0.includes(l.slice(0, 24)))) pregNew = true; }
 if (!pregNew && !n.moreLost && kind === 'send' && said && n.sel && (b => b !== null && (b <= 2 || msgId(pickCarrier(snap.all) || {}) === n.carrierId))(behindOf(snap)) && injCtx.lastAi && injCtx.lastAi === msgId([...snap.all].reverse().find(m => msgRole(m) === 'assistant') || {})) {
 const keep = injCtx, inj0 = lastInj, before = new Set(lastInj?.keys || []); injCtx = { ...keep, said: String(said) }; injSaidHits = new Set();
 try { selectInjection(whole); } catch (_) {}
@@ -9971,9 +9995,9 @@ const styOk = !noteTxt.includes('※ 문체 보정');
 if (!msgText(carrier).includes('[//]: # "MEMO_NOTE v3') && styOk && !pregNew && !n.moreLost && msgId(carrier) === n.carrierId && chatShape(stripProof(picked)) === chatShape(n.memory) && !!n.sel === !lastInj.all && !!n.web === sceneOn) return 'same';
 const cur = msgId(carrier) === n.carrierId && !msgText(carrier) ? await readMessage(chatId, msgId(carrier)) : carrier;
 const next = stripBlocks(msgText(cur)).trimEnd() + buildBlock(whole, n.upto, n.turns, n.at || undefined, n.by || '');
-if (next === msgText(cur)) { await onceDone(chatId, once); return 'same'; }
+if (next === msgText(cur)) { await onceDone(chatId, once); modEach(m => m.sent?.(chatId)); return 'same'; }
 if (ctl.dead || chatIdFromPath() !== chatId || noteBusy()) return 'moved';
-await writeMessage(chatId, msgId(carrier), next); lap(); if (preg) { preg.sig = pregSig; pregSave(); } if (love) { love.sig = loveSig; loveSave(); } if (lot && lotChat === chatId && (lotSig || lot.sig)) { lot.sig = lotSig; for (const t of lot.t) if (t.put && lotRes(t)) { t.sent = 1; if (t.k === 'w' && t.rank === 1) t.news = 1; } lotSave(); } await onceDone(chatId, once);
+await writeMessage(chatId, msgId(carrier), next); lap(); if (preg) { preg.sig = pregSig; pregSave(); } if (love) { love.sig = loveSig; loveSave(); } if (lot && lotChat === chatId && (lotSig || lot.sig)) { lot.sig = lotSig; for (const t of lot.t) if (t.put && lotRes(t)) { t.sent = 1; if (t.k === 'w' && t.rank === 1) t.news = 1; } lotSave(); } await onceDone(chatId, once); modEach(m => m.sent?.(chatId));
 if (msgId(carrier) !== n.carrierId) { const seen = msgText(snap.all.find(m => msgId(m) === n.carrierId)); setTimeout(() => dropOldNote(chatId, n.carrierId, seen).catch(() => {}), 1500); }
 console.info('[조아메모리 실험판] 고르기 단계 · 읽기/고르기/쓰기 ' + laps());
 return 'written';
@@ -10908,6 +10932,8 @@ const act = el.dataset.act, arg = el.dataset.arg;
 if (ltmLoading && /^ltm(add|picked|move|back|backall|del|save|recover)$/.test(act)) return toast('장기기억 최신 목록을 확인하는 중이에요. 몇 초 뒤에 다시 눌러 주세요.', 'info', 3000);
 const wedRedraw = () => { const b = el.closest('.lv-wedbox'); if (!b) return keepScroll(render); const y = b.scrollTop; b.innerHTML = '<button class="lv-wedx" data-act="lvwedclose" aria-label="닫기">✕</button>' + loveWedHtml(); b.scrollTop = y; };
 const keepScroll = fn => { const m = out('main'), y = m.scrollTop; fn(); m.scrollTop = y; };
+if (act === 'modget') return modGet(arg); if (act === 'moddrop') return modDrop(arg);
+if (act.startsWith('md:')) { const [, id, a] = act.split(':'); try { return await MODS[id]?.act?.(a, arg, el, keepScroll); } catch (e) { toast('모드 오류 · ' + e.message, 'err', 4000); logErr('모드', id + ' · ' + e.message); } return; }
 switch (act) {
 case 'toggle': return toggleSheet();
 case 'themeopen': nav.themeOpen = true; return render();
