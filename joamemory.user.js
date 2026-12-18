@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.288
+// @version      6.0.289
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4639,6 +4639,32 @@ return `<div class="thread" role="img" aria-label="${covered}턴까지 정리됨
 const josa = (w, a, b) => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return w + (c >= 0 && c <= 11171 ? (c % 28 ? a : b) : b); };
 
 const MY_VER = (() => { try { return (typeof GM_info !== 'undefined' ? GM_info : GM.info)?.script?.version || ''; } catch (_) { return ''; } })();
+const joaNews = (() => {
+  const URL = 'https://raw.githubusercontent.com/foru5g-cmyk/joamemory_home/main/data/news.txt';
+  const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+  const parse = (txt, name) => { let on = false; const o = { e: [], items: [] }; for (const l of String(txt || '').split(/\r?\n/)) { const t = l.trim(); if (!t || t[0] === '#') continue; const h = t.match(/^\[(.+)\]$/); if (h) { on = h[1].trim() === name; continue; } if (!on) continue; const e = t.match(/^이모지\s*[:：]\s*(.+)$/); if (e) { o.e = e[1].split(/\s+/).filter(Boolean).slice(0, 5); continue; } const p = t.split('|').map(x => x.trim()); if (p.length >= 3 && /^\d+(?:\.\d+)+$/.test(p[0]) && p[1]) { const k = o.items.filter(x => x.v === p[0]).length; o.items.push({ id: p[0] + '#' + k, v: p[0], t: p[1], b: p.slice(2).join(' | ') }); } } return o; };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const CSS = '#joa-news{position:fixed;left:50%;top:50%;z-index:2147483646;box-sizing:border-box;width:min(290px,calc(100vw - 40px));padding:32px 20px 16px;border-radius:22px;background:#fff;color:#221E2E;transform:translate(-50%,-50%);box-shadow:0 14px 44px rgba(34,30,46,.24),0 0 0 1px rgba(34,30,46,.05);font:13px/1.55 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;text-align:left;animation:joa-news .2s ease-out}@keyframes joa-news{from{opacity:0;transform:translate(-50%,-46%)}}#joa-news .e{position:absolute;left:16px;top:-20px;display:flex;gap:2px;padding:5px 8px;border-radius:99px;background:#fff;box-shadow:0 4px 12px rgba(34,30,46,.14),0 0 0 1px rgba(34,30,46,.06)}#joa-news .e i{display:grid;place-items:center;width:30px;height:30px;font-style:normal;font-size:18px}#joa-news h3{margin:0 0 13px;padding:0;font-size:17px;font-weight:700;letter-spacing:-.03em;color:#221E2E}#joa-news ul{margin:0;padding:0;list-style:none;display:grid;gap:11px;max-height:58vh;overflow:auto;scrollbar-width:none}#joa-news li{color:#7B7489;margin:0;padding:0}#joa-news li b{display:block;font-size:14px;font-weight:700;color:#221E2E}#joa-news button{all:unset;box-sizing:border-box;display:block;margin:16px 0 0 auto;width:max-content;padding:9px 17px 10px;border-radius:12px;background:#6B5BD6;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer}#joa-news button:focus-visible{outline:2px solid #221E2E;outline-offset:2px}@media (prefers-reduced-motion:reduce){#joa-news{animation:none}}';
+  let txt = null, txtAt = 0;
+  const load = async () => { if (txt != null && Date.now() - txtAt < 6e5) return txt; try { const r = await fetch(URL + '?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }); txt = r.ok ? await r.text() : ''; } catch (_) { txt = ''; } txtAt = Date.now(); return txt; };
+  const show = (head, o, list, onOk, tries = 0) => {
+    if (!list.length || !document.body) return;
+    if (document.getElementById('joa-news')) { if (tries < 20) setTimeout(() => show(head, o, list, onOk, tries + 1), 3000); return; }
+    if (!document.getElementById('joa-news-css')) { const st = document.createElement('style'); st.id = 'joa-news-css'; st.textContent = CSS; document.head.appendChild(st); }
+    const d = document.createElement('div'); d.id = 'joa-news'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', head);
+    d.innerHTML = (o.e.length ? '<div class="e" aria-hidden="true">' + o.e.map(x => '<i>' + esc(x) + '</i>').join('') + '</div>' : '') + '<h3>' + esc(head) + '</h3><ul>' + list.map(x => '<li><b>' + esc(x.t) + '</b>' + esc(x.b) + '</li>').join('') + '</ul><button type="button">알겠어요</button>';
+    d.querySelector('button').onclick = () => { d.remove(); onOk(); };
+    document.body.appendChild(d);
+  };
+  const run = async ({ name, head, ver, getSeen, setSeen, force }) => {
+    const t = await load(); if (!t) return; const o = parse(t, name), mine = o.items.filter(x => cmp(x.v, ver) <= 0).sort((a, b) => cmp(b.v, a.v));
+    const ids = mine.map(x => x.id), seen = await getSeen();
+    if (!force && !Array.isArray(seen)) { await setSeen(ids); return; } if (!mine.length) return;
+    const list = force ? mine.slice(0, 8) : mine.filter(x => !seen.includes(x.id)).slice(0, 6); if (!list.length) return;
+    show(head, o, list, () => setSeen([...new Set([...(Array.isArray(seen) ? seen : []), ...ids])]));
+  };
+  return { parse, cmp, load, run };
+})();
 const UPDATE_URL = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js';
 const verNum = v => String(v || '').split('.').map(x => parseInt(x, 10) || 0);
 const newerVer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
@@ -12138,6 +12164,7 @@ openSheet(false); dkSave();
 snapshot = null; draft = null; nav = { ...fresh(), gsOn: nav.gsOn }; histList = []; histLast = null; histN = 0;
 fullNote = null; origMap = {}; packSig = {}; OWC.clear(); PKH.clear(); tlOld = tlCalDraw = null; tlDu = { c: '', v: { o: {}, m: [] } }; injPins = new Set(); refresh.n = (refresh.n || 0) + 1; loading = false;
 inlineBtn.remove(); capBtn.remove(); if (cap.on) capOff();
+setTimeout(() => joaNews.run({ name: '조아메모리', head: '조아메모리가 새로워졌어요', ver: MY_VER, getSeen: async () => { try { return JSON.parse(String(await getValue('newsIds', '') || 'null')); } catch (_) { return null; } }, setSeen: v => setValue('newsIds', JSON.stringify(v)) }), 2500);
 placeInlineButton();
 render();
 if (chatIdFromPath()) { const c = chatIdFromPath(); setTimeout(() => refresh().then(() => { dkLoad(c); return openAuto(); }), 500); }

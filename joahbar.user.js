@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.42
+// @version      0.1.43
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -13,15 +13,40 @@
 // @run-at       document-start
 // ==/UserScript==
 // 업데이트하면 작은 창에 뜨는 공지 · [제목, 설명] · 큰따옴표로 한 줄에 적기
-const NEWS = [["확프가 밖으로 안 튀어나와요", "새로고침하거나 확프가 업데이트돼도 조아바 안에 있어요."], ["화면을 내려도 안 흔들려요", "폰에서 주소창이 접혀도 제자리에 있어요."], ["채팅방 바로가기가 생겼어요", "채팅방에서 + 를 누르고 추가하면, 아이콘 한 번에 그 방으로 가요. 충전이랑 알림도 돼요."], ["아이콘은 랜덤 이모지예요", "한번 정해지면 안 바뀌고, 지웠다 다시 넣으면 새로 뽑혀요."], ["아이콘이 많아도 안 길어져요", "6개부터는 아래 메뉴가 화살표로 접혀요."]];
 (function () {
   'use strict';
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.42', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.43', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
+  const joaNews = (() => {
+    const URL = 'https://raw.githubusercontent.com/foru5g-cmyk/joamemory_home/main/data/news.txt';
+    const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+    const parse = (txt, name) => { let on = false; const o = { e: [], items: [] }; for (const l of String(txt || '').split(/\r?\n/)) { const t = l.trim(); if (!t || t[0] === '#') continue; const h = t.match(/^\[(.+)\]$/); if (h) { on = h[1].trim() === name; continue; } if (!on) continue; const e = t.match(/^이모지\s*[:：]\s*(.+)$/); if (e) { o.e = e[1].split(/\s+/).filter(Boolean).slice(0, 5); continue; } const p = t.split('|').map(x => x.trim()); if (p.length >= 3 && /^\d+(?:\.\d+)+$/.test(p[0]) && p[1]) { const k = o.items.filter(x => x.v === p[0]).length; o.items.push({ id: p[0] + '#' + k, v: p[0], t: p[1], b: p.slice(2).join(' | ') }); } } return o; };
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const CSS = '#joa-news{position:fixed;left:50%;top:50%;z-index:2147483646;box-sizing:border-box;width:min(290px,calc(100vw - 40px));padding:32px 20px 16px;border-radius:22px;background:#fff;color:#221E2E;transform:translate(-50%,-50%);box-shadow:0 14px 44px rgba(34,30,46,.24),0 0 0 1px rgba(34,30,46,.05);font:13px/1.55 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;text-align:left;animation:joa-news .2s ease-out}@keyframes joa-news{from{opacity:0;transform:translate(-50%,-46%)}}#joa-news .e{position:absolute;left:16px;top:-20px;display:flex;gap:2px;padding:5px 8px;border-radius:99px;background:#fff;box-shadow:0 4px 12px rgba(34,30,46,.14),0 0 0 1px rgba(34,30,46,.06)}#joa-news .e i{display:grid;place-items:center;width:30px;height:30px;font-style:normal;font-size:18px}#joa-news h3{margin:0 0 13px;padding:0;font-size:17px;font-weight:700;letter-spacing:-.03em;color:#221E2E}#joa-news ul{margin:0;padding:0;list-style:none;display:grid;gap:11px;max-height:58vh;overflow:auto;scrollbar-width:none}#joa-news li{color:#7B7489;margin:0;padding:0}#joa-news li b{display:block;font-size:14px;font-weight:700;color:#221E2E}#joa-news button{all:unset;box-sizing:border-box;display:block;margin:16px 0 0 auto;width:max-content;padding:9px 17px 10px;border-radius:12px;background:#6B5BD6;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer}#joa-news button:focus-visible{outline:2px solid #221E2E;outline-offset:2px}@media (prefers-reduced-motion:reduce){#joa-news{animation:none}}';
+    let txt = null, txtAt = 0;
+    const load = async () => { if (txt != null && Date.now() - txtAt < 6e5) return txt; try { const r = await fetch(URL + '?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }); txt = r.ok ? await r.text() : ''; } catch (_) { txt = ''; } txtAt = Date.now(); return txt; };
+    const show = (head, o, list, onOk, tries = 0) => {
+      if (!list.length || !document.body) return;
+      if (document.getElementById('joa-news')) { if (tries < 20) setTimeout(() => show(head, o, list, onOk, tries + 1), 3000); return; }
+      if (!document.getElementById('joa-news-css')) { const st = document.createElement('style'); st.id = 'joa-news-css'; st.textContent = CSS; document.head.appendChild(st); }
+      const d = document.createElement('div'); d.id = 'joa-news'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', head);
+      d.innerHTML = (o.e.length ? '<div class="e" aria-hidden="true">' + o.e.map(x => '<i>' + esc(x) + '</i>').join('') + '</div>' : '') + '<h3>' + esc(head) + '</h3><ul>' + list.map(x => '<li><b>' + esc(x.t) + '</b>' + esc(x.b) + '</li>').join('') + '</ul><button type="button">알겠어요</button>';
+      d.querySelector('button').onclick = () => { d.remove(); onOk(); };
+      document.body.appendChild(d);
+    };
+    const run = async ({ name, head, ver, getSeen, setSeen, force }) => {
+      const t = await load(); if (!t) return; const o = parse(t, name), mine = o.items.filter(x => cmp(x.v, ver) <= 0).sort((a, b) => cmp(b.v, a.v));
+      const ids = mine.map(x => x.id), seen = await getSeen();
+      if (!force && !Array.isArray(seen)) { await setSeen(ids); return; } if (!mine.length) return;
+      const list = force ? mine.slice(0, 8) : mine.filter(x => !seen.includes(x.id)).slice(0, 6); if (!list.length) return;
+      show(head, o, list, () => setSeen([...new Set([...(Array.isArray(seen) ? seen : []), ...ids])]));
+    };
+    return { parse, cmp, load, run };
+  })();
 
   let pick0 = get('box:pick', []), custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string' && (x.id[0] !== 'a' || pick0.includes(x.id)) && !/[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/.test(x.name) && !(x.path.length === 2 && /^#/.test(x.path[1]) && !/^#/.test(x.path[0])));
   let pick = get('box:pick', []), order = get('box:order', []), pos = get('box:pos', { side: 'l', y: 50 }), lock = get('box:lock', false), gone = get('box:gone', []);
@@ -230,7 +255,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 
   const newsHtml = L => '<ul class="nl">' + L.map(x => '<li><b>' + esc(x[0]) + '</b>' + esc(x[1]) + '</li>').join('') + '</ul>';
   const drawSlip = () => {
-    const up = newVer && get('box:later', '') !== newVer, L = up ? newNews : NEWS; slip.hidden = !(up || news); if (slip.hidden) { slip.innerHTML = ''; return; }
+    const up = newVer && get('box:later', '') !== newVer, L = up ? newNews : []; slip.hidden = !up; if (slip.hidden) { slip.innerHTML = ''; return; }
     const ic = [...pages.map(x => pageIcon(x)), ...inDock().map(d => ico(d.e || d.icon))].slice(0, 4);
     slip.innerHTML = '<div class="pk">' + (ic.length ? ic : ['🐰', '🍓', '🌙']).map(x => '<i>' + x + '</i>').join('') + '</div><h3>' + (up ? '조아바 새 판이 나왔어요' : '조아바가 새로워졌어요') + '</h3>' + (L.length ? newsHtml(L) : '') + '<div class="bt">' + (up ? '<button data-ok>나중에</button><a class="go" href="' + RAW + '" target="_blank" rel="noopener">업데이트</a>' : '<button class="go" data-ok>알겠어요</button>') + '</div>';
   };
@@ -331,7 +356,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     document.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (!ts || !t) return; const tap = Math.hypot(t.clientX - ts.x, t.clientY - ts.y) < 10 && Date.now() - ts.at < 500; ts = null; if (tap) outside(t.clientX, t.clientY); }, { passive: true, capture: true });
     document.addEventListener('mousedown', e => { if (!ts) outside(e.clientX, e.clientY); }, true); }
 
-  if (get('box:seen', '') !== VER && !newer(get('box:seen', '0'), VER)) { if (custom.length || get('box:upd', null)) news = true; else set('box:seen', VER); }
+  setTimeout(() => joaNews.run({ name: '조아바', head: '조아바가 새로워졌어요', ver: VER, getSeen: async () => get('newsIds', null), setSeen: async v => set('newsIds', v) }), 2500); set('box:seen', VER);
   place();
   draw();
   drawSlip();
@@ -346,7 +371,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   const checkUpd = async gap => {
     const last = get('box:upd', { at: 0, v: '' });
     if (Date.now() - last.at < gap) { if (last.v && newer(last.v, VER)) { newVer = last.v; newNews = last.n || []; draw(); drawSlip(); } return; }
-    try { const t = await (await fetch(RAW + '?t=' + Date.now(), { cache: 'no-store' })).text(), v = (t.match(/@version\s+(\S+)/) || [])[1] || ''; let n = []; try { n = JSON.parse((t.match(/const NEWS = (\[.*\]);/) || [])[1] || '[]').filter(x => Array.isArray(x) && x.length === 2).slice(0, 4); } catch (_) {} set('box:upd', { at: Date.now(), v, n }); newVer = v && newer(v, VER) ? v : ''; newNews = newVer ? n : []; draw(); drawSlip(); } catch (_) {}
+    try { const t = await (await fetch(RAW + '?t=' + Date.now(), { cache: 'no-store' })).text(), v = (t.match(/@version\s+(\S+)/) || [])[1] || ''; let n = []; try { n = joaNews.parse(await joaNews.load(), '조아바').items.filter(x => joaNews.cmp(x.v, v) <= 0 && joaNews.cmp(x.v, VER) > 0).sort((a, b) => joaNews.cmp(b.v, a.v)).slice(0, 4).map(x => [x.t, x.b]); } catch (_) {} set('box:upd', { at: Date.now(), v, n }); newVer = v && newer(v, VER) ? v : ''; newNews = newVer ? n : []; draw(); drawSlip(); } catch (_) {}
   };
   setTimeout(() => checkUpd(12 * 3600e3), 3000);
 })();
