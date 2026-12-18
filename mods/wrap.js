@@ -1,4 +1,4 @@
-// joa-mod wrap 1 1.0.48
+// joa-mod wrap 1 1.0.49
 (() => {
 const Y = new Date().getFullYear(), Y0 = new Date(Y, 0, 1).getTime(), KEY = 'xwrap', OPEN = () => new Date().getMonth() === 11;
 const FONT = "'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", DISP = "'Gasoek One','Noto Sans KR',sans-serif", GF = "https://fonts.googleapis.com/css2?family=Gasoek+One&family=Noto+Sans+KR:wght@500;600;700;800";
@@ -36,12 +36,12 @@ async function api(u, base = 'crack-gen/') { const c = document.cookie.split(';'
   for (let k = 0; k < 3; k++) { try { const r = await fetch('https://crack-api.wrtn.ai/' + base + u, { headers: { Authorization: 'Bearer ' + c.slice(13), platform: 'web', Accept: 'application/json' } }); if (r.ok) return (await r.json()).data; } catch (_) {} await sleep(1200); } throw new Error('크랙 기록을 못 읽었어요'); }
 
 let useProg = '';
-async function usage() { const U = { by: {}, cr: {}, n: 0, cr0: 0, mon: {} }; let p = 1, done = false;
+async function usage() { const U = { by: {}, cr: {}, n: 0, cr0: 0, mon: {}, mt: {} }; let p = 1, done = false;
   while (!done && p < 6000) { const ps = Array.from({ length: 12 }, (_, i) => p + i); p += 12;
     const rs = await Promise.all(ps.map(pg => api('cash/history?page=' + pg + '&limit=20&type=consumed', 'crack-cash/').catch(() => null)));
     for (const d of rs) { if (!Array.isArray(d) || !d.length) { if (Array.isArray(d)) done = true; continue; }
       for (const x of d) { const t = Date.parse(x.date); if (!(t >= Y0)) { done = true; continue; } if (x.kind !== 'chat') continue; const tt = String(x.title || '').trim(), c = Number(x.balance?.total) || 0, mo = new Date(t).getMonth() + 1;
-        U.n++; U.cr0 += c; U.by[tt] = (U.by[tt] || 0) + 1; U.cr[tt] = (U.cr[tt] || 0) + c; U.mon[mo] = (U.mon[mo] || 0) + c; } }
+        U.n++; U.cr0 += c; U.by[tt] = (U.by[tt] || 0) + 1; (U.mt[mo] ||= {})[tt] = (U.mt[mo][tt] || 0) + 1; U.cr[tt] = (U.cr[tt] || 0) + c; U.mon[mo] = (U.mon[mo] || 0) + c; } }
     useProg = ' · 크래커 내역 ' + fmt(U.n) + '건'; paint(); }
   return U; }
 async function gather() {
@@ -90,7 +90,8 @@ async function gather() {
     if (R.turns) { S.rooms.push(R); const L = S.lv[name] || (S.lv[name] = { mar: 0, dat: 0, brk: 0 }); if (RF.mar) L.mar++; else if (RF.dat) L.dat++; if (RF.brk) L.brk++; } };
   const q = [...list]; await Promise.all(Array.from({ length: 6 }, async () => { while (q.length) await one(q.shift()); }));
   S.nightDays = S.nightDays.size;
-  { prog = '크래커 내역 마무리하는 중' + useProg; paint(); const U = await useP; if (U && U.n) { S.use = { n: U.n, cr: U.cr0, mon: U.mon }; const crT = {}; for (const v of Object.values(S.stories)) { v.ut = (v.titles || []).reduce((a, t) => a + (U.by[t] || 0), 0); v.ucr = (v.titles || []).reduce((a, t) => a + (U.cr[t] || 0), 0); } } }
+  { prog = '크래커 내역 마무리하는 중' + useProg; paint(); const U = await useP; if (U && U.n) { S.use = { n: U.n, cr: U.cr0, mon: U.mon }; const crT = {}; for (const v of Object.values(S.stories)) { v.ut = (v.titles || []).reduce((a, t) => a + (U.by[t] || 0), 0); v.ucr = (v.titles || []).reduce((a, t) => a + (U.cr[t] || 0), 0); }
+      const t2k = {}; for (const [k, v] of Object.entries(S.stories)) for (const t of v.titles || []) t2k[t] ||= k; const M = {}; for (const [mo, o] of Object.entries(U.mt)) for (const [t, c] of Object.entries(o)) if (t2k[t]) { const m2 = M[mo] || (M[mo] = {}); m2[t2k[t]] = (m2[t2k[t]] || 0) + c; } if (Object.keys(M).length) S.mon = M; } }
   { const ren = {}; for (const [k, D] of Object.entries(S.dn)) { const t = Object.entries(D).sort((p, q) => q[1] - p[1])[0]; if (t) ren[k] = t[0]; }
     const rn = k => ren[k] || k, rk = o => { const n = {}; for (const [k, v] of Object.entries(o || {})) { const k2 = rn(k); if (n[k2] && typeof v === "object" && !Array.isArray(v)) { for (const [a2, b2] of Object.entries(v)) if (typeof b2 === "number") n[k2][a2] = (n[k2][a2] || 0) + b2; } else if (n[k2] && typeof v === "number") n[k2] += v; else n[k2] = v; } return n; };
     for (const v of Object.values(S.stories)) { v.title ||= v.name; v.name = rn(v.name); }
@@ -139,11 +140,11 @@ function cards(S0) { const S = { pf: {}, mon: {}, pet: {}, place: {}, heard: {},
     let ev = tops.flatMap(ss => [[ss.t0, ss.name, "처음 만난 날", ss.q0?.[0] || ""], ...Object.entries(ss.ev || {}).map(([k, [t, q]]) => [t, ss.name, k, q])]).sort((x, y) => x[0] - y[0]);
     const pri = { "첫 고백": 0, "결혼": 0, "첫 키스": 1, "첫 아이": 1, "처음 만난 날": 2, "이별": 2, "첫 싸움": 3, "화해": 3 }; while (ev.length > 8) { let wi = 0; ev.forEach((e, i) => { if ((pri[e[2]] ?? 2) >= (pri[ev[wi][2]] ?? 2)) wi = i; }); ev.splice(wi, 1); }
     if (ev.length >= 2) { const gap = Math.min(60, 440 / ev.length);
-      C.push(bg("#3B1E46", "#1C0F22") + T(28, 72, "💌 올해의 추억", 22) + T(28, 98, tops.map(x => sn(x.name)).join(" · ") + "와 함께한 날들", 13, { w: 500, op: .7 })
+      C.push(bg("#3B1E46", "#1C0F22") + T(28, 72, "💌 올해의 추억", 22) + T(28, 98, (n => n + ((c => c >= 0 && c <= 11171 && c % 28 ? "과" : "와")(n.charCodeAt(n.length - 1) - 0xAC00)))(tops.map(x => sn(x.name)).join(" · ")) + " 함께한 날들", 13, { w: 500, op: .7 })
         + `<line x1="36" y1="132" x2="36" y2="${132 + gap * (ev.length - 1)}" stroke="#FFB3CF" stroke-opacity=".4" stroke-dasharray="3 4"/>`
         + ev.map(([t, nm, k, q], j) => { const y = 132 + j * gap, hot = k === "첫 고백" || k === "결혼"; return `<circle cx="36" cy="${y}" r="6" fill="${hot ? "#FFB3CF" : "#C9B6FF"}"/>` + T(52, y + 5, md(t) + " · " + sn(nm) + " · " + k, 12.5, { w: 700, f: hot ? "#FFB3CF" : "#C9B6FF" }) + (q ? T(52, y + 26, "「" + cut(q) + "」", 14.5, { w: 600 }) : ""); }).join("")
         + foot("올해 대화에서 찾은 날들이에요")); } }
-  { const ms = Object.keys(S.mon).map(Number).sort((a, b) => a - b), cutT = (t, n) => t.length > n ? t.slice(0, n) + '…' : t; if (ms.length >= 2) { const gh = Math.min(76, 470 / Math.ceil(ms.length / 2)); C.push(bg("#C9B6FF", "#FFE3EE") + T(28, 76, "🗓 월별 최애", 22, { f: "#1C0F22" }) + ms.map((mo, j) => { const [nm] = top(S.mon[mo], 1)[0], st = S.stories[nm] || {}, x = 28 + (j % 2) * 156, y = 112 + Math.floor(j / 2) * gh; return `<rect x="${x}" y="${y}" width="148" height="${gh - 8}" rx="14" fill="#fff" opacity=".55"/>` + T(x + 12, y + 17, mo + "월", 11, { w: 700, f: "#7A3A6E" }) + T(x + 12, y + 37, cutT(nm, 9), 15, { f: "#1C0F22" }) + (st.title && st.title !== nm ? T(x + 12, y + 54, cutT(st.title, 13), 10.5, { w: 500, f: "#1C0F22", op: .6 }) : ""); }).join("") + foot("달마다 제일 많이 만난 그남", "#1C0F22")); } }
+  { const ms = Object.keys(S.mon).map(Number).sort((a, b) => a - b), cutT = (t, n) => t.length > n ? t.slice(0, n) + '…' : t; if (ms.length >= 2) { const gh = Math.min(76, 470 / Math.ceil(ms.length / 2)); C.push(bg("#C9B6FF", "#FFE3EE") + T(28, 76, "🗓 월별 최애", 22, { f: "#1C0F22" }) + ms.map((mo, j) => { const [nm] = top(S.mon[mo], 1)[0], st = S.stories[nm] || {}, x = 28 + (j % 2) * 156, y = 112 + Math.floor(j / 2) * gh; return `<rect x="${x}" y="${y}" width="148" height="${gh - 8}" rx="14" fill="#fff" opacity=".55"/>` + T(x + 12, y + 17, mo + "월", 11, { w: 700, f: "#7A3A6E" }) + T(x + 12, y + 37, cutT(nm, 9), 15, { f: "#1C0F22" }) + (st.title && st.title !== nm ? T(x + 12, y + 54, cutT(st.title, 13), 10.5, { w: 500, f: "#1C0F22", op: .6 }) : ""); }).join("") + foot(S.use?.n ? "달마다 대화를 제일 많이 한 그남 · 크래커 내역으로 셌어요" : "달마다 제일 많이 만난 그남", "#1C0F22")); } }
   { const pt = top(S.pet, 3).filter(x => x[1] >= 3), pl = top(S.place, 3).filter(x => x[1] >= 3);
     if (pt.length || pl.length) C.push(bg("#2A1631", "#1C0F22") + (pt.length ? T(28, 76, "💬 그남들이 나를 부른 말", 20) + pt.map(([k, v], j) => `<text x="28" y="${128 + j * 46}" font-family="${DISP}" font-size="30" fill="#FFB3CF">「${X(k)}」<tspan font-family="${FONT}" font-size="15" font-weight="700" fill="#FFF6FA" dx="8">${fmt(v)}번</tspan></text>`).join("") : "") + (pl.length ? T(28, 330, "📍 올해 제일 많이 간 곳", 20) + pl.map(([k, v], j) => T(28, 378 + j * 44, (j + 1) + "위  " + k, 19, { f: j ? "#FFF6FA" : "#FFB3CF" }) + T(332, 378 + j * 44, fmt(v) + "번", 15, { a: "end", w: 600, op: .8 })).join("") : "") + foot("AI 답에 나온 말로 셌어요")); }
   { const hd = HEARD.map(h => [h[0], S.heard[h[0]] || 0]); if (hd.some(x => x[1])) C.push(bg("#FFB3CF", "#FFD6B8") + T(28, 76, "🎧 올해 들은 말", 22, { f: "#1C0F22" }) + hd.map(([k, v], j) => { const y = 150 + j * 96; return `<rect x="28" y="${y - 44}" width="304" height="80" rx="16" fill="#fff" opacity=".55"/>` + T(46, y + 8, "「" + k + "」", 20, { f: "#1C0F22" }) + `<text x="316" y="${y + 10}" text-anchor="end" font-family="${DISP}" font-size="30" fill="#B0386F">${fmt(v)}<tspan font-family="${FONT}" font-size="14" font-weight="700" dx="4">번</tspan></text>`; }).join("") + foot("그남들이 해 준 말이에요", "#1C0F22")); }
