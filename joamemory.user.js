@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.287
+// @version      6.0.288
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1415,7 +1415,7 @@ if (!pregEmpty(await getValue('preg:' + chatId, ''))) return false;
 await setValue('preg:' + chatId, x.j); await heartCopy('pregHeart:', ctx.from, chatId); await setValue('pbchk:' + chatId, '1'); logErr('연동', '분기한 방 · ' + ctx.from.slice(0, 8) + '… 방의 ' + x.turn + '턴 임신 기록을 복사'); return true;
 }
 function pregPut(j) { preg = JSON.parse(j); pregOut = []; pregSig = ''; pregSave(); }
-async function pregLoad(chatId) { let p0 = null; try { p0 = JSON.parse(String(await getValue('preg:' + chatId, '') || 'null')); } catch (_) {} pregHeartV = { on: true, off: false }[String(await getValue('pregHeart:' + chatId, ''))] ?? null; pregMode = pregHeartV ?? pregDef; pregChat = chatId; preg = p0; pregSave.body = chatId + JSON.stringify(p0 && { ...p0, saved: 0 }); pregSave.base = { c: chatId, s: p0?.saved || 0 };
+async function pregLoad(chatId) { let p0 = null; try { p0 = JSON.parse(String(await getValue('preg:' + chatId, '') || 'null')); } catch (_) {} pregHeartV = { on: true, off: false }[String(await getValue('pregHeart:' + chatId, ''))] ?? null; pregMode = pregHeartV ?? pregDef; if (pregChat !== chatId) { pregOut = []; pregSig = ''; } pregChat = chatId; preg = p0; pregSave.body = chatId + JSON.stringify(p0 && { ...p0, saved: 0 }); pregSave.base = { c: chatId, s: p0?.saved || 0 };
 if (preg && preg.after != null && !preg.afterV2) { delete preg.after; delete preg.afterTurn; }
 if (preg?.log && !preg.logAi1) { const sym = new Set(P_SYM.map(s => s[2].split(' — ')[0].replace(/\(NPC가[^)]*\)/, ''))); preg.log = preg.log.filter(x => x.ai || x.res || !sym.has(x.t)); preg.logAi1 = true; } pregFlag(); }
 function pregFlag() { try { const h = document.documentElement; h.dataset.jmPregV = '1'; if (pregLive() && preg?.start != null && !preg.ended && pregChat) h.dataset.jmPreg = pregChat; else delete h.dataset.jmPreg; } catch (_) {} }
@@ -2265,7 +2265,7 @@ const rel = agoText(n); lines.splice(i + 1, 0, first ? `※ ↑ 지금 이야기
 const shelf = shelfNames(whole).slice(-30).map(clean);
 const fg = fxGrpOut(lines); lines.splice(0, lines.length, ...fg.lines.map(rgOut));
 const meAt = Math.max(MEM_AT.get(chatIdFromPath()) || 0, ME_SEEN.get(chatIdFromPath()) || 0);
-const extra = [...pregOut, ...(lotChat === chatIdFromPath() ? lotOut : []), ...(onceChat === chatIdFromPath() ? onceOut.map(clean) : []), ...(loveChat === chatIdFromPath() ? loveOut.map(clean) : [])];
+const extra = [...(pregChat === chatIdFromPath() ? pregOut : []), ...(lotChat === chatIdFromPath() ? lotOut : []), ...(onceChat === chatIdFromPath() ? onceOut.map(clean) : []), ...(loveChat === chatIdFromPath() ? loveOut.map(clean) : [])];
 const head = `[ ](# "MEMO_NOTE v3 upto=${uptoId} turns=${turns} at=${at}${sel ? ' sel=1' : ''}${sceneOn ? ' web=1' : ''}${by ? ` by=${String(by).replace(/[\s"]/g, '_')}` : ''}${fxAt ? ' fx=' + fxAt : ''}${meAt ? ' me=' + meAt : ''}${fg.grp ? ' grp=' + fg.grp : ''}`;
 if (!lines.length && !extra.length) return '\n\n' + head + '\n    ※ END OF NOTE. NEVER copy/output. Continue RP as usual.\n    MEMO_NOTE_END")';
 return '\n\n' + [
