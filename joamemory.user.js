@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.294
+// @version      6.0.295
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1878,7 +1878,7 @@ const loveHeartLoad = async c => { const v = String(await getValue('loveHeart:' 
 const heartCopy = async (pre, from, to) => { const v = from && await getValue(pre + from, ''); if (v && !(await getValue(pre + to, ''))) await setValue(pre + to, v); };
 const loveSlump = day => { const S = love?.slump; if (!S || day == null || day < S.from || day > S.to) return null; const p = (day - S.from) / Math.max(1, S.to - S.from), i = p < 0.25 ? 0 : p < 0.75 ? 1 : 2; return { i, n: day - S.from + 1, left: S.to - day, name: ['낌새', '한창', '지나는 중'][i], how: ['설렘이 빠지고 연락·관심·스킨십이 조금씩 줄어듦 · 본인도 잘 모름', '같이 있어도 귀찮고 건성 · 사소한 일로 자주 싸움 · 싸우다 가끔 막말 · 상대에게 상처 되는 말·행동도 함 · 잘해 줘도 안 풀림 · 다른 사람에게 눈이 가거나 흔들릴 수도 있음(뜬금없이 말고 주변에 있던 사람·계기가 있을 때만 · 바람까지 갈지는 이 인물 성격·처지대로)', '끝이 갈림 · 다시 마음이 돌아오는 순간이 생기거나, 끝내 어그러지면 헤어지자는 말이 나옴(쌓인 다툼·성격·서사대로)'][i] }; };
 const slumpOn = (day, x, tn, by) => { love.slump = { by, from: day, to: day + 14 + Math.floor(x * 22) + Math.round(tn * 3) }; };
-const slumpOff = day => { delete love.slump; if (day != null) love.slumpEnd = day; };
+const slumpOff = day => { if (love.slump?.from != null) love.slumpFrom = love.slump.from; delete love.slump; if (day != null) love.slumpEnd = day; };
 const loveSides = () => String(love?.side || '').split(', ').filter(Boolean);
 function lovePut(o) { love = o; loveOut = []; loveSig = ''; loveSave(); }
 async function loveLoad(c) { const L0 = await loveOf(c), same = loveChat === c; loveChat = c; love = L0;
@@ -1931,7 +1931,7 @@ const A = rel.filter(x => ((x.from === me && x.to !== main) || (x.to === me && x
 const out = A.map(x => x.from === me ? x.to : x.from);
 if (love?.stage !== 'broke' && LOVE_ON(pairKind0(rel, me, main))) out.push(...[...ppl.keys()].filter(n => n !== me && n !== main && LOVE_ON(pairKind0(rel, me, n))));
 return [...new Set(out)].slice(0, 4).join(', '); } catch (_) { return ''; } }
-const LV_PER = ['stage', 'start', 'startBy', 'startApprox', 'first', 'firstApprox', 'broke', 'brokeApprox', 'stageBy', 'stageK', 'live', 'liveBy', 'slump', 'slumpEnd', 'wedding', 'married', 'wedLayout', 'wedTheme', 'wedOpt', 'wedLine', 'wedWorld', 'wedNameRow'];
+const LV_PER = ['stage', 'start', 'startBy', 'startApprox', 'first', 'firstApprox', 'broke', 'brokeApprox', 'stageBy', 'stageK', 'live', 'liveBy', 'slump', 'slumpEnd', 'slumpFrom', 'wedding', 'married', 'wedLayout', 'wedTheme', 'wedOpt', 'wedLine', 'wedWorld', 'wedNameRow'];
 function loveStash(day) {
 const w = love?.who; if (!w) return; const e = { end: day ?? null, k: loveKindNow() };
 for (const k of LV_PER) if (love[k] !== undefined) { e[k] = love[k]; delete love[k]; }
@@ -2073,7 +2073,7 @@ loveOut = [broke ? `※ 현실 연애(규칙): ${josa(who, '과', '와')} 헤어
 `※ 현실 연애 지금: ${who} · ${loveDays(day)}${!broke && loveLive(mem, who) ? ' · 함께 사는 중(같이 사는 연인의 현실대로)' : ''}${loveAnniv(day)}${open.length ? ' · 안 풀림: ' + open.join(' / ') : ''}${!broke && pile.length >= 3 ? ` · 요즘 다툼·서운함 잦음(최근 30일 ${pile.length}번: ${pile.slice(-3).map(x => x.t.slice(0, 18)).join(' / ')}) — 쌓인 감정은 이 사람 성격대로 · 계속 이어지면 헤어지자는 말도 나올 수 있음` : ''}${broke && love.exNew ? ` · ${who}의 새 사람: ${love.exNew}(유저가 아는지는 서사대로)` : ''}`];
 if (!broke) { const mk = day != null ? 'd' + day : 't' + Math.floor(turn / 10); let h = 2166136261; for (const ch of chatId + '|mood|' + mk) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h ^= h >>> 12;
 const M = [['좋음', 1], ['평소', 2], ['장난기', 1.5], ['고집', 1], ['피곤', 1], ['예민', 1 + tn * 0.5], ['서운', 0.8 + tn * 0.5], ['퉁명', 0.8 + tn * 0.5]], tot = M.reduce((a, x) => a + x[1], 0); let roll = (h >>> 0) / 4294967296 * tot, mood = M[0][0]; for (const [m, w] of M) { if ((roll -= w) < 0) { mood = m; break; } }
-if (slump) loveOut.push(`※ ${who} 권태기(${slump.name} · ${slump.n}일째): 유저 캐릭터를 향한 마음이 식어 감(순애·다정한 성격이어도 예외 없음) · ${slump.how} — 티 나는 방식은 이 인물 성격대로 · 제작자 설정·말투·세계관은 그대로 지킴(다툼·막말도 이 인물이 할 법한 선에서) · 한 답에 몰아 쓰지 말고 하루에 한두 가지씩, 장면 흐름에 맞을 때만(천천히 식어 감)`); else if (!broke && day != null && love.slumpEnd != null && day >= love.slumpEnd && day - love.slumpEnd < 7) loveOut.push(`※ ${who} 권태기 끝 · 마음이 돌아오는 중(${day - love.slumpEnd + 1}일째 · 7일쯤): 더는 귀찮아하거나 날 서게·차갑게 대하지 않음 · 막말 없음 · 바로 꿀 떨어지진 않고 조금 어색한 정도 · 쌓인 다툼에 대한 사과·대화는 이 인물 성격대로 자연스럽게(억지로 몰아서 하지 않음) · 노트에 남은 마음 식음·다툼은 지난 일 · 7일쯤 지나면 원래 사이로`); else if (mood !== '평소') loveOut.push(`※ ${who} ${day != null ? '오늘' : '요즘'} 기분: ${mood} — 이유·드러내는 방식은 이 인물 생활·성격대로`); }
+if (slump) loveOut.push(`※ ${who} 권태기(${slump.name} · ${slump.n}일째): 유저 캐릭터를 향한 마음이 식어 감(순애·다정한 성격이어도 예외 없음) · ${slump.how} — 티 나는 방식은 이 인물 성격대로 · 제작자 설정·말투·세계관은 그대로 지킴(다툼·막말도 이 인물이 할 법한 선에서) · 한 답에 몰아 쓰지 말고 하루에 한두 가지씩, 장면 흐름에 맞을 때만(천천히 식어 감)`); else if (!broke && day != null && love.slumpEnd != null && day >= love.slumpEnd && day - love.slumpEnd < 7) loveOut.push(`※ ${who} 권태기 끝 · 마음이 천천히 돌아오는 중(${day - love.slumpEnd + 1}일째 · 7일쯤): ${day - love.slumpEnd < 2 ? "아직 데면데면하고 말수 적음 · 그래도 막말·일부러 상처 주는 말은 멈춤" : day - love.slumpEnd < 5 ? "권태기 전 좋았을 때 모습이 조금씩 돌아옴(먼저 말 걸기·작은 배려) · 쌓인 다툼에 대한 사과·대화가 나올 수 있음(이 인물 성격대로·억지로 몰지 않음)" : "거의 예전처럼 돌아옴 · 남은 어색함은 조금"} · 기준은 노트에 남은 권태기 전 좋았던 사이${love.slumpFrom != null ? "(날짜로그에서 " + P_STR(love.slumpFrom) + " 권태기 시작 전 기록)" : ""} · 그때 호칭·말투·장난·스킨십 습관이 조금씩 돌아옴 · 서사에 맞게 하루하루 천천히(한 번에 확 바뀌지 않음) · 7일쯤 지나면 원래 사이로`); else if (mood !== '평소') loveOut.push(`※ ${who} ${day != null ? '오늘' : '요즘'} 기분: ${mood} — 이유·드러내는 방식은 이 인물 생활·성격대로`); }
 if (love.phase && !broke) { const P = love.phase, n = day != null && P.from != null ? day - P.from + 1 : 0;
 loveOut.push(`※ ${who} 요즘: ${P.what ? P.what : '생활에 며칠 이어지는 일 하나(' + (P.kind ? P.kind + ' · ' : '') + (P.hard ? '힘든 쪽' : '좋은 쪽') + ' · 이 인물 직업·나이·처지에서 AI가 정하고 이어 감 · 설정에 없는 큰 과거·가족사는 새로 만들지 않음)'}${n > 0 ? ' · ' + n + '일째' : ''} — 장면에 저절로 묻어남(연락·약속·기분·데이트에 영향) · 드러낼지는 이 인물이 정함`); }
 if (love.ev) loveOut.push(love.ev.line);
