@@ -1,4 +1,4 @@
-// joa-mod wrap 1 1.0.46
+// joa-mod wrap 1 1.0.48
 (() => {
 const Y = new Date().getFullYear(), Y0 = new Date(Y, 0, 1).getTime(), KEY = 'xwrap', OPEN = () => new Date().getMonth() === 11;
 const FONT = "'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", DISP = "'Gasoek One','Noto Sans KR',sans-serif", GF = "https://fonts.googleapis.com/css2?family=Gasoek+One&family=Noto+Sans+KR:wght@500;600;700;800";
@@ -32,19 +32,29 @@ const said = t => [...(t.match(/["“「][^"”」\n]{1,160}["”」]/g) || []),
 const HERCRY = /그녀(?:는|가|의)\s?(?:[가-힣]+\s){0,3}?(?:울었|울먹|흐느|눈물(?:을|이)\s?(?:흘|쏟|맺|고|떨|터)|엉엉)/g;
 const cnt = (re, t) => (String(t).match(re) || []).length;
 
-async function api(u) { const c = document.cookie.split(';').map(s => s.trim()).find(s => s.startsWith('access_token=')); if (!c) throw new Error('크랙에 로그인돼 있어야 해요');
-  for (let k = 0; k < 3; k++) { try { const r = await fetch('https://crack-api.wrtn.ai/crack-gen/' + u, { headers: { Authorization: 'Bearer ' + c.slice(13), platform: 'web', Accept: 'application/json' } }); if (r.ok) return (await r.json()).data; } catch (_) {} await sleep(1200); } throw new Error('크랙 기록을 못 읽었어요'); }
+async function api(u, base = 'crack-gen/') { const c = document.cookie.split(';').map(s => s.trim()).find(s => s.startsWith('access_token=')); if (!c) throw new Error('크랙에 로그인돼 있어야 해요');
+  for (let k = 0; k < 3; k++) { try { const r = await fetch('https://crack-api.wrtn.ai/' + base + u, { headers: { Authorization: 'Bearer ' + c.slice(13), platform: 'web', Accept: 'application/json' } }); if (r.ok) return (await r.json()).data; } catch (_) {} await sleep(1200); } throw new Error('크랙 기록을 못 읽었어요'); }
 
+let useProg = '';
+async function usage() { const U = { by: {}, cr: {}, n: 0, cr0: 0, mon: {} }; let p = 1, done = false;
+  while (!done && p < 6000) { const ps = Array.from({ length: 12 }, (_, i) => p + i); p += 12;
+    const rs = await Promise.all(ps.map(pg => api('cash/history?page=' + pg + '&limit=20&type=consumed', 'crack-cash/').catch(() => null)));
+    for (const d of rs) { if (!Array.isArray(d) || !d.length) { if (Array.isArray(d)) done = true; continue; }
+      for (const x of d) { const t = Date.parse(x.date); if (!(t >= Y0)) { done = true; continue; } if (x.kind !== 'chat') continue; const tt = String(x.title || '').trim(), c = Number(x.balance?.total) || 0, mo = new Date(t).getMonth() + 1;
+        U.n++; U.cr0 += c; U.by[tt] = (U.by[tt] || 0) + 1; U.cr[tt] = (U.cr[tt] || 0) + c; U.mon[mo] = (U.mon[mo] || 0) + c; } }
+    useProg = ' · 크래커 내역 ' + fmt(U.n) + '건'; paint(); }
+  return U; }
 async function gather() {
   const chats = new Map(); const add = l => { for (const c of l || []) if (c?._id && !chats.has(c._id)) chats.set(c._id, c); };
   let cur = '', n = 0; do { const d = await api('v3/chats?limit=40' + (cur ? '&cursor=' + encodeURIComponent(cur) : '')); add(d?.chats); cur = d?.nextCursor; prog = '방 목록 읽는 중 · ' + chats.size; paint(); } while (cur && ++n < 80);
   try { const f = await api('chat-folders'); for (const fd of f?.folders || []) { cur = ''; n = 0; do { const d = await api('v3/chats?folderId=' + fd._id + '&limit=40' + (cur ? '&cursor=' + encodeURIComponent(cur) : '')); add(d?.chats); cur = d?.nextCursor; } while (cur && ++n < 30); } } catch (_) {}
+  const useP = usage().catch(() => null);
   const list = [...chats.values()].filter(c => { const m = Date.parse(c.messagedAt || c.updatedAt || 0), cr = Date.parse(c.createdAt || 0); return m >= Y0 && !(cr && m - cr < 9e4); });
   const S = { wv: WV, y: Y, at: Date.now(), user: 0, ai: 0, chars: 0, hours: Array(24).fill(0), night: 0, nightDays: new Set(), days: {}, rooms: [], stories: {}, models: {}, cli: Object.fromEntries(CLICHE.map(c => [c[0], 0])), woe: Object.fromEntries(WOE.map(w => [w[0], 0])), ooc: 0, reroll: 0, gest: {}, me: {}, lv: {}, job: {}, dn: {}, pf: {}, pet: {}, place: {}, heard: {}, mon: {}, kk: 0, short: null, long: 0, words: {} };
   let i = 0; const SEEN = new Set();
-  const t0 = Date.now(); const one = async c => { i++; const el = (Date.now() - t0) / i; prog = `기록 세는 중 · ${i}/${list.length}방` + (i > 12 ? ` · 남은 시간 약 ${Math.max(1, Math.ceil(el * (list.length - i) / 6e4))}분` : ''); paint();
+  const t0 = Date.now(); const one = async c => { i++; const el = (Date.now() - t0) / i; prog = `기록 세는 중 · ${i}/${list.length}방` + useProg + (i > 12 ? ` · 남은 시간 약 ${Math.max(1, Math.ceil(el * (list.length - i) / 6e4))}분` : ''); paint();
     const name = (s0 => (s0.split(/[：:｜|]/).pop().trim() || s0).slice(0, 24))(String(c.story?.name || c.title || '이름 없는 방').trim()), img = typeof c.story?.profileImage === 'string' ? c.story.profileImage : c.story?.profileImage?.url || '';
-    const title0 = String(c.story?.name || c.title || '').trim().slice(0, 24), R = { name, img, turns: 0, first: 0, last: 0 }, SS = S.stories[name] || (S.stories[name] = { title: title0, name, img, turns: 0, rooms: 0, ooc: 0, angry: 0, reroll: 0, cry: 0, fight: 0, aw: {}, msgs: 0, t0: 0, t1: 0, q0: null, q1: null, ev: {} }); SS.rooms++;
+    const title0 = String(c.story?.name || c.title || '').trim().slice(0, 24), R = { name, img, turns: 0, first: 0, last: 0 }, SS = S.stories[name] || (S.stories[name] = { titles: [], title: title0, name, img, turns: 0, rooms: 0, ooc: 0, angry: 0, reroll: 0, cry: 0, fight: 0, aw: {}, msgs: 0, t0: 0, t1: 0, q0: null, q1: null, ev: {} }); SS.rooms++; if (!SS.titles.includes(title0)) SS.titles.push(title0);
     const woeAt = {}, RF = {}, JB = new Set(), HC = {}, HC2 = {}; let msgs = [], cur = '', n = 0;
     do { const d = await api('v3/chats/' + c._id + '/messages?limit=60' + (cur ? '&cursor=' + encodeURIComponent(cur) : '')); const m = d?.messages || []; msgs.push(...m); cur = d?.hasNext ? d.nextCursor : ''; if (m.length && idT(m[m.length - 1]._id) < Y0) break; } while (cur && ++n < 100);
     msgs = msgs.filter(m => idT(m._id) >= Y0).reverse();
@@ -80,6 +90,7 @@ async function gather() {
     if (R.turns) { S.rooms.push(R); const L = S.lv[name] || (S.lv[name] = { mar: 0, dat: 0, brk: 0 }); if (RF.mar) L.mar++; else if (RF.dat) L.dat++; if (RF.brk) L.brk++; } };
   const q = [...list]; await Promise.all(Array.from({ length: 6 }, async () => { while (q.length) await one(q.shift()); }));
   S.nightDays = S.nightDays.size;
+  { prog = '크래커 내역 마무리하는 중' + useProg; paint(); const U = await useP; if (U && U.n) { S.use = { n: U.n, cr: U.cr0, mon: U.mon }; const crT = {}; for (const v of Object.values(S.stories)) { v.ut = (v.titles || []).reduce((a, t) => a + (U.by[t] || 0), 0); v.ucr = (v.titles || []).reduce((a, t) => a + (U.cr[t] || 0), 0); } } }
   { const ren = {}; for (const [k, D] of Object.entries(S.dn)) { const t = Object.entries(D).sort((p, q) => q[1] - p[1])[0]; if (t) ren[k] = t[0]; }
     const rn = k => ren[k] || k, rk = o => { const n = {}; for (const [k, v] of Object.entries(o || {})) { const k2 = rn(k); if (n[k2] && typeof v === "object" && !Array.isArray(v)) { for (const [a2, b2] of Object.entries(v)) if (typeof b2 === "number") n[k2][a2] = (n[k2][a2] || 0) + b2; } else if (n[k2] && typeof v === "number") n[k2] += v; else n[k2] = v; } return n; };
     for (const v of Object.values(S.stories)) { v.title ||= v.name; v.name = rn(v.name); }
@@ -101,22 +112,25 @@ const W = 360, H = 640;
 const X = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const T = (x, y, s, sz, o = {}) => `<text x="${x}" y="${y}" font-size="${sz}" font-weight="${o.d ? 400 : o.w || 800}" fill="${o.f || '#FFF6FA'}"${o.a ? ` text-anchor="${o.a}"` : ''}${o.op ? ` opacity="${o.op}"` : ''} font-family="${o.d ? DISP : FONT}" letter-spacing="${o.ls || 0}">${X(s)}</text>`;
 const fmt = n => Number(n || 0).toLocaleString('ko-KR');
-const WV = 27;
+const WV = 28;
 function cards(S0) { const S = { pf: {}, mon: {}, pet: {}, place: {}, heard: {}, lv: {}, job: {}, gest: {}, me: {}, words: {}, woe: {}, cli: {}, models: {}, days: {}, stories: {}, rooms: [], hours: Array(24).fill(0), ...S0 };
   const C = [], bg = (a, b) => `<defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>`;
   const foot = (s, f = '#FFF6FA') => T(28, H - 34, s, 13, { w: 500, f, op: 0.7 });
-  const mxR = Math.max(1, ...Object.values(S.stories).map(s => s.rooms)), mxT = Math.max(1, ...Object.values(S.stories).map(s => s.turns)), top5 = top(Object.fromEntries(Object.values(S.stories).map(s => [s.name, s.rooms / mxR + s.turns / mxT])), 5), books = Math.max(1, Math.round(S.chars / 150000));
+  const hasU = Object.values(S.stories).some(s => s.ut), mxR = Math.max(1, ...Object.values(S.stories).map(s => s.rooms)), mxT = Math.max(1, ...Object.values(S.stories).map(s => s.turns)), top5 = top(Object.fromEntries(Object.values(S.stories).map(s => [s.name, hasU ? (s.ut || 0) + s.rooms * 1e-3 : s.rooms / mxR + s.turns / mxT])), 5), books = Math.max(1, Math.round(S.chars / 150000));
   C.push(bg('#3B1E46', '#160B1D') + [[60, 120], [290, 90], [310, 300], [80, 420], [200, 200], [250, 520]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#fff" opacity=".7"/>`).join('') + T(28, 250, String(S.y), 96, { d: 1, f: '#FFB3CF', ls: -3 }) + T(30, 312, '나의 크랙', 46, { d: 1 }) + T(30, 360, '올해 만난 이야기들을', 15, { w: 500, op: .85 }) + T(30, 384, '한 장씩 넘겨 볼게요', 15, { w: 500, op: .85 }) + T(30, 420, '* 정확도가 떨어질 수 있어요 · 재미로만 봐 주세요', 11.5, { w: 600, f: '#FFB3CF', op: .9 }) + (S.first ? (d => T(30, 470, '올해 첫 롤플', 13, { w: 600, f: '#C9B6FF' }) + T(30, 496, `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours() < 12 ? (d.getHours() < 6 ? '새벽' : '오전') : '오후'} ${d.getHours() % 12 || 12}시 · ${S.first[1].length > 12 ? S.first[1].slice(0, 12) + '…' : S.first[1]}`, 16))(new Date(S.first[0])) : '') + foot('옆으로 밀어서 넘기기'));
   const busy = top(S.days, 1)[0];
   C.push(bg('#FFB3CF', '#FF9DBF') + T(28, 70, '💬 올해 보낸 메시지', 15, { f: '#1C0F22' }) + T(26, 300, fmt(S.user), S.user > 99999 ? 64 : 78, { d: 1, f: '#1C0F22', ls: -2 }) + T(28, 340, `AI 답까지 합치면 소설책 ${books}권 분량이에요`, 14, { w: 500, f: '#1C0F22' })
     + Array.from({ length: Math.min(40, books) }, (_, k) => `<rect x="${28 + (k % 20) * 15}" y="${364 + Math.floor(k / 20) * 40}" width="10" height="${30 - (k % 4 === 3 ? 5 : 0)}" rx="2" fill="${k % 3 ? '#2A1631' : '#7A3A6E'}"/>`).join('') + foot(busy ? `제일 많이 쓴 날 ${busy[0]} · ${fmt(busy[1])}개` : '', '#1C0F22'));
   C.push(bg('#3B2370', '#2A1631') + T(28, 72, '💞 제일 많이 만난 그남', 22) + top5.map(([nm, v], k) => { const y = 126 + k * 84, r = k ? 25 : 32, em = EMO[[...nm].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % EMO.length]; const st = S.stories[nm];
     return T(28, y + 10, String(k + 1), 28, { d: 1, f: '#C9B6FF' }) + `<clipPath id="c${k}"><circle cx="${84 + r - 26}" cy="${y}" r="${r}"/></clipPath><circle cx="${84 + r - 26}" cy="${y}" r="${r}" fill="#7A3A6E"/><text x="${58 + r}" y="${y + r * 0.36}" font-size="${r * 1.05}" text-anchor="middle">${em}</text>${k ? '' : `<circle cx="${84 + r - 26}" cy="${y}" r="${r + 2}" fill="none" stroke="#FFB3CF" stroke-width="3"/>`}`
-      + T(130 + (k ? 0 : 8), y - 2, (nm.length > 10 ? nm.slice(0, 10) + '…' : nm), k ? 17 : 20, { f: k ? '#FFF6FA' : '#FFB3CF' }) + T(130 + (k ? 0 : 8), y + 20, `방 ${st.rooms}개`, 12.5, { w: 500, op: .75 }); }).join('') + foot(`올해 만난 그남 ${Object.keys(S.stories).length}명 · 방 수와 대화량을 합쳐 셌어요`));
+      + T(130 + (k ? 0 : 8), y - 2, (nm.length > 10 ? nm.slice(0, 10) + '…' : nm), k ? 17 : 20, { f: k ? '#FFF6FA' : '#FFB3CF' }) + T(130 + (k ? 0 : 8), y + 20, (st.ut ? fmt(st.ut) + '턴 · ' : '') + `방 ${st.rooms}개`, 12.5, { w: 500, op: .75 }); }).join('') + foot(hasU ? `올해 만난 그남 ${Object.keys(S.stories).length}명 · 턴은 크래커 쓴 횟수(리롤 포함)` : `올해 만난 그남 ${Object.keys(S.stories).length}명 · 방 수와 대화량을 합쳐 셌어요`));
   const pk = S.hours.indexOf(Math.max(...S.hours)), arc = S.hours.map((v, h) => { const mx = Math.max(...S.hours) || 1, a0 = (h / 24) * Math.PI * 2 - Math.PI / 2, a1 = ((h + 1) / 24) * Math.PI * 2 - Math.PI / 2, R1 = 64, R2 = 64 + 34 * v / mx, cx = 180, cy = 170;
     return `<path d="M${cx + R1 * Math.cos(a0)} ${cy + R1 * Math.sin(a0)} L${cx + R2 * Math.cos(a0)} ${cy + R2 * Math.sin(a0)} A${R2} ${R2} 0 0 1 ${cx + R2 * Math.cos(a1)} ${cy + R2 * Math.sin(a1)} L${cx + R1 * Math.cos(a1)} ${cy + R1 * Math.sin(a1)} Z" fill="${h >= 2 && h < 5 ? '#FFB3CF' : h === pk ? '#C9B6FF' : '#3A2645'}"/>`; }).join('');
   const hl = h => h === 0 ? '자정' : h === 12 ? '낮 12시' : (h < 6 ? '새벽 ' : h < 12 ? '오전 ' : h < 18 ? '오후 ' : '밤 ') + (h % 12) + '시';
   C.push(`<rect width="${W}" height="${H}" fill="#120A1A"/>` + arc + T(180, 178, '24h', 13, { a: 'middle', w: 600, op: .6 }) + T(28, 340, hl(pk), 52, { d: 1, f: '#FFB3CF' }) + T(28, 380, '🕰 당신이 제일 많이 롤플한 시간이에요', 14, { w: 500, op: .85 }) + T(28, 402, `새벽 2~5시에 보낸 메시지 ${fmt(S.night)}개`, 14, { w: 500, op: .85 }) + foot(`밤샘 롤플 ${S.nightDays}번`));
+  if (S.use?.n) { const tc = top(Object.fromEntries(Object.values(S.stories).filter(x => x.ucr).map(x => [x.name, x.ucr])), 5), tm = top(S.use.mon, 1)[0];
+    C.push(bg('#FFE9A8', '#FFC9DC') + T(28, 70, '💸 올해 쓴 크래커', 15, { f: '#1C0F22' }) + `<text x="26" y="170" font-family="${DISP}" font-size="${S.use.cr > 9999999 ? 56 : 64}" fill="#1C0F22" letter-spacing="-2">${fmt(S.use.cr)}<tspan font-size="24" dx="6">개</tspan></text>` + T(28, 204, '대화 ' + fmt(S.use.n) + '번에 썼어요', 14, { w: 600, f: '#1C0F22' })
+      + (tc.length ? T(28, 252, '제일 많이 쓴 그남', 13, { w: 700, f: '#7A3A6E' }) + tc.map(([nm, v], j) => { const y = 270 + j * 52; return `<rect x="28" y="${y}" width="304" height="44" rx="12" fill="#fff" opacity="${j ? .45 : .7}"/>` + T(44, y + 28, (j + 1) + '  ' + (nm.length > 11 ? nm.slice(0, 11) + '…' : nm), j ? 15 : 16.5, { f: '#1C0F22' }) + T(318, y + 28, fmt(v) + '개', 14, { a: 'end', w: 700, f: '#B0386F' }); }).join('') : '') + foot(tm ? `제일 많이 쓴 달 ${tm[0]}월 · ${fmt(tm[1])}개` : '크랙 크래커 이용내역에서 셌어요', '#1C0F22')); }
   const lr = [...S.rooms].sort((a, b) => b.turns - a.turns)[0], md = top(S.models, 1)[0], mdp = md ? Math.round(md[1] * 100 / (S.user || 1)) : 0;
   if (lr) C.push(bg('#C9B6FF', '#B9A2FA') + T(28, 70, '⏳ 제일 오래 간 방', 15, { f: '#1C0F22' }) + `<text x="26" y="330" font-family="${DISP}" font-size="96" fill="#1C0F22" letter-spacing="-2">${fmt(lr.turns)}<tspan font-size="30" dx="6">턴</tspan></text>` + `<rect x="28" y="360" width="304" height="70" rx="14" fill="#fff" opacity=".6"/>` + T(44, 390, lr.name.length > 18 ? lr.name.slice(0, 18) + '…' : lr.name, 15, { f: '#1C0F22' }) + T(44, 413, `${new Date(lr.first).getMonth() + 1}월 ${new Date(lr.first).getDate()}일부터 · ${Math.max(1, Math.round((lr.last - lr.first) / 864e5))}일`, 12.5, { w: 500, f: '#1C0F22' }) + foot(md ? `제일 많이 쓴 모델 · ${md[0]} (${mdp}%)` : '', '#1C0F22'));
   const cl = top(S.cli, 5).filter(x => x[1] > 0);
