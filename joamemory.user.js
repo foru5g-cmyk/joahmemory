@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.303
+// @version      6.0.304
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4656,9 +4656,10 @@ const joaNews = (() => {
   const CSS = '#joa-news{position:fixed;left:50%;top:50%;z-index:2147483646;box-sizing:border-box;width:min(290px,calc(100vw - 40px));padding:32px 20px 16px;border-radius:22px;background:#fff;color:#221E2E;transform:translate(-50%,-50%);box-shadow:0 14px 44px rgba(34,30,46,.24),0 0 0 1px rgba(34,30,46,.05);font:13px/1.55 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;text-align:left;animation:joa-news .2s ease-out}@keyframes joa-news{from{opacity:0;transform:translate(-50%,-46%)}}#joa-news .e{position:absolute;left:16px;top:-20px;display:flex;gap:2px;padding:5px 8px;border-radius:99px;background:#fff;box-shadow:0 4px 12px rgba(34,30,46,.14),0 0 0 1px rgba(34,30,46,.06)}#joa-news .e i{display:grid;place-items:center;width:30px;height:30px;font-style:normal;font-size:18px}#joa-news h3{margin:0 0 13px;padding:0;font-size:17px;font-weight:700;letter-spacing:-.03em;color:#221E2E}#joa-news ul{margin:0;padding:0;list-style:none;display:grid;gap:11px;max-height:58vh;overflow:auto;scrollbar-width:none}#joa-news li{color:#7B7489;margin:0;padding:0}#joa-news li b{display:block;font-size:14px;font-weight:700;color:#221E2E}#joa-news button{all:unset;box-sizing:border-box;display:block;margin:16px 0 0 auto;width:max-content;padding:9px 17px 10px;border-radius:12px;background:#6B5BD6;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer}#joa-news button:focus-visible{outline:2px solid #221E2E;outline-offset:2px}@media (prefers-reduced-motion:reduce){#joa-news{animation:none}}';
   let txt = null, txtAt = 0;
   const load = async () => { if (txt != null && Date.now() - txtAt < 6e5) return txt; try { const r = await fetch(URL + '?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }); txt = r.ok ? await r.text() : ''; } catch (_) { txt = ''; } txtAt = Date.now(); return txt; };
-  const show = (head, o, list, onOk, tries = 0) => {
+  const show = async (head, o, list, onOk, tries = 0, fresh = null) => {
+    if (fresh) list = await fresh(list);
     if (!list.length || !document.body) return;
-    if (document.getElementById('joa-news')) { if (tries < 20) setTimeout(() => show(head, o, list, onOk, tries + 1), 3000); return; }
+    if (document.getElementById('joa-news')) { if (tries < 20) setTimeout(() => show(head, o, list, onOk, tries + 1, fresh), 3000); return; }
     if (!document.getElementById('joa-news-css')) { const st = document.createElement('style'); st.id = 'joa-news-css'; st.textContent = CSS; document.head.appendChild(st); }
     const d = document.createElement('div'); d.id = 'joa-news'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', head);
     d.innerHTML = (o.e.length ? '<div class="e" aria-hidden="true">' + o.e.map(x => '<i>' + esc(x) + '</i>').join('') + '</div>' : '') + '<h3>' + esc(head) + '</h3><ul>' + list.map(x => '<li><b>' + esc(x.t) + '</b>' + esc(x.b) + '</li>').join('') + '</ul><button type="button">알겠어요</button>';
@@ -4666,11 +4667,12 @@ const joaNews = (() => {
     document.body.appendChild(d);
   };
   const run = async ({ name, head, ver, getSeen, setSeen, force }) => {
+    { const de = document.documentElement, got = (de.getAttribute('data-joa-news') || '').split('|'); if (!force && got.includes(name)) return; if (!force) de.setAttribute('data-joa-news', [...got.filter(Boolean), name].join('|')); }
     const t = await load(); if (!t) return; const o = parse(t, name), mine = o.items.filter(x => cmp(x.v, ver) <= 0).sort((a, b) => cmp(b.v, a.v));
     const ids = mine.map(x => x.id), seen = await getSeen();
     if (!force && !Array.isArray(seen)) { await setSeen(ids); return; } if (!mine.length) return;
     const list = force ? mine.slice(0, 8) : mine.filter(x => !seen.includes(x.id)).slice(0, 6); if (!list.length) return;
-    show(head, o, list, () => setSeen([...new Set([...(Array.isArray(seen) ? seen : []), ...ids])]));
+    show(head, o, list, () => setSeen([...new Set([...(Array.isArray(seen) ? seen : []), ...ids])]), 0, force ? null : async l => { const s2 = await getSeen(); return Array.isArray(s2) ? l.filter(x => !s2.includes(x.id)) : l; });
   };
   return { parse, cmp, load, run };
 })();
