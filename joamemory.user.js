@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.286
+// @version      6.0.287
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4207,6 +4207,8 @@ const checks = [
   [!kt || !has(NET), 'a', has(NET) ? '오늘 잠깐 끊긴 적이 있지만 지금 되면 괜찮아요' : '연결이 끊긴 기록이 없어요', '인터넷 연결이 자꾸 끊겨요', '와이파이나 데이터가 잘 되는지 봐 주세요', '연결'],
   [true, 'a', extOn.length ? '같이 켜진 다른 확프가 ' + extOn.length + '개 보여요' : '같이 켜진 다른 확프는 안 보여요', '', '', '다른 확프'],
   [true, 'a', oth.length ? '다른 확프도 채팅에 글을 넣고 있어요 · ' + oth.length + '개' : '다른 확프가 채팅에 넣는 글은 없어요', '', '', '다른 확프'],
+  ...(() => { const hit = oth.map(b => (b.match(/[^\n]{0,24}(?:임신|임테기|입덧|태동|출산|아기|애기|두\s*줄)[^\n]{0,24}/) || [])[0]).filter(Boolean); return hit.length ? [[true, 'a', '다른 확프 숨은 글에 임신·아기 말이 있어요 · 「' + hit[0].replace(/\s+/g, ' ').trim() + '」', '', '', '다른 확프']] : []; })(),
+  ...(preg?.start != null && pregChat === c && preg.why ? [[true, 'a', '임신이 켜진 이유 · ' + preg.why, '', '', '조아']] : []),
   ...(!oth.length ? [] : cf.length ? [[false, 'a', '', '조아 기억과 다른 확프 글이 어긋나요 · ' + cf.join(' / '), '어느 쪽이 맞는지 보고 틀린 쪽을 고쳐 주세요', '다른 확프']] : cfBad ? [[false, 'a', '', '조아 기억과 다른 확프 글을 못 견줬어요', !n ? '정리한 뒤 다시 점검해 주세요' : 'AI 연결을 확인하고 다시 점검해 주세요', '다른 확프']] : [[true, 'a', '조아 기억이 다른 확프 글과 안 엉켜요', '', '', '다른 확프']]),
   [autoBusy || !(run && now - run.at < 36e5), 'a', '끊긴 정리 표시가 없어요', '끊긴 정리 표시가 남아 있어요', '오류 코드를 댓글에 올려 주세요', '조아'],
   [!day.some(x => /TypeError|ReferenceError|undefined|null/.test(x.msg) && !NET.test(x.msg)), 'a', '안쪽 오류 기록이 없어요', '조아 안쪽 오류가 찍혀 있어요', '오류 코드를 댓글에 올려 주세요', '조아'],
