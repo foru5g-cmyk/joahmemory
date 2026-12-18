@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.292
+// @version      6.0.293
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -10100,7 +10100,7 @@ crumbOn(ck, '방 읽기 · 전체 기억 꺼내기'); await readFull(); if (old(
 let rs = null; try { rs = JSON.parse(String(await getValue('scene:' + chatId, '') || 'null')); } catch (_) {}
 const nn = snap.note, other = !!nn && !nn.parked && String(nn.by || '') !== DEVICE && (!rs || String(nn.at || '') > String(rs.at || ''));
 const want = other ? !!nn.web : rs ? !!rs.on : nn ? !!nn.web : false;
-if (gen0 === sceneGen && (want !== sceneOn || (want && NOTE_LIMIT !== NO_LIMIT))) { const flip = want !== sceneOn; if (flip && snapshot) logErr('웹 모드', (want ? '켜짐' : '꺼짐') + '으로 바뀜 · 이유: ' + (other ? '다른 기기 노트(' + (nn.by || '?') + ')' : rs ? '이 방 선택(' + (rs.on ? '켬' : '끔') + ' ' + String(rs.at || '').slice(0, 16) + ')' : nn ? '노트 표시(web=' + (nn.web ? 1 : 0) + ')' : '새 방') + ' · 이 기기 ' + DEVICE); await applyScene(want, chatId, false); if (flip && other) pageToast(want ? '다른 기기에서 웹 모드로 쓰던 방이라 웹 모드로 열었어요' : '다른 기기에서 앱 방식으로 쓰던 방이라 웹 모드를 껐어요'); }
+if (gen0 === sceneGen && (want !== sceneOn || (want && NOTE_LIMIT !== NO_LIMIT))) { const flip = want !== sceneOn; if (flip && snapshot) logErr('웹 모드', (want ? '켜짐' : '꺼짐') + '으로 바뀜 · 이유: ' + (other ? '다른 기기 노트(' + (nn.by || '?') + ')' : rs ? '이 방 선택(' + (rs.on ? '켬' : '끔') + ' ' + String(rs.at || '').slice(0, 16) + ')' : nn ? '노트 표시(web=' + (nn.web ? 1 : 0) + ')' : '새 방') + ' · 이 기기 ' + DEVICE); await applyScene(want, chatId, false); if (flip && other && String(await getValue('wmT:' + chatId, '')) !== String(nn.at || '')) { await setValue('wmT:' + chatId, String(nn.at || '')); pageToast(want ? '다른 기기에서 웹 모드로 쓰던 방이라 웹 모드로 열었어요' : '다른 기기에서 앱 방식으로 쓰던 방이라 웹 모드를 껐어요'); } }
 }
 const behind = behindOf(snap);
 for (const [, k] of OPTIONAL) String(await getValue(k, 'on')) === 'off' ? secOff.add(k) : secOff.delete(k);
