@@ -1,4 +1,4 @@
-// joa-mod wrap 1 1.0.43
+// joa-mod wrap 1 1.0.44
 (() => {
 const Y = new Date().getFullYear(), Y0 = new Date(Y, 0, 1).getTime(), KEY = 'xwrap', OPEN = () => new Date().getMonth() === 11;
 const FONT = "'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", DISP = "'Gasoek One','Noto Sans KR',sans-serif", GF = "https://fonts.googleapis.com/css2?family=Gasoek+One&family=Noto+Sans+KR:wght@500;600;700;800";
@@ -101,7 +101,7 @@ const W = 360, H = 640;
 const X = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const T = (x, y, s, sz, o = {}) => `<text x="${x}" y="${y}" font-size="${sz}" font-weight="${o.d ? 400 : o.w || 800}" fill="${o.f || '#FFF6FA'}"${o.a ? ` text-anchor="${o.a}"` : ''}${o.op ? ` opacity="${o.op}"` : ''} font-family="${o.d ? DISP : FONT}" letter-spacing="${o.ls || 0}">${X(s)}</text>`;
 const fmt = n => Number(n || 0).toLocaleString('ko-KR');
-const WV = 26;
+const WV = 27;
 function cards(S0) { const S = { pf: {}, mon: {}, pet: {}, place: {}, heard: {}, lv: {}, job: {}, gest: {}, me: {}, words: {}, woe: {}, cli: {}, models: {}, days: {}, stories: {}, rooms: [], hours: Array(24).fill(0), ...S0 };
   const C = [], bg = (a, b) => `<defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>`;
   const foot = (s, f = '#FFF6FA') => T(28, H - 34, s, 13, { w: 500, f, op: 0.7 });
@@ -112,7 +112,7 @@ function cards(S0) { const S = { pf: {}, mon: {}, pet: {}, place: {}, heard: {},
     + Array.from({ length: Math.min(40, books) }, (_, k) => `<rect x="${28 + (k % 20) * 15}" y="${364 + Math.floor(k / 20) * 40}" width="10" height="${30 - (k % 4 === 3 ? 5 : 0)}" rx="2" fill="${k % 3 ? '#2A1631' : '#7A3A6E'}"/>`).join('') + foot(busy ? `제일 많이 쓴 날 ${busy[0]} · ${fmt(busy[1])}개` : '', '#1C0F22'));
   C.push(bg('#3B2370', '#2A1631') + T(28, 72, '💞 제일 많이 만난 그남', 22) + top5.map(([nm, v], k) => { const y = 126 + k * 84, r = k ? 25 : 32, em = EMO[[...nm].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % EMO.length]; const st = S.stories[nm];
     return T(28, y + 10, String(k + 1), 28, { d: 1, f: '#C9B6FF' }) + `<clipPath id="c${k}"><circle cx="${84 + r - 26}" cy="${y}" r="${r}"/></clipPath><circle cx="${84 + r - 26}" cy="${y}" r="${r}" fill="#7A3A6E"/><text x="${58 + r}" y="${y + r * 0.36}" font-size="${r * 1.05}" text-anchor="middle">${em}</text>${k ? '' : `<circle cx="${84 + r - 26}" cy="${y}" r="${r + 2}" fill="none" stroke="#FFB3CF" stroke-width="3"/>`}`
-      + T(130 + (k ? 0 : 8), y - 2, (nm.length > 10 ? nm.slice(0, 10) + '…' : nm), k ? 17 : 20, { f: k ? '#FFF6FA' : '#FFB3CF' }) + T(130 + (k ? 0 : 8), y + 20, `${fmt(v)}턴 · 방 ${st.rooms}개`, 12.5, { w: 500, op: .75 }); }).join('') + foot(`올해 만난 이야기 ${Object.keys(S.stories).length}개`));
+      + T(130 + (k ? 0 : 8), y - 2, (nm.length > 10 ? nm.slice(0, 10) + '…' : nm), k ? 17 : 20, { f: k ? '#FFF6FA' : '#FFB3CF' }) + T(130 + (k ? 0 : 8), y + 20, `${fmt(v)}턴 · 방 ${st.rooms}개`, 12.5, { w: 500, op: .75 }); }).join('') + foot('분기 방도 포함이라 과하게 많이 나올 수 있어요'));
   const pk = S.hours.indexOf(Math.max(...S.hours)), arc = S.hours.map((v, h) => { const mx = Math.max(...S.hours) || 1, a0 = (h / 24) * Math.PI * 2 - Math.PI / 2, a1 = ((h + 1) / 24) * Math.PI * 2 - Math.PI / 2, R1 = 64, R2 = 64 + 34 * v / mx, cx = 180, cy = 170;
     return `<path d="M${cx + R1 * Math.cos(a0)} ${cy + R1 * Math.sin(a0)} L${cx + R2 * Math.cos(a0)} ${cy + R2 * Math.sin(a0)} A${R2} ${R2} 0 0 1 ${cx + R2 * Math.cos(a1)} ${cy + R2 * Math.sin(a1)} L${cx + R1 * Math.cos(a1)} ${cy + R1 * Math.sin(a1)} Z" fill="${h >= 2 && h < 5 ? '#FFB3CF' : h === pk ? '#C9B6FF' : '#3A2645'}"/>`; }).join('');
   const hl = h => h === 0 ? '자정' : h === 12 ? '낮 12시' : (h < 6 ? '새벽 ' : h < 12 ? '오전 ' : h < 18 ? '오후 ' : '밤 ') + (h % 12) + '시';
