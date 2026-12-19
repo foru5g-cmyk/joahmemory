@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.1.16
+// @version      6.1.17
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4092,7 +4092,7 @@ const UI_PALS = [['', '기본'], ['dawn', '하얀'], ['sea', '밤바다'], ['oce
 getValue('uiPal', '').then(v => { uiPal = UI_PALS.some(x => x[0] === v) ? v : ''; if (uiPal) host.dataset.pal = uiPal; }).catch(() => {});
 setTimeout(() => { maskLoad().catch(e => logErr('이름 가리기', e.message)); themeLoad().catch(e => logErr('테마', e.message)); }, 0);
 { let saved = null; const vp = () => document.querySelector('meta[name="viewport"]');
-root.addEventListener('focusin', e => { keyShow(e); if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || /^(color|checkbox|radio|range|file)$/.test(e.target.type) || saved !== null) return; let m = vp(); if (!m) { m = document.createElement('meta'); m.name = 'viewport'; m.dataset.memoNote = '1'; document.head.appendChild(m); }
+root.addEventListener('focusin', e => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || /^(color|checkbox|radio|range|file)$/.test(e.target.type) || saved !== null) return; let m = vp(); if (!m) { m = document.createElement('meta'); m.name = 'viewport'; m.dataset.memoNote = '1'; document.head.appendChild(m); }
 saved = m.getAttribute('content') || ''; m.setAttribute('content', (saved ? saved.replace(/,?\s*maximum-scale\s*=\s*[^,]*/i, '') + ', ' : 'width=device-width, initial-scale=1, ') + 'maximum-scale=1'); });
 root.addEventListener('focusout', () => setTimeout(() => { const a = root.activeElement; if (saved === null || /^(INPUT|TEXTAREA|SELECT)$/.test(a?.tagName || '')) return; const m = vp(); if (m) { if (m.dataset.memoNote) m.remove(); else m.setAttribute('content', saved); } saved = null; }, 0)); }
 root.innerHTML = `
@@ -6886,7 +6886,7 @@ nav.top [aria-current="page"]{font-weight:700}
 .cst circle:not(.bg):nth-of-type(odd){animation:tw 2.6s ease-in-out .4s 3}
 @keyframes tw{50%{opacity:.25}}
 @keyframes shoot{0%{opacity:0;transform:rotate(-28deg) translateX(60px)}20%{opacity:.9}100%{opacity:0;transform:rotate(-28deg) translateX(-170px)}}
-@keyframes jfade{from{opacity:0}}
+
 @keyframes jup{from{opacity:0;transform:translateY(14px)}}
 @media(prefers-reduced-motion:no-preference){.shoot{animation:shoot 1.1s ease-out .5s 1 both}.palpop{animation:jup .2s ease-out 1}}
 @media(prefers-reduced-motion:reduce){.cst circle{animation:none!important}}
@@ -6936,8 +6936,6 @@ nav.top [aria-current="page"]{font-weight:700}
 .pl-card .pcard small{display:block;font-size:13px;line-height:1.4;color:var(--graphite)}
 .pl-card .pcard>svg{display:none}
 :host{--r-card:20px;--r-in:14px;--r-pop:20px;--pad:16px;--fs-h:16px;--fs-b:14.5px;--fs-s:13px;--fs-xs:12px;--tap:44px;--ease:.2s ease-out}
-.tabin>:not(header){animation:jfade var(--ease) 1}
-@media(prefers-reduced-motion:no-preference){.rbox,.fx-sheet-in{animation:jup var(--ease) 1}}
 @media(prefers-reduced-motion:reduce){.tabin>*,.rbox,.shoot{animation:none!important}}
 :is(button,label.btn,summary,[role=button]):active{opacity:.72}
 button:disabled{opacity:.4}
@@ -7523,7 +7521,6 @@ const ui = sel => root.querySelector(sel);
 const out = name => ui(`[data-out="${name}"]`);
 
 const WIDE = matchMedia('(min-width: 900px)');
-function keyShow(e) { const t = e.target; if (!/^(INPUT|TEXTAREA)$/.test(t.tagName) || /^(checkbox|radio|file|range)$/.test(t.type)) return; setTimeout(fitScreen, 0); setTimeout(() => { if (root.activeElement === t) t.scrollIntoView({ block: 'center' }); }, 320); }
 function fitScreen() {
 const s = ui('.screen'), vv = window.visualViewport;
 if (WIDE.matches) { s.style.height = s.style.top = ''; return; }
