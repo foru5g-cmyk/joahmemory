@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.304
+// @version      6.0.305
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -23,6 +23,7 @@
 // @connect      api.anthropic.com
 // @connect      aiplatform.googleapis.com
 // @connect      api.openai.com
+// @connect      openrouter.ai
 // @connect      auth.openai.com
 // @connect      firebasevertexai.googleapis.com
 // @connect      content-firebaseappcheck.googleapis.com
@@ -46,7 +47,7 @@ const V3_RE = /\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE v3[^\n]*\n[\s\S]*?\
 const MORE_RE = /\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE_MORE[^\n]*\n[\s\S]*?\n[ \t]*MEMO_NOTE_MORE_END(?:"\)|"|-->)/g;
 const STY_RE = /\n*\[ \]\(# "MEMO_STY [^"\n]*"\)/g;
 const BDC_RE = /\n*```\n(?:📱|🌙|💭) [\s\S]*?\n```/g;
-const DOC_RE = /\n*\[ ?\]\(#\s*"MEMO_DOC [^"\n]*"\)|\n*\[ ?\]\(#\s*['"‘’“”]조아닥 확인[^\n]{0,400}?['"‘’“”]\)|\n*\[조아닥 확인[^\]\n]{0,400}\]/g; // 조아닥 숨은 처방·확인 줄
+const DOC_RE = /\n*\[ ?\]\(#\s*"MEMO_DOC [^"\n]*"\)|\n*\[ ?\]\(#\s*['"‘’“”]조아닥 확인[^\n]{0,400}?['"‘’“”]\)|\n*\[조아닥 확인[^\]\n]{0,400}\]/g;
 const stripBlocks = t => String(t || '').replace(DOC_RE, '').replace(STY_RE, '').replace(MORE_RE, '').replace(V3_RE, '').replace(V2_RE, '').replace(V1_RE, '').replace(/\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE v3[\s\S]*$/, '');
 const EXT_BLOCK_RE = /(?:\\|\?)?(?:<|&lt;)!--(RP_CONTEXT_MANAGER|W\x49SH_SESSION_SETUP)_START\b[\s\S]*?\1_END--(?:>|&gt;)/gi;
 const EXT_BLOCK_CUT = /(?:\\|\?)?(?:<|&lt;)!--(?:RP_CONTEXT_MANAGER|W\x49SH_SESSION_SETUP)_START\b[\s\S]*$/i;
@@ -59,15 +60,15 @@ return { of: get('of'), at: get('at'), memory: rgBack(lines.slice(1, -1).map(l =
 
 const DEFAULT_MODEL = 'gemini-4-hydrogen';
 const MODELS = [
-['Gemini', [['gemini-4-argon', '4 Argon'], ['gemini-4-carbon', '4 Carbon'], ['gemini-4-neon', '4 Neon'], ['gemini-4-hydrogen', '4 Hydrogen (기본)'], ['gemini-3.5-flash', '3.5 Flash'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash'], ['gemini-3.6-flash', '3.6 Flash'],
+['Gemini', [['gemini-4-carbon', '4 Carbon'], ['gemini-4-neon', '4 Neon'], ['gemini-4-hydrogen', '4 Hydrogen (기본)'], ['gemini-helium', 'Helium'], ['gemini-3.5-flash', '3.5 Flash'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash'], ['gemini-3.6-flash', '3.6 Flash'],
 ['gemini-3.5-flash-lite', '3.5 Flash-Lite'], ['gemini-3.1-flash-lite', '3.1 Flash-Lite'], ['gemini-3.1-pro-preview', '3.1 Pro']]],
-['Claude', [['claude-fable-5-1', 'Fable 5.1 (가장 똑똑함)'], ['claude-opus-5-5', 'Opus 5.5'], ['claude-opus-5', 'Opus 5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-sonnet-5', 'Sonnet 5'], ['claude-haiku-5-5', 'Haiku 5.5 (가장 쌈)'], ['claude-haiku-4-5', 'Haiku 4.5']]],
+['Claude', [['claude-fable-5-2', 'Fable 5.2 (가장 똑똑함)'], ['claude-opus-5-5', 'Opus 5.5'], ['claude-opus-5', 'Opus 5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-sonnet-5', 'Sonnet 5'], ['claude-haiku-5-5', 'Haiku 5.5 (가장 쌈)'], ['claude-haiku-4-5', 'Haiku 4.5']]],
 ];
-MODELS.push(['Vertex', MODELS[0][1].map(([id, l]) => ['vertex:' + id, l])], ['Firebase', MODELS[0][1].map(([id, l]) => ['firebase:' + id, l])], ['OpenAI', [['gpt-5', 'GPT-5'], ['gpt-5-mini', 'GPT-5 mini'], ['gpt-4.1', 'GPT-4.1']]], ['ChatGPT', [['chatgpt:gpt-6.1-sol', 'GPT-6.1 Sol']]]);
+MODELS.push(['Vertex', MODELS[0][1].map(([id, l]) => ['vertex:' + id, l])], ['Firebase', MODELS[0][1].map(([id, l]) => ['firebase:' + id, l])], ['OpenRouter', [['openrouter:anthropic/claude-sonnet-5.5', 'Claude Sonnet 5.5'], ['openrouter:anthropic/claude-haiku-5.5', 'Claude Haiku 5.5'], ['openrouter:google/gemini-4-hydrogen', 'Gemini 4 Hydrogen'], ['openrouter:google/gemini-helium', 'Gemini Helium'], ['openrouter:deepseek/deepseek-v4.1-flash', 'DeepSeek V4.1 Flash'], ['openrouter:x-ai/grok-4.7', 'Grok 4.7']]], ['ChatGPT', [['chatgpt:gpt-6.1-sol', 'GPT-6.1 Sol']]]);
 const MODEL_IDS = MODELS.flatMap(([, list]) => list.map(([id]) => id));
 const isClaude = model => /^claude-/.test(model);
-const provOf = m => isClaude(m) ? 'claude' : /^chatgpt:/.test(m) ? 'chatgpt' : /^vertex:/.test(m) ? 'vertex' : /^firebase:/.test(m) ? 'firebase' : /^(gpt-|o\d|chatgpt-)/.test(m) ? 'openai' : 'gemini';
-const KEYS = { gemini: ['apiKey', 'Gemini 키', 'AIza…'], claude: ['claudeKey', 'Claude 키', 'sk-ant-…'], vertex: ['vertexKey', 'Vertex 키', 'AQ.… · 구글 클라우드 API 키'], firebase: ['firebaseKey', 'Firebase 키', 'AIza… · 웹 API 키'], openai: ['openaiKey', 'OpenAI 키', 'sk-…'], chatgpt: ['chatgptAuth', 'ChatGPT 로그인', ''] };
+const provOf = m => /^openrouter:/.test(m) ? 'openrouter' : isClaude(m) ? 'claude' : /^chatgpt:/.test(m) ? 'chatgpt' : /^vertex:/.test(m) ? 'vertex' : /^firebase:/.test(m) ? 'firebase' : /^(gpt-|o\d|chatgpt-)/.test(m) ? 'openai' : 'gemini';
+const KEYS = { gemini: ['apiKey', 'Gemini 키', 'AIza…'], claude: ['claudeKey', 'Claude 키', 'sk-ant-…'], vertex: ['vertexKey', 'Vertex 키', 'AQ.… · 구글 클라우드 API 키'], firebase: ['firebaseKey', 'Firebase 키', 'AIza… · 웹 API 키'], openai: ['openaiKey', 'OpenAI 키', 'sk-…'], openrouter: ['openrouterKey', 'OpenRouter 키', 'sk-or-…'], chatgpt: ['chatgptAuth', 'ChatGPT 로그인', ''] };
 const keyOf = m => KEYS[provOf(m)][0];
 const OPTIONAL = [['소지품', 'secItems', '중요한 물건의 상태와 내력'], ['장소·조직', 'secPlaces', '다시 찾을 장소와 조직']];
 let secOff = new Set();
@@ -236,7 +237,6 @@ const tick = setInterval(() => { const idle = (len || idle0) && Date.now() - las
 let hid = document.hidden; const vis = () => { if (document.hidden) hid = true; }; document.addEventListener('visibilitychange', vis);
 let done = false; const resolve = v => { done = true; clearInterval(tick); document.removeEventListener('visibilitychange', vis); res0(v); }, reject = e => { done = true; clearInterval(tick); document.removeEventListener('visibilitychange', vis); rej0(e); };
 const secs = () => Math.round((Date.now() - t0) / 1000) + '초', goog = /^https:\/\/[a-z0-9.-]*googleapis\.com\//.test(url);
-// 페이지가 직접 보내는 길(확장 프로그램을 안 거침) · 받은 글이 하나도 없이 실패하면 fail로 넘김
 let pac = null;
 const viaPage = (why, fail) => (async () => { netIn++; netLast = Date.now(); const ac = pac = new AbortController(); let stop = 0; const arm = () => { stop = setTimeout(() => { if (Date.now() - last > quiet) ac.abort(); else arm(); }, 5000); }; arm(); last = Date.now(); let text = '';
 try { const rr = await pureFetch()(url, { method, signal: ac.signal, cache: 'no-store', headers: { 'Content-Type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -244,7 +244,6 @@ const rd = rr.body?.getReader?.(), dec = new TextDecoder(); if (rd) for (;;) { c
 if (!fetchSaid.includes(new URL(url).host)) { fetchSaid += ' ' + new URL(url).host; logErr('연동', why + ' · ' + new URL(url).host); }
 if (rr.ok) resolve(text); else { let msg = ''; try { const j = JSON.parse(text); msg = (Array.isArray(j) ? j[0] : j)?.error?.message || ''; } catch (_) {} reject(new Error(`HTTP ${rr.status}${msg ? ' · ' + msg : ''}`)); } }
 catch (e) { if (!done) fail(e); } finally { clearTimeout(stop); netIn = Math.max(0, netIn - 1); netLast = Date.now(); } })();
-// 확장 프로그램이 대신 보내는 길 · paged = 페이지 길을 이미 해 봄
 const viaGm = paged => { h = gmRequest({ method, url, timeout, headers: { 'Content-Type': 'application/json', ...headers }, data: body === undefined ? undefined : JSON.stringify(body),
 onprogress: r => { const n = (r?.responseText || '').length; if (n > len) { len = n; last = Date.now(); } try { onProgress?.(r?.responseText || ''); } catch (_) {} },
 onload: r => { if (r.status >= 200 && r.status < 300) return resolve(r.responseText || '');
@@ -253,7 +252,6 @@ reject(new Error(`HTTP ${r.status}${msg ? ' · ' + msg : ''}`)); },
 ontimeout: () => reject(new Error('응답 시간이 초과됐어요.')), onerror: r => { const err = new Error('네트워크 요청에 실패했어요.' + (r?.error || r?.statusText ? ' (' + String(r.error || r.statusText).slice(0, 80) + ')' : '') + netHost(url) + ' · ' + secs() + ' 만에 끊김' + (len ? ` · 받던 중(${len.toLocaleString()}자)` : '') + (paged ? ' · 페이지 길도 안 됨' : goog && !len && !pureFetch() ? ' · 페이지 길 없음' : ''));
 if (paged || len || !goog || !pureFetch()) { netDown(url); return reject(err); }
 viaPage('확장 프로그램 길이 끊겨서 브라우저 길로 다시 보냄', () => { netDown(url); err.message += ' · 다른 길로 다시 보낸 것도 ' + secs() + '에 끊김'; reject(err); }); }, onabort: () => reject(new Error('요청이 끊겼어요.')) }); };
-// 아이폰: 확장 프로그램 길은 오래 기다리면 아이폰이 끊어서(30~80초) 구글은 페이지 길부터 · 막히면(받은 글 없이) 확장 프로그램 길로
 if ((goog || /^https:\/\/api\.(anthropic|openai)\.com\//.test(url)) && /iPhone|iPad|iPod/.test(navigator.userAgent) && pureFetch()) viaPage('아이폰이라 페이지 길로 보냄', e => { if (len) { netDown(url); return reject(new Error('네트워크 요청에 실패했어요.' + netHost(url) + ' · 페이지 길 · ' + secs() + ' 만에 끊김 · 받던 중(' + len.toLocaleString() + '자)')); } logErr('연동', '아이폰 페이지 길이 막혀서 확장 프로그램 길로 · ' + (e?.message || e) + ' · ' + secs()); viaGm(true); });
 else viaGm(false);
 });
@@ -3129,7 +3127,7 @@ const cutError = () => Object.assign(new Error('정리 결과가 너무 길어�
 const sseLines = function* (raw) { for (const line of raw.split('\n')) if (line.startsWith('data:')) { let j; try { j = JSON.parse(line.slice(5)); } catch (_) { continue; } yield j; } };
 const cutBy = t => t.length < 8000 ? thinkCut(t) : Object.assign(cutError(), { partial: t });
 const thinkCut = partial => Object.assign(new Error('AI가 생각하느라 답 한도를 다 써서 정리 글을 못 냈어요. 위 열쇠 › AI 생각을 "적게"로 바꾸거나 다른 모델로 해 주세요. (턴을 줄여도 똑같아서 다시 보내지 않았어요)'), { cut: true, think: true, partial });
-const askAny = (model, system, input, json = false, think = '', plain = false) => ({ claude: askClaude, openai: askOpenAI, chatgpt: askChatGPT }[provOf(model)] || askGemini)(model, system, input, json, think, plain);
+const askAny = (model, system, input, json = false, think = '', plain = false) => ({ claude: askClaude, openai: askOpenAI, openrouter: askOpenAI, chatgpt: askChatGPT }[provOf(model)] || askGemini)(model, system, input, json, think, plain);
 let fbCheck = { t: '', exp: 0 };
 async function fbHeaders(key, proj) {
 const h = { 'x-goog-api-key': key }, app = String(await getValue('firebaseAppId', '')).replace(/[^\w:.-]/g, ''), dbg = String(await getValue('firebaseDebugToken', '')).replace(/[^0-9a-f-]/gi, '');
@@ -3214,21 +3212,23 @@ return { text: text.trim(), inTok, outTok, cached };
 }
 
 async function askOpenAI(model, system, input, json = false, think = '') {
-const key = String(await getValue('openaiKey', '')).trim();
-if (!key) throw new Error('위 열쇠에서 OpenAI API 키를 먼저 넣어 주세요.');
-const re = think && /^(gpt-5|o\d)/.test(model) ? { reasoning_effort: think } : {};
-const ask = r => requestRaw('POST', 'https://api.openai.com/v1/chat/completions', {
+const orr = /^openrouter:/.test(model), who = orr ? 'OpenRouter' : 'OpenAI'; if (orr) model = model.slice(11);
+const key = String(await getValue(orr ? 'openrouterKey' : 'openaiKey', '')).trim();
+if (!key) throw new Error(`위 열쇠에서 ${who} API 키를 먼저 넣어 주세요.`);
+const re = orr ? { max_tokens: 32000, ...(json ? { response_format: { type: 'json_object' } } : {}) } : think && /^(gpt-5|o\d)/.test(model) ? { reasoning_effort: think } : {};
+if (orr) json = false;
+const ask = r => requestRaw('POST', orr ? 'https://openrouter.ai/api/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions', {
 timeout: 3600000, onProgress: raw => updateProg(raw), headers: { Authorization: 'Bearer ' + key },
 body: { model, stream: true, stream_options: { include_usage: true }, messages: [{ role: 'system', content: system }, { role: 'user', content: input }], ...(json ? { response_format: { type: 'json_object' } } : {}), ...r } });
-const raw = await ask(re).catch(e => re.reasoning_effort && /HTTP 400\b/.test(String(e?.message)) ? ask({}) : Promise.reject(e));
+const raw = await ask(re).catch(e => (re.reasoning_effort || re.response_format || re.max_tokens) && /HTTP 400\b/.test(String(e?.message)) ? ask({}) : Promise.reject(e));
 let text = '', finish = '', u = {};
 for (const j of sseLines(raw)) {
-if (j.error) throw new Error('OpenAI 오류 · ' + (j.error.message || '알 수 없음'));
+if (j.error) throw new Error(who + ' 오류 · ' + (j.error.message || '알 수 없음'));
 const c = j.choices?.[0]; if (c?.delta?.content) text += c.delta.content; if (c?.finish_reason) finish = c.finish_reason;
 if (j.usage) u = j.usage;
 }
 if (finish === 'length') throw cutBy(text.trim());
-if (finish === 'content_filter') throw new Error('OpenAI 필터가 막았어요. 정리할 턴 범위를 줄이거나 다른 모델로 해 주세요.');
+if (finish === 'content_filter') throw new Error(who + ' 필터가 막았어요. 정리할 턴 범위를 줄이거나 다른 모델로 해 주세요.');
 if (!finish) throw new Error('AI 답이 끝까지 오지 않았어요(연결이 끊겼어요). 다시 해 주세요.');
 return { text: text.trim(), inTok: Number(u.prompt_tokens) || 0, outTok: Number(u.completion_tokens) || 0, cached: Number(u.prompt_tokens_details?.cached_tokens) || 0 };
 }
@@ -3341,15 +3341,18 @@ return { text: text.trim(), inTok: Number(u.input_tokens) || 0, outTok: Number(u
 }
 
 function priceOf(model, inTok = 0) {
-const m = String(model).replace(/^(vertex|firebase):/, '');
+const m = String(model).replace(/^(vertex|firebase):/, '').replace(/^openrouter:[^/]+\//, '').replace(/^(claude-[a-z]+-\d+)\.(\d+)$/, '$1-$2');
+if (m === 'deepseek-v4.1-flash') return [0.05, 0.48];
+if (m === 'grok-4.7') return [2, 6];
 if (/^gemini-3\.[678]-flash$/.test(m)) return Date.now() < Date.UTC(2027, 0, 1) ? [0.75, 3.75] : [1.5, 7.5];
 if (m === 'gemini-4-argon' || m === 'gemini-4-carbon') return Date.now() < Date.UTC(2026, 11, 1) ? [2, 10] : [4, 20];
 if (m === 'gemini-4-neon') return [3, 15];
-if (m === 'gemini-4-hydrogen') return [1.5, 7.5];
+if (m === 'gemini-4-hydrogen' || m === 'gemini-helium') return [1.5, 7.5];
 if (m === 'gemini-3.5-flash') return [1.5, 9];
 if (m === 'gemini-3.5-flash-lite') return [0.3, 2.5];
 if (m === 'gemini-3.1-flash-lite') return [0.25, 1.5];
 if (/^gemini-3\.1-pro/.test(m)) return [2, 12];
+if (/^claude-(fable|mythos)-5-2/.test(m)) return [8, 40];
 if (/^claude-(fable|mythos)-5/.test(m)) return [10, 50];
 if (m === 'claude-opus-5-5') return [4, 20];
 if (/^claude-opus-(5|4-[678])$/.test(m)) return [5, 25];
@@ -4805,13 +4808,13 @@ if (busyNow) toast('정리하는 중이라 아직 저장 못 했어요 · 끝나
 const ok = !busyNow && !!chatId && await fxSaveFirst(chatId, text); if (ok != null && !busyNow && chatId) await refresh();
 nav.view = null; nav.tab = 'fixed'; render(); return ok === true;
 }
-document.addEventListener('joadoc:keyask', async () => { // 조아닥 「조아메모리 키 가져오기」 · 확인을 눌러야만 줌
+document.addEventListener('joadoc:keyask', async () => {
   const reply = o => document.dispatchEvent(new CustomEvent('joamemory:keys', { detail: JSON.stringify(o) }));
   if (!window.confirm('조아닥에 조아메모리 AI 키를 줄까요?\n(조아닥은 키를 이 브라우저 크랙 페이지 저장소에 둬요)')) return reply({ no: 1 });
   const g = async k => String(await getValue(k, '') || '').trim();
   reply({ gemini: await g('apiKey'), vertex: await g('vertexKey'), claude: await g('claudeKey'), openai: await g('openaiKey'), firebase: { key: await g('firebaseKey'), proj: await g('firebaseProject'), app: await g('firebaseAppId'), dbg: await g('firebaseDebugToken') } });
 });
-let joadocGptOk = null; // 조아닥이 조아메모리 ChatGPT 구독 로그인으로 진단 · 처음 한 번 묻고 기억
+let joadocGptOk = null;
 document.addEventListener('joadoc:gptask', async e => {
   let d; try { d = JSON.parse(e.detail); } catch (_) { return; }
   const reply = o => document.dispatchEvent(new CustomEvent('joamemory:gptans', { detail: JSON.stringify({ id: d.id, ...o }) }));
@@ -4823,21 +4826,21 @@ document.addEventListener('joadoc:gptask', async e => {
     reply({ text: (await askChatGPT(m, String(d.system || ''), String(d.input || ''), true)).text });
   } catch (x) { reply({ err: String(x?.message || x).slice(0, 200) }); }
 });
-document.addEventListener('joadoc:rename', async e => { // 조아닥 「조아 노트 고치기」 · 캐릭터 AI가 제작자 프롬으로 확인한 이름만 옴 · 확인을 눌러야만 고침 · 고정 설정은 안 건드림
+document.addEventListener('joadoc:rename', async e => {
   let d; try { d = JSON.parse(e.detail); } catch (_) { return; }
   const reply = o => document.dispatchEvent(new CustomEvent('joamemory:renamed', { detail: JSON.stringify(o) }));
   const from = String(d?.from || '').trim().slice(0, 30), to = String(d?.to || '').trim().slice(0, 30), chatId = chatIdFromPath(), n = snapshot?.note;
-  if (from.length < 2 || to.length < 2 || from === to || to.includes(from) || !chatId) return reply({ ok: false }); // 맞는 이름의 일부(줄여 부른 이름)는 틀린 게 아님
+  if (from.length < 2 || to.length < 2 || from === to || to.includes(from) || !chatId) return reply({ ok: false });
   if (!n || loading || busyNow) return reply({ ok: false, wait: true });
-  if (n.sel && !(fullNote && fullNote.upto === n.upto)) return reply({ ok: false, part: true }); // 이 기기에 전체 기억이 없으면 안 고침
-  const cntOf = t => String(t).split(to).reduce((a, x) => a + x.split(from).length - 1, 0); // 이미 맞게 적힌 곳은 안 셈
-  const fc = to.charCodeAt(to.length - 1), bat = fc >= 0xAC00 && fc <= 0xD7A3 ? (fc - 0xAC00) % 28 : -1; // 새 이름 끝 글자 받침(한글 아니면 -1 · 조사 안 건드림)
-  const josa = j => bat < 0 ? j : { 은: 1, 는: 1 }[j] ? (bat ? '은' : '는') : { 이: 1, 가: 1 }[j] ? (bat ? '이' : '가') : { 을: 1, 를: 1 }[j] ? (bat ? '을' : '를') : { 과: 1, 와: 1 }[j] ? (bat ? '과' : '와') : (bat && bat !== 8 ? '으로' : '로'); // 밀러는 → 밴슨은
+  if (n.sel && !(fullNote && fullNote.upto === n.upto)) return reply({ ok: false, part: true });
+  const cntOf = t => String(t).split(to).reduce((a, x) => a + x.split(from).length - 1, 0);
+  const fc = to.charCodeAt(to.length - 1), bat = fc >= 0xAC00 && fc <= 0xD7A3 ? (fc - 0xAC00) % 28 : -1;
+  const josa = j => bat < 0 ? j : { 은: 1, 는: 1 }[j] ? (bat ? '은' : '는') : { 이: 1, 가: 1 }[j] ? (bat ? '이' : '가') : { 을: 1, 를: 1 }[j] ? (bat ? '을' : '를') : { 과: 1, 와: 1 }[j] ? (bat ? '과' : '와') : (bat && bat !== 8 ? '으로' : '로');
   const fromRe = new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:(으로|은|는|이|가|을|를|과|와|로)(?=[\\s.,!?…~·"”」』)\\]]|$))?', 'g');
-  const swap = t => String(t).split(to).map(x => x.replace(fromRe, (m, j) => to + (j ? josa(j) : ''))).join(to); // 이미 맞게 적힌 곳은 그대로 · 이름 바로 뒤 조사만 받침에 맞춤
+  const swap = t => String(t).split(to).map(x => x.replace(fromRe, (m, j) => to + (j ? josa(j) : ''))).join(to);
   const list = splitSections(noteMemory()), hit = list.filter(s => s.key !== FIXED && cntOf(s.body)), cnt = hit.reduce((a, s) => a + cntOf(s.body), 0);
   if (!cnt) return reply({ ok: true, n: 0 });
-  const peekAt = hit.flatMap(s => { const b = String(s.body), out = []; let i = -1; while ((i = b.indexOf(from, i + 1)) >= 0 && out.length < 3) out.push('· ' + (i > 10 ? '…' : '') + b.slice(Math.max(0, i - 10), i + from.length + 10).replace(/\s+/g, ' ') + '…'); return out; }).slice(0, 3); // 어디가 바뀌는지 앞뒤 글과 함께(다른 낱말 속 글자인지 눈으로 보게)
+  const peekAt = hit.flatMap(s => { const b = String(s.body), out = []; let i = -1; while ((i = b.indexOf(from, i + 1)) >= 0 && out.length < 3) out.push('· ' + (i > 10 ? '…' : '') + b.slice(Math.max(0, i - 10), i + from.length + 10).replace(/\s+/g, ' ') + '…'); return out; }).slice(0, 3);
   if (!window.confirm(`조아닥이 제작자 프롬으로 확인했어요.\n\n「${from}」 → 「${to}」\n${cnt}곳 · ${hit.map(s => s.key).join(' · ')}\n\n${peekAt.join('\n')}${cnt > peekAt.length ? `\n· 그 밖에 ${cnt - peekAt.length}곳` : ''}\n\n고정 설정은 그대로 둬요. 고칠까요?`)) return reply({ ok: false, no: true });
   busyOn(); render();
   try {
@@ -4878,12 +4881,12 @@ document.addEventListener('joadoc:habit', async e => {
   } catch (x) { reply({ ok: false, err: String(x?.message || x).slice(0, 100) }); toast('버릇 빼기 실패 · ' + String(x?.message || x).slice(0, 80), 'err'); }
   finally { busyOff(); await refresh(); render(); }
 });
-document.addEventListener('joadoc:fix', async e => { // 조아닥 「조아 고정 설정에 넣기」
+document.addEventListener('joadoc:fix', async e => {
   let d; try { d = JSON.parse(e.detail); } catch (_) { return; }
   const reply = o => document.dispatchEvent(new CustomEvent('joamemory:fixed', { detail: JSON.stringify(o) }));
   const title = String(d?.title || '').replace(/\s+/g, ' ').trim().slice(0, 40), text = String(d?.text || '').trim().slice(0, 1500);
   if (!title || !text || !chatIdFromPath()) return reply({ ok: false });
-  if (!snapshot || loading || busyNow) return reply({ ok: false, wait: true }); // 이 방을 아직 못 읽었으면 안 씀(고정 설정 덮어쓰기 막음)
+  if (!snapshot || loading || busyNow) return reply({ ok: false, wait: true });
   const items = fixItems(editBody(FIXED)), key = it => it.cat + '|' + it.title.replace(/\s+/g, ''), it = { cat: '지침', title, text }, i = items.findIndex(x => key(x) === key(it));
   if (i >= 0 && items[i].text.trim() === fixClean(text)) return reply({ ok: true, dup: true });
   if (i >= 0) items[i] = { ...items[i], text }; else items.push(it);
@@ -5151,13 +5154,13 @@ async function modStart(id, code) { const t = String(code).match(/^\/\/ joa-mod 
 async function modGet(id, quiet = false) { if (modBusy) return; modBusy = id; if (!quiet && isOpen()) render();
 try { const c = await modFetch(id + '.js'); await modStart(id, c); await setValue('xcode:' + id, c); const ids = await modIds(); if (!ids.includes(id)) { ids.push(id); await setValue('mods', JSON.stringify(ids)); } delete modErr[id]; if (!quiet) toast((MODS[id].name || id) + ' 모드를 받았어요', 'ok', 3000); }
 catch (e) { modErr[id] = e.message; logErr('모드', id + ' 받기 실패 · ' + e.message); if (!quiet) toast('받기 실패 · ' + e.message, 'err', 4500); } finally { modBusy = ''; if (isOpen()) render(); } }
-async function modDrop(id) { if (!confirm('이 모드를 지울까요?\n\n· 방마다 남긴 기록은 그대로 남아요\n· 다시 받으면 이어서 써요')) return; await setValue('xcode:' + id, ''); await setValue('mods', JSON.stringify((await modIds()).filter(x => x !== id))); delete MODS[id]; modDropAt = Date.now(); if (nav.modeSub === id) nav.modeSub = 'market'; toast('지웠어요', 'ok', 2500); render(); }
+async function modDrop(id) { if (!confirm('이 모드를 지울까요?')) return; const wipe = confirm('남긴 기록도 같이 지울까요?\n\n· 확인 = 기록까지 다 지워요 (되돌릴 수 없어요)\n· 취소 = 기록은 남겨요 · 다시 받으면 이어서 써요'); if (wipe) { const ps = ['x' + id, ...(MODS[id]?.keys || [])]; for (const k of await listKeys()) if (ps.some(p => k === p || k.startsWith(p + ':'))) await setValue(k, ''); } await setValue('xcode:' + id, ''); await setValue('mods', JSON.stringify((await modIds()).filter(x => x !== id))); delete MODS[id]; modDropAt = Date.now(); if (nav.modeSub === id) nav.modeSub = 'market'; toast(wipe ? '기록까지 지웠어요' : '지웠어요', 'ok', 2500); render(); }
 function marketHtml() {
 if (!modList) { modListGet().then(() => { if (isOpen()) render(); }); return '<div class="pg"><div class="pg-card"><small>모드 목록을 받는 중…</small></div></div>'; }
 const rows = modList.filter(m => m && /^\w+$/.test(m.id)).map(m => { const on = !!MODS[m.id], busy = modBusy === m.id, err = modErr[m.id], up = on && m.v && m.v !== MODS[m.id].v;
 return modeCard({ ic: esc(m.ic || '🧩'), title: esc(m.name || m.id), sub: esc(m.desc || '') + ' · 약 ' + (Number(m.kb) || 0) + 'KB' + (on ? ' · 받음' : '') + (err ? ' · ⚠ ' + esc(err) : ''),
 body: '<div class="pg-chips">' + (on ? '<button class="btn" data-act="modesub" data-arg="' + m.id + '">열기</button>' + (up ? '<button class="btn" data-act="modget" data-arg="' + m.id + '">새 판 받기</button>' : '') + '<button class="btn ghost" data-act="moddrop" data-arg="' + m.id + '">지우기</button>' : '<button class="btn pri" data-act="modget" data-arg="' + m.id + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '받는 중…' : '받기') + '</button>') + '</div>' }); }).join('');
-return '<div class="pg">' + (rows || '<div class="pg-card"><small>' + (modErr.list ? '목록을 못 받았어요 · ' + esc(modErr.list) : '아직 모드가 없어요') + '</small></div>') + '<p class="muted" style="font-size:12px;margin:8px 4px">받은 모드는 이 기기에만 켜져요 · 지워도 방마다 남긴 기록은 그대로예요 · 기록은 백업·드라이브에 같이 들어가요</p></div>'; }
+return '<div class="pg">' + (rows || '<div class="pg-card"><small>' + (modErr.list ? '목록을 못 받았어요 · ' + esc(modErr.list) : '아직 모드가 없어요') + '</small></div>') + '<p class="muted" style="font-size:12px;margin:8px 4px">받은 모드는 이 기기에만 켜져요 · 지울 때 기록까지 지울지 골라요 · 기록은 백업·드라이브에 같이 들어가요</p></div>'; }
 setTimeout(async () => { const ids = await modIds(); if (!ids.length) return; for (const id of ids) { const c = String(await getValue('xcode:' + id, '') || ''); try { if (!c) throw new Error('받은 코드가 없어요'); await modStart(id, c); } catch (e) { modErr[id] = e.message; logErr('모드', id + ' 켜기 실패 · ' + e.message); } }
 try { if (isOpen()) render(); } catch (_) {} const L = await modListGet(); for (const m of L) if (MODS[m.id] && m.v && m.v !== MODS[m.id].v) await modGet(m.id, true); }, 0);
 async function backupData(light = false) {
@@ -5824,7 +5827,7 @@ const etcOpts = () => { const now = etcModel && provOf(etcModel), on = nav.aiKey
 function aiSheetHtml() {
 const opt = (v, label, cur) => `<option value="${v}"${v === cur ? ' selected' : ''}>${label}</option>`, prov = provOf(curModel), only = p => ` data-prov="${p}"${p.split(' ').includes(prov) ? '' : ' hidden'}`;
 const sw = (act, on, arg = '') => `<input type="checkbox" class="switch" data-act="${act}"${arg ? ` data-arg="${arg}"` : ''}${on ? ' checked' : ''}${busyNow ? ' disabled' : ''}>`;
-const how = { gemini: 'Gemini 키는 Google AI Studio에서 무료로 받을 수 있어요(하루 쓸 수 있는 양 제한 있음).', claude: 'Claude 키는 Claude Console(console.anthropic.com)에서 받아요.', chatgpt: '① 로그인 ② 승인 뒤 안 열리는 화면의 주소를 복사 ③ 칸에 붙이고 완료.', vertex: 'Vertex 키는 구글 클라우드 콘솔 › Vertex AI에서 만든 API 키(express 모드)를 넣어요.', firebase: 'Firebase 콘솔 › 프로젝트 설정에서 프로젝트 ID와 웹 API 키를 넣고, AI Logic을 Vertex AI Gemini API로 켜 두세요(구글 클라우드 크레딧으로 써요). App Check: ① 웹 앱은 하나만 ② [채우기]에 그 앱의 firebaseConfig ③ App Check › 그 앱 ⋮ › 디버그 토큰 관리에서 만든 토큰(저장까지) ④ [연결 테스트].', openai: 'OpenAI 키는 platform.openai.com에서 받아요 · 쓴 돈 계산은 안 돼요.' }[prov];
+const how = { gemini: 'Gemini 키는 Google AI Studio에서 무료로 받을 수 있어요(하루 쓸 수 있는 양 제한 있음).', claude: 'Claude 키는 Claude Console(console.anthropic.com)에서 받아요.', chatgpt: '① 로그인 ② 승인 뒤 안 열리는 화면의 주소를 복사 ③ 칸에 붙이고 완료.', vertex: 'Vertex 키는 구글 클라우드 콘솔 › Vertex AI에서 만든 API 키(express 모드)를 넣어요.', firebase: 'Firebase 콘솔 › 프로젝트 설정에서 프로젝트 ID와 웹 API 키를 넣고, AI Logic을 Vertex AI Gemini API로 켜 두세요(구글 클라우드 크레딧으로 써요). App Check: ① 웹 앱은 하나만 ② [채우기]에 그 앱의 firebaseConfig ③ App Check › 그 앱 ⋮ › 디버그 토큰 관리에서 만든 토큰(저장까지) ④ [연결 테스트].', openai: 'OpenAI 키는 platform.openai.com에서 받아요 · 쓴 돈 계산은 안 돼요.', openrouter: 'OpenRouter 키는 openrouter.ai › Keys에서 받아요(충전해서 씀) · 목록에 있는 모델은 쓴 돈도 계산돼요.' }[prov];
 const tab = nav.aiTab === 'sum' ? 'sum' : 'ai';
 return sheetBox('AI · 정리', SHEET_Q('AI · 정리', [...(how ? [how] : []), '키는 이 브라우저에만 저장돼요.']), `<div class="inj-tabs" style="margin:0 0 12px">${[['ai', 'AI'], ['sum', '정리']].map(([k, l]) => `<button data-act="aitab" data-arg="${k}" aria-pressed="${k === tab}">${l}</button>`).join('')}</div><div class="sb-tabs"><div${tab === 'ai' ? '' : ' inert'}>
       <div class="pseg">${MODELS.map(([g]) => `<button type="button" data-act="prov" data-arg="${g.toLowerCase()}" aria-pressed="${g.toLowerCase() === prov}">${g}</button>`).join('')}</div>
@@ -8190,7 +8193,7 @@ return '<div class="nc open' + (on ? ' editing' : '') + (off ? ' off' : '') + '"
 + (on ? '<p class="nl">' + (NE_TA ? '<textarea class="ne nadd neta" rows="2" spellcheck="false" data-ed="' + esc(key + '¦N') + '" data-orig=""></textarea>' : '<span class="ne nadd" contenteditable="plaintext-only" spellcheck="false" data-ed="' + esc(key + '¦N') + '" data-orig=""></span>') + '</p>' + (sec === '날짜로그' ? '<p class="nl"><button class="btn sm" data-act="nside">⤿ 곁에 있던 사람이 한 일</button></p>' : '') + (sec === '인물' ? '<p class="nl"><button class="btn sm" data-act="nrel" data-arg="' + esc(key) + '"' + dis + '>+ 관계 추가</button></p>' : '') : '') + '</div>' + (sec === SHELF ? '<div class="nc-acts"><button class="nc-del" data-act="ndel" data-arg="' + esc(key) + '">지우기</button></div><p class="nc-note">채팅엔 안 들어가요 · 오른쪽 꺼내기를 누르면 소지품으로 돌아가요</p>' : acts(key, true)) + '</div>';
 }).join('');
 }
-if (secsIn.includes('인물') && (nav.nshow?.open || []).includes('인물')) { const ps = persons(), g = [...new Set([...ps.flatMap(p => p.rels.map(r => r.to)), ...(() => { try { return [...relAll(people()), ...pairs('호칭·말투')].flatMap(r => [r.from, r.to]); } catch (_) { return []; } })()].filter(n => n && !ps.some(p => sameName(p.name, n))))]; /* 관계·마음·호칭에 뜨는 이름 중 인물 카드가 없는 것 */ if (g.length) h += '<div class="nc open"><div class="nc-b"><p class="nl"><b>관계 줄에만 있는 이름</b> · 인물 카드 없이 관계 줄에만 남은 이름이에요(이름 없이 태어난 아이를 「첫째 아들」처럼 적은 것 등) · 지우면 그 이름이 들어간 관계 줄을 다 지워요</p>' + g.map(n => '<p class="nl">' + esc(n) + ' <button class="nc-del" data-act="nghost" data-arg="' + esc(n) + '"' + dis + '>지우기</button></p>').join('') + '</div></div>'; }
+if (secsIn.includes('인물') && (nav.nshow?.open || []).includes('인물')) { const ps = persons(), g = [...new Set([...ps.flatMap(p => p.rels.map(r => r.to)), ...(() => { try { return [...relAll(people()), ...pairs('호칭·말투')].flatMap(r => [r.from, r.to]); } catch (_) { return []; } })()].filter(n => n && !ps.some(p => sameName(p.name, n))))];  if (g.length) h += '<div class="nc open"><div class="nc-b"><p class="nl"><b>관계 줄에만 있는 이름</b> · 인물 카드 없이 관계 줄에만 남은 이름이에요(이름 없이 태어난 아이를 「첫째 아들」처럼 적은 것 등) · 지우면 그 이름이 들어간 관계 줄을 다 지워요</p>' + g.map(n => '<p class="nl">' + esc(n) + ' <button class="nc-del" data-act="nghost" data-arg="' + esc(n) + '"' + dis + '>지우기</button></p>').join('') + '</div></div>'; }
 return h;
 }
 async function eraPut(cid, w) {
@@ -8903,7 +8906,7 @@ const t = (b.log || []).map(x => x.t).join(' '), sx = b.kids?.length ? b.kids.ma
 if (!sx.length && !b.kids?.length) sx.push(...((t.match(/성별을 알게 됨: (\S+)/) || [])[1] || '').split('·').filter(Boolean));
 const many = b.kids?.length || (/세쌍둥이/.test(t + (b.line || '')) ? 3 : /쌍둥이/.test(t + (b.line || '')) ? 2 : 1), nameds = [...ppl].filter(([n, d]) => !used.has(n) && n !== b.who && n !== b.father && (kidOf(d, b.who) || (b.father && kidOf(d, b.father)))).map(([n]) => n).slice(0, b === bs[bs.length - 1] ? 9 : many); nameds.forEach(n => used.add(n)); const named = nameds[0];
 if (nameds.length > 1) return nameds.filter(k => !rel.some(r => [r.from, r.to].includes(k) && [r.from, r.to].includes(b.who))).flatMap(k => [b.who, b.father].filter(Boolean).map(p => ({ from: p, to: k, text: '아기' })));
-const kid = named || b.title.replace(/\s*산모수첩$/, '') + ' ' + (sx.length ? sx.join('·') : '아기'); if (!named && (preg.kidHide || []).includes(kid)) return []; /* 인물 메뉴에서 지운 수첩 아이(이름 없이 태어나 「첫째 아들」로 뜨던 것)는 안 보임 */
+const kid = named || b.title.replace(/\s*산모수첩$/, '') + ' ' + (sx.length ? sx.join('·') : '아기'); if (!named && (preg.kidHide || []).includes(kid)) return [];
 if (rel.some(r => [r.from, r.to].includes(kid) && [r.from, r.to].includes(b.who))) return [];
 if (rel.some(r => [r.from, r.to].includes(b.who) && ![r.from, r.to].includes(b.father) && /(^|[\s·(])(딸|아들|아기|자녀)([\s·)]|$)/.test(r.text))) return [];
 return [b.who, b.father].filter(Boolean).map(p => ({ from: p, to: kid, text: '아기' }));
@@ -9279,7 +9282,7 @@ const addrOf = (a, b) => { const r = sp.find(x => x.from === a && x.to === b); r
 const relRows = others.filter(o => side(name, o)).map((o, i) => { const to = addrOf(name, o);
 const pid = [name, o].sort().join('\u0000'), pk = pairKind(rel, name, o), pick = nav.relPick === pid;
 const pillBtn = relPill(pk, 'margin-left:auto');
-const chips = persons().some(p => sameName(p.name, o)) ? '' : '<p style="margin:2px 0 8px;text-align:right"><button class="linkbtn" data-act="nghost" data-arg="' + esc(o) + '">인물 카드 없는 이름 · 이 이름 관계 줄 지우기</button></p>'; /* 「첫째 아들」처럼 관계 줄에만 남은 이름은 여기서 바로 지움 */
+const chips = persons().some(p => sameName(p.name, o)) ? '' : '<p style="margin:2px 0 8px;text-align:right"><button class="linkbtn" data-act="nghost" data-arg="' + esc(o) + '">인물 카드 없는 이름 · 이 이름 관계 줄 지우기</button></p>';
 return `<div class="pgrp">${fold(`${avB(o)}<b>${esc(o)}</b>${to ? `<small>${esc(`「${to}」`)}</small>` : ''}${pillBtn}`, '', side(name, o), i === 0)}${chips}</div>`; });
 const cat = (emo, t, rows) => rows.length ? `<section class="pcat">${t ? `<h5>${emo ? emo + ' ' : ''}${t}</h5>` : ''}${rows.join('')}</section>` : '';
 const nowT = (snapshot?.note?.turns || 0) + freshTurns(), last = lastSeenMap[name] || 0, gone = rel.some(r => r.from === name && /교류\s*없음/.test(r.text));
@@ -10691,7 +10694,7 @@ if (!carrier && !parked) throw new Error('노트를 붙일 AI 답변을 찾지 �
 if (parked) await park(chatId, memory, draft.uptoId, draft.turns);
 const savedAt = new Date().toISOString(); await memTouch(chatId);
 if (draft.carry?.mode === 'heir' && draft.carry.h?.heir) { let prev = []; try { prev = JSON.parse(String(draft.carry.etc?.store?.lineage || '[]')); } catch (_) {} await setValue('lineage:' + chatId, JSON.stringify([...(Array.isArray(prev) ? prev : []), heirGen(draft.carry)].slice(-20))); await lineageLoad(chatId); if (draft.carry.h.profId) heirProfOpen.go = chatId; }
-if (draft.carry && draft.carry.mode !== 'heir' && !draft.carry.etc?.on) { const lg = String(draft.carry.etc?.store?.lineage || ''); if (lg && lg !== '[]' && String(await getValue('lineage:' + chatId, '') || '[]') === '[]') { await setValue('lineage:' + chatId, lg); await lineageLoad(chatId); } } // 다른 방 백업이라 ETC를 안 옮겨도 대잇기 기록은 따라옴
+if (draft.carry && draft.carry.mode !== 'heir' && !draft.carry.etc?.on) { const lg = String(draft.carry.etc?.store?.lineage || ''); if (lg && lg !== '[]' && String(await getValue('lineage:' + chatId, '') || '[]') === '[]') { await setValue('lineage:' + chatId, lg); await lineageLoad(chatId); } }
 if (draft.carry?.etc?.on && draft.carry.mode !== 'heir') { await putEtc(draft.carry.etc, chatId, [...(draft.carry.mode === 'regress' ? ['preg', 'caldue'] : []), ...(draft.carry.other || draft.carry.fromOther ? ['hist'] : [])]); lap('명대사·ETC'); }
 const pregWas = draft.carry?.mode === 'rback' && preg ? JSON.stringify(preg) : null;
 const loveWas = draft.carry?.mode === 'rback' && love && loveChat === chatId ? JSON.stringify(love) : null;
@@ -11020,7 +11023,7 @@ case 'nghost': { if (busyNow || !confirm(`「${arg}」이(가) 들어간 관계 
 for (const raw of s0.body.split('\n')) { const l = raw.trim().replace(/^[-•]\s+(?!【)/, ''), hd = l.match(/^【(.+?)】/); if (hd) { inP = sameName(cleanName(hd[1].trim()), arg); skip = false; keep.push(raw); continue; }
 if (skip && /^(근거|번역|전환)\s*[:：]/.test(l)) continue; skip = false; const m = l.match(/^(?:(.+?)\s*)?(?:→|->)\s*(.+?)\s*[:：]/), to = m && m[2].replace(/\s*〔[^〔〕]{1,10}〕/, '').trim();
 if (m && (canon(to) === arg || sameName(to, arg) || (m[1] && sameName(m[1].trim(), arg)))) { skip = true; n++; continue; } keep.push(raw); }
-if (!n) { if (preg && (preg.books || []).some(b => b.kind === '출산' && arg.startsWith(b.title.replace(/\s*산모수첩$/, '')))) { preg.kidHide = [...new Set([...(preg.kidHide || []), arg])]; pregSave(); toast(`「${arg}」은(는) 출산 수첩에서 만든 아이라 노트엔 줄이 없어요 · 인물 메뉴에서 숨겼어요`); render(); return; } toast('지울 줄이 없어요'); return; } s0.body = keep.join('\n').trim(); nav.nopen = null; return nWriteMem(joinSections(list.filter(x => x.body.trim())), ['인물'], `「${arg}」 관계 줄 ${n}개를 지웠어요.`); } // 인물 카드 없이 관계 줄에만 남은 이름(이름 없이 태어난 아이 등)을 그 줄째 지움 · 딸린 근거·번역·전환 줄도 같이
+if (!n) { if (preg && (preg.books || []).some(b => b.kind === '출산' && arg.startsWith(b.title.replace(/\s*산모수첩$/, '')))) { preg.kidHide = [...new Set([...(preg.kidHide || []), arg])]; pregSave(); toast(`「${arg}」은(는) 출산 수첩에서 만든 아이라 노트엔 줄이 없어요 · 인물 메뉴에서 숨겼어요`); render(); return; } toast('지울 줄이 없어요'); return; } s0.body = keep.join('\n').trim(); nav.nopen = null; return nWriteMem(joinSections(list.filter(x => x.body.trim())), ['인물'], `「${arg}」 관계 줄 ${n}개를 지웠어요.`); }
 case 'ndel': { if (!confirm('이 항목을 지울까요?')) return; const [sec, k] = arg.split('¦'), list = splitSections(noteMemory()), s0 = list.find(x => x.key === sec); if (!s0) return;
 const bb = itemBlocks(s0.body), i = bb.items.findIndex(x => itemKey(x.key) === k); if (i < 0) return; bb.items.splice(i, 1); s0.body = [...bb.head, ...bb.items.flatMap(x => x.lines)].join('\n').trim(); nav.nopen = null;
 return nWriteMem(joinSections(list.filter(x => x.body.trim())), [sec], '지웠어요.'); }
@@ -11947,17 +11950,20 @@ const dark = theme.on && !theme.skin && theme.bub && thDark(theme.bub), pc = /^#
 const bg = (cs.backgroundColor.match(/\d+/g) || [255, 255, 255]).slice(0, 3).map(Number), bgHex = '#' + bg.map(x => x.toString(16).padStart(2, '0')).join('');
 const penBg = dark ? thMix(bgHex, pc, .3) : pc, penTx = dark ? thMix('#ffffff', pc, .55) : '#2B2418';
 for (const r of pens) for (const q of r.getClientRects()) if (q.width >= 2) items.push({ t: 'box', ...rel(q), c: penBg, rad: [2, 2, 2, 2] });
-const masks = [];
+const masks = [], nms = [...(CSS.highlights?.get('jm-nm') || [])].filter(r => b.contains(r.startContainer));
 if (names.length) { const re = new RegExp(names.map(reEsc).join('|'), 'gi'), w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
 for (let n; (n = w.nextNode());) { if (!n.parentElement || skip(n.parentElement)) continue; re.lastIndex = 0;
 for (let m; (m = re.exec(n.data));) { const r = new Range(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); masks.push(r); } } }
 const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), r = new Range();
 for (let n; (n = w.nextNode());) { const pe = n.parentElement; if (!pe || skip(pe) || !n.data.trim()) continue; const s = getComputedStyle(pe); if (s.visibility === 'hidden' || +s.opacity === 0) continue;
-const font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`, pIv = capIntervals(n, pens), mIv = capIntervals(n, masks);
+const font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`, pIv = capIntervals(n, pens), mIv = [...capIntervals(n, masks), ...capIntervals(n, nms)], pre = /^pre|^break-spaces/.test(s.whiteSpace), fs = parseFloat(s.fontSize) || 16;
+let run = null; const flush = () => { if (!run) return; const t = n.data.slice(run.s, run.e); items.push({ t: 'ch', x: run.x, y: run.y, w: run.r - run.x, h: run.h, ch: pre ? t : t.replace(/\s+/g, ' '), xs: run.xs, font, c: run.c }); run = null; };
 for (let i = 0; i < n.data.length;) { const cp = n.data.codePointAt(i); let len = cp > 0xffff ? 2 : 1; for (;;) { const nx = n.data.codePointAt(i + len); if (nx === 0xfe0f || nx === 0x20e3 || (nx >= 0x1f3fb && nx <= 0x1f3ff)) len += nx > 0xffff ? 2 : 1; else if (nx === 0x200d && i + len + 1 < n.data.length) len += 1 + (n.data.codePointAt(i + len + 1) > 0xffff ? 2 : 1); else break; } const ch = n.data.slice(i, i + len);
-if (ch.trim() && !capIn(mIv, i)) { r.setStart(n, i); r.setEnd(n, i + len); const qs = [...r.getClientRects()].filter(q => q.width > 0), q = qs[qs.length - 1];
-if (q) items.push({ t: 'ch', ...rel(q), ch, font, c: capIn(pIv, i) ? penTx : s.color }); }
-i += len; } }
+if (capIn(mIv, i)) flush(); else if (ch.trim()) { r.setStart(n, i); r.setEnd(n, i + len); const qs = [...r.getClientRects()].filter(q => q.width > 0), q = qs[qs.length - 1];
+if (q) { const R = rel(q), c = capIn(pIv, i) ? penTx : s.color;
+if (run && run.c === c && Math.abs(R.y - run.y) < .5 && Math.abs(R.h - run.h) < .5 && R.x >= run.r - .5 && R.x - run.r < fs) { run.e = i + len; run.r = R.x + R.w; run.xs.push([ch, R.x - run.x]); }
+else { flush(); run = { s: i, e: i + len, x: R.x, y: R.y, h: R.h, r: R.x + R.w, c, xs: [[ch, 0]] }; } } }
+i += len; } flush(); }
 for (const m of masks) for (const q of m.getClientRects()) if (q.width > 0) items.push({ t: 'mask', ...rel(q) });
 const ln = [], blocks = [], boxes = new Set();
 const boxOf = el => { let o = null; for (let e = el; e && e !== b; e = e.parentElement) { const s = getComputedStyle(e); if (!/^inline/.test(s.display) && (!capClear(s.backgroundColor) || /^(pre|blockquote|table)$/i.test(e.tagName)) && e.getBoundingClientRect().height < B.height * .6) o = e; } return o; };
@@ -11984,8 +11990,8 @@ if (it.bc) { ctx.strokeStyle = capCol(it.bc); ctx.lineWidth = it.bw; capRR(ctx, 
 if (it.t === 'img') { const im = imgs.get(it.src); if (!im) return; ctx.save(); capRR(ctx, x, y, it.w, it.h, it.rad); ctx.clip();
 const iw = im.width, ih = im.height, k = it.fit === 'cover' ? Math.max(it.w / iw, it.h / ih) : it.fit === 'contain' ? Math.min(it.w / iw, it.h / ih) : 0;
 if (k) ctx.drawImage(im, x + (it.w - iw * k) / 2, y + (it.h - ih * k) / 2, iw * k, ih * k); else ctx.drawImage(im, x, y, it.w, it.h); ctx.restore(); return; }
-if (it.t === 'ch') { ctx.font = it.font; ctx.fillStyle = capCol(it.c); const m = ctx.measureText(it.ch), a = m.fontBoundingBoxAscent ?? m.actualBoundingBoxAscent ?? it.h * .8, d = m.fontBoundingBoxDescent ?? it.h * .2;
-ctx.fillText(it.ch, x, y + (it.h - (a + d)) / 2 + a); return; }
+if (it.t === 'ch') { ctx.font = it.font; ctx.fillStyle = capCol(it.c); const m = ctx.measureText(it.ch), a = m.fontBoundingBoxAscent ?? m.actualBoundingBoxAscent ?? it.h * .8, d = m.fontBoundingBoxDescent ?? it.h * .2, by = y + (it.h - (a + d)) / 2 + a;
+if (!it.xs || it.xs.length < 2 || Math.abs(m.width - it.w) <= Math.max(1, it.w * .01)) ctx.fillText(it.ch, x, by); else for (const [c, dx] of it.xs) ctx.fillText(c, x + dx, by); return; }
 if (it.t === 'mask') { const c = /^#[0-9a-f]{3,8}$/i.test(mask.color) ? mask.color : '#1F1D27';
 if (mask.mode === 'emoji') { ctx.font = `${Math.round(it.h * .8)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(mask.emoji, x + it.w / 2, y + it.h / 2); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; return; }
 if (mask.mode === 'blur') { ctx.save(); ctx.shadowColor = 'rgba(40,36,60,.75)'; ctx.shadowBlur = it.h * .45; ctx.shadowOffsetX = 10000; ctx.fillStyle = '#000'; capRR(ctx, x - 10000 + 1, y + it.h * .2, it.w - 2, it.h * .6, [3, 3, 3, 3]); ctx.fill(); ctx.restore(); return; }
@@ -12001,7 +12007,7 @@ await Promise.all(srcs.map(async s => imgs.set(s, await capImg(s))));
 { const fm = new Map(); for (const b of bubs) for (const i of b.items) if (i.t === 'ch') fm.set(i.font, (fm.get(i.font) || '') + i.ch);
 await Promise.all([...fm].map(([f, t]) => document.fonts?.load(f, t).catch(() => {}))); }
 const scr = document.querySelector('.bg-bg_screen'), pageBg = theme.skin === 'word' ? '#ffffff' : (() => { for (let e = list[0]?.parentElement; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!capClear(c)) return c; } return scr && !capClear(getComputedStyle(scr).backgroundColor) ? getComputedStyle(scr).backgroundColor : '#ffffff'; })();
-const S = 3;
+const S = /Android|Mobi/i.test(navigator.userAgent) || capIOS() ? 2 : 3;
 const stamp = (d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`)(new Date());
 const job = { els: list, mask: cap.mask, bubs, imgs, pageBg, S, stamp, sep: cap.sep && bubs.length > 1, pad: 14, lost: srcs.filter(s => !imgs.get(s)).length };
 capLay(job);
@@ -12042,14 +12048,13 @@ const cuts = [A]; while (Z - cuts[cuts.length - 1] > maxH) { const y0 = cuts[cut
 for (let k = 0; k < 50; k++) { const hit = spans.find(([x, y]) => x < c && y > c); if (!hit || hit[0] <= y0 + 200) break; c = hit[0] - 2; } cuts.push(c); }
 cuts.push(Z);
 for (let p = 0; p < cuts.length - 1; p++) { const y0 = cuts[p], h = Math.ceil(cuts[p + 1] - y0), cv = document.createElement('canvas'); cv.width = W * S; cv.height = h * S;
-const ctx = cv.getContext('2d'); ctx.scale(S, S); ctx.fillStyle = pageBg; ctx.fillRect(0, 0, W, h); ctx.translate(0, -y0);
+const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.scale(S, S); ctx.fillStyle = pageBg; ctx.fillRect(0, 0, W, h); ctx.translate(0, -y0);
 if (g.clip) { ctx.save(); ctx.beginPath(); ctx.rect(0, g.a, W, g.z - g.a); ctx.clip(); }
 for (const b of g.bs) { if (b.oy > y0 + h || b.oy + b.h < y0) continue; for (const it of b.items) capDraw(ctx, it, b.ox, b.oy, imgs); }
 if (g.clip) ctx.restore();
-cvs.push(cv); } }
+const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); cv.width = cv.height = 0; if (!blob) throw new Error('이미지가 너무 커요'); cvs.push(blob); } }
 const files = [];
-for (let i = 0; i < cvs.length; i++) { const blob = await new Promise(ok => cvs[i].toBlob(ok, 'image/png')); if (!blob) throw new Error('이미지가 너무 커요');
-files.push(new File([blob], `조아메모리-캡처-${job.stamp}${cvs.length > 1 ? '-' + (i + 1) : ''}.png`, { type: 'image/png' })); }
+for (let i = 0; i < cvs.length; i++) files.push(new File([cvs[i]], `조아메모리-캡처-${job.stamp}${cvs.length > 1 ? '-' + (i + 1) : ''}.png`, { type: 'image/png' }));
 return files;
 }
 const capIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);

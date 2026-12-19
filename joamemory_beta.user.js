@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.1.4
+// @version      6.1.5
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3215,12 +3215,12 @@ async function askOpenAI(model, system, input, json = false, think = '') {
 const orr = /^openrouter:/.test(model), who = orr ? 'OpenRouter' : 'OpenAI'; if (orr) model = model.slice(11);
 const key = String(await getValue(orr ? 'openrouterKey' : 'openaiKey', '')).trim();
 if (!key) throw new Error(`위 열쇠에서 ${who} API 키를 먼저 넣어 주세요.`);
-const re = orr ? (json ? { response_format: { type: 'json_object' } } : {}) : think && /^(gpt-5|o\d)/.test(model) ? { reasoning_effort: think } : {};
+const re = orr ? { max_tokens: 32000, ...(json ? { response_format: { type: 'json_object' } } : {}) } : think && /^(gpt-5|o\d)/.test(model) ? { reasoning_effort: think } : {};
 if (orr) json = false;
 const ask = r => requestRaw('POST', orr ? 'https://openrouter.ai/api/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions', {
 timeout: 3600000, onProgress: raw => updateProg(raw), headers: { Authorization: 'Bearer ' + key },
 body: { model, stream: true, stream_options: { include_usage: true }, messages: [{ role: 'system', content: system }, { role: 'user', content: input }], ...(json ? { response_format: { type: 'json_object' } } : {}), ...r } });
-const raw = await ask(re).catch(e => (re.reasoning_effort || re.response_format) && /HTTP 400\b/.test(String(e?.message)) ? ask({}) : Promise.reject(e));
+const raw = await ask(re).catch(e => (re.reasoning_effort || re.response_format || re.max_tokens) && /HTTP 400\b/.test(String(e?.message)) ? ask({}) : Promise.reject(e));
 let text = '', finish = '', u = {};
 for (const j of sseLines(raw)) {
 if (j.error) throw new Error(who + ' 오류 · ' + (j.error.message || '알 수 없음'));
@@ -5828,7 +5828,7 @@ const etcOpts = () => { const now = etcModel && provOf(etcModel), on = nav.aiKey
 function aiSheetHtml() {
 const opt = (v, label, cur) => `<option value="${v}"${v === cur ? ' selected' : ''}>${label}</option>`, prov = provOf(curModel), only = p => ` data-prov="${p}"${p.split(' ').includes(prov) ? '' : ' hidden'}`;
 const sw = (act, on, arg = '') => `<input type="checkbox" class="switch" data-act="${act}"${arg ? ` data-arg="${arg}"` : ''}${on ? ' checked' : ''}${busyNow ? ' disabled' : ''}>`;
-const how = { openrouter: 'OpenRouter 키는 openrouter.ai › Keys에서 받아요(돈을 충전해서 써요 · 키 하나로 여러 회사 모델).', gemini: 'Gemini 키는 Google AI Studio에서 무료로 받을 수 있어요(하루 쓸 수 있는 양 제한 있음).', claude: 'Claude 키는 Claude Console(console.anthropic.com)에서 받아요.', chatgpt: '① 로그인 ② 승인 뒤 안 열리는 화면의 주소를 복사 ③ 칸에 붙이고 완료.', vertex: 'Vertex 키는 구글 클라우드 콘솔 › Vertex AI에서 만든 API 키(express 모드)를 넣어요.', firebase: 'Firebase 콘솔 › 프로젝트 설정에서 프로젝트 ID와 웹 API 키를 넣고, AI Logic을 Vertex AI Gemini API로 켜 두세요(구글 클라우드 크레딧으로 써요). App Check: ① 웹 앱은 하나만 ② [채우기]에 그 앱의 firebaseConfig ③ App Check › 그 앱 ⋮ › 디버그 토큰 관리에서 만든 토큰(저장까지) ④ [연결 테스트].', openai: 'OpenAI 키는 platform.openai.com에서 받아요 · 쓴 돈 계산은 안 돼요.' }[prov];
+const how = { gemini: 'Gemini 키는 Google AI Studio에서 무료로 받을 수 있어요(하루 쓸 수 있는 양 제한 있음).', claude: 'Claude 키는 Claude Console(console.anthropic.com)에서 받아요.', chatgpt: '① 로그인 ② 승인 뒤 안 열리는 화면의 주소를 복사 ③ 칸에 붙이고 완료.', vertex: 'Vertex 키는 구글 클라우드 콘솔 › Vertex AI에서 만든 API 키(express 모드)를 넣어요.', firebase: 'Firebase 콘솔 › 프로젝트 설정에서 프로젝트 ID와 웹 API 키를 넣고, AI Logic을 Vertex AI Gemini API로 켜 두세요(구글 클라우드 크레딧으로 써요). App Check: ① 웹 앱은 하나만 ② [채우기]에 그 앱의 firebaseConfig ③ App Check › 그 앱 ⋮ › 디버그 토큰 관리에서 만든 토큰(저장까지) ④ [연결 테스트].', openai: 'OpenAI 키는 platform.openai.com에서 받아요 · 쓴 돈 계산은 안 돼요.', openrouter: 'OpenRouter 키는 openrouter.ai › Keys에서 받아요(충전해서 씀) · 목록에 있는 모델은 쓴 돈도 계산돼요.' }[prov];
 const tab = nav.aiTab === 'sum' ? 'sum' : 'ai';
 return sheetBox('AI · 정리', SHEET_Q('AI · 정리', [...(how ? [how] : []), '키는 이 브라우저에만 저장돼요.']), `<div class="inj-tabs" style="margin:0 0 12px">${[['ai', 'AI'], ['sum', '정리']].map(([k, l]) => `<button data-act="aitab" data-arg="${k}" aria-pressed="${k === tab}">${l}</button>`).join('')}</div><div class="sb-tabs"><div${tab === 'ai' ? '' : ' inert'}>
       <div class="pseg">${MODELS.map(([g]) => `<button type="button" data-act="prov" data-arg="${g.toLowerCase()}" aria-pressed="${g.toLowerCase() === prov}">${g}</button>`).join('')}</div>
