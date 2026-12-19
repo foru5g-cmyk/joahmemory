@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.311
+// @version      6.0.312
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -9636,7 +9636,7 @@ return `<div class="hy-sum">바꾸는 중 <b>${d}</b>/${t}<small>${d ? '남은 �
 if (!hyToks()[hy.sel]) return '';
 if (!hy.msgs) return `<button class="btn" data-act="hyread">미리보기 만들기</button><small>이 방 대화 전체를 읽어요(긴 방은 몇십 초)</small>`;
 const P = hyPlan(), todo = P.filter(x => x.line && !x.skip && x.newLine !== x.line), F = P.filter(x => x.line);
-const yb = x => hy.edit === x.k ? `<input type="number" data-hud="ov" data-k="${x.k}" value="${x.y}">` : `<button class="linkbtn" data-act="hyedit" data-arg="${x.k}">${x.y}</button>`;
+const yb = x => hy.edit === x.k ? `<input type="number" data-hud="ov" data-k="${x.k}" value="${x.y}">` : `<button class="linkbtn" data-act="hyedit" data-arg="${x.k}">${String(x.y).padStart(4, '0')}</button>`;
 let rows = '', hid = 0; const more = () => { if (hid) rows += `<p class="hy-c"><button class="linkbtn" data-act="hyall">⋯ ${hid}개 더 보기</button></p>`; hid = 0; };
 F.forEach((x, i) => { if (!(hy.all || i === 0 || x.chg || x.back || x.skip || hy.edit === x.k)) return void hid++;
 const same = x.newLine === x.line && !x.skip, nw = /^\d{4}/.test(x.rep || '') ? yb(x) + esc(x.rep.slice(4)) : esc(x.rep || ''), main = x.chg ? `${nw} · 다음 해로 🎉` : same ? `${esc(x.old)} · 그대로` : `${esc(x.old)} → ${nw}${i === 0 ? '부터' : ''}`;
