@@ -1,4 +1,4 @@
-// joa-mod wrap 1 1.0.50
+// joa-mod wrap 1 1.0.51
 (() => {
 const Y = new Date().getFullYear(), Y0 = new Date(Y, 0, 1).getTime(), KEY = 'xwrap', OPEN = () => new Date().getMonth() === 11;
 const FONT = "'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", DISP = "'Gasoek One','Noto Sans KR',sans-serif", GF = "https://fonts.googleapis.com/css2?family=Gasoek+One&family=Noto+Sans+KR:wght@500;600;700;800";
@@ -53,7 +53,7 @@ async function gather() {
   const S = { wv: WV, y: Y, at: Date.now(), user: 0, ai: 0, chars: 0, hours: Array(24).fill(0), night: 0, nightDays: new Set(), days: {}, rooms: [], stories: {}, models: {}, cli: Object.fromEntries(CLICHE.map(c => [c[0], 0])), woe: Object.fromEntries(WOE.map(w => [w[0], 0])), ooc: 0, reroll: 0, gest: {}, me: {}, lv: {}, job: {}, dn: {}, pf: {}, pet: {}, place: {}, heard: {}, mon: {}, kk: 0, short: null, long: 0, words: {} };
   let i = 0; const SEEN = new Set();
   const t0 = Date.now(); const one = async c => { i++; const el = (Date.now() - t0) / i; prog = `기록 세는 중 · ${i}/${list.length}방` + useProg + (i > 12 ? ` · 남은 시간 약 ${Math.max(1, Math.ceil(el * (list.length - i) / 6e4))}분` : ''); paint();
-    const name = (s0 => (s0.split(/[：:｜|]/).pop().trim() || s0).slice(0, 24))(String(c.story?.name || c.title || '이름 없는 방').trim()), img = typeof c.story?.profileImage === 'string' ? c.story.profileImage : c.story?.profileImage?.url || '';
+    const name = String(c.story?.name || c.title || '이름 없는 방').trim().slice(0, 24), img = typeof c.story?.profileImage === 'string' ? c.story.profileImage : c.story?.profileImage?.url || '';
     const title0 = String(c.story?.name || c.title || '').trim().slice(0, 24), R = { name, img, turns: 0, first: 0, last: 0 }, SS = S.stories[name] || (S.stories[name] = { titles: [], title: title0, name, img, turns: 0, rooms: 0, ooc: 0, angry: 0, reroll: 0, cry: 0, fight: 0, aw: {}, msgs: 0, t0: 0, t1: 0, q0: null, q1: null, ev: {} }); SS.rooms++; if (!SS.titles.includes(title0)) SS.titles.push(title0);
     const woeAt = {}, RF = {}, JB = new Set(), HC = {}, HC2 = {}; let msgs = [], cur = '', n = 0;
     do { const d = await api('v3/chats/' + c._id + '/messages?limit=60' + (cur ? '&cursor=' + encodeURIComponent(cur) : '')); const m = d?.messages || []; msgs.push(...m); cur = d?.hasNext ? d.nextCursor : ''; if (m.length && idT(m[m.length - 1]._id) < Y0) break; } while (cur && ++n < 100);
@@ -71,8 +71,8 @@ async function gather() {
         for (const [ak, , ar] of AW) { const c2 = cnt(ar, ak === 'luv' || ak === 'pure' ? sd : tx); if (c2) SS.aw[ak] = (SS.aw[ak] || 0) + c2; }
         { const hot = cnt(AW.find(a => a[0] === 'hot')[2], tx) > 0; HOTRUN = hot ? HOTRUN + 1 : 0; if (HOTRUN > (SS.run || 0)) SS.run = HOTRUN; }
         for (const [mk, mr0] of ME) { const mr = PN && mk !== '향2' ? new RegExp(mr0.source.replace('(?:그녀|당신|너)', '(?:당신|너|' + PN + ')'), 'g') : mr0; for (const x of tx.matchAll(mr)) { const key = mk === "몸" ? x[1] + " " + x[2].replace(/[이을가를은는도에과와]$/, "") : (x[1] || x[2]); if (!key || /(?:신음|숨|목소리|비명|한숨|소리|울음)$/.test(key) || /^(그|이|저|어떤|모든|자신|특유|살|몸|짙은|은은한|희미한|옅은|진한)$|(?:의|을|를|이|가|은|는|에|와|과|도|만)$|^(그|이|저|어떤|모든|자신|특유)/.test(key)) continue; const o = S.me[mk] || (S.me[mk] = {}); o[key] = (o[key] || 0) + 1; } }
-        for (const x of tx.replace(/```[\s\S]*?```/g, "").matchAll(HD)) if (!HBAD.test(x[1])) HC[x[1]] = (HC[x[1]] || 0) + 1;
-        for (const x of tx.replace(/```[\s\S]*?```/g, "").matchAll(HD2)) if (!HBAD.test(x[1])) HC2[x[1]] = (HC2[x[1]] || 0) + 1;
+        for (const x of tx.replace(/```[\s\S]*?```/g, "").matchAll(HD)) if (!HBAD.test(x[1]) && x[1] !== PN && x[1] !== PF?.name) HC[x[1]] = (HC[x[1]] || 0) + 1;
+        for (const x of tx.replace(/```[\s\S]*?```/g, "").matchAll(HD2)) if (!HBAD.test(x[1]) && x[1] !== PN && x[1] !== PF?.name) HC2[x[1]] = (HC2[x[1]] || 0) + 1;
         for (const [k2, re] of CLICHE) S.cli[k2] += cnt(re, tx);
         for (const [k2, re] of PET) { const c2 = cnt(re, tx); if (c2) S.pet[k2] = (S.pet[k2] || 0) + c2; }
         for (const p of PLACE) if (tx.includes(p)) S.place[p] = (S.place[p] || 0) + 1;
@@ -85,7 +85,7 @@ async function gather() {
     if (PF?.info) for (const jb of JOBS) if (new RegExp('(?<![가-힣])' + jb + '(?:이고|이며|인|이다|으로|로|·|,|\\s|\\)|$)').test(PF.info)) JB.add(jb);
     if (PF) { const P = S.pf[PF.name] || (S.pf[PF.name] = { rooms: 0, turns: 0 }); P.rooms++; P.turns += R.turns; }
     for (const jb of JB) S.job[jb] = (S.job[jb] || 0) + 1;
-    { let h = Object.entries(HC).sort((p, q) => q[1] - p[1])[0]; if (!h || h[1] < 5) { const h2 = Object.entries(HC2).sort((p, q) => q[1] - p[1])[0]; h = h2 && h2[1] >= 12 ? h2 : null; } if (h && h[1] >= 5) { const D = S.dn[name] || (S.dn[name] = {}); D[h[0]] = (D[h[0]] || 0) + h[1]; } }
+    { let h = Object.entries(HC).sort((p, q) => q[1] - p[1])[0]; if (!h || h[1] < 3) { const h2 = Object.entries(HC2).sort((p, q) => q[1] - p[1])[0]; h = h2 && h2[1] >= 5 ? h2 : null; } if (h && h[1] >= 3) { const D = S.dn[name] || (S.dn[name] = {}); D[h[0]] = (D[h[0]] || 0) + h[1]; } }
     if (c.isCreatedFromBranch && R.turns) S.branch = (S.branch || 0) + 1;
     if (R.turns) { S.rooms.push(R); const L = S.lv[name] || (S.lv[name] = { mar: 0, dat: 0, brk: 0 }); if (RF.mar) L.mar++; else if (RF.dat) L.dat++; if (RF.brk) L.brk++; } };
   const q = [...list]; await Promise.all(Array.from({ length: 6 }, async () => { while (q.length) await one(q.shift()); }));
