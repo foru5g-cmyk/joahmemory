@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.309
+// @version      6.0.310
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -9626,7 +9626,7 @@ else if (dt < -60 && hy.wrap) { if (!skip) { y = yy = y + 1; prev = cur; } chg =
 else if (dt < 0) back = -dt;
 else if (dt > 300) { back = prev + 365 - cur; yy = y - 1; }
 else if (!skip) prev = cur;
-const date = f.m[0].replace(HY_YR, ''), rep = had && !hy.fix ? f.m[0] : ko ? `${yy}년 ${date}` : `${String(yy).padStart(4, '0')}${sep}${date}`;
+const date = f.m[0].replace(HY_YR, ''), rep = had && !hy.fix ? f.m[0] : ko ? `${String(yy).padStart(4, '0')}년 ${date}` : `${String(yy).padStart(4, '0')}${sep}${date}`;
 out.push({ k, id: msgId(msg), line: f.line, newLine: f.line.slice(0, f.m.index) + rep + f.line.slice(f.m.index + f.m[0].length), old: f.m[0], rep, y: yy, had, chg, back, skip }); });
 return out; }
 function hyPvHtml() {
@@ -9652,7 +9652,7 @@ function hySheetHtml() {
 const q = SHEET_Q('HUD에 연도 넣기', ['이 방 AI 답 머리말의 날짜에 연도를 붙여요. 본문은 안 건드려요.', '12월 다음에 1월이 오면 다음 해로 올려요. 며칠만 앞으로 돌아간 답(회상·리롤)은 해를 안 넘기고 ⚠️로 보여 줘요.', '미리보기에서 연도를 누르면 그 답부터 끝까지 그 연도로 다시 세요.']);
 return sheetBox('HUD에 연도 넣기', q, `<div class="hy">
       <div><h5>HUD 한 줄 붙여 넣고 날짜 누르기</h5><textarea data-hud="txt" rows="2" placeholder="📅 09월 22일 (월) | 14:30 | 카페 앞">${esc(hy.txt)}</textarea><div class="hy-tw">${hyTokHtml()}</div>${hy.auto ? '<small>최근 AI 답에서 찾아 넣었어요 · 다르면 지우고 붙여 넣어요</small>' : ''}</div>
-      <div class="hy-set"><div class="hy-row"><b>시작 연도</b><span><input type="number" inputmode="numeric" data-hud="y" value="${String(hy.y).padStart(hy.y < 1000 ? 4 : 1, '0')}">년</span></div>
+      <div class="hy-set"><div class="hy-row"><b>시작 연도</b><span><input type="text" inputmode="numeric" maxlength="4" data-hud="y" value="${String(hy.y).padStart(hy.y < 1000 ? 4 : 1, '0')}">년</span></div>
         ${sRow('12월 → 1월이면 다음 해', `<input type="checkbox" class="switch" data-hud="wrap"${hy.wrap ? ' checked' : ''}>`)}${sRow('이미 적힌 연도도 고치기', `<input type="checkbox" class="switch" data-hud="fix"${hy.fix ? ' checked' : ''}>`, '17XX처럼 잘못 적힌 연도도 시작 연도부터 다시 세요')}</div>
       <div class="hy-pv">${hyPvHtml()}</div>
       ${hy.bak ? `<button class="btn ghost" data-act="hyundo"${hy.busy ? ' disabled' : ''}>되돌리기 (${hy.bak}개)</button>` : ''}</div>`); }
