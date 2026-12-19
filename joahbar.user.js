@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.45
+// @version      0.1.46
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -18,7 +18,7 @@
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.45', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.46', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
   const joaNews = (() => {
@@ -76,7 +76,9 @@
   const tops = () => [...(document.body?.children || []), ...document.documentElement.children].filter(h => h.shadowRoot && h.id !== 'joahbar' && h.id !== 'crack-box');
   const at = path => { const hit = walk(path); if (hit || path.length !== 2 || !/\[(aria-label|title)=/.test(path[1])) return hit; for (const h of tops()) { let e = null; try { e = h.shadowRoot.querySelector(path[1]); } catch (_) {} if (e) return { el: e, root: h.shadowRoot }; } return null; };
   const walk = path => { let root = document, el = null; for (let i = 0; i < path.length; i++) { el = root.querySelector(path[i]); if (!el) return null; if (i < path.length - 1) { root = el.shadowRoot; if (!root) return null; } } return { el, root }; };
-  const locate = d => { if (d.path) return at(d.path); const el = document.querySelector(d.sel); if (el) return { el, root: document }; for (const h of tops()) { const e = h.shadowRoot.querySelector(d.sel); if (e) return { el: e, root: h.shadowRoot }; } return null; };
+  const SAFE = '[data-radix-popper-content-wrapper],[data-radix-portal],[role=menu],[role=dialog],[data-message-group-id],[data-message-id]';
+  const safeHit = h => h && h.el && h.root === document && h.el.closest(SAFE) ? null : h;
+  const locate = d => { if (d.path) return safeHit(at(d.path)); const el = document.querySelector(d.sel); if (el) return safeHit({ el, root: document }); for (const h of tops()) { const e = h.shadowRoot.querySelector(d.sel); if (e) return { el: e, root: h.shadowRoot }; } return null; };
   const tail = d => d.path ? d.path[d.path.length - 1] : d.sel;
 
   const HIDE = '{display:none!important;visibility:hidden!important;position:fixed!important;left:-9999px!important;width:0!important;height:0!important;opacity:0!important;pointer-events:none!important}';
@@ -84,7 +86,8 @@
   const hideCss = document.createElement('style');
   hideCss.dataset.crackBox = 'doc';
   (document.head || document.documentElement).appendChild(hideCss);
-  const hideSel = d => tail(d) + ',[data-joahbar-in="' + d.id + '"]';
+  const NOT = ':not([data-radix-popper-content-wrapper]):not([data-radix-popper-content-wrapper] *):not([role=menu]):not([role=menu] *):not([data-message-group-id] *):not([data-message-id] *)';
+  const hideSel = d => tail(d).split(',').map(x => x.trim() + NOT).join(',') + ',[data-joahbar-in="' + d.id + '"]';
   const docHide = () => { const t = ALL().filter(d => pick.includes(d.id) && (d.sel || d.path.length === 1)).map(d => hideSel(d) + rule(d)).join('\n'); if (hideCss.textContent !== t) hideCss.textContent = t; };
 
   const floaters = () => {
