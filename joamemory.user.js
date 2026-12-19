@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.306
+// @version      6.0.307
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -536,13 +536,13 @@ const why = new Map();
 const said = injCtx.said || '', saidDays = [];
 for (const m of yy4(said).matchAll(/(?:(\d{4})\s*[년.\/-]\s*)?(\d{1,2})\s*(?:월|[.\/])\s*(\d{1,2})\s*일?(?![\d])/g)) saidDays.push([+m[2], +m[3], m[1] || '']);
 const agoN = relAgo(said + '\n' + (injCtx.scene || '')), nowD = agoN.length ? storyDay(memory) : null, agoDays = nowD == null ? [] : agoN.map(n => nowD - n);
-const dayHit = key => { const m = String(key).match(/^\[?(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/); if (!m) return false; if (saidDays.some(([mo, d, y]) => +m[2] === mo && +m[3] === d && (!y || y === m[1]))) return true; const k = agoDays.length ? P_DAY(m[1] + '.' + m[2] + '.' + m[3]) : null; return k != null && agoDays.some(x => Math.abs(x - k) <= 1); };
+const dayHit = key => { const m = String(key).match(/^\[?(\d{3,4})[.\/-](\d{1,2})[.\/-](\d{1,2})/); if (!m) return false; m[1] = m[1].padStart(4, '0'); if (saidDays.some(([mo, d, y]) => +m[2] === mo && +m[3] === d && (!y || y === m[1]))) return true; const k = agoDays.length ? P_DAY(m[1] + '.' + m[2] + '.' + m[3]) : null; return k != null && agoDays.some(x => Math.abs(x - k) <= 1); };
 const has = (t, w) => /^[0-9]/.test(w) ? new RegExp('(?<![0-9])' + w).test(t) : /^[가-힣]/.test(w) ? nmIn(t, w) : t.includes(w);
 const saidW = [...new Set((said.match(/[가-힣]{2,}/g) || []).map(injStem))].filter(w => w.length >= 2 && !INJ_STOP.has(w));
 const inSaid = w => has(said, w) || saidW.some(x => x.length >= 2 && x.length >= w.length - 1 && w.endsWith(x) && !nameW.has(x));
 let lastHw = [];
 const score = (key, body) => { let core = 0, bodyN = 0; const hit = []; lastHw = hit;
-if (dayHit(key)) { core += 6; hit.push(String(key).match(/\d{4}[.\/-]\d{1,2}[.\/-]\d{1,2}/)[0]); }
+if (dayHit(key)) { core += 6; hit.push(String(key).match(/\d{3,4}[.\/-]\d{1,2}[.\/-]\d{1,2}/)[0]); }
 for (const w of words(key)) if ((df.get(w) || 0) <= rare) { if (said && inSaid(w)) { core += 5; hit.push(w); } else if (!common.has(w) && !NOT_NOUN.test(w) && has(scene, w)) { core += 2; hit.push(w); } else if (!common.has(w) && !NOT_NOUN.test(w) && has(text, w)) { core += 0.5; hit.push(w); } }
 let bs = 0, bc = 0; for (const w of bodyWords(key, body)) if ((bdf.get(w) || 0) <= rare) { if (said && inSaid(w)) { bs += 2; hit.push(w); } else if (w.length >= 3 && !common.has(w) && has(scene, w)) { bc += 0.7; hit.push(w); } }
 bodyN = Math.min(4, bs) + Math.min(2.1, bc); core += bodyN;
@@ -842,12 +842,13 @@ const t = lot?.t.find(x => x.id === c.dataset.id); lotScr = null; if (t && !t.sc
 let preg = null, pregChat = '', pregOut = [], pregSig = '', pregMode = true, pregDef = true, pregHeartV = null, pregHasKey = false;
 const P_UTC = (y, m, d) => { const t = new Date(Date.UTC(2000, 0, 1)); t.setUTCFullYear(y, m - 1, d); return Math.round(t / 864e5); };
 const YY_RE = /(?<![\d.\/:-])['‘’]?(\d{2})(?:\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일|(\/)\s?(\d{1,2})\/\s?(\d{1,2})|([.-])\s?(\d{2})\7\s?(\d{2}))(?![.\/:-]?\d)/g;
-const yy4 = t => { t = String(t || ''); if (t.search(YY_RE) < 0) return t;
-let mem = ''; try { mem = noteMemory() || ''; } catch (_) {} const i = mem.indexOf('■ 현재상태'), re = /(\d{4})\.\d{1,2}\.\d|년차\s*\d{1,2}[.\/]/, b = (i < 0 ? '' : mem.slice(i, i + 600)).match(re) || mem.match(re); if (b && !b[1]) return t;
+const YP3 = /(?<![\d.\/:-])(\d{3})(?=\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])(?!\d|\.\d)|\s*[년年](?:[\s·|｜]|🗓|📅|️){0,6}(0?[1-9]|1[0-2])\s*[월月]\s*·?\s*(0?[1-9]|[12]\d|3[01])(?!\d))/g, yp3 = t => String(t || '').replace(YP3, '0$1');
+const yy4 = t => { t = yp3(t); if (t.search(YY_RE) < 0) return t;
+let mem = ''; try { mem = noteMemory() || ''; } catch (_) {} const i = mem.indexOf('■ 현재상태'), re = /(?<![\d.])(\d{3,4})\.\d{1,2}\.\d|년차\s*\d{1,2}[.\/]/, b = (i < 0 ? '' : mem.slice(i, i + 600)).match(re) || mem.match(re); if (b && !b[1]) return t;
 return t.replace(YY_RE, (all, y, m1, d1, _s, m2, d2, _p, m3, d3) => { const m = +(m1 || m2 || m3), d = +(d1 || d2 || d3); if (m < 1 || m > 12 || d < 1 || d > 31) return all;
 const base = b ? +b[1] : 0, yr = base ? [0, 100, -100].map(k => Math.floor(base / 100) * 100 + +y + k).sort((p, q) => Math.abs(p - base) - Math.abs(q - base))[0] : +y + (+y >= 70 ? 1900 : 2000);
 return base && Math.abs(yr - base) > 30 ? all : String(yr).padStart(4, '0') + '.' + String(m).padStart(2, '0') + '.' + String(d).padStart(2, '0'); }); };
-const P_DAY = s => { s = String(s || ''); const re = /(\d{1,3})\s*년차\s*(\d{1,2})[.\/](\d{1,2})|(\d{4})\.(\d{1,2})\.(\d{1,2})/, m = s.match(re) || (/^[\s▸\[-]*['‘’]?\d{2}\s*[.\/년-]/.test(s) ? yy4(s.slice(0, 40)).match(re) : null); if (!m) return null;
+const P_DAY = s => { s = yp3(s); const re = /(\d{1,3})\s*년차\s*(\d{1,2})[.\/](\d{1,2})|(\d{4})\.(\d{1,2})\.(\d{1,2})/, m = s.match(re) || (/^[\s▸\[-]*['‘’]?\d{2}\s*[.\/년-]/.test(s) ? yy4(s.slice(0, 40)).match(re) : null); if (!m) return null;
 return m[1] ? P_UTC(2899 + +m[1], +m[2], +m[3]) : P_UTC(+m[4], +m[5], +m[6]); };
 const HEAD_DATE = /\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|\d{4}\s*(?:[.\-/·]|[년年](?:[\s·|｜]|🗓|📅|️){0,6})\s*\d{1,2}\s*(?:[.\-/·]|[월月]\s*·?)\s*\d{1,2}\s*[일日]?|\d{1,2}\s*[월月]\s*·?\s*\d{1,2}\s*[일日]/g;
 const HEAD_PROSE = /[다요죠까네지군구나라자어아야해][.!?…~]+[\s*_"”’」』❞)]*$|^[\s*_]*["“「『❝]|["”」』❞][\s*_.]*$|^(?=.{30})[^가-힣]*[a-z][.!?…]+[\s*_]*$/;
@@ -862,11 +863,11 @@ const P_STR = d => { const x = new Date(d * 864e5); if (x.getUTCFullYear() >= 29
 function storyDay(mem) {
 mem = noPast(mem);
 const nowB = splitSections(mem || '').find(x => x.key === '현재상태')?.body, d = P_DAY(nowB) ?? P_DAY2(nowB), logs = itemBlocks(splitSections(mem).find(x => x.key === '날짜로그')?.body || '').items.map(x => P_DAY(x.lines[0])).filter(x => x != null);
-const heads = [...String(nowB || '').matchAll(/^[\s⇒→\-▸•*]*(\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|\d{4}\.\d{1,2}\.\d{1,2})\s+\d{1,2}:\d{2}/gm)].map(m => P_DAY(m[1])).filter(x => x != null);
+const heads = [...String(nowB || '').matchAll(/^[\s⇒→\-▸•*]*(\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|(?<![\d.])\d{3,4}\.\d{1,2}\.\d{1,2})\s+\d{1,2}:\d{2}/gm)].map(m => P_DAY(m[1])).filter(x => x != null);
 if (d != null) { const now = Math.max(d, ...heads.filter(x => P_GAP(d, x) != null));
 for (const m of [...(snapshot?.all || [])].reverse().filter(m => msgRole(m) === 'assistant').slice(0, 3)) { const hd = headTxt(stripBlocks(msgText(m))), x = /년차|\d{4}\s*(?:[.\-/·]|[년年])/.test(hd) ? P_DAY2(hd) : null; if (x == null) continue; return P_GAP(now, x) > 0 && x - now <= 400 ? x : now; }
 return now; }
-const all = [...String(mem || '').matchAll(/\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|\d{4}\.\d{1,2}\.\d{1,2}/g)].map(m => P_DAY(m[0])).filter(x => x != null);
+const all = [...String(mem || '').matchAll(/\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|(?<![\d.])\d{3,4}\.\d{1,2}\.\d{1,2}/g)].map(m => P_DAY(m[0])).filter(x => x != null);
 if (all.length) { const z = logs[logs.length - 1], same = z == null ? [] : all.filter(x => P_GAP(z, x) != null); return Math.max(...(same.length ? same : all)); }
 for (const m of [...(snapshot?.all || [])].reverse()) { if (msgRole(m) !== 'assistant') continue; const x = P_DAY2(headTxt(stripBlocks(msgText(m)))); if (x != null) return x; }
 return null;
@@ -1067,7 +1068,7 @@ return;
 }
 }
 const P_NOYEAR = 2900;
-const P_DAY2 = s => { s = String(s || ''); const m = s.match(/(\d{1,3})\s*년차\s*(\d{1,2})[.\/](\d{1,2})|(\d{4})\s*(?:[.\-/·]|[년年](?:[\s·|｜]|🗓|📅|️){0,6})\s*(\d{1,2})\s*(?:[.\-/·]|[월月]\s*·?)\s*(\d{1,2})/); if (m) return m[1] ? P_UTC(2899 + +m[1], +m[2], +m[3]) : P_UTC(+m[4], +m[5], +m[6]);
+const P_DAY2 = s => { s = yp3(s); const m = s.match(/(\d{1,3})\s*년차\s*(\d{1,2})[.\/](\d{1,2})|(\d{4})\s*(?:[.\-/·]|[년年](?:[\s·|｜]|🗓|📅|️){0,6})\s*(\d{1,2})\s*(?:[.\-/·]|[월月]\s*·?)\s*(\d{1,2})/); if (m) return m[1] ? P_UTC(2899 + +m[1], +m[2], +m[3]) : P_UTC(+m[4], +m[5], +m[6]);
 const yy = yy4(s).match(/(\d{4})\.(\d{2})\.(\d{2})/); if (yy) return P_UTC(+yy[1], +yy[2], +yy[3]);
 const md = s.match(/(\d{1,2})\s*[월月]\s*·?\s*(\d{1,2})\s*[일日]/); return md && +md[1] >= 1 && +md[1] <= 12 ? Math.round(Date.UTC(P_NOYEAR, md[1] - 1, +md[2]) / 864e5) : null; };
 const pregDay = (mem, snap) => { const d = storyDay(mem); if (d == null) return null; const nd = P_DAY(splitSections(noPast(mem) || '').find(x => x.key === '현재상태')?.body) ?? d; let cur = nd;
@@ -2332,7 +2333,7 @@ const list = splitSections(memory), sec = list.find(x => x.key === '소지품'),
 if (!sec) return { memory, seen, expired };
 const sq = t => String(t).replace(/\s+/g, ''), fresh = sq(freshText), n = itemBlocks(sec.body);
 let today; const yearOld = text => { if (today === undefined) { const nb = list.find(x => x.key === '현재상태')?.body; today = (P_DAY(nb) ?? P_DAY2(nb)) == null ? null : storyDay(memory) ?? null; }
-const ds = (text.match(/\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|\d{4}\.\d{1,2}\.\d{1,2}/g) || []).map(d => P_GAP(P_DAY(d), today)).filter(g => g != null);
+const ds = (text.match(/\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|(?<![\d.])\d{3,4}\.\d{1,2}\.\d{1,2}/g) || []).map(d => P_GAP(P_DAY(d), today)).filter(g => g != null);
 return ds.length > 0 && Math.min(...ds) >= 365; };
 n.items = n.items.filter(it => {
 const name = String(it.key).replace(/\s*\(삭제\)\s*$/, '').replace(/\s*\(.*\)\s*$/, '').trim(), key = '▸' + sq(name), tail = name.split(/[\s·]+/).pop() || '';
@@ -2386,7 +2387,7 @@ if (k === '인물') { const newT = n.lines.map(relTo).filter(Boolean); let take 
 for (const l of o.lines.slice(1)) { const t = relTo(l);
 if (t) take = !newT.some(x => sameName(x, t)); else if (!REL_SUB.test(l)) take = false;
 if (take && (REL_SUB.test(l) || !has.includes(sq(l)))) lines.push(l); } }
-else for (const l of o.lines.slice(1)) { const d = /★/.test(l) && (l.match(/\d{4}\.\d{1,2}\.\d{1,2}|\d+년차\s*\d{1,2}\.\d{1,2}/) || [])[0]; if (d && !has.includes(sq(d))) lines.push(l); }
+else for (const l of o.lines.slice(1)) { const d = /★/.test(l) && (l.match(/(?<![\d.])\d{3,4}\.\d{1,2}\.\d{1,2}|\d+년차\s*\d{1,2}\.\d{1,2}/) || [])[0]; if (d && !has.includes(sq(d))) lines.push(l); }
 if (lines.length) out.push({ sec: k, key: o.key, lines, was: o.lines });
 }
 }
@@ -8523,7 +8524,7 @@ return same == null ? null : (h[1] - wkDay(same) + 7) % 7; }
 let tlYr = new Set();
 const noYearOf = y => y >= P_NOYEAR && tlYr.has(y) ? (y - P_NOYEAR + 1) + '년차' : y + '년';
 const tlYmTxt = ym => { const y = Math.floor(ym / 12); return noYearOf(y) + ' ' + (ym % 12 + 1) + '월'; };
-const DUE_D = '(\\d{1,3}\\s*년차\\s*\\d{1,2}[.\\/]\\d{1,2}|\\d{4}\\.\\d{1,2}\\.\\d{1,2})(?:\\s+(\\d{1,2}:\\d{2}))?', DUE_T = '(?:\\s*(?:오전|오후|아침|낮|저녁|밤|새벽|정오|자정))?',
+const DUE_D = '(\\d{1,3}\\s*년차\\s*\\d{1,2}[.\\/]\\d{1,2}|(?<![\\d.])\\d{3,4}\\.\\d{1,2}\\.\\d{1,2})(?:\\s+(\\d{1,2}:\\d{2}))?', DUE_T = '(?:\\s*(?:오전|오후|아침|낮|저녁|밤|새벽|정오|자정))?',
 DUE_UNTIL = new RegExp(DUE_D + DUE_T + '\\s*(?:전\\s*)?까지'), DUE_END = new RegExp('(?:기한|마감|만료)(?:일)?(?:은|는|이)?\\s*[:：]?\\s*' + DUE_D), DUE_END2 = new RegExp(DUE_D + '\\s*(?:마감|만료|기한)'), DUE_PLAN = new RegExp(DUE_D + '[^.。!?\\n]{0,40}?(?:[가-힣]기로|예정|약속)', 'g'), DUE_ANY = new RegExp(DUE_D, 'g'), DUE_OK = new RegExp('끝\\s*[(（]\\s*' + DUE_D + '[^)）]{0,12}[)）]\\s*지킴');
 function dueOf(t, today) {
 const p = String(t.title).split(/\s*·\s*/), base = { key: fxH(itemKey(p[p.length - 1])), kind: p.length > 1 ? p[0] : '', who: p.length > 2 ? p.slice(1, -1).join(' · ') : '', name: p[p.length - 1] };
@@ -9260,7 +9261,7 @@ const m0 = hasMeta && metaOf(parts[0]);
 const rest = hasMeta ? parts.slice(1) : parts;
 return (hasMeta ? `<p class="tl-meta">${m0 ? `${m0.place ? `📍 ${esc(m0.place)} · ` : ''}👥 ${esc(m0.who.join(', '))}` : `📍 ${esc(parts[0].replace(/^📍\s*/, ''))}`}</p>` : '')
 + (rest.length > 1 ? bitHtml(rest.map(x => x.replace(/[.。]\s*$/, '').trim()).join(' → ')) : rest.flatMap(bitsOf).map(bitHtml).join('')); };
-const MEM_DATE = /^((?:\d+년차\s*)?\d{1,2}[./]\d{1,2}(?:\s+\d{1,2}:\d{2})?|\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2}(?:\s+\d{1,2}:\d{2})?)\s+(.+)$/;
+const MEM_DATE = /^((?:\d+년차\s*)?\d{1,2}[./]\d{1,2}(?:\s+\d{1,2}:\d{2})?|(?<![\d.])\d{3,4}[.\-/]\d{1,2}[.\-/]\d{1,2}(?:\s+\d{1,2}:\d{2})?)\s+(.+)$/;
 const memProof = text => {
 const k = String(text).replace(/\s/g, ''); if ([...k].length < 3) return '';
 const b = blocksOf(bodyOf('날짜로그')).find(b => { const t = ((b.title || '').match(/-\s*(.+?)\]?(?:\s*\(요약\))?$/) || [])[1]?.replace(/\s/g, '') || '';
@@ -11241,7 +11242,7 @@ case 'tlpy': if (arg === '') return; nav.tlPickY = Number(arg); return tlCalPain
 case 'tldate': e.preventDefault(); nav.tlEd = arg; tlCalPaint(); root.querySelector('[data-tldate]')?.focus({ preventScroll: true }); return;
 case 'tldsave': { e.preventDefault(); const cid = chatIdFromPath(), it = logItems(noteMemory()).find(x => itemKey(x.key) === arg), v = (root.querySelector('[data-tldate]')?.value || '').trim(); if (!cid || busyNow) return;
 if (it && v === nSplitTitle(it.lines[0].trim().replace(/^▸\s*/, '').replace(/\s*\(요약\)\s*$/, ''))[0]) { nav.tlEd = ''; return tlCalPaint(); }
-const d = !/년차|\d{4}/.test(v) ? null : tlDayOf(v); if (d == null) return toast('날짜를 못 읽었어요 · 1996.02.24나 5년차 02.24처럼 적어 주세요', 'err', 3500);
+const d = !/년차|\d{4}/.test(yy4(v)) ? null : tlDayOf(v); if (d == null) return toast('날짜를 못 읽었어요 · 1996.02.24나 5년차 02.24처럼 적어 주세요', 'err', 3500);
 const hm = v.match(/\d{1,2}:\d{2}/), r = evDateSet(noteMemory(), arg, (/년차/.test(v) ? P_STR(d) : (x => String(x.getUTCFullYear()).padStart(4, '0') + '.' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.' + String(x.getUTCDate()).padStart(2, '0'))(new Date(d * 864e5))) + (hm ? ' ' + hm[0] : '')); if (!r) return toast(r === '' ? '그 날짜에 같은 제목의 사건이 이미 있어요' : '그 사건을 못 찾았어요', 'err', 3000);
 await nWriteMem(r.memory, ['날짜로그'], '날짜를 고쳤어요');
 if (chatIdFromPath() !== cid || !logItems(noteMemory()).some(x => itemKey(x.key) === r.nk)) return;
