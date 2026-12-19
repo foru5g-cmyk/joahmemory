@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.1.17
+// @version      6.2.1
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -536,13 +536,13 @@ const why = new Map();
 const said = injCtx.said || '', saidDays = [];
 for (const m of yy4(said).matchAll(/(?:(\d{4})\s*[년.\/-]\s*)?(\d{1,2})\s*(?:월|[.\/])\s*(\d{1,2})\s*일?(?![\d])/g)) saidDays.push([+m[2], +m[3], m[1] || '']);
 const agoN = relAgo(said + '\n' + (injCtx.scene || '')), nowD = agoN.length ? storyDay(memory) : null, agoDays = nowD == null ? [] : agoN.map(n => nowD - n);
-const dayHit = key => { const m = String(key).match(/^\[?(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/); if (!m) return false; if (saidDays.some(([mo, d, y]) => +m[2] === mo && +m[3] === d && (!y || y === m[1]))) return true; const k = agoDays.length ? P_DAY(m[1] + '.' + m[2] + '.' + m[3]) : null; return k != null && agoDays.some(x => Math.abs(x - k) <= 1); };
+const dayHit = key => { const m = String(key).match(/^\[?(\d{3,4})[.\/-](\d{1,2})[.\/-](\d{1,2})/); if (!m) return false; m[1] = m[1].padStart(4, '0'); if (saidDays.some(([mo, d, y]) => +m[2] === mo && +m[3] === d && (!y || y === m[1]))) return true; const k = agoDays.length ? P_DAY(m[1] + '.' + m[2] + '.' + m[3]) : null; return k != null && agoDays.some(x => Math.abs(x - k) <= 1); };
 const has = (t, w) => /^[0-9]/.test(w) ? new RegExp('(?<![0-9])' + w).test(t) : /^[가-힣]/.test(w) ? nmIn(t, w) : t.includes(w);
 const saidW = [...new Set((said.match(/[가-힣]{2,}/g) || []).map(injStem))].filter(w => w.length >= 2 && !INJ_STOP.has(w));
 const inSaid = w => has(said, w) || saidW.some(x => x.length >= 2 && x.length >= w.length - 1 && w.endsWith(x) && !nameW.has(x));
 let lastHw = [];
 const score = (key, body) => { let core = 0, bodyN = 0; const hit = []; lastHw = hit;
-if (dayHit(key)) { core += 6; hit.push(String(key).match(/\d{4}[.\/-]\d{1,2}[.\/-]\d{1,2}/)[0]); }
+if (dayHit(key)) { core += 6; hit.push(String(key).match(/\d{3,4}[.\/-]\d{1,2}[.\/-]\d{1,2}/)[0]); }
 for (const w of words(key)) if ((df.get(w) || 0) <= rare) { if (said && inSaid(w)) { core += 5; hit.push(w); } else if (!common.has(w) && !NOT_NOUN.test(w) && has(scene, w)) { core += 2; hit.push(w); } else if (!common.has(w) && !NOT_NOUN.test(w) && has(text, w)) { core += 0.5; hit.push(w); } }
 let bs = 0, bc = 0; for (const w of bodyWords(key, body)) if ((bdf.get(w) || 0) <= rare) { if (said && inSaid(w)) { bs += 2; hit.push(w); } else if (w.length >= 3 && !common.has(w) && has(scene, w)) { bc += 0.7; hit.push(w); } }
 bodyN = Math.min(4, bs) + Math.min(2.1, bc); core += bodyN;
@@ -811,7 +811,7 @@ if (!t.news && t.k === 'w' && t.rank === 1) lotOut.push(`※ 세상 소문 · �
 else if (big) lotOut.push(`※ 복권 · ${who}만 아는 사실(${who}가 직접 말한 인물만 앎): ${P_STR(t.k === 'd' ? t.day : t.draw)} ${name} ${res}`); }
 lotSig = lotOut.join('\n'); }
 const LOT_HAN = n => (n >= 20 ? '二三四'[Math.floor(n / 10) - 2] : '') + (n >= 10 ? '十' : '') + (n % 10 ? '一二三四五六七八九'[n % 10 - 1] : ''), LOT_RUNE = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺ';
-const lotBall = (n, on, E) => E === LOT_ERA.old ? `<span class="lt-stick${on ? ' on' : ''}">${LOT_HAN(n)}</span>` : E === LOT_ERA.west ? `<span class="lt-tkt${on ? '' : ' off'}">${n}</span>` : E === LOT_ERA.fantasy ? `<span class="lt-rune${on ? '' : ' off'}"><i>${LOT_RUNE[n % 9]}</i>${n}</span>` : `<span class="lt-ball${on ? '' : ' off'}${E === LOT_ERA.fantasy ? ' gold' : ''}" style="--b:${n <= 10 ? '#FFC94D' : n <= 20 ? '#7EB8F2' : n <= 30 ? '#FF8FA3' : n <= 40 ? '#babecf' : '#8FD6A2'}">${n}</span>`;
+const lotBall = (n, on, E) => E === LOT_ERA.old ? `<span class="lt-stick${on ? ' on' : ''}">${LOT_HAN(n)}</span>` : E === LOT_ERA.west ? `<span class="lt-tkt${on ? '' : ' off'}">${n}</span>` : E === LOT_ERA.fantasy ? `<span class="lt-rune${on ? '' : ' off'}"><i>${LOT_RUNE[n % 9]}</i>${n}</span>` : `<span class="lt-ball${on ? '' : ' off'}${E === LOT_ERA.fantasy ? ' gold' : ''}" style="--b:${n <= 10 ? '#FFC94D' : n <= 20 ? '#7EB8F2' : n <= 30 ? '#FF8FA3' : n <= 40 ? '#B9B3D6' : '#8FD6A2'}">${n}</span>`;
 function lotHtml() {
 const head = devSeg(), E = lotEra(), era = E === LOT_ERA.old ? 'old' : E === LOT_ERA.west ? 'west' : E === LOT_ERA.fantasy ? 'fan' : 'mod', d = lotDay();
 if (!lot || lotChat !== chatIdFromPath()) { lotLoad(chatIdFromPath()).then(() => isOpen() && render()); return head + emptyBox('복권방을 여는 중…'); }
@@ -833,7 +833,7 @@ if (!t.scr) return `<div class="lt-play lt-${E.play}"><button class="lt-go" data
 if (E.play === 'yut') { const name = k === 1 ? '모' : k === 2 ? '윷' : ['도', '개', '걸', '빽도'][Math.floor(R() * 4)], up = { 모: 0, 윷: 4, 도: 1, 개: 2, 걸: 3, 빽도: 1 }[name]; return `<div class="lt-play lt-yut pop">${[0, 1, 2, 3].map(i => `<span class="${i < up ? 'up' : 'dn'}${name === '빽도' && i === 0 ? ' bk' : ''}"></span>`).join('')}<b>${name}!</b></div>`; }
 if (E.play === 'card') { const suit = ['♥', '♦', '♠', '♣'][Math.floor(R() * 4)], v = k === 1 ? 'A' : k === 2 ? ['K', 'Q', 'J'][Math.floor(R() * 3)] : String(2 + Math.floor(R() * 9)), su = k === 1 ? '♥' : suit; return `<div class="lt-play lt-card3 pop"><span class="bk"></span><span class="fc${/[♥♦]/.test(su) ? ' r' : ''}"><i>${v}</i><b>${su}</b><i>${v}</i></span><span class="bk"></span></div>`; }
 return `<div class="lt-play lt-orb pop ${k === 1 ? 'rb' : k === 2 ? 'gd' : 'gy'}"><span></span></div>`; }
-function lotPaint() { for (const c of root.querySelectorAll('canvas.lt-foil')) { if (c.__ok) continue; c.__ok = 1; const r = c.getBoundingClientRect(); c.width = r.width; c.height = r.height; const g = c.getContext('2d'), era = c.closest('.lt-old') ? ['#C8463F', '#8A2420'] : c.closest('.lt-fan') ? ['#8696d6', '#6FC3F0'] : ['#e8ebf6', '#D9F1FF'], gr = g.createLinearGradient(0, 0, r.width, r.height); gr.addColorStop(0, era[0]); gr.addColorStop(1, era[1]); g.fillStyle = gr; g.fillRect(0, 0, r.width, r.height); g.fillStyle = 'rgba(255,255,255,.45)'; for (let y = 8; y < r.height; y += 22) for (let x = (y / 22 % 2) * 11 + 6; x < r.width; x += 22) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } } }
+function lotPaint() { for (const c of root.querySelectorAll('canvas.lt-foil')) { if (c.__ok) continue; c.__ok = 1; const r = c.getBoundingClientRect(); c.width = r.width; c.height = r.height; const g = c.getContext('2d'), era = c.closest('.lt-old') ? ['#C8463F', '#8A2420'] : c.closest('.lt-fan') ? ['#7C6CF0', '#6FC3F0'] : ['#E9DFFF', '#D9F1FF'], gr = g.createLinearGradient(0, 0, r.width, r.height); gr.addColorStop(0, era[0]); gr.addColorStop(1, era[1]); g.fillStyle = gr; g.fillRect(0, 0, r.width, r.height); g.fillStyle = 'rgba(255,255,255,.45)'; for (let y = 8; y < r.height; y += 22) for (let x = (y / 22 % 2) * 11 + 6; x < r.width; x += 22) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } } }
 let lotScr = null;
 function lotRub(e) { const c = lotScr; if (!c) return; const r = c.getBoundingClientRect(), g = c.getContext('2d'); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(e.clientX - r.left, e.clientY - r.top, 20, 0, 7); g.fill(); c.__n = (c.__n || 0) + 1; if (c.__n % 6) return;
 const px = g.getImageData(0, 0, c.width, c.height).data; let o = 0, a = 0; for (let i = 3; i < px.length; i += 64) { a++; if (px[i] < 40) o++; } if (o / a < .6) return;
@@ -842,12 +842,13 @@ const t = lot?.t.find(x => x.id === c.dataset.id); lotScr = null; if (t && !t.sc
 let preg = null, pregChat = '', pregOut = [], pregSig = '', pregMode = true, pregDef = true, pregHeartV = null, pregHasKey = false;
 const P_UTC = (y, m, d) => { const t = new Date(Date.UTC(2000, 0, 1)); t.setUTCFullYear(y, m - 1, d); return Math.round(t / 864e5); };
 const YY_RE = /(?<![\d.\/:-])['‘’]?(\d{2})(?:\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일|(\/)\s?(\d{1,2})\/\s?(\d{1,2})|([.-])\s?(\d{2})\7\s?(\d{2}))(?![.\/:-]?\d)/g;
-const yy4 = t => { t = String(t || ''); if (t.search(YY_RE) < 0) return t;
-let mem = ''; try { mem = noteMemory() || ''; } catch (_) {} const i = mem.indexOf('■ 현재상태'), re = /(\d{4})\.\d{1,2}\.\d|년차\s*\d{1,2}[.\/]/, b = (i < 0 ? '' : mem.slice(i, i + 600)).match(re) || mem.match(re); if (b && !b[1]) return t;
+const YP3 = /(?<![\d.\/:-])(\d{3})(?=\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])(?!\d|\.\d)|\s*[년年](?:[\s·|｜]|🗓|📅|️){0,6}(0?[1-9]|1[0-2])\s*[월月]\s*·?\s*(0?[1-9]|[12]\d|3[01])(?!\d))/g, yp3 = t => String(t || '').replace(YP3, '0$1');
+const yy4 = t => { t = yp3(t); if (t.search(YY_RE) < 0) return t;
+let mem = ''; try { mem = noteMemory() || ''; } catch (_) {} const i = mem.indexOf('■ 현재상태'), re = /(?<![\d.])(\d{3,4})\.\d{1,2}\.\d|년차\s*\d{1,2}[.\/]/, b = (i < 0 ? '' : mem.slice(i, i + 600)).match(re) || mem.match(re); if (b && !b[1]) return t;
 return t.replace(YY_RE, (all, y, m1, d1, _s, m2, d2, _p, m3, d3) => { const m = +(m1 || m2 || m3), d = +(d1 || d2 || d3); if (m < 1 || m > 12 || d < 1 || d > 31) return all;
 const base = b ? +b[1] : 0, yr = base ? [0, 100, -100].map(k => Math.floor(base / 100) * 100 + +y + k).sort((p, q) => Math.abs(p - base) - Math.abs(q - base))[0] : +y + (+y >= 70 ? 1900 : 2000);
 return base && Math.abs(yr - base) > 30 ? all : String(yr).padStart(4, '0') + '.' + String(m).padStart(2, '0') + '.' + String(d).padStart(2, '0'); }); };
-const P_DAY = s => { s = String(s || ''); const re = /(\d{1,3})\s*년차\s*(\d{1,2})[.\/](\d{1,2})|(\d{4})\.(\d{1,2})\.(\d{1,2})/, m = s.match(re) || (/^[\s▸\[-]*['‘’]?\d{2}\s*[.\/년-]/.test(s) ? yy4(s.slice(0, 40)).match(re) : null); if (!m) return null;
+const P_DAY = s => { s = yp3(s); const re = /(\d{1,3})\s*년차\s*(\d{1,2})[.\/](\d{1,2})|(\d{4})\.(\d{1,2})\.(\d{1,2})/, m = s.match(re) || (/^[\s▸\[-]*['‘’]?\d{2}\s*[.\/년-]/.test(s) ? yy4(s.slice(0, 40)).match(re) : null); if (!m) return null;
 return m[1] ? P_UTC(2899 + +m[1], +m[2], +m[3]) : P_UTC(+m[4], +m[5], +m[6]); };
 const HEAD_DATE = /\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|\d{4}\s*(?:[.\-/·]|[년年](?:[\s·|｜]|🗓|📅|️){0,6})\s*\d{1,2}\s*(?:[.\-/·]|[월月]\s*·?)\s*\d{1,2}\s*[일日]?|\d{1,2}\s*[월月]\s*·?\s*\d{1,2}\s*[일日]/g;
 const HEAD_PROSE = /[다요죠까네지군구나라자어아야해][.!?…~]+[\s*_"”’」』❞)]*$|^[\s*_]*["“「『❝]|["”」』❞][\s*_.]*$|^(?=.{30})[^가-힣]*[a-z][.!?…]+[\s*_]*$/;
@@ -862,11 +863,11 @@ const P_STR = d => { const x = new Date(d * 864e5); if (x.getUTCFullYear() >= 29
 function storyDay(mem) {
 mem = noPast(mem);
 const nowB = splitSections(mem || '').find(x => x.key === '현재상태')?.body, d = P_DAY(nowB) ?? P_DAY2(nowB), logs = itemBlocks(splitSections(mem).find(x => x.key === '날짜로그')?.body || '').items.map(x => P_DAY(x.lines[0])).filter(x => x != null);
-const heads = [...String(nowB || '').matchAll(/^[\s⇒→\-▸•*]*(\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|\d{4}\.\d{1,2}\.\d{1,2})\s+\d{1,2}:\d{2}/gm)].map(m => P_DAY(m[1])).filter(x => x != null);
+const heads = [...String(nowB || '').matchAll(/^[\s⇒→\-▸•*]*(\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|(?<![\d.])\d{3,4}\.\d{1,2}\.\d{1,2})\s+\d{1,2}:\d{2}/gm)].map(m => P_DAY(m[1])).filter(x => x != null);
 if (d != null) { const now = Math.max(d, ...heads.filter(x => P_GAP(d, x) != null));
 for (const m of [...(snapshot?.all || [])].reverse().filter(m => msgRole(m) === 'assistant').slice(0, 3)) { const hd = headTxt(stripBlocks(msgText(m))), x = /년차|\d{4}\s*(?:[.\-/·]|[년年])/.test(hd) ? P_DAY2(hd) : null; if (x == null) continue; return P_GAP(now, x) > 0 && x - now <= 400 ? x : now; }
 return now; }
-const all = [...String(mem || '').matchAll(/\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|\d{4}\.\d{1,2}\.\d{1,2}/g)].map(m => P_DAY(m[0])).filter(x => x != null);
+const all = [...String(mem || '').matchAll(/\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|(?<![\d.])\d{3,4}\.\d{1,2}\.\d{1,2}/g)].map(m => P_DAY(m[0])).filter(x => x != null);
 if (all.length) { const z = logs[logs.length - 1], same = z == null ? [] : all.filter(x => P_GAP(z, x) != null); return Math.max(...(same.length ? same : all)); }
 for (const m of [...(snapshot?.all || [])].reverse()) { if (msgRole(m) !== 'assistant') continue; const x = P_DAY2(headTxt(stripBlocks(msgText(m)))); if (x != null) return x; }
 return null;
@@ -1067,7 +1068,7 @@ return;
 }
 }
 const P_NOYEAR = 2900;
-const P_DAY2 = s => { s = String(s || ''); const m = s.match(/(\d{1,3})\s*년차\s*(\d{1,2})[.\/](\d{1,2})|(\d{4})\s*(?:[.\-/·]|[년年](?:[\s·|｜]|🗓|📅|️){0,6})\s*(\d{1,2})\s*(?:[.\-/·]|[월月]\s*·?)\s*(\d{1,2})/); if (m) return m[1] ? P_UTC(2899 + +m[1], +m[2], +m[3]) : P_UTC(+m[4], +m[5], +m[6]);
+const P_DAY2 = s => { s = yp3(s); const m = s.match(/(\d{1,3})\s*년차\s*(\d{1,2})[.\/](\d{1,2})|(\d{4})\s*(?:[.\-/·]|[년年](?:[\s·|｜]|🗓|📅|️){0,6})\s*(\d{1,2})\s*(?:[.\-/·]|[월月]\s*·?)\s*(\d{1,2})/); if (m) return m[1] ? P_UTC(2899 + +m[1], +m[2], +m[3]) : P_UTC(+m[4], +m[5], +m[6]);
 const yy = yy4(s).match(/(\d{4})\.(\d{2})\.(\d{2})/); if (yy) return P_UTC(+yy[1], +yy[2], +yy[3]);
 const md = s.match(/(\d{1,2})\s*[월月]\s*·?\s*(\d{1,2})\s*[일日]/); return md && +md[1] >= 1 && +md[1] <= 12 ? Math.round(Date.UTC(P_NOYEAR, md[1] - 1, +md[2]) / 864e5) : null; };
 const pregDay = (mem, snap) => { const d = storyDay(mem); if (d == null) return null; const nd = P_DAY(splitSections(noPast(mem) || '').find(x => x.key === '현재상태')?.body) ?? d; let cur = nd;
@@ -1699,7 +1700,7 @@ const finish = () => { beatOff(); cv.style.transition = 'opacity .6s'; cv.style.
 if (box.dataset.kw === 'old') return kitPulse(cv, g, W, H, box.dataset.res === 'pos', finish);
 if (box.dataset.kw === 'fantasy') return kitOrb(cv, g, W, H, box.dataset.res === 'pos', finish);
 const gr = g.createLinearGradient(0, 0, W, H);
-gr.addColorStop(0, '#c9cbd3'); gr.addColorStop(0.5, '#EFEDF6'); gr.addColorStop(1, '#b9bbc5');
+gr.addColorStop(0, '#C9C6D6'); gr.addColorStop(0.5, '#EFEDF6'); gr.addColorStop(1, '#B9B5C9');
 g.fillStyle = gr; g.beginPath(); g.roundRect ? g.roundRect(0, 13, W, H - 26, 36) : g.rect(0, 13, W, H - 26); g.fill(); g.fillStyle = '#6E6880'; g.font = "700 14px 'Pretendard Variable', sans-serif"; g.textAlign = 'center'; g.fillText('여기를 긁어 보세요 🪙', W / 2, H / 2 + 5);
 g.globalCompositeOperation = 'destination-out'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 26;
 let down = false, last = null, n = 0, fin = false;
@@ -1729,15 +1730,15 @@ function kitOrb(cv, g, W, H, pos, finish) {
 const cx = W / 2, cy = H / 2, R = H * 0.42, fog = document.createElement('canvas'); fog.width = W; fog.height = H; const fg = fog.getContext('2d');
 const blob = (x, y, rr, c, a) => { const q = g.createRadialGradient(x, y, 0, x, y, rr); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); };
 const stars = Array.from({ length: 14 }, (_, i) => { const a = i * 2.4, d = Math.sqrt((i * 37 % 14) / 14) * 0.85; return { x: Math.cos(a) * d, y: Math.sin(a) * d, r: 0.5 + (i % 3) * 0.4, v: 1 + i % 3, p: i }; });
-fg.fillStyle = 'rgba(236,237,243,.96)'; fg.beginPath(); fg.arc(cx, cy, R, 0, 7); fg.fill();
-for (let i = 0; i < 30; i++) { const a = Math.random() * 7, d = Math.random() * R * 0.9, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, sz = R * (0.3 + Math.random() * 0.4), q = fg.createRadialGradient(x, y, 0, x, y, sz); q.addColorStop(0, 'rgba(225,227,237,.9)'); q.addColorStop(1, 'rgba(225,227,237,0)'); fg.fillStyle = q; fg.beginPath(); fg.arc(x, y, sz, 0, 7); fg.fill(); }
+fg.fillStyle = 'rgba(236,231,248,.96)'; fg.beginPath(); fg.arc(cx, cy, R, 0, 7); fg.fill();
+for (let i = 0; i < 30; i++) { const a = Math.random() * 7, d = Math.random() * R * 0.9, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, sz = R * (0.3 + Math.random() * 0.4), q = fg.createRadialGradient(x, y, 0, x, y, sz); q.addColorStop(0, 'rgba(225,218,244,.9)'); q.addColorStop(1, 'rgba(225,218,244,0)'); fg.fillStyle = q; fg.beginPath(); fg.arc(x, y, sz, 0, 7); fg.fill(); }
 fg.globalCompositeOperation = 'destination-in'; fg.fillStyle = '#000'; fg.beginPath(); fg.arc(cx, cy, R, 0, 7); fg.fill(); fg.globalCompositeOperation = 'destination-out';
 const left = () => { const d = fg.getImageData(cx - R, cy - R, R * 2, R * 2).data; let a = 0; for (let i = 3; i < d.length; i += 32) a += d[i]; return a; }, base = left() || 1;
 let down = false, last = null, len = 0, shown = 0, raf = 0, T = 0;
 const paint = () => { const k = shown ? Math.min(1, (T - shown) / 1400) : 0, joy = shown && pos;
 g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H); if (joy) blob(cx, cy, R * 1.7, '240,127,163', 0.35 * k);
 g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip();
-const b = g.createRadialGradient(cx - R * 0.25, cy - R * 0.3, R * 0.1, cx, cy, R); b.addColorStop(0, '#4a5377'); b.addColorStop(0.6, '#262c44'); b.addColorStop(1, '#12151f'); g.fillStyle = b; g.fillRect(cx - R, cy - R, R * 2, R * 2);
+const b = g.createRadialGradient(cx - R * 0.25, cy - R * 0.3, R * 0.1, cx, cy, R); b.addColorStop(0, '#4A3B86'); b.addColorStop(0.6, '#241C4E'); b.addColorStop(1, '#100B26'); g.fillStyle = b; g.fillRect(cx - R, cy - R, R * 2, R * 2);
 g.globalCompositeOperation = 'lighter';
 if (joy) for (let i = 0; i < 4; i++) { const a = T / 2000 + i * 1.6; blob(cx + Math.cos(a) * R * 0.3, cy + Math.sin(a) * R * 0.25, R * (0.55 - i * 0.06), ['240,110,160', '255,160,200', '200,120,230', '255,120,140'][i], 0.55 * k); }
 else if (shown) blob(cx, cy + R * 0.2, R * 0.7, '120,160,230', 0.25 * k);
@@ -1745,7 +1746,7 @@ g.fillStyle = '#fff'; for (const st of stars) { g.globalAlpha = 0.35 + 0.65 * Ma
 g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 g.globalAlpha = 1 - k; g.drawImage(fog, Math.sin(T / 1600) * 1.5, Math.cos(T / 2000), W, H); g.globalAlpha = 1;
 const hl = g.createRadialGradient(cx - R * 0.38, cy - R * 0.45, 0, cx - R * 0.38, cy - R * 0.45, R * 0.5); hl.addColorStop(0, 'rgba(255,255,255,.55)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = hl; g.fillRect(cx - R, cy - R, R * 2, R * 2);
-g.restore(); g.strokeStyle = 'rgba(40,46,70,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+g.restore(); g.strokeStyle = 'rgba(40,30,80,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
 if (!shown && !len) { g.fillStyle = '#6E6880'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillText('문질러 보세요 ✋', cx, cy + 4); } };
 const loop = ts => { T = ts; paint(); if (shown && T - shown > 2400) { finish(); return; } if (cv.isConnected) raf = requestAnimationFrame(loop); };
 const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
@@ -1836,7 +1837,12 @@ const loveSave = () => { if (!loveChat || !love) return; love.cycFix = 1; const 
 const j = JSON.stringify(love), turn = (snapshot?.note?.turns || 0) + (snapshot?.fresh || []).filter(m => msgRole(m) === 'user').length, same = loveChat + '|' + sig;
 if (turn && loveSave.at !== same && loveChat === chatIdFromPath() && !loveBranch.wait?.has(loveChat)) { loveSave.at = same; pregSnapPut(loveChat, turn, JSON.stringify({ ...love, undo: undefined, undoLabel: undefined, undoTurn: undefined, undoSum: undefined }), 'lovesnap:'); } 
 return setValue('love:' + loveChat, j); };
-function loveMerge(a, b) {
+function loveMerge(a, b) { const W = Math.max(a.wipedAt || 0, b.wipedAt || 0); if (W) { if ((a.wipedAt || 0) === W && (b.saved || 0) <= W) return a; if ((b.wipedAt || 0) === W && (a.saved || 0) <= W) return b; } const m0 = loveMerge0(a, b), dw = [...new Set([...(a.delWho || []), ...(b.delWho || [])])].slice(-30); if (dw.length) Object.assign(m0, loveDropWho(m0, dw), { delWho: dw });
+const sa = (a.slumpAt || 0) !== (b.slumpAt || 0) ? ((a.slumpAt || 0) > (b.slumpAt || 0) ? a : b) : (a.slump ? a : b.slump ? b : a); for (const k of ['slump', 'slumpEnd', 'slumpFrom', 'slumpNo', 'slumpAt']) { if (sa[k] === undefined) delete m0[k]; else m0[k] = sa[k]; } m0.wipedAt = W || undefined; return m0; }
+const loveDropWho = (L, dw) => { const o = { log: (L.log || []).filter(x => !dw.includes(x.w)), cycles: (L.cycles || []).filter(t => !dw.some(n => t.includes(n))), side: loveSidesOf(L.side).filter(n => !dw.includes(n)).join(', '), book: Object.fromEntries(Object.entries(L.book || {}).filter(([n]) => !dw.includes(n))) }; if (dw.includes(L.who)) Object.assign(o, LOVE_BLANK()); return o; };
+const LOVE_BLANK = () => ({ who: '', whoBy: '', whoAuto: '', stage: '', stageBy: '', stageK: '', start: null, startBy: '', startApprox: false, first: null, firstApprox: false, broke: null, brokeApprox: false, phase: null, phaseGap: null, ev: null, evDay: null, evTurn: null, kinds: [], side: '', sideBy: '', poly: false, exNew: '', slump: undefined, slumpEnd: undefined, slumpFrom: undefined, slumpNo: undefined, wedding: undefined, past: undefined });
+const loveSidesOf = v => String(v || '').split(/\s*,\s*/).filter(Boolean);
+function loveMerge0(a, b) {
 const bNew = (b.sumT || 0) > (a.sumT || 0) || ((b.sumT || 0) === (a.sumT || 0) && (b.saved || 0) > (a.saved || 0)), base = bNew ? b : a, other = bNew ? a : b, m = new Map();
 for (const x of [...(other.log || []), ...(base.log || [])]) { const k = (x.w || '') + '|' + x.t, o = m.get(k); m.set(k, o ? { ...o, ...x, open: !!(o.open && x.open), solved: !!(o.solved || x.solved || ((o.open || x.open) && !(o.open && x.open))) } : x); }
 return { ...base, sumT: Math.max(a.sumT || 0, b.sumT || 0), log: [...m.values()].sort((p, q) => (p.d ?? 0) - (q.d ?? 0)).slice(-60), cycDel: [...new Set([...(other.cycDel || []), ...(base.cycDel || [])])].slice(-30), cycles: loveCycTidy([...new Set([...(other.cycles || []), ...(base.cycles || [])])], [...(other.cycDel || []), ...(base.cycDel || [])]).slice(-30) };
@@ -1874,9 +1880,9 @@ await setValue('love:' + chatId, x.j); await heartCopy('loveHeart:', ctx.from, c
 } finally { w.delete(chatId); } }
 const loveHeartLoad = async c => { const v = String(await getValue('loveHeart:' + c, '') || await getValue('loveMode', 'off')); if (loveChat === c) loveMode = v === 'on'; };
 const heartCopy = async (pre, from, to) => { const v = from && await getValue(pre + from, ''); if (v && !(await getValue(pre + to, ''))) await setValue(pre + to, v); };
-const loveSlump = day => { const S = love?.slump; if (!S || day == null || day < S.from || day > S.to) return null; const p = (day - S.from) / Math.max(1, S.to - S.from), i = p < 0.25 ? 0 : p < 0.75 ? 1 : 2; return { i, n: day - S.from + 1, left: S.to - day, name: ['낌새', '한창', '지나는 중'][i], how: ['설렘이 빠지고 연락·관심·스킨십이 조금씩 줄어듦 · 본인도 잘 모름', '같이 있어도 귀찮고 건성 · 사소한 일로 자주 싸움 · 싸우다 가끔 막말 · 상대에게 상처 되는 말·행동도 함 · 잘해 줘도 안 풀림 · 다른 사람에게 눈이 가거나 흔들릴 수도 있음(뜬금없이 말고 주변에 있던 사람·계기가 있을 때만 · 바람까지 갈지는 이 인물 성격·처지대로)', '끝이 갈림 · 다시 마음이 돌아오는 순간이 생기거나, 끝내 어그러지면 헤어지자는 말이 나옴(쌓인 다툼·성격·서사대로)'][i] }; };
-const slumpOn = (day, x, tn, by) => { love.slump = { by, from: day, to: day + 14 + Math.floor(x * 22) + Math.round(tn * 3) }; };
-const slumpOff = day => { if (love.slump?.from != null) love.slumpFrom = love.slump.from; delete love.slump; if (day != null) love.slumpEnd = day; };
+const loveSlump = day => { const S = love?.slump; if (!S || day == null || day > S.to) return null; day = Math.max(day, S.from); const p = (day - S.from) / Math.max(1, S.to - S.from), i = p < 0.25 ? 0 : p < 0.75 ? 1 : 2; return { i, n: day - S.from + 1, left: S.to - day, name: ['낌새', '한창', '지나는 중'][i], how: ['설렘이 빠지고 연락·관심·스킨십이 조금씩 줄어듦 · 본인도 잘 모름', '식은 티를 숨기지 못하고 어딘가 새어 나옴 · 같이 있어도 귀찮고 건성 · 사소한 일로 자주 싸움 · 싸우다 가끔 막말 · 상대에게 상처 되는 말·행동도 함 · 잘해 줘도 안 풀림 · 다른 사람에게 눈이 가거나 흔들릴 수도 있음(뜬금없이 말고 주변에 있던 사람·계기가 있을 때만 · 바람까지 갈지는 이 인물 성격·처지대로)', '끝이 갈림 · 다시 마음이 돌아오는 순간이 생기거나, 끝내 어그러지면 헤어지자는 말이 나옴(쌓인 다툼·성격·서사대로)'][i] }; };
+const slumpOn = (day, x, tn, by) => { love.slumpAt = Date.now(); love.slump = { by, from: day, to: day + 14 + Math.floor(x * 22) + Math.round(tn * 3) }; };
+const slumpOff = day => { love.slumpAt = Date.now(); if (love.slump?.from != null) love.slumpFrom = love.slump.from; delete love.slump; if (day != null) love.slumpEnd = day; };
 const loveSides = () => String(love?.side || '').split(', ').filter(Boolean);
 function lovePut(o) { love = o; loveOut = []; loveSig = ''; loveSave(); }
 async function loveLoad(c) { const L0 = await loveOf(c), same = loveChat === c; loveChat = c; love = L0;
@@ -1929,7 +1935,7 @@ const A = rel.filter(x => ((x.from === me && x.to !== main) || (x.to === me && x
 const out = A.map(x => x.from === me ? x.to : x.from);
 if (love?.stage !== 'broke' && LOVE_ON(pairKind0(rel, me, main))) out.push(...[...ppl.keys()].filter(n => n !== me && n !== main && LOVE_ON(pairKind0(rel, me, n))));
 return [...new Set(out)].slice(0, 4).join(', '); } catch (_) { return ''; } }
-const LV_PER = ['stage', 'start', 'startBy', 'startApprox', 'first', 'firstApprox', 'broke', 'brokeApprox', 'stageBy', 'stageK', 'live', 'liveBy', 'slump', 'slumpEnd', 'slumpFrom', 'wedding', 'married', 'wedLayout', 'wedTheme', 'wedOpt', 'wedLine', 'wedWorld', 'wedNameRow'];
+const LV_PER = ['stage', 'start', 'startBy', 'startApprox', 'first', 'firstApprox', 'broke', 'brokeApprox', 'stageBy', 'stageK', 'live', 'liveBy', 'slump', 'slumpEnd', 'slumpFrom', 'slumpNo', 'wedding', 'married', 'wedLayout', 'wedTheme', 'wedOpt', 'wedLine', 'wedWorld', 'wedNameRow'];
 function loveStash(day) {
 const w = love?.who; if (!w) return; const e = { end: day ?? null, k: loveKindNow() };
 for (const k of LV_PER) if (love[k] !== undefined) { e[k] = love[k]; delete love[k]; }
@@ -1944,7 +1950,7 @@ const loveAgain = day => { love.broke = null; if (day == null || love.startBy ==
 if (love.start != null && love.start < day && love.first == null) { love.first = love.start; love.firstApprox = !!love.startApprox; } love.start = day; love.startBy = 'again'; love.startApprox = false; };
 const loveBroke = day => { loveStash(day); Object.assign(love, { who: '', whoBy: '', ev: null, kinds: [], side: '', sideBy: '', poly: false, phase: null, exNew: '' }); };
 function loveSync(day, mem) {
-let f = loveFind(); if (!love || !f) return null; const was = JSON.stringify(love);
+let f = loveFind(); if (!love || !f || (love.delWho || []).includes(f.who)) return null; const was = JSON.stringify(love);
 const key = snapshot?.note ? `${snapshot.note.upto}|${snapshot.note.turns}` : ''; if (key && love.who && love.noteKey === key) f = { who: love.who, stage: love.stage || f.stage, k: love.who === f.who ? f.k : '' }; love.noteKey = key || love.noteKey;
 love.side = loveSideFind(f.who);
 love.exNew = ''; if (f.stage === 'broke') try { const { ppl, rel, me } = loveCtx(); for (const n of ppl.keys()) if (n !== me && n !== f.who && LOVE_ON(pairKind0(rel, f.who, n))) { love.exNew = n; break; } } catch (_) {}
@@ -2045,9 +2051,10 @@ const ph = love.phase; if (ph && (ph.to != null && day != null ? day > ph.to : t
 const phKey = day != null ? 'd' + day + '|' + Math.floor(turn / 15) : turn;  if (!broke && !love.phase && love.phaseRoll !== phKey) { love.phaseRoll = phKey; const g = love.phaseGap || {};
 if (!(day != null && g.d != null && day < g.d) && !(g.t != null && turn < g.t) && r('ph') < (day != null ? 0.15 : 0.05)) { const len = 3 + Math.floor(r('phl') * 8); love.phase = { from: day, to: day != null ? day + len : null, fromT: turn, toT: turn + len * 3, hard: r('pht') < 0.6, what: '' }; const PK = love.phase.hard ? ['일·학업이 몰림', '돈이 쪼들림', '가족 쪽 일', '몸이 안 좋음', '주변 사람과 틀어짐', '앞날 고민'] : ['일·학업이 잘 풀림', '기다리던 소식', '새로 재미 붙인 것', '주변의 경사', '여유가 생김']; love.phase.kind = PK[Math.floor(r('phk') * PK.length)]; }
 loveSave(); }
-if (day != null && !broke) { if (love.slump && day > love.slump.to) { slumpOff(love.slump.to); loveSave(); }
+if (day != null && !broke) { if (love.slump && day > love.slump.to) { const S = love.slump, L = Math.max(4, S.to - S.from); if ((S.seen ?? S.from) < S.from + L * 0.75) { S.to = day + Math.max(2, Math.round(L * 0.25)); S.from = S.to - L; } else slumpOff(love.slump.to); loveSave(); }
+if (love.slump && love.slump.seen !== day) { const S = love.slump, seen = S.seen ?? S.from; const at = (seen - S.from) / Math.max(1, S.to - S.from); if (day > seen && at < 0.75) { const near = Math.min(2, mine0.filter(x => !x.open && x.d != null && x.d >= S.from && x.d <= day && day - x.d <= 7 && !LV_FIGHT.test(x.t)).length * 0.5), p = Math.min(0.3, at < 0.25 ? 0.04 * (1 + (S.ease || 0) * 2 + near) * (tn >= 1 ? 0.5 : 1) : 0.03 * ((S.ease || 0) * 2 + near) * (tn >= 1 ? 0.5 : 1)); if (r('slf' + day) < 1 - Math.pow(1 - p, Math.min(7, day - seen))) slumpOff(day); } if (love.slump) love.slump.seen = day; loveSave(); }
 if (love.slumpRoll !== day) { const dd = Math.min(30, Math.max(1, day - (love.slumpRoll ?? day - 1))), n = P_GAP(love.start, day) ?? -1; love.slumpRoll = day;
-if (!love.slump && n >= 100 && tn >= 1 && (love.slumpEnd == null || day - love.slumpEnd >= 90) && r('sl') < 1 - Math.pow(1 - tn * (n >= 365 ? 0.012 : 0.006), dd)) slumpOn(day, r('sll'), tn, 'pile'); loveSave(); } }
+if (!love.slump && !love.slumpNo && n >= 100 && tn >= 1 && (love.slumpEnd == null || day - love.slumpEnd >= 90) && r('sl') < 1 - Math.pow(1 - tn * (n >= 365 ? 0.012 : 0.006), dd)) slumpOn(day, r('sll'), tn, 'pile'); loveSave(); } }
 const slump = broke ? null : loveSlump(day);
 if (love.lastTurn !== turn && !love.ev) {
 const gap = turn - (love.evTurn ?? -99), dd = day != null ? (love.evDay != null ? day - love.evDay : 99) : null;
@@ -2071,7 +2078,7 @@ loveOut = [broke ? `※ 현실 연애(규칙): ${josa(who, '과', '와')} 헤어
 `※ 현실 연애 지금: ${who} · ${loveDays(day)}${!broke && loveLive(mem, who) ? ' · 함께 사는 중(같이 사는 연인의 현실대로)' : ''}${loveAnniv(day)}${open.length ? ' · 안 풀림: ' + open.join(' / ') : ''}${!broke && pile.length >= 3 ? ` · 요즘 다툼·서운함 잦음(최근 30일 ${pile.length}번: ${pile.slice(-3).map(x => x.t.slice(0, 18)).join(' / ')}) — 쌓인 감정은 이 사람 성격대로 · 계속 이어지면 헤어지자는 말도 나올 수 있음` : ''}${broke && love.exNew ? ` · ${who}의 새 사람: ${love.exNew}(유저가 아는지는 서사대로)` : ''}`];
 if (!broke) { const mk = day != null ? 'd' + day : 't' + Math.floor(turn / 10); let h = 2166136261; for (const ch of chatId + '|mood|' + mk) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h ^= h >>> 12;
 const M = [['좋음', 1], ['평소', 2], ['장난기', 1.5], ['고집', 1], ['피곤', 1], ['예민', 1 + tn * 0.5], ['서운', 0.8 + tn * 0.5], ['퉁명', 0.8 + tn * 0.5]], tot = M.reduce((a, x) => a + x[1], 0); let roll = (h >>> 0) / 4294967296 * tot, mood = M[0][0]; for (const [m, w] of M) { if ((roll -= w) < 0) { mood = m; break; } }
-if (slump) loveOut.push(`※ ${who} 권태기(${slump.name} · ${slump.n}일째): 유저 캐릭터를 향한 마음이 식어 감(순애·다정한 성격이어도 예외 없음) · ${slump.how} — 티 나는 방식은 이 인물 성격대로 · 제작자 설정·말투·세계관은 그대로 지킴(다툼·막말도 이 인물이 할 법한 선에서) · 천천히, 장면 흐름에 맞을 때만`); else if (!broke && day != null && love.slumpEnd != null && day >= love.slumpEnd && day - love.slumpEnd < 7) loveOut.push(`※ ${who} 권태기 끝 · 마음이 돌아오는 중(${day - love.slumpEnd + 1}일째 · 7일쯤) · 권태기 때 생긴 차가움은 지난 일이라 이어 가지 않음 · 기준은 권태기 전 평소 이 인물${love.slumpFrom != null ? "(날짜로그 " + P_STR(love.slumpFrom) + " 이전 기록)" : ""} · 언제 어떻게 풀리는지는 이 인물 성격과 서사대로 천천히`); else if (mood !== '평소') loveOut.push(`※ ${who} ${day != null ? '오늘' : '요즘'} 기분: ${mood} — 이유·드러내는 방식은 이 인물 생활·성격대로`); }
+if (slump) loveOut.push(`※ ${who} 권태기(${slump.name} · ${slump.n}일째): 유저 캐릭터를 향한 설렘과 열기가 식어 익숙해지고 날이 섬(순애·다정한 성격이어도 예외 없음 · 애정까지 식었는지는 이 인물 성격과 서사대로) · ${slump.how} — 티 나는 방식은 이 인물 성격대로 · 제작자 설정·말투·세계관은 그대로 지킴(다툼·막말도 이 인물이 할 법한 선에서) · 천천히, 장면 흐름에 맞을 때만`); else if (!broke && day != null && love.slumpEnd != null && day >= love.slumpEnd && day - love.slumpEnd < 7) loveOut.push(`※ ${who} 권태기 끝 · 마음이 돌아오는 중(${day - love.slumpEnd + 1}일째 · 7일쯤) · 권태기 때 생긴 차가움은 지난 일이라 이어 가지 않음 · 기준은 권태기 전 평소 이 인물${love.slumpFrom != null ? "(날짜로그 " + P_STR(love.slumpFrom) + " 이전 기록)" : ""} · 언제 어떻게 풀리는지는 이 인물 성격과 서사대로 천천히`); else if (mood !== '평소') loveOut.push(`※ ${who} ${day != null ? '오늘' : '요즘'} 기분: ${mood} — 이유·드러내는 방식은 이 인물 생활·성격대로`); }
 if (love.phase && !broke) { const P = love.phase, n = day != null && P.from != null ? day - P.from + 1 : 0;
 loveOut.push(`※ ${who} 요즘: ${P.what ? P.what : '생활에 며칠 이어지는 일 하나(' + (P.kind ? P.kind + ' · ' : '') + (P.hard ? '힘든 쪽' : '좋은 쪽') + ' · 이 인물 직업·나이·처지에서 AI가 정하고 이어 감 · 설정에 없는 큰 과거·가족사는 새로 만들지 않음)'}${n > 0 ? ' · ' + n + '일째' : ''} — 장면에 저절로 묻어남(연락·약속·기분·데이트에 영향) · 드러낼지는 이 인물이 정함`); }
 if (love.ev) loveOut.push(love.ev.line);
@@ -2087,7 +2094,7 @@ function loveTake(text) {
 if (love && loveChat === chatIdFromPath()) love.sumT = Math.max(love.sumT || 0, (snapshot?.note?.turns || 0) + freshTurns());
 text = String(text); const strip = t => t.replace(/^\s*%%\s*연애.*$/gm, ''); if (!love || loveChat !== chatIdFromPath()) return strip(text);
 const yo = text.match(/^\s*%%\s*연애\s*요즘\s*\|\s*(.+)$/m); if (yo && love.phase) { if (/^끝/.test(yo[1].trim())) { love.phase = null; love.phaseGap = { d: (storyDay(noteMemory() || '') ?? -1e9) + 2, t: 0 }; } else love.phase.what = yo[1].trim().slice(0, 60); }
-const sl = text.match(/^\s*%%\s*연애\s*권태\s*\|\s*(시작|끝)/m), sd = sl ? pregDay(noteMemory() || '', snapshot) ?? storyDay(noteMemory() || '') : null; if (sl && sl[1] === '끝' && love.slump) slumpOff(sd); else if (sl && sl[1] === '시작' && !love.slump && sd != null && love.stage !== 'broke') slumpOn(sd, 0.5, 0, 'story');
+const sl = text.match(/^\s*%%\s*연애\s*권태\s*\|\s*(시작|끝)/m), sd = sl ? pregDay(noteMemory() || '', snapshot) ?? storyDay(noteMemory() || '') : null; if (sl && sl[1] === '끝' && love.slump) { if (love.slump.easeD !== sd) { love.slump.ease = Math.min(3, (love.slump.ease || 0) + 1); love.slump.easeD = sd; } } else if (sl && sl[1] === '시작' && !love.slump && !love.slumpNo && sd != null && love.stage !== 'broke') slumpOn(sd, 0.5, 0, 'story');
 const lv = text.match(/^\s*%%\s*연애\s*동거\s*\|\s*(함께|따로)/m); if (lv && love.liveBy !== 'user') love.live = lv[1] === '함께';
 const st = text.match(/^\s*%%\s*연애\s*시작\s*\|\s*(.+)$/m); if (st && love.startBy !== 'user') { const d = P_DAY2(st[1]); if (d != null) { love.start = d; love.startBy = 'ai'; } }
 const open0 = (love.log || []).filter(l => l.open && (!l.w || l.w === love.who));
@@ -2189,6 +2196,7 @@ async function crDo(fn, fail) { const s = crs; if (!s?.ok || s.saving || s.id !=
 try { await fn(s); } catch (e) { toast(fail + ' · ' + errMsg(e), 'err', 4500); } s.saving = false; if (crs === s) crPaint(); if (nav.sheet !== 'cr') crFlush(); }
 function loveHtml() {
 const on = loveMode; if (on) love = love || {}; const mem = noteMemory() || '', day = storyDay(mem), f = on ? loveSync(day, mem) : null, broke = love?.stage === 'broke';
+const wipe = `<p style="margin:4px 2px 0;text-align:right"><button class="linkbtn" data-act="lovewipe" style="font-size:11.5px;font-weight:500;color:var(--pencil)">기록 지우기</button></p>`;
 const head = `<div class="pg-mode"><div style="flex:1;min-width:0"><b>현실 연애</b><small>다 받아 주지 않는 연애</small></div>${loveHeart(on)}</div>`;
 if (!on) return `<div class="pg"><div class="lv-cover">${head}</div><p class="lv-note">꺼져 있어요 · 저절로 켜지지 않고 채팅에도 안 들어가요</p></div>`;
 let all = []; try { all = [...people().keys()].filter(n => !PROF.get(n)?.isUser); } catch (_) {}
@@ -2203,7 +2211,7 @@ const mine = (love.log || []).filter(x => !x.w || x.w === love.who);
 const slumpNow = broke ? null : loveSlump(pregDay(mem, snapshot) ?? day), slumpBar = slumpNow && !love.quiet ? `<div style="margin:12px 2px 0;font-size:12.5px;color:var(--ink2)"><p style="margin:0 0 7px"><b style="color:var(--ink)">${['슬슬 식어 가는 중', '권태기 한복판', '돌아오거나 끝나거나'][slumpNow.i]}</b> <small style="color:var(--graphite)">· ${slumpNow.left ? slumpNow.left + '일쯤 더' : '오늘까지'}${{ pile: ' · 안 풀린 일이 쌓여서', story: ' · 이야기에서 시들해져서', user: ' · 직접 켬' }[love.slump?.by] || ''}</small></p><div style="display:flex;gap:5px">${['낌새', '한창', '지나는 중'].map((t, i) => `<span style="flex:${i === 1 ? 2 : 1};min-width:0"><i style="display:block;height:6px;border-radius:9px;background:${i <= slumpNow.i ? 'var(--acc)' : 'var(--rule)'};opacity:${i < slumpNow.i ? '.45' : '1'}"></i><small style="display:block;margin-top:4px;${i === slumpNow.i ? 'font-weight:700;color:var(--acc)' : 'color:var(--graphite)'}">${t}</small></span>`).join('')}</div></div>` : '';
 const glowD = !slumpNow && !broke && love.slumpEnd != null && (pregDay(mem, snapshot) ?? day) != null ? (pregDay(mem, snapshot) ?? day) - love.slumpEnd : null, glowI = glowD == null ? -1 : glowD < 2 ? 0 : glowD < 5 ? 1 : 2, glowBar = glowD != null && glowD >= 0 && glowD < 7 && !love.quiet ? `<div style="margin:12px 2px 0;font-size:12.5px;color:var(--ink2)"><p style="margin:0 0 7px"><b style="color:var(--ink)">🌱 마음이 돌아오는 중</b> <small style="color:var(--graphite)">· ${glowD + 1}일째 / 7일 · 막말 없이 천천히</small></p><div style="display:flex;gap:5px">${['데면데면', '조금씩', '거의 예전'].map((t, i) => `<span style="flex:${i === 1 ? 3 : 2};min-width:0"><i style="display:block;height:6px;border-radius:9px;background:${i <= glowI ? 'var(--acc)' : 'var(--rule)'};opacity:${i < glowI ? '.45' : '1'}"></i><small style="display:block;margin-top:4px;${i === glowI ? 'font-weight:700;color:var(--acc)' : 'color:var(--graphite)'}">${t}</small></span>`).join('')}</div></div>` : '';
 const scanning = loveScanBusy === loveChat, undo = love.undo && (love.lastTurn || 0) - (love.undoTurn || 0) <= 10 && (snapshot?.note?.turns || 0) <= (love.undoSum || 0) ? `<button class="linkbtn lv-undo" data-act="loveundo">↩ 되돌리기 · ${esc(love.undoLabel || '방금 바꾼 것')}</button>` : '';
-const card1 = `${scanning ? '<p class="lv-scan"><i></i>날짜로그에서 연애 기록 확인 중…</p>' : ''}<div class="lv-who">${love.who ? avatar(love.who) : '<span class="pg-ic">💞</span>'}<div style="flex:1;min-width:0">${pick}<small>${by}</small></div>${love.who ? `<button class="lv-wedbtn" data-act="lovestage" data-arg="${love.stage === 'married' ? 'dating' : 'married'}" aria-pressed="${love.stage === 'married'}">💍 ${love.stage === 'married' ? '결혼함' : '결혼'}</button>` : ''}</div>${love.who ? `<div class="lv-stage"><button data-act="lovestage" data-arg="dating" aria-pressed="${love.stage !== 'broke' && love.stage !== 'married'}">연애 중</button><button data-act="lovestage" data-arg="broke" aria-pressed="${broke}">헤어짐</button></div>${love.stage === 'married' ? '<button class="lv-wedopen" data-act="lvwedopen">💌 청첩장 보기</button>' : ''}<button class="lv-big" data-act="lovedate" aria-label="날짜 고치기"><b>${n ? ((broke ? love.brokeApprox : love.startApprox) ? loveApx(n) + '째' : n + '일째') : broke ? '헤어진 사이' : '사귀는 중'}</b><small>${n ? (broke ? '헤어진 지' : love.startBy === 'again' ? '다시 사귄 지' : '사귄 지') + ' · ' + esc(P_STR(broke ? love.broke : love.start)) + ((broke ? love.brokeApprox : love.startApprox) ? '쯤' : '') + '부터' : '눌러서 날짜를 정할 수 있어요'}</small></button><div class="pg-chips lv-pills"><button class="pg-wchip ${broke ? 'lv-c6' : 'lv-c2'}" data-act="lovestage" aria-label="사이 바꾸기">${broke ? '💔 헤어짐' : love.stage === 'married' ? '💍 결혼' : '💗 연애 중'}</button><button class="pg-wchip lv-c3" data-act="lovedate" aria-label="날짜 고치기">📅 ${esc(loveDays(day))}</button>${!broke && day != null ? `<button class="pg-wchip lv-c6" data-act="loveslump" aria-pressed="${!!slumpNow}" aria-label="권태기 바꾸기">${slumpNow ? '🌫 권태기 ' + slumpNow.n + '일째' : '🌤 권태기 없음'}</button>` : ''}${sidePick}${!broke && love.first != null && (P_GAP(love.first, day) ?? -1) >= 0 && love.start != null && love.first < love.start ? `<span class="pg-wchip lv-c7">처음부터 ${love.firstApprox ? loveApx(day - love.first + 1) : day - love.first + 1 + '일'}</span>` : ''}${(n => n ? `<span class="pg-wchip lv-c6">🔁 재회 ${n}번째</span>` : '')((love.cycles || []).filter(t => t.includes(love.who + '와 다시 사귐')).length)}<button class="pg-wchip lv-c5" data-act="lovelive" aria-label="같이 사는지 바꾸기">${loveLive(mem, love.who) ? '🏠 동거 중' : '🏠 따로 삶'}</button><button class="pg-wchip lv-c1" data-act="lovequiet" aria-pressed="${!!love.quiet}" aria-label="채팅에 넣을지 바꾸기">${love.quiet ? '📝 기록만 · 채팅엔 안 넣음' : '💬 채팅에 넣는 중'}</button>${mine.some(x => x.open) ? `<span class="pg-wchip lv-c4">🔥 안 풀린 일 ${mine.filter(x => x.open).length}</span>` : ''}${broke && love.exNew ? `<span class="pg-wchip lv-c5">👀 ${esc(love.who)}의 새 사람 · ${esc(love.exNew)}</span>` : ''}</div>${love.phase && !broke && !love.quiet ? (P => { const td = pregDay(mem, snapshot) ?? day, d0 = td != null && P.from != null ? td - P.from + 1 : 0, left = td != null && P.to != null ? P.to - td : null; return `<p style="margin:10px 2px 0;font-size:12.5px;color:var(--ink2)"><b style="color:var(--acc)">💼 요즘</b> ${P.what ? esc(P.what) : P.kind ? esc(P.kind) : (P.hard ? '힘든 일' : '좋은 일') + ' 하나가 이어지는 중'}${d0 > 0 ? ' · ' + d0 + '일째' : ''}${left != null && left >= 0 ? ` <small style="color:var(--graphite)">· ${left ? left + '일쯤 더' : '오늘까지'}</small>` : ''}</p>`; })(love.phase) : ''}${slumpBar}${glowBar}${sideRow}<p class="lv-tools">${undo}${!scanning ? '<button class="linkbtn" data-act="lovescan">날짜로그 다시 확인</button>' : ''}</p>` : ''}`;
+const card1 = `${scanning ? '<p class="lv-scan"><i></i>날짜로그에서 연애 기록 확인 중…</p>' : ''}<div class="lv-who">${love.who ? avatar(love.who) : '<span class="pg-ic">💞</span>'}<div style="flex:1;min-width:0">${pick}<small>${by}</small></div>${love.who ? `<button class="lv-wedbtn" data-act="lovestage" data-arg="${love.stage === 'married' ? 'dating' : 'married'}" aria-pressed="${love.stage === 'married'}">💍 ${love.stage === 'married' ? '결혼함' : '결혼'}</button>` : ''}</div>${love.who ? `<div class="lv-stage"><button data-act="lovestage" data-arg="dating" aria-pressed="${love.stage !== 'broke' && love.stage !== 'married'}">연애 중</button><button data-act="lovestage" data-arg="broke" aria-pressed="${broke}">헤어짐</button></div>${love.stage === 'married' ? '<button class="lv-wedopen" data-act="lvwedopen">💌 청첩장 보기</button>' : ''}<button class="lv-big" data-act="lovedate" aria-label="날짜 고치기"><b>${n ? ((broke ? love.brokeApprox : love.startApprox) ? loveApx(n) + '째' : n + '일째') : broke ? '헤어진 사이' : '사귀는 중'}</b><small>${n ? (broke ? '헤어진 지' : love.startBy === 'again' ? '다시 사귄 지' : '사귄 지') + ' · ' + esc(P_STR(broke ? love.broke : love.start)) + ((broke ? love.brokeApprox : love.startApprox) ? '쯤' : '') + '부터' : '눌러서 날짜를 정할 수 있어요'}</small></button><div class="pg-chips lv-pills"><button class="pg-wchip ${broke ? 'lv-c6' : 'lv-c2'}" data-act="lovestage" aria-label="사이 바꾸기">${broke ? '💔 헤어짐' : love.stage === 'married' ? '💍 결혼' : '💗 연애 중'}</button><button class="pg-wchip lv-c3" data-act="lovedate" aria-label="날짜 고치기">📅 ${esc(loveDays(day))}</button>${!broke && day != null ? `<button class="pg-wchip lv-c6" data-act="loveslump" aria-pressed="${!!slumpNow}" aria-label="권태기 바꾸기">${love.slumpNo ? '🚫 권태기 안 씀' : slumpNow ? '🌫 권태기 ' + slumpNow.n + '일째' : '🌤 권태기 없음'}</button>` : ''}${sidePick}${!broke && love.first != null && (P_GAP(love.first, day) ?? -1) >= 0 && love.start != null && love.first < love.start ? `<span class="pg-wchip lv-c7">처음부터 ${love.firstApprox ? loveApx(day - love.first + 1) : day - love.first + 1 + '일'}</span>` : ''}${(n => n ? `<span class="pg-wchip lv-c6">🔁 재회 ${n}번째</span>` : '')((love.cycles || []).filter(t => t.includes(love.who + '와 다시 사귐')).length)}<button class="pg-wchip lv-c5" data-act="lovelive" aria-label="같이 사는지 바꾸기">${loveLive(mem, love.who) ? '🏠 동거 중' : '🏠 따로 삶'}</button><button class="pg-wchip lv-c1" data-act="lovequiet" aria-pressed="${!!love.quiet}" aria-label="채팅에 넣을지 바꾸기">${love.quiet ? '📝 기록만 · 채팅엔 안 넣음' : '💬 채팅에 넣는 중'}</button>${mine.some(x => x.open) ? `<span class="pg-wchip lv-c4">🔥 안 풀린 일 ${mine.filter(x => x.open).length}</span>` : ''}${broke && love.exNew ? `<span class="pg-wchip lv-c5">👀 ${esc(love.who)}의 새 사람 · ${esc(love.exNew)}</span>` : ''}</div>${love.phase && !broke && !love.quiet ? (P => { const td = pregDay(mem, snapshot) ?? day, d0 = td != null && P.from != null ? td - P.from + 1 : 0, left = td != null && P.to != null ? P.to - td : null; return `<p style="margin:10px 2px 0;font-size:12.5px;color:var(--ink2)"><b style="color:var(--acc)">💼 요즘</b> ${P.what ? esc(P.what) : P.kind ? esc(P.kind) : (P.hard ? '힘든 일' : '좋은 일') + ' 하나가 이어지는 중'}${d0 > 0 ? ' · ' + d0 + '일째' : ''}${left != null && left >= 0 ? ` <small style="color:var(--graphite)">· ${left ? left + '일쯤 더' : '오늘까지'}</small>` : ''}</p>`; })(love.phase) : ''}${slumpBar}${glowBar}${sideRow}<p class="lv-tools">${undo}${!scanning ? '<button class="linkbtn" data-act="lovescan">날짜로그 다시 확인</button>' : ''}</p>` : ''}`;
 const items = broke && love.who ? (splitSections(noPast(mem)).find(x => x.key === '소지품')?.body || '').split(/\n(?=\s*▸)/).filter(b => /^\s*▸/.test(b) && (b.split('\n')[0].includes(love.who) || new RegExp(love.who.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&') + '(?:[이가]\\s*(?:준|사\\s?준|선물|건넨|맡긴|두고)|에게서|한테서|(?:에게|한테)\\s*받)').test(b))).map(b => b.split('\n')[0].replace(/^\s*▸\s*/, '').replace(/^\[|\]$/g, '').trim()).slice(0, 8) : [];
 const card2 = items.length ? `<section class="lv-sec"><h5>📦 남은 물건<em>노트 소지품에서</em></h5><div class="lv-items">${items.map(t => `<span>${esc(t)}</span>`).join('')}</div></section>` : '';
 const ai = mine.length, src = mine;
@@ -2225,10 +2233,10 @@ const book = ann + rels + card5 + card2 + card3 + card4;
 const bk = Object.entries(love.book || {}), tab = bk.length && nav.lvTab === 'ex' ? 'ex' : 'now';
 const tabs = bk.length ? `<div class="inj-tabs"><button data-act="lvtab" data-arg="now" aria-pressed="${tab === 'now'}">지금 연인</button><button data-act="lvtab" data-arg="ex" aria-pressed="${tab === 'ex'}">전 연인 <b>${bk.length}</b></button></div>` : '';
 if (tab === 'ex') { const exs = bk.sort(([, a], [, b]) => (b.end ?? -1e9) - (a.end ?? -1e9)).map(([w, e]) => { const end = e.broke ?? e.end, d0 = e.first ?? e.start, n = d0 != null && end != null && end >= d0 ? end - d0 + 1 : 0, EL = (e.log || []).slice().sort((p, q) => (q.d ?? -1e9) - (p.d ?? -1e9));
-return `<details class="lv-sec lv-fold"><summary>${esc(w)}<em>${e.wedding ? '결혼 뒤 ' : ''}헤어짐${n ? ' · ' + n + '일 사귐' : ''}</em></summary>${d0 != null ? `<p class="lv-ann"><b>${n ? n + '일' : ''}</b><span>${esc(P_STR(d0))} ~ ${end != null ? esc(P_STR(end)) : ''}</span></p>` : ''}${EL.length ? `<ul class="lv-log">${byYear(EL)}</ul>` : '<p class="lv-note" style="text-align:left">남은 일이 없어요</p>'}<p class="lv-tools"><button class="linkbtn" data-act="lvback" data-arg="${esc(w)}">💞 다시 사귀기</button></p></details>`; }).join('');
-return `${devImgSheet()}<div class="pg"><div class="lv-cover">${head}${tabs}${exs}</div><p class="lv-note">헤어진 사람은 채팅에 안 들어가요 · 다시 사귀면 기록이 이어져요</p></div>`; }
+return `<details class="lv-sec lv-fold"><summary>${esc(w)}<em>${e.wedding ? '결혼 뒤 ' : ''}헤어짐${n ? ' · ' + n + '일 사귐' : ''}</em></summary>${d0 != null ? `<p class="lv-ann"><b>${n ? n + '일' : ''}</b><span>${esc(P_STR(d0))} ~ ${end != null ? esc(P_STR(end)) : ''}</span></p>` : ''}${EL.length ? `<ul class="lv-log">${byYear(EL)}</ul>` : '<p class="lv-note" style="text-align:left">남은 일이 없어요</p>'}<p class="lv-tools"><button class="linkbtn" data-act="lvback" data-arg="${esc(w)}">💞 다시 사귀기</button><button class="linkbtn" data-act="lovepdel" data-arg="${esc(w)}" style="color:var(--pencil)">이 사람 지우기</button></p></details>`; }).join('');
+return `${devImgSheet()}<div class="pg"><div class="lv-cover">${head}${tabs}${exs}</div><p class="lv-note">헤어진 사람은 채팅에 안 들어가요 · 다시 사귀면 기록이 이어져요</p>${wipe}</div>`; }
 const wedSheet = nav.lvWedOpen && love.stage === 'married' ? `<div class="lv-wedsheet" data-act="lvwedclose"><div class="lv-wedbox" data-act="lvwedkeep"><button class="lv-wedx" data-act="lvwedclose" aria-label="닫기">✕</button>${loveWedHtml()}</div></div>` : '';
-return `${wedSheet}${devImgSheet()}<div class="pg"><div class="lv-cover">${head}${tabs}${card1}</div>${book ? `<div class="lv-book">${book}</div>` : ''}<p class="lv-note">${broke ? "다시 사귀면 저절로 '연애 중'으로 돌아가요" : "답에 실제로 나온 일만 '지나온 일'에 남아요"}</p></div>`;
+return `${wedSheet}${devImgSheet()}<div class="pg"><div class="lv-cover">${head}${tabs}${card1}</div>${book ? `<div class="lv-book">${book}</div>` : ''}<p class="lv-note">${broke ? "다시 사귀면 저절로 '연애 중'으로 돌아가요" : "답에 실제로 나온 일만 '지나온 일'에 남아요"}</p>${wipe}</div>`;
 }
 
 const dq = l => String(l).replace(/["“”]{2,}/g, m => m === '”“' ? m : '"');
@@ -2332,7 +2340,7 @@ const list = splitSections(memory), sec = list.find(x => x.key === '소지품'),
 if (!sec) return { memory, seen, expired };
 const sq = t => String(t).replace(/\s+/g, ''), fresh = sq(freshText), n = itemBlocks(sec.body);
 let today; const yearOld = text => { if (today === undefined) { const nb = list.find(x => x.key === '현재상태')?.body; today = (P_DAY(nb) ?? P_DAY2(nb)) == null ? null : storyDay(memory) ?? null; }
-const ds = (text.match(/\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|\d{4}\.\d{1,2}\.\d{1,2}/g) || []).map(d => P_GAP(P_DAY(d), today)).filter(g => g != null);
+const ds = (text.match(/\d{1,3}\s*년차\s*\d{1,2}[.\/]\d{1,2}|(?<![\d.])\d{3,4}\.\d{1,2}\.\d{1,2}/g) || []).map(d => P_GAP(P_DAY(d), today)).filter(g => g != null);
 return ds.length > 0 && Math.min(...ds) >= 365; };
 n.items = n.items.filter(it => {
 const name = String(it.key).replace(/\s*\(삭제\)\s*$/, '').replace(/\s*\(.*\)\s*$/, '').trim(), key = '▸' + sq(name), tail = name.split(/[\s·]+/).pop() || '';
@@ -2386,7 +2394,7 @@ if (k === '인물') { const newT = n.lines.map(relTo).filter(Boolean); let take 
 for (const l of o.lines.slice(1)) { const t = relTo(l);
 if (t) take = !newT.some(x => sameName(x, t)); else if (!REL_SUB.test(l)) take = false;
 if (take && (REL_SUB.test(l) || !has.includes(sq(l)))) lines.push(l); } }
-else for (const l of o.lines.slice(1)) { const d = /★/.test(l) && (l.match(/\d{4}\.\d{1,2}\.\d{1,2}|\d+년차\s*\d{1,2}\.\d{1,2}/) || [])[0]; if (d && !has.includes(sq(d))) lines.push(l); }
+else for (const l of o.lines.slice(1)) { const d = /★/.test(l) && (l.match(/(?<![\d.])\d{3,4}\.\d{1,2}\.\d{1,2}|\d+년차\s*\d{1,2}\.\d{1,2}/) || [])[0]; if (d && !has.includes(sq(d))) lines.push(l); }
 if (lines.length) out.push({ sec: k, key: o.key, lines, was: o.lines });
 }
 }
@@ -3994,7 +4002,7 @@ const label = info.turn ? `${info.turn}턴${info.role === 'assistant' ? ' 답변
 const text = `${label} · ${done ? '정리됨' : '대기'}`;
 if (b.textContent !== text) b.textContent = text;
 b.style.cssText = 'display:flex;width:fit-content;align-items:center;height:20px;padding:0 8px;margin:0 0 6px;border-radius:10px;font:600 11px/1 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;' +
-(done ? 'background:#F4F4F5;color:#8B8B93' : 'background:#edeff6;color:#111113');
+(done ? 'background:#F4F4F5;color:#8B8B93' : 'background:#ECE8FB;color:#111113');
 });
 const miss = unknown.filter(x => !badgeMiss.has(x.id));
 if (miss.length && turnMapRoom && Date.now() - turnMapAt > 10000) { miss.forEach(x => badgeMiss.add(x.id)); const id = chatIdFromPath();
@@ -4050,6 +4058,7 @@ const TABS = [['home', '홈'], ['timeline', '기억'], ['people', '인물'], ['m
 const STORY_TABS = ['명대사', '세계관', FIXED];
 const NOW_TABS = ['현재상태', '소지품', '장소·조직'];
 const PEOPLE_TABS = [['list', '인물'], ['now:현재상태', '상태'], ['speech', '호칭'], ['know', '인지'], ['now:소지품', '소지품'], ['now:장소·조직', '장소'], ['map', '관계도']];
+const HLOGO = '<svg class="hlogo" viewBox="18 15 60 62" aria-hidden="true"><path d="M27 30 L30 18 L40 26 Q48 24 56 26 L66 18 L69 30 Q75 37 75 47 Q75 64 48 64 L38 64 L28 74 L30 62 Q21 57 21 47 Q21 37 27 30 Z" fill="#7B61D9"/><ellipse cx="39" cy="45" rx="3.4" ry="4.2" fill="#fff"/><ellipse cx="57" cy="45" rx="3.4" ry="4.2" fill="#fff"/><path d="M43 52 Q45.5 55 48 52 Q50.5 55 53 52" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="31" cy="52" rx="3.6" ry="2.4" fill="#FFB3C7"/><ellipse cx="65" cy="52" rx="3.6" ry="2.4" fill="#FFB3C7"/></svg>';
 const TP_TABS = ['timeline', 'mode', 'phone', 'story', 'now', 'people', 'feel', 'fixed', 'settings'];
 const NAV_IC = { home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z', timeline: 'M6 4h11a1 1 0 0 1 1 1v15l-6.5-4L5 20V5a1 1 0 0 1 1-1z', people: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0', mode: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 9h.01M15 9h.01M9 15h.01M15 15h.01', fixed: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7', phone: 'M5 12h.01M12 12h.01M19 12h.01', settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L4.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4z' };
 const navIc = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_IC[k] || NAV_IC.phone}"/></svg>`;
@@ -4072,6 +4081,7 @@ if (b.length) return [fmt(b.length) + '개의 사건', d.length ? d[0] + '부터
 } catch (_) {}
 return [{ timeline: '기억', story: '기억', people: '인물', now: '인물', feel: '인물' }[k] || '기억 노트', k === 'home' ? stat : '아직 정리한 기억이 없어요'];
 }
+const TL_STAR = '<span class="av tl-star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3-7.3-2.2 7.3-2.2z"/></svg></span>';
 const PAL_SW = { '': ['#161d3d', '#4a5aa8', '#e6c36a'], dawn: ['#e4eafb', '#3a4aa0', '#d4961f'], sea: ['#0f262e', '#25645f', '#e3b65b'], ocean: ['#0e6371', '#e8b23c', '#e2f5f7'], sakura: ['#b4466c', '#e9a23b', '#fff0f5'], lavender: ['#5b4ba3', '#e8b64a', '#ece7fc'] };
 const palPop = () => `<button class="palbk" data-act="uipal" aria-label="닫기"></button><div class="palpop" role="menu">${UI_PALS.map(([k, l]) => `<button data-act="palpick" data-arg="${k}" aria-pressed="${k === uiPal}"><i style="background:${PAL_SW[k][0]}"><u style="background:${PAL_SW[k][1]}"></u><u style="background:${PAL_SW[k][2]}"></u></i><span>${l}</span></button>`).join('')}</div>`;
 const pplSeg = which => `<div class="seg ul">${PEOPLE_TABS.map(([k, l]) => `<button data-act="ppl" data-arg="${k}" aria-pressed="${k === which}">${l}</button>`).join('')}</div>`;
@@ -4097,7 +4107,7 @@ saved = m.getAttribute('content') || ''; m.setAttribute('content', (saved ? save
 root.addEventListener('focusout', () => setTimeout(() => { const a = root.activeElement; if (saved === null || /^(INPUT|TEXTAREA|SELECT)$/.test(a?.tagName || '')) return; const m = vp(); if (m) { if (m.dataset.memoNote) m.remove(); else m.setAttribute('content', saved); } saved = null; }, 0)); }
 root.innerHTML = `
   <style>
-:host{all:initial;    --paper:#FFFFFF;--ink:#1F1D24;--ink2:#4A4752;--graphite:#8A8792;--pencil:#BAB7C2;--mist:#F4F3F6;--rule:#E7E5EB;--lilac:#e7e9f3;--sky:#DCEAF8;--blush:#F9E0EA;--sage:#DFEFE5;--butter:#F7EDCB;--mark:var(--lilac);--ok:#2F7A55;--bad:#B23E57;--sans:'Pretendard Variable','Pretendard','Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif;--serif:var(--sans);-webkit-font-smoothing:antialiased}
+:host{all:initial;  --paper:#FFFFFF;--ink:#1F1D24;--ink2:#4A4752;--graphite:#8A8792;--pencil:#BAB7C2;--mist:#F4F3F6;--rule:#E7E5EB;--lilac:#e7e9f3;--sky:#DCEAF8;--blush:#F9E0EA;--sage:#DFEFE5;--butter:#F7EDCB;--mark:var(--lilac);--ok:#2F7A55;--bad:#B23E57;--sans:'Pretendard Variable','Pretendard','Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif;--serif:var(--sans);-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box;font-family:var(--sans);-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -5323,7 +5333,7 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .fx .fx-rows summary{box-sizing:border-box;min-height:60px;padding:12px 14px 12px 16px;gap:12px}
 .fx .fx-list summary .fx-t b{font-size:15px;font-weight:700;line-height:1.3}
 .fx .fx-list summary .fx-t small{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;line-height:1.3}
-.fx .fx-grp-h{padding:8px 32px 8px 10px;gap:8px;background:var(--mist)}
+.fx .fx-grp-h{padding:8px 32px 8px 10px;gap:8px}
 .fx .fx-grp-n{display:grid;grid-template-columns:auto auto auto 1fr;justify-items:start;align-items:center;gap:3px 6px;padding:4px 6px}
 .fx .fx-grp-n b{grid-column:1/-1;max-width:100%;font-size:15px;line-height:1.3}
 .fx .fx-grp-n small{font-size:12px;font-weight:500}
@@ -6906,11 +6916,7 @@ nav.top [aria-current="page"]{font-weight:700}
 .tl-vw button[aria-pressed="true"]{background:none;box-shadow:none;color:var(--ink);font-weight:700}
 .tl-story{margin:10px 0 0;padding:15px 16px 16px;border:0;border-radius:18px}
 .tl-story .tl-up-h b{font-size:14.5px;font-weight:700}
-.story{margin:4px 0 0;padding:0;border:0}
-.story li{padding:0;font-size:13.5px;line-height:1.55;color:var(--graphite)}
-.story li::before{content:none}
 .tl-story>.story li:last-child{color:var(--ink2);font-weight:500}
-.tl-up,.tl-mem{margin:0;padding:0;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;box-shadow:none}
 .tl-up>details>summary,.tl-up.tl-fold>summary,.tl-up>.tl-up-h{display:flex;align-items:center;justify-content:space-between;min-height:46px;margin:0;padding:0;font-size:14.5px}
 .tl-up summary>b,.tl-up>.tl-up-h>b,.tl-mem>b{margin:0;font-size:14.5px;font-weight:600}
 .tl-fold summary b::after,.tl-fold[open] summary b::after{content:none}
@@ -6920,12 +6926,6 @@ nav.top [aria-current="page"]{font-weight:700}
 .tl-evs{margin-top:14px;padding-bottom:4px}
 .tl-evs>.sechead{margin:0 0 12px;font-size:16px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
 .tl-evs .tl-up{border-bottom:0;margin-bottom:8px;padding:0 12px;border-radius:12px;background:var(--mist)}
-.tline{margin:0;padding:0;border:0}
-.tline li,.tline li.side{position:relative;margin:0;padding:0 0 16px 22px;border:0;border-radius:0;background:none;box-shadow:none}
-.tline li::before{left:1px;top:6px;width:9px;height:9px;border:0;background:var(--acc)}
-.tline li.old::before{background:var(--pencil)}
-.tline li:last-child::before{background:var(--star);box-shadow:0 0 0 4px color-mix(in srgb,var(--star) 28%,transparent)}
-.tline li:not(:last-child)::after{content:"";position:absolute;left:5px;top:20px;bottom:-2px;width:1px;background:var(--rule)}
 .tl-date{display:block;padding:0;border-radius:0;background:none;font-size:12.5px;font-weight:400;color:var(--graphite)}
 .tl-title{margin:0;font-size:15px;font-weight:700}
 .tline p,.tline .pnt,.tline .tl-meta{font-size:13.5px;line-height:1.55;color:var(--graphite)}
@@ -6937,15 +6937,53 @@ nav.top [aria-current="page"]{font-weight:700}
 .pl-card .pcard>svg{display:none}
 :host{--r-card:20px;--r-in:14px;--r-pop:20px;--pad:16px;--fs-h:16px;--fs-b:14.5px;--fs-s:13px;--fs-xs:12px;--tap:44px;--ease:.2s ease-out}
 @media(prefers-reduced-motion:reduce){.tabin>*,.rbox,.shoot{animation:none!important}}
+.inj-list .tl-date{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--acc-soft);color:var(--acc-ink)}
+.nf-q{line-height:1;padding:0}
+.cc.c0,.cc.c1,.cc.c2,.cc.c3,.cc.c4,.cd.sel .cc{background-image:none!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3-7.3-2.2 7.3-2.2z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3-7.3-2.2 7.3-2.2z'/%3E%3C/svg%3E") center/contain no-repeat}
+.cc.c0,.cc.c3{background-color:var(--acc)}.cc.c1,.cc.c4{background-color:var(--star,var(--gold))}.cc.c2{background-color:color-mix(in srgb,var(--acc) 55%,var(--star,var(--gold)))}.cd.sel .cc{background-color:#fff}
+.gwrap{background:radial-gradient(1.6px 1.6px at 14% 22%,var(--star,var(--gold)) 98%,transparent),radial-gradient(1.2px 1.2px at 72% 14%,var(--acc) 98%,transparent),radial-gradient(1.8px 1.8px at 86% 62%,var(--star,var(--gold)) 98%,transparent),radial-gradient(1.2px 1.2px at 28% 80%,var(--acc) 98%,transparent),radial-gradient(1.4px 1.4px at 54% 46%,var(--star,var(--gold)) 98%,transparent),radial-gradient(1.1px 1.1px at 40% 8%,var(--acc) 98%,transparent),radial-gradient(1.5px 1.5px at 8% 58%,var(--star,var(--gold)) 98%,transparent),radial-gradient(color-mix(in srgb,var(--rule) 85%,transparent) 1px,transparent 1.2px) 0 0/22px 22px,linear-gradient(180deg,color-mix(in srgb,var(--acc-soft) 60%,var(--canvas)),var(--canvas))}
+.gwrap::before,.gwrap::after{position:absolute;pointer-events:none;color:var(--star,var(--gold));opacity:.55;font-size:13px;line-height:1}
+.gwrap::before{content:"✦";left:20%;top:34%}.gwrap::after{content:"✧";right:16%;bottom:30%;font-size:16px}
+.gwrap svg{position:relative;z-index:1}
+.tl-who .ph-anon{color:var(--graphite)}
+.ph-status{color:#1c1c1e}
+:host([data-pal=sea]) .pg-wchip{background:var(--j-acc-soft);color:var(--j-ink)}
+.fx .fx-grp-n b::before{content:"📁 "}
+.bk-act>:last-child{padding-right:12px}
+.bk-act>*+*{background:var(--acc-soft)}
+/* 정식판 모양 그대로 */
+.tline .tl-date{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--acc-soft);color:var(--acc-ink)}
+.pg.md-wrap{background:none;box-shadow:none;padding:0}
+.md-go{display:inline}
+.seg.ul{justify-content:flex-start;gap:4px}
+.empty{border:1.5px dashed var(--pencil);border-radius:18px;background:none;text-align:center;padding:28px 16px;margin:8px 0}
+:host([data-pal=sea]){--j-head-sub:#bfe3df}
+.screen:not([data-mode="home"]) header:not(.solo)>.htitle{left:auto;right:16px;top:auto;bottom:8px;height:auto;z-index:2}
+.htitle .linkbtn{font-size:12px;padding:2px 0}
+.tl-up[open],.tl-up.tl-fold[open],.tl-fold:not(.tl-cal):not(.tl-evs)[open]{padding-bottom:14px}
+.tl-story{margin:0 0 10px}
+.hc.tl-evs{background:none;box-shadow:none;border:0;padding:0;border-radius:0;overflow:visible}
+.hc.tl-evs>.sechead{margin:0 4px 12px}
+.tl-mem{margin:0 0 10px;padding:12px 16px;border-radius:var(--r-card);background:var(--paper);box-shadow:var(--csh)}
+.tline{border-left:2px solid var(--acc-soft);margin-left:10px;padding-left:20px}
+.tline li{position:relative;background:var(--paper);border:1px solid var(--rule);border-radius:18px;padding:12px 14px 12px;margin:0 0 12px}
+.tline li::before{left:-29px;top:16px;width:14px;height:14px;border:3px solid var(--acc);background:var(--canvas)}
+.tline li.old::before{border-color:var(--pencil)}
+.tline li.side{background:transparent;border-style:dashed}
+.story{margin:0;padding:0 0 0 18px;list-style:none;border-left:2px dotted var(--pencil)}
+.story li{position:relative;font-size:14.5px;line-height:1.7;color:var(--ink2);padding:3px 0}
+.story li::before{content:"";position:absolute;box-sizing:border-box;left:-26.5px;top:11px;width:15px;height:15px;border-radius:50%;background:var(--paper);border:2.5px solid var(--pencil)}
+.tl-story>.story li:last-child{color:var(--ink);font-weight:600}
+.tl-story>.story li:last-child::before{border-color:var(--ink)}
+.pdir{margin:8px 0 10px;padding:2px 0 2px 12px;border-left:3px solid var(--dc);background:none;border-radius:0}
+.st-card>.srow{border-bottom:0}
 :is(button,label.btn,summary,[role=button]):active{opacity:.72}
 button:disabled{opacity:.4}
 @media(pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select{font-size:16px!important}.btn.sm{min-height:40px}.linkbtn{min-height:36px}}
 .pg-card,.st-card,.bk-list,.ncomp,.inj-card,.ltm-row,.jump,.nf,.fx-box.fx-grp{border:0;border-radius:var(--r-card);background:var(--paper);box-shadow:var(--csh)}
 .st-card{margin:0 0 12px;padding:6px var(--pad) 4px}
 .st-h{margin:8px 0 2px;padding:0;background:none;border-radius:0;font-size:15px;font-weight:700;color:var(--ink)}
-.srow{min-height:52px;padding:9px 0;gap:12px;border-bottom:1px solid var(--rule)}
-.st-card>.srow{border-bottom:1px solid var(--rule)}
-.st-card>.srow:last-child,.st-card>:last-child .srow:last-child{border-bottom:0}
+.srow{min-height:52px;padding:9px 0;gap:12px}
 .srow b{font-size:15px;font-weight:500;color:var(--ink)}
 .srow small{display:block;margin-top:1px;font-size:var(--fs-s);line-height:1.45;font-weight:400;color:var(--graphite)}
 .switch,.fx-sw{width:40px;height:24px;border-radius:99px;background:var(--rule)}
@@ -6999,7 +7037,6 @@ button:disabled{opacity:.4}
 .fx-box.fx-grp{margin:10px 0}
 .fx-btm{margin-top:16px}
 .pl-card .pcard::after,.pl-card .pcard::before{content:none}
-.tline li:not(.side){box-shadow:none;background:none;border:0}
 .st-card>.st-h,.st-card .st-h{display:block;margin:8px 0 2px;padding:0;background:none;border:0;border-radius:0;font-size:15px;font-weight:700;color:var(--ink)}
 .inj-card{margin:12px 0 0;padding:14px var(--pad) 12px}
 .inj-log{font-size:var(--fs-s);font-weight:600;color:var(--acc);text-decoration:none}
@@ -7020,7 +7057,6 @@ button:disabled{opacity:.4}
 .pgrp .fold{border-bottom:0}
 .pgrp .fold-t b{font-size:var(--fs-b);font-weight:700}
 .pgrp .fold-t small{font-size:var(--fs-s)}
-.pdir{margin:0 0 10px;padding:10px 14px;border:0;border-radius:var(--r-in);background:var(--mist)}
 .pk{font-size:var(--fs-xs);font-weight:600;color:var(--graphite)}
 .pnt{font-size:var(--fs-s);color:var(--graphite)}
 .pill,.rpill,.pill-st{padding:2px 10px 3px;border-radius:99px;background:var(--lilac)!important;color:var(--acc)!important;font-size:var(--fs-xs);font-weight:700;line-height:1.4}
@@ -7067,7 +7103,6 @@ input[type=checkbox]:not(.switch):not(.fx-sw):disabled,input[type=radio]:disable
 .cal-d>b{font-size:var(--fs-h);font-weight:700}
 .cal-d>small{font-size:var(--fs-s);color:var(--graphite)}
 .cal-day .tline{margin:8px 0 0}
-.cal-day .tline li{padding-bottom:12px}
 .cal-day .cal-hid{margin:4px 0 8px}
 .tp-em{position:absolute;right:12px;top:30px;display:grid;place-items:center;width:84px;height:84px;border-radius:50%;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hline) 55%,transparent);background:rgba(255,255,255,.05);font-size:42px;line-height:1}
 .phero .av{width:34px;height:34px;font-size:17px}
@@ -7396,7 +7431,7 @@ header button{min-width:44px;min-height:44px}
 small{font-size:max(12px,.8333em)}
 :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=hidden]),select){min-height:44px}
 :host{--j-head:#161d3d;--j-acc:#4a5aa8;--j-acc-soft:#eceef8;--j-bg:#f5f5fa;--j-card:#fff;--j-ink:#1b1e2e;--j-ink2:#4b5063;--j-sub:#666b7d;--j-line:#e8e9f0;--j-fill:#f1f2f7;--j-off:#c9ccd8;--j-gold:#e6c36a;--j-head-sub:#b9c0e0;--j-danger:#b23a48;--j-f-l:16px;--j-f-m:14.5px;--j-f-s:13px;--j-f-xs:12px;--j-font:'Pretendard Variable',Pretendard,'Malgun Gothic',sans-serif;--j-r-card:20px;--j-r-btn:14px;--j-r-in:12px;--j-sh:0 1px 2px rgba(22,29,61,.04),0 6px 20px rgba(22,29,61,.05);--j-nav:#fff}
-:host([data-pal=sea]){--j-head:#0b1026;--j-acc:#9aa6e0;--j-acc-soft:#262f5c;--j-bg:#111734;--j-card:#1c2448;--j-ink:#eef0fb;--j-ink2:#c3c9e6;--j-sub:#a3abcf;--j-line:#2a3260;--j-fill:#262f5c;--j-off:#3b4577;--j-danger:#e8828e;--j-sh:none;--j-nav:#161d3d}
+:host([data-pal=sea]){--j-head:#0b1f24;--j-acc:#25645f;--j-acc-soft:#e2eeed;--j-bg:#f1f6f5;--j-card:#fff;--j-ink:#17272a;--j-ink2:#465658;--j-sub:#556261;--j-line:#dfe8e7;--j-fill:#e8efef;--j-off:#b4bfbe;--j-danger:#c0485a;--j-nav:#fff}
 .rsheet,.fx-sheet{--ink:var(--j-ink);--ink2:var(--j-ink2);--graphite:var(--j-sub);--paper:var(--j-card);--rule:var(--j-line);--mist:var(--j-fill);--acc:var(--j-acc);--acc-soft:var(--j-acc-soft);--pencil:var(--j-off);--star:var(--j-gold);--lilac:var(--j-acc-soft)}
 .rbox .sb-h,.fx-sheet-h{min-height:44px;margin:0 -10px 4px 0}
 .rbox .sb-h b,.fx-sheet-h b{font-size:var(--j-f-l);font-weight:700;letter-spacing:-.02em;color:var(--j-ink)}
@@ -7462,8 +7497,9 @@ main>.inj-card,main>.hc,main>.notice,main>.nf,main>.st-card,main>.ncomp,main>.lt
 .cst{top:44px;right:12px;width:112px;height:80px}
 .inj-card>summary{padding-right:76px}
 :host{--j-hink:#fff;--j-hfill:var(--j-gold);--j-hbtn:#fff;--j-hbtn-ink:var(--j-head);--j-hbar:rgba(255,255,255,.14);--j-dot:#fff;--j-hbg:var(--j-head);--j-brand:#5f6a8c}
-:host([data-pal=sea]){--j-hbg:var(--hbase);--j-brand:#8e98c4}
+:host([data-pal=sea]){--j-hbg:var(--hbase);--j-brand:#5f8f8a}
 header{background:var(--j-hbg);overflow:hidden}
+header:has(.palpop){overflow:visible;z-index:20}
 .screen:not([data-mode="home"]) header{padding:calc(env(safe-area-inset-top) + 6px) 6px 8px 20px;border-radius:0 0 20px 20px;box-shadow:none}
 .tp{min-height:0;margin-top:-44px;padding-bottom:0}
 .tp-t{margin:6px 0 0;padding-right:196px;font-size:21px;line-height:1.2;letter-spacing:-.04em}
@@ -7504,6 +7540,447 @@ header{background:var(--j-hbg);overflow:hidden}
 :host([data-pal=ocean]){--j-head:#0e6371;--j-hbg:linear-gradient(135deg,#0b5866,#137483);--j-hink:#fff;--j-head-sub:#e2f5f7;--j-acc:#0b6a78;--j-acc-soft:#dff2f4;--j-bg:#eef7f9;--j-card:#fff;--j-ink:#12303a;--j-ink2:#3b5861;--j-sub:#53707a;--j-line:#d9e9ed;--j-fill:#e6f2f5;--j-off:#b3cbd2;--j-gold:#e8b23c;--j-nav:#fff;--j-hbtn:#fff;--j-hbtn-ink:#0a5360;--j-hbar:rgba(255,255,255,.2);--j-dot:#fff;--j-hfill:#e8b23c;--j-brand:#4d7480;--hbase:#0e6371;--hline:#8fdad9;--hdot:#fff;--hfg:#fff;--hsub:#e2f5f7;--star:#e8b23c;--gold:#e8b23c}
 :host([data-pal=sakura]){--j-head:#b4466c;--j-hbg:linear-gradient(135deg,#a63c61,#b24c6b);--j-hink:#fff;--j-head-sub:#fff0f5;--j-acc:#a5356a;--j-acc-soft:#fce9f0;--j-bg:#fdf4f7;--j-card:#fff;--j-ink:#3a1f2b;--j-ink2:#69434f;--j-sub:#7b5666;--j-line:#f1dfe6;--j-fill:#f9ebf0;--j-off:#dbbfca;--j-gold:#e9a23b;--j-nav:#fff;--j-hbtn:#fff;--j-hbtn-ink:#8f2d58;--j-hbar:rgba(255,255,255,.22);--j-dot:#fff;--j-hfill:#ffdf8e;--j-brand:#86596c;--hbase:#b4466c;--hline:#ffc2d6;--hdot:#fff;--hfg:#fff;--hsub:#fff0f5;--star:#e9a23b;--gold:#e9a23b}
 :host([data-pal=lavender]){--j-head:#5b4ba3;--j-hbg:linear-gradient(135deg,#52429a,#6354ad);--j-hink:#fff;--j-head-sub:#ece7fc;--j-acc:#5444a1;--j-acc-soft:#ece8fa;--j-bg:#f6f4fc;--j-card:#fff;--j-ink:#231e3d;--j-ink2:#4b4570;--j-sub:#625c85;--j-line:#e5e1f2;--j-fill:#efecf8;--j-off:#cac4e2;--j-gold:#e8b64a;--j-nav:#fff;--j-hbtn:#fff;--j-hbtn-ink:#473889;--j-hbar:rgba(255,255,255,.2);--j-dot:#fff;--j-hfill:#e8b64a;--j-brand:#6a6492;--hbase:#5b4ba3;--hline:#cdc3ff;--hdot:#fff;--hfg:#fff;--hsub:#ece7fc;--star:#e8b64a;--gold:#e8b64a}
+/* 마지막 고침(정식판 모양·겹침) · 뒤에 둬서 앞 규칙보다 이김 */
+.screen .seg.ul{justify-content:flex-start;gap:4px}
+.screen .md-go{display:inline}
+.screen .empty{border:1.5px dashed var(--pencil);border-radius:18px;background:none;text-align:center;padding:28px 16px;margin:8px 0}
+.screen .tline li{position:relative}
+.screen .tline .tl-date{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--acc-soft);color:var(--acc-ink)}
+.screen .tl-story{margin:0 0 10px}
+.screen .bk-act>:last-child{padding-right:12px}
+.screen .fx .fx-grp-h{background:none}
+.screen .pdir{background:none;border-radius:0;padding:2px 0 2px 12px;margin:8px 0 10px}
+.screen .st-card>.srow{border-bottom:0}
+.screen .tl-who .tl-all{display:grid;place-items:center}
+.screen .pl-card .pcard{grid-template-columns:46px 1fr auto auto}
+.screen .pl-card .pcard::after{content:"›";color:var(--pencil);font-size:18px}
+/* 글자 크기 = 정식판 그대로 */
+.screen .comp-mng{font-size:12px}
+.screen .sechead{font-size:12.5px}
+.screen .meta{font-size:12.5px}
+.screen .pill{font-size:12px}
+.screen .phero .av{font-size:20px}
+.screen .phero .pchips span{font-size:12.5px}
+.screen .chg-l{font-size:13.5px}
+.screen .chg-who{font-size:13px}
+.screen .chg-old{font-size:13px}
+.screen .rc-x{font-size:13px}
+.screen .tline p{font-size:14px}
+.screen .tline .tl-meta{font-size:12.5px}
+.screen .st-card .st-h{font-size:12.5px}
+.screen .cal-t small{font-size:13px}
+.screen .cal-g .cw{font-size:13px}
+.screen .cd .egg{font-size:17px}
+.screen .cal-d>b{font-size:15px}
+.screen .cal-d>small{font-size:12px}
+.screen .h3{font-size:12.5px}
+.screen .tl-who .av{font-size:18px}
+.screen .tl-vw button{font-size:12.5px}
+.screen .tl-date{font-size:11.5px}
+.screen .tl-title{font-size:15.5px}
+.screen .srow small{font-size:12.5px}
+.screen .bk-g{font-size:12px}
+.screen .secdesc{font-size:12.5px}
+.screen .notice{font-size:13px}
+.screen .item-sub{font-size:13.5px}
+.screen .item-text{font-size:14.5px}
+.screen .muted{font-size:12.5px}
+.screen .btn{font-size:14px}
+.screen .btn.sm{font-size:12.5px}
+.screen .linkbtn{font-size:12.5px}
+.screen .sb-h b{font-size:17px}
+.screen .toast{font-size:13.5px}
+.screen .pg-ic{font-size:24px}
+.screen .pg-wchip{font-size:12.5px}
+.screen .inj-log{font-size:12px}
+.screen .phero b{font-size:20px}
+.screen .phero p{font-size:13.5px}
+.screen .pcat h5{font-size:14px}
+.screen .pk{font-size:12.5px}
+.screen .pnt{font-size:13px}
+.screen .rpill{font-size:11.5px}
+.screen .pill-st{font-size:11px}
+.screen .sp .addr{font-size:14px}
+.screen .quote{font-size:13px}
+.screen .bk-ic{font-size:17px}
+.screen .fx-sheet-h b{font-size:15px}
+.screen .empty{font-size:14px}
+.screen .blk h4{font-size:15.5px}
+.screen .blk li{font-size:14.5px}
+.screen .sfx-row small{font-size:11px}
+.screen .sfx-note{font-size:11.5px}
+.screen .verfoot{font-size:11px}
+.screen .verfoot .vup{font-size:10px}
+.screen .verfoot small{font-size:10px}
+.screen .tl-old>summary small{font-size:11px}
+.screen .tl-span small{font-size:11px}
+.screen .nc-h time{font-size:10.5px}
+.screen .nc-inj{font-size:11px}
+.screen .nc-note{font-size:11.5px}
+.screen .shelf-pill{font-size:11px}
+.screen .rf small{font-size:11.5px}
+.screen .knot span{font-size:11.5px}
+.screen .cast-row small{font-size:11px}
+.screen .pf dd .pill{font-size:11px}
+.screen .upbar small{font-size:11.5px}
+.screen .upbar button{font-size:11.5px}
+.screen .ltm-grp time{font-size:11px}
+.screen .ltm-card .ltm-date{font-size:11.5px}
+.screen .ltm-card .ltm-foot{font-size:11.5px}
+.screen .nc-more{font-size:11.5px}
+.screen .packed{font-size:11px}
+.screen .quote .evm{font-size:11.5px}
+.screen .kq figcaption .av{font-size:11px}
+.screen .feel .fa{font-size:11.5px}
+.screen .feel .ft{font-size:11px}
+.screen details.evd>summary::after{font-size:10px}
+.screen .avb{font-size:11px}
+.screen .gtg{font-size:11px}
+.screen .ge .gp text{font-size:11.5px}
+.screen .pcchk{font-size:11px}
+.screen .pnt i.pba{font-size:11px}
+.screen .pdir .pk{font-size:11.5px}
+.screen .chg-k{font-size:11.5px}
+.screen .tl-who .ph-new{font-size:10px}
+.screen .pc-wall{font-size:11px}
+.screen .pc-ic span{font-size:11.5px}
+.screen .pc-sl small{font-size:11px}
+.screen .pc-po small{font-size:11px}
+.screen .pc-po .pc-po-sm{font-size:11px}
+.screen .pc-tt{font-size:11.5px}
+.screen .pc-gt{font-size:11.5px}
+.screen .pc-tt i{font-size:11px}
+.screen .pc-gt i{font-size:11px}
+.screen .pc-kb b{font-size:11.5px}
+.screen .pc-vc figcaption{font-size:11px}
+.screen .pc-rp-s{font-size:11px}
+.screen .pc-rp-s b.ok{font-size:11px}
+.screen .pc-og small{font-size:11px}
+.screen .pc-id>p:first-child{font-size:11px}
+.screen .pc-id-m{font-size:11.5px}
+.screen .pc-h{font-size:11.5px}
+.screen .pc-list em{font-size:11.5px}
+.screen .pc-chat small{font-size:11px}
+.screen .pc-chat em{font-size:10.5px}
+.screen .pc-photos small{font-size:11px}
+.screen .pc-lg>button>b{font-size:11.5px}
+.screen .pc-lf{font-size:11px}
+.screen .pc-lf small{font-size:11px}
+.screen .pg-rl .rd small{font-size:10px}
+.screen .pg-rl .rt small{font-size:11px}
+.screen .pg-rl .rs{font-size:11.5px}
+.screen .pg-ed label{font-size:11px}
+.screen .lv-sec h5 em{font-size:11px}
+.screen .lv-pick>summary i{font-size:11px}
+.screen .lv-tag{font-size:10.5px}
+.screen .lv-fold>summary::after{font-size:11px}
+.screen .lv-fold>summary em{font-size:11px}
+.screen .lv-yr i{font-size:11.5px}
+.screen .lv-wed-k{font-size:10.5px}
+.screen .lv-wed-q cite{font-size:11.5px}
+.screen .lv-wed-m>p{font-size:10.5px}
+.screen .lv-wed-st{font-size:11.5px}
+.screen .lv-wed-e{font-size:11px}
+.screen .lv-wed-opts b{font-size:11.5px}
+.screen .lv-wt-top span{font-size:11px}
+.screen .lv-wt-row small{font-size:10px}
+.screen .lv-wt-stop small{font-size:10px}
+.screen .lv-wt-stub span{font-size:11px}
+.screen .lv-wf-k{font-size:11px}
+.screen .lv-wf-c small{font-size:9.5px}
+.screen .lv-wf-s{font-size:11px}
+.screen .lv-wf-cr{font-size:10.5px}
+.screen .lv-wk-n span{font-size:11px}
+.screen .lv-wk-d small{font-size:10.5px}
+.screen .lv-wk-s{font-size:11px}
+.screen .lv-wk-e{font-size:11px}
+.screen .lv-wp-st{font-size:11px}
+.screen .lv-wb-st{font-size:11px}
+.screen .ka-r small{font-size:11px}
+.screen .rc-c{font-size:11px}
+.screen .cy-bgm{font-size:11.5px}
+.screen ] .pg-stick small{font-size:10px}
+.screen .pg-stick small{font-size:10px}
+.screen .pg-label{font-size:11px}
+.screen .pg-sec h3 em{font-size:11px}
+.screen .pg-scan i{font-size:11px}
+.screen .pg-odds{font-size:11px}
+.screen .pg-free{font-size:10.5px}
+.screen .pg-book1 small{font-size:11px}
+.screen .pg-tri{font-size:11.5px}
+.screen .pg-tag{font-size:11px}
+.screen .bd-hot{font-size:10.5px}
+.screen .bd-notice summary em{font-size:11px}
+.screen .bd-spots small{font-size:11.5px}
+.screen .bd-rep{font-size:11.5px}
+.screen .bd-op{font-size:10.5px}
+.screen .bd-me{font-size:10.5px}
+.screen .bd-cw small{font-size:11.5px}
+.screen .bd-best{font-size:10.5px}
+.screen .nw-cat{font-size:10.5px}
+.screen .nw-date{font-size:11.5px}
+.screen .nw-pic small{font-size:11.5px}
+.screen .nw-hit small{font-size:11px}
+.screen .wk-fn{font-size:10px}
+.screen .wk-hist small{font-size:11px}
+.screen .lv-live{font-size:11px}
+.screen .lv-scene{font-size:11.5px}
+.screen .lv-pp{font-size:11px}
+.screen .lv-scene b{font-size:10.5px}
+.screen .lv-scene small{font-size:11px}
+.screen .lv-hn small{font-size:10.5px}
+.screen .lv-heat button>small{font-size:11px}
+.screen .lv-sub small{font-size:10.5px}
+.screen .lv-up{font-size:10px}
+.screen .lv-dn{font-size:10px}
+.screen .lv-end small{font-size:11px}
+.screen .bt-hook{font-size:11.5px}
+.screen .bt-opts small{font-size:11px}
+.screen .bt-win{font-size:11px}
+.screen .bt-me{font-size:10.5px}
+.screen .lt-top span{font-size:11px}
+.screen .lt-h small{font-size:11px}
+.screen .lt-pick small{font-size:11px}
+.screen .lt-rune i{font-size:9px}
+.screen .lt-tk small{font-size:11px}
+.screen .bt-pick{font-size:10.5px}
+.screen .tk-act{font-size:11px}
+.screen .rv-w small{font-size:11.5px}
+.screen .rv-bd{font-size:10.5px}
+.screen .rv-own b{font-size:11.5px}
+.screen .if-pick .tl-who small{font-size:11px}
+.screen .if-in small{font-size:11px}
+.screen .if-del{font-size:11.5px}
+.screen .if-hint{font-size:11px}
+.screen .lv-hint{font-size:11px}
+.screen .nw-react{font-size:11.5px}
+.screen .nw-trends i{font-size:10px}
+.screen .bd-n{font-size:10.5px}
+.screen .dcol small{font-size:11px}
+.screen .dcol em{font-size:10px}
+.screen .pk-s{font-size:11.5px}
+.screen .bd-by{font-size:11px}
+.screen .ph-status span{font-size:11px}
+.screen .ph-lock small{font-size:11.5px}
+.screen .ph-widget small{font-size:11.5px}
+.screen .pv-ph small{font-size:10px}
+.screen .pv-map b small{font-size:10px}
+.screen .pv-ax{font-size:10.5px}
+.screen .pv-bars em{font-size:10px}
+.screen .pv-bars small{font-size:10px}
+.screen .pv-big small{font-size:11.5px}
+.screen .pv-tl small{font-size:11px}
+.screen .pv-ck small{font-size:11.5px}
+.screen .pv-cal small{font-size:10.5px}
+.screen .pv-cal b i{font-size:11px}
+.screen .pv-wv small{font-size:11.5px}
+.screen .pv-wv p i{font-size:10px}
+.screen .pv-wv em{font-size:11.5px}
+.screen .pv-rc small{font-size:10.5px}
+.screen .pv-tk small{font-size:11.5px}
+.screen .pv-cd b{font-size:11.5px}
+.screen .pv-cd small{font-size:9.5px}
+.screen .ph-app em{font-size:11.5px}
+.screen .ig-date{font-size:11px}
+.screen .im-from{font-size:11px}
+.screen .im-time{font-size:11px}
+.screen .mk-st{font-size:11px}
+.screen .im-hav small{font-size:11px}
+.screen .im-read{font-size:11px}
+.screen .mk-meta{font-size:11.5px}
+.screen .ig-hl small{font-size:11px}
+.screen .ig-ph small{font-size:11px}
+.screen .ig-cmrow small{font-size:11.5px}
+.screen .im-hav.row small{font-size:11px}
+.screen .kk-avs .av{font-size:11px}
+.screen .kk-avs .ph-anon{font-size:11px}
+.screen .kk-rr small{font-size:11px}
+.screen .kk-rr em{font-size:11px}
+.screen .kk-day{font-size:11px}
+.screen .kk-row time{font-size:10px}
+.screen .kk-photo small{font-size:11px}
+.screen .mk-b small{font-size:11px}
+.screen .mk-b i{font-size:10px}
+.screen .nt-count{font-size:11.5px}
+.screen .tl-fold summary b::after{font-size:11px}
+.screen .ph-screen .ph-grid .ph-app span{font-size:10.5px}
+.screen .ph-app span{font-size:11px}
+.screen .tl-who small{font-size:11.5px}
+.screen .thk{font-size:11.5px}
+.screen .scl-era{font-size:11px}
+.screen .scl span{font-size:11.5px}
+.screen .rk{font-size:11.5px}
+.screen .wk{font-size:11.5px}
+.screen .nf-it small{font-size:11px}
+.screen .reg-tag{font-size:11.5px}
+.screen .chg-ev.none{font-size:11.5px}
+.screen .addr-new{font-size:8.5px}
+.screen .av[data-g]::after{font-size:10px}
+.screen .tnode small{font-size:11.5px}
+.screen .subs button{font-size:11.5px}
+.screen .ge text{font-size:11.5px}
+.screen .chg span{font-size:11.5px}
+.screen .bl{font-size:11px}
+.screen .bd{font-size:10px}
+.screen .mchk small{font-size:11.5px}
+.screen .mchip button{font-size:11px}
+.screen .cal-eg button{font-size:10px}
+.screen .cal-tm small{font-size:11px}
+.screen .cal-now{font-size:10.5px}
+.screen .tl-fold .cal-q>summary{font-size:10.5px}
+.screen .cal-pop p{font-size:11.5px}
+.screen .cal-pop em{font-size:11px}
+.screen .cal-ft small{font-size:11px}
+.screen .cal-ft .linkbtn{font-size:11px}
+.screen .pg-hq>summary{font-size:9.5px}
+.screen .nf-tag{font-size:10.5px}
+.screen .nf-pi small{font-size:11.5px}
+.screen .thw{font-size:11.5px}
+.screen .hka button{font-size:11.5px}
+.screen .rvd-t span{font-size:11.5px}
+.screen .rvd-k{font-size:10.5px}
+.screen .rvd-b>small{font-size:11px}
+.screen .rvd-b p.same{font-size:11.5px}
+.screen .rvbar.on small{font-size:11.5px}
+.screen .cr-heir button{font-size:11.5px}
+.screen .cr-pk em{font-size:11px}
+.screen .bk-tx small{font-size:11.5px}
+.screen .bk-tx .linkbtn{font-size:11.5px}
+.screen .inj-acts .ia{font-size:11px}
+.screen .ij-row>span small{font-size:11.5px}
+.screen .ij-seg .rec{font-size:9px}
+.screen .gone-tag{font-size:11.5px}
+.screen .il-t{font-size:11.5px}
+.screen .fx-tag{font-size:11px}
+.screen .fx-md{font-size:11px}
+.screen .fx-grp-n em{font-size:11.5px}
+.screen .fx-lab{font-size:11.5px}
+.screen .fx-lib .fx-lt small{font-size:11.5px}
+.screen .fx-lib .fx-n{font-size:11px}
+.screen .fx-pin{font-size:10px}
+.screen .nocall{font-size:11.5px}
+.screen .nf-q{font-size:10px}
+.screen .bk-tx b .nf-q{font-size:10px}
+.screen #joa-news h3{font-size:17px}
+.screen #joa-news li b{font-size:14px}
+.screen .seg.ul button{font-size:13.5px}
+.screen .pl-card .pcard b{font-size:15.5px}
+.screen .pl-card .pcard small{font-size:12.5px}
+.screen .tl-story .tl-up-h b{font-size:16px}
+.screen .tl-up summary>b,.screen .tl-up>.tl-up-h>b{font-size:13px}
+.screen .tline .tl-date{font-size:11.5px}
+.screen .tline .pnt{font-size:13.5px}
+.screen .bk-list .bk-tx b{font-size:14px}
+/* 글자색은 테마와 상관없이 무채색(테마색은 강조만) */
+:host([data-pal]){--j-ink:#1b1e2e;--j-ink2:#474b5c;--j-sub:#5f6475}
+.screen .fx-btm .btn{min-height:42px;height:42px;padding-top:0;padding-bottom:0}
+/* v2 맞춤: 정식판 짜임에 맞춘 CSS */
+/* 정식판에만 있는 틀(hero2·orb·wd-tile·inj 등) 규칙 이어 붙임 */
+.nowlines{margin:0;padding:0;list-style:none}
+.nowlines li{font-size:14.5px;line-height:1.7;color:var(--ink2);padding:2px 0}
+.hero2{display:flex;flex-direction:column;align-items:center;}
+.orb-s{position:relative;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;margin-bottom:18px}
+.orb-s::before,.orb-s>.fc{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--acc-soft)}
+.orb-s>.fc{display:grid;place-items:center;font-size:31px;line-height:1}
+.orb-s svg.r{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:var(--acc);stroke-width:1.1}
+.orb-s .t{stroke:var(--rule);stroke-width:.8}
+.orb-s svg{position:relative;width:22px;height:22px;fill:none;stroke:var(--acc-ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.orb-s>i{position:absolute;inset:0}
+.orb-s>i::before{content:"";position:absolute;left:50%;top:1.5%;width:9px;height:9px;transform:translate(-50%,-50%);border-radius:50%;background:var(--acc)}
+.orb-s.busy>i{animation:jm-orb 3s ease-in-out var(--d) infinite}
+.orb-s.busy .p{animation:jm-fill 3s ease-in-out var(--d) infinite}
+.orb-s.mini{flex:none;width:52px;height:52px;margin:0}
+.orb-s.mini::before,.orb-s.mini>.fc{inset:7px}
+.orb-s.mini>.fc{font-size:22px}
+.orb-s.mini svg{width:17px;height:17px}
+.orb-s.mini svg.r{width:100%;height:100%;stroke-width:1.2}
+.orb-s.mini>i::before{width:7px;height:7px}
+@media (min-width:760px){.orb-s.mini{width:62px;height:62px}.orb-s.mini::before,.orb-s.mini>.fc{inset:9px}.orb-s.mini>.fc{font-size:26px}.orb-s.mini svg{width:20px;height:20px}.wd-top{gap:16px}}
+@media (prefers-reduced-motion:reduce){.orb-s.busy>i,.orb-s.busy .p{animation:none}.wd-bar.ind i{animation-duration:4s}}
+.hero2 .hero-first{min-width:160px;height:40px;margin-top:16px;border:0;border-radius:14px;box-shadow:none;background:var(--mist);color:var(--ink2);font-size:13.5px;font-weight:600}
+.hero2 .hero-first.pri{background:var(--acc);color:#fff}
+.hero-meta{margin:8px 0 0;font-size:11.5px;color:var(--pencil)}
+.hero-foot{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px}
+.hero-foot .inj-sw{margin:0}
+.hero-dot{color:var(--rule)}
+.hero-reset{border:0;background:none;padding:0;font-size:12px;color:var(--pencil);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.inj-sw{display:flex;align-items:center;justify-content:center;gap:6px;margin:-4px 0 12px;font-size:12px;color:var(--graphite);cursor:pointer}
+.inj-sw input{display:none}
+.inj-sw i{flex:0 0 auto;width:26px;height:15px;border-radius:999px;background:var(--rule);position:relative;transition:background .15s}
+.inj-sw i::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#fff;transition:left .15s}
+.inj-sw input:checked+i{background:var(--ink)}
+.inj-sw input:checked+i::after{left:13px}
+.inj-sw small{color:var(--bad);font-size:11px}
+.pkh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.pkh b{min-width:0;font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.5;overflow-wrap:anywhere}
+.pkh .pill{margin:0;flex:none}
+.pc-pw{text-align:center;padding:30px 0}
+.pc-pw p{margin:0 0 14px!important}
+.pc-pw .linkbtn{display:block;margin:14px auto 0}
+.pg-fix{margin-top:10px;border-top:1px dashed var(--rule);padding-top:8px;text-align:left}
+.pg-fix summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.pg-fix summary small{font-weight:400;color:var(--graphite)}
+.pg-fr{padding:7px 0;border-bottom:1px solid var(--rule)}
+.pg-fr.off{opacity:.6}
+.pg-fr p{margin:0 0 4px;font-size:12.5px;line-height:1.5}
+.pg-fr p small{color:var(--graphite)}
+.pg-fr div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.pg-fr button{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--rule);background:var(--paper);color:var(--ink)}
+.pg-fr .pg-day{border:0;padding:0 4px 0 0;background:none;font-weight:700;font-size:12.5px}
+.hero2{background:var(--paper);border:1px solid var(--rule);border-radius:24px;padding:22px 16px 16px;margin:6px 0 0}
+.inj-card summary b,.wd-tile b{color:var(--acc-ink)}
+.wd-tiles{display:grid;grid-template-columns:1fr 1fr;}
+.wd-tile{background:var(--paper);border:1px solid var(--rule);border-radius:20px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0}
+.hlogo{width:24px;height:25px;margin-left:6px;vertical-align:-4px;transform:rotate(-12deg)}
+.wd-tiles{gap:0;background:var(--paper);border:1px solid var(--rule);border-radius:20px}
+.wd-tiles>.wd-tile{border:0;border-radius:0;background:transparent;box-shadow:none}
+.wd-tiles>.wd-tile+.wd-tile{border-left:1px solid var(--rule)}
+.cast-row.hcard,.nrules.hcard{background:var(--paper);border:1px solid var(--rule);border-radius:20px}
+.cast-row.hcard{padding:14px 12px;margin-left:0;margin-right:0}
+.nrules.hcard{padding:4px 16px;margin-bottom:6px}
+.nrules.hcard>li:last-child{border-bottom:0}
+.wd-tile small{display:block;font-size:12px;font-weight:700;color:var(--graphite);margin-bottom:4px}
+.wd-tile b{font-size:30px;font-weight:800;letter-spacing:-.8px;font-variant-numeric:tabular-nums;line-height:1}
+.wd-tile em{font-style:normal;font-size:13px;color:var(--ink2);margin-left:3px}
+.wd-tile .btn{height:36px;font-size:13px;width:100%;padding:0 10px}
+.wd-top{display:flex;align-items:center;gap:10px}
+.wd-foot{text-align:center;margin:18px 0 0}
+@media (max-width:340px){.wd-tiles{grid-template-columns:1fr}.wd-tiles>.wd-tile+.wd-tile{border-left:0;border-top:1px solid var(--rule)}}
+.hero2,.ncomp,.tl-up,.tl-mem,.tl-story,.inj-card,.wd-tile,.wd-tiles,.tline li:not(.side){box-shadow:0 1px 2px rgba(34,30,46,.04),0 8px 24px rgba(34,30,46,.05)}
+.wd-tile b,.comp-n b{font-variant-numeric:tabular-nums}
+.btn,.wd-tile,.inj-card,nav.top button{transition:background-color .18s,color .18s,box-shadow .18s,transform .12s}
+.wd-status,.wd-tile small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wd-tile .btn.wd-now{height:32px;font-size:12.5px;color:var(--ink2);background:var(--mist);border-color:transparent}
+.wd-heart{flex:0 0 16px;fill:var(--acc);stroke:none}
+.wd-heart.off{fill:#C4C3CC}
+.wd-heart.beat{animation:wd-beat .9s ease-in-out infinite;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.wd-heart.beat{animation:none}}
+.wd-acts{display:flex;gap:6px}
+.wd-acts .wd-now{flex:1;min-width:0;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wd-acts{position:relative}
+.inj-sw input{display:none!important}
+.screen:not([data-mode="home"]) header:not(.solo)>.htitle,.screen header:not(.solo)>.htitle{left:20px;right:auto;top:calc(env(safe-area-inset-top) + 10px);bottom:auto;height:40px;max-width:calc(100% - 230px);overflow:hidden}
+.screen:not([data-mode="home"]) header:not(.solo)>.htitle{left:20px;right:auto;top:calc(env(safe-area-inset-top) + 10px);bottom:auto}
+header:not(.solo)>.htitle span{margin-left:8px}
+main>.verfoot{margin:12px 0 10px}
+.hero-reset{color:var(--graphite)}
+.hero-dot{color:var(--graphite)}
+nav.top button[data-arg="mode"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.7%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%2716%27%20height%3D%2716%27%20rx%3D%274%27%2F%3E%3Ccircle%20cx%3D%279%27%20cy%3D%279%27%20r%3D%271.1%27%20fill%3D%27black%27%2F%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%279%27%20r%3D%271.1%27%20fill%3D%27black%27%2F%3E%3Ccircle%20cx%3D%279%27%20cy%3D%2715%27%20r%3D%271.1%27%20fill%3D%27black%27%2F%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%2715%27%20r%3D%271.1%27%20fill%3D%27black%27%2F%3E%3C%2Fsvg%3E")}
+nav.top button[data-arg="home"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M4.5%2010.2%2012%204.5l7.5%205.7V19a.9.9%200%200%201-.9.9h-4.1v-5.2h-5v5.2H5.4a.9.9%200%200%201-.9-.9z'%2F%3E%3C%2Fsvg%3E")}
+nav.top button[data-arg="timeline"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%203.5%204%207.6l8%204.1%208-4.1z'%2F%3E%3Cpath%20d%3D'm4%2012%208%204.1%208-4.1'%2F%3E%3Cpath%20d%3D'm4%2016.4%208%204.1%208-4.1'%2F%3E%3C%2Fsvg%3E")}
+nav.top button[data-arg="now"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'12'%20cy%3D'12'%20r%3D'8.2'%2F%3E%3Cpath%20d%3D'M12%207.6V12l3%201.8'%2F%3E%3C%2Fsvg%3E")}
+nav.top button[data-arg="people"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'12'%20cy%3D'8.4'%20r%3D'3.4'%2F%3E%3Cpath%20d%3D'M5.4%2019.6c.9-3.4%203.6-5.2%206.6-5.2s5.7%201.8%206.6%205.2'%2F%3E%3C%2Fsvg%3E")}
+nav.top button[data-arg="backup"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M7.2%2018.4a4.2%204.2%200%200%201-.5-8.4%205.6%205.6%200%200%201%2010.8%201.4%203.5%203.5%200%200%201-.4%207z'%2F%3E%3Cpath%20d%3D'M12%2011.2v4.6M10%2013.2l2-2%202%202'%2F%3E%3C%2Fsvg%3E")}
+nav.top button[data-arg="phone"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Crect%20x%3D'4.5'%20y%3D'4.5'%20width%3D'6'%20height%3D'6'%20rx%3D'1.6'%2F%3E%3Crect%20x%3D'13.5'%20y%3D'4.5'%20width%3D'6'%20height%3D'6'%20rx%3D'1.6'%2F%3E%3Crect%20x%3D'4.5'%20y%3D'13.5'%20width%3D'6'%20height%3D'6'%20rx%3D'1.6'%2F%3E%3Crect%20x%3D'13.5'%20y%3D'13.5'%20width%3D'6'%20height%3D'6'%20rx%3D'1.6'%2F%3E%3C%2Fsvg%3E")}
+nav.top button[data-arg="settings"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'12'%20cy%3D'12'%20r%3D'3.6'%2F%3E%3Cpath%20d%3D'M12%202.8v2.1M12%2019.1v2.1M2.8%2012h2.1M19.1%2012h2.1M5.5%205.5l1.5%201.5M17%2017l1.5%201.5M5.5%2018.5%207%2017M17%207l1.5-1.5'%2F%3E%3C%2Fsvg%3E")}
+nav.top button[data-arg="inj"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M5%207h8M17%207h2M5%2012h3M12%2012h7M5%2017h10M19%2017h0'%2F%3E%3Ccircle%20cx%3D'15'%20cy%3D'7'%20r%3D'2'%2F%3E%3Ccircle%20cx%3D'10'%20cy%3D'12'%20r%3D'2'%2F%3E%3Ccircle%20cx%3D'17'%20cy%3D'17'%20r%3D'2'%2F%3E%3C%2Fsvg%3E")}
+nav.top button[data-arg="fixed"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.8'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M9%204h6l-1%206%203%203H7l3-3z'%2F%3E%3Cpath%20d%3D'M12%2013v7'%2F%3E%3C%2Fsvg%3E")}
+nav.top button::before{display:none!important;content:none!important}
+.fx-mvrow{margin:10px 0 0;text-align:center}.fx-mvrow .linkbtn{font-size:12px;color:var(--graphite);padding:6px 10px}
+.wdx:empty{display:none}.wdx{background:none;border:0;box-shadow:none;padding:0;margin:0}
+.seg.ul+.secdesc,.seg.ul+.secdesc+.meta{display:none}
+.fx-top{display:none}
+/* /v2 맞춤 */
 </style>
   <div class="under" data-act="close" aria-hidden="true"></div>
   <div class="screen" role="dialog" aria-label="조아메모리">
@@ -7691,7 +8168,7 @@ let _secKey = null, _secVal = [];
 const sections = () => { if (!snapshot?.note) return []; const m = noteMemory(); if (m !== _secKey) { _secKey = m; _secVal = splitSections(m); } return _secVal; };
 const bodyOf = key => sections().find(s => s.key === key)?.body || '';
 
-const AV = [['#e7e9f3', '#4e577b'], ['#F9E0EA', '#93405F'], ['#DFEFE5', '#2F6A4C'], ['#DCEAF8', '#2F5F8F'], ['#FBE4D4', '#94522B'], ['#F7EDCB', '#7A6420'], ['#D7F0EC', '#2B6B64'], ['#e4e6ee', '#4b5476'], ['#FCDFD9', '#9A4436'], ['#DFE4FA', '#3E4E98'], ['#E9F1D2', '#566A20'], ['#E2E7ED', '#45586A']];
+const AV = [['#E6E0FA', '#4B3F8A'], ['#F9E0EA', '#93405F'], ['#DFEFE5', '#2F6A4C'], ['#DCEAF8', '#2F5F8F'], ['#FBE4D4', '#94522B'], ['#F7EDCB', '#7A6420'], ['#D7F0EC', '#2B6B64'], ['#F4DEF4', '#7D3D84'], ['#FCDFD9', '#9A4436'], ['#DFE4FA', '#3E4E98'], ['#E9F1D2', '#566A20'], ['#E2E7ED', '#45586A']];
 let avOrder = { k: null, list: [] };
 const avColor = name => { let k = ''; try { k = bodyOf('인물'); } catch (_) {}
 if (avOrder.k !== k) { let list = []; try { list = [...people().keys()]; } catch (_) {} avOrder = { k, list }; }
@@ -7708,8 +8185,8 @@ const inner = `<span class="av-e">${esc(ANIM.get(name) || pr.emoji || animalOf(n
 return `<span class="av" style="background:${bg};color:${fg}">${inner}</span>`;
 };
 const KSTYLE = {
-'알고 있음': ['#f2f3f8', '#5c6aa1', '#dee1ed', true], '모름': ['#F1F2F6', '#6B7083', '#E2E4EC'], '일부만 앎': ['#E6F0FB', '#2F6FB8', '#C9DDF4'],
-'의심': ['#FBF1DE', '#8A5E10', '#EBD6A9'], '전해 들음': ['#f0f1f7', '#616ea2', '#d9dce9'], '부정': ['#FBEAEE', '#A23C50', '#F0C9D1'],
+'알고 있음': ['#EEEEFC', '#4545B8', '#D5D5F6', true], '모름': ['#F1F2F6', '#6B7083', '#E2E4EC'], '일부만 앎': ['#E6F0FB', '#2F6FB8', '#C9DDF4'],
+'의심': ['#FBF1DE', '#8A5E10', '#EBD6A9'], '전해 들음': ['#F1ECFB', '#6A4BB8', '#DCCFF3'], '부정': ['#FBEAEE', '#A23C50', '#F0C9D1'],
 '오해': ['#FBF1DE', '#8A5E10', '#E8CB8E'], '잊음': ['#F1F2F6', '#8A8FA0', '#E2E4EC'],
 };
 
@@ -8074,7 +8551,7 @@ const joaNews = (() => {
   const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
   const parse = (txt, name) => { let on = false; const o = { e: [], items: [] }; for (const l of String(txt || '').split(/\r?\n/)) { const t = l.trim(); if (!t || t[0] === '#') continue; const h = t.match(/^\[(.+)\]$/); if (h) { on = h[1].trim() === name; continue; } if (!on) continue; const e = t.match(/^이모지\s*[:：]\s*(.+)$/); if (e) { o.e = e[1].split(/\s+/).filter(Boolean).slice(0, 5); continue; } const hh = t.match(/^제목\s*[:：]\s*(.+)$/); if (hh) { o.h = hh[1].trim().slice(0, 40); continue; } const p = t.split('|').map(x => x.trim()); if (p.length >= 3 && /^\d+(?:\.\d+)+$/.test(p[0]) && p[1]) { const k = o.items.filter(x => x.v === p[0]).length; o.items.push({ id: p[0] + '#' + k, v: p[0], t: p[1], b: p.slice(2).join(' | ').replace(/\\n/g, '\n') }); } } return o; };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const CSS = '#joa-news{position:fixed;left:50%;top:50%;z-index:2147483646;box-sizing:border-box;width:min(290px,calc(100vw - 40px));padding:20px;border-radius:20px;background:#fff;color:#1b1d2a;transform:translate(-50%,-50%);box-shadow:0 0 0 100vmax rgba(10,12,24,.45),0 12px 36px rgba(10,12,24,.24);font:13px/1.55 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;text-align:left;animation:joa-news .2s ease-out}@keyframes joa-news{from{opacity:0;transform:translate(-50%,-46%)}}#joa-news .e{position:absolute;left:16px;top:-20px;display:flex;gap:2px;padding:5px 8px;border-radius:99px;background:#fff;box-shadow:0 4px 12px rgba(34,36,42,.14),0 0 0 1px rgba(34,36,42,.06)}#joa-news .e i{display:grid;place-items:center;width:30px;height:30px;font-style:normal;font-size:18px}#joa-news .h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}#joa-news h3{margin:0;padding:0;font-size:16px;font-weight:700;letter-spacing:-.03em;color:#1b1d2a}#joa-news button.x{display:grid;place-items:center;flex:none;width:40px;height:40px;margin:-8px -10px -8px 0;padding:0;border-radius:50%;background:none;color:#4b4e60;cursor:pointer}#joa-news button.x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}#joa-news ul{margin:0;padding:0;list-style:none;display:grid;gap:11px;max-height:58vh;overflow:auto;scrollbar-width:none}#joa-news li{color:#7b7d88;margin:0;padding:0;white-space:pre-line}#joa-news li b{display:block;font-size:14.5px;font-weight:700;color:#1b1d2a}#joa-news button.ok{all:unset;box-sizing:border-box;display:grid;place-items:center;width:100%;height:44px;margin:16px 0 0;border-radius:14px;background:#4a5aa8;color:#fff;font-size:14.5px;font-weight:700;cursor:pointer}#joa-news button:focus-visible{outline:2px solid #4a5aa8;outline-offset:2px}@media (prefers-reduced-motion:reduce){#joa-news{animation:none}}';
+  const CSS = '#joa-news{position:fixed;left:50%;top:50%;z-index:2147483646;box-sizing:border-box;width:min(290px,calc(100vw - 40px));padding:32px 20px 16px;border-radius:20px;background:#fff;color:#1b1d2a;transform:translate(-50%,-50%);box-shadow:0 0 0 100vmax rgba(10,12,24,.45),0 12px 36px rgba(10,12,24,.24);font:13px/1.55 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;text-align:left;animation:joa-news .2s ease-out}@keyframes joa-news{from{opacity:0;transform:translate(-50%,-46%)}}#joa-news .e{position:absolute;left:16px;top:-20px;display:flex;gap:2px;padding:5px 8px;border-radius:99px;background:#fff;box-shadow:0 4px 12px rgba(34,30,46,.14),0 0 0 1px rgba(34,30,46,.06)}#joa-news .e i{display:grid;place-items:center;width:30px;height:30px;font-style:normal;font-size:18px}#joa-news h3{margin:0 0 13px;padding:0;font-size:17px;font-weight:700;letter-spacing:-.03em;color:#1b1d2a}#joa-news ul{margin:0;padding:0;list-style:none;display:grid;gap:11px;max-height:58vh;overflow:auto;scrollbar-width:none}#joa-news li{color:#7b7d88;margin:0;padding:0;white-space:pre-line}#joa-news li b{display:block;font-size:14px;font-weight:700;color:#1b1d2a}#joa-news button{all:unset;box-sizing:border-box;display:grid;place-items:center;width:100%;height:44px;margin:16px 0 0;border-radius:14px;background:#4a5aa8;color:#fff;font-size:14.5px;font-weight:700;cursor:pointer}#joa-news button:focus-visible{outline:2px solid #4a5aa8;outline-offset:2px}@media (prefers-reduced-motion:reduce){#joa-news{animation:none}}';
   let txt = null, txtAt = 0;
   const load = async () => { if (txt != null && Date.now() - txtAt < 6e5) return txt; try { const r = await fetch(URL + '?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }); txt = r.ok ? await r.text() : ''; } catch (_) { txt = ''; } txtAt = Date.now(); return txt; };
   const show = async (head, o, list, onOk, tries = 0, fresh = null) => {
@@ -8084,8 +8561,8 @@ const joaNews = (() => {
     if (document.getElementById('joa-news')) { if (tries < 20) setTimeout(() => show(head, o, list, onOk, tries + 1, fresh), 3000); return; }
     if (!document.getElementById('joa-news-css')) { const st = document.createElement('style'); st.id = 'joa-news-css'; st.textContent = CSS; document.head.appendChild(st); }
     const d = document.createElement('div'); d.id = 'joa-news'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', head);
-    d.innerHTML = '<div class="h"><h3>' + esc(head) + '</h3><button type="button" class="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><ul>' + list.map(x => '<li><b>' + esc(x.t) + '</b>' + esc(x.b) + '</li>').join('') + '</ul><button type="button" class="ok">알겠어요</button>';
-    d.querySelectorAll('button').forEach(b => { b.onclick = () => { d.remove(); onOk(); }; });
+    d.innerHTML = (o.e.length ? '<div class="e" aria-hidden="true">' + o.e.map(x => '<i>' + esc(x) + '</i>').join('') + '</div>' : '') + '<h3>' + esc(head) + '</h3><ul>' + list.map(x => '<li><b>' + esc(x.t) + '</b>' + esc(x.b) + '</li>').join('') + '</ul><button type="button">알겠어요</button>';
+    d.querySelector('button').onclick = () => { d.remove(); onOk(); };
     document.body.appendChild(d);
   };
   const run = async ({ name, head, ver, getSeen, setSeen, force }) => {
@@ -8098,7 +8575,6 @@ const joaNews = (() => {
   };
   return { parse, cmp, load, run };
 })();
-const NEWS_ARG = { name: '조아메모리', head: '조아메모리가 새로워졌어요', ver: MY_VER, getSeen: async () => { try { return JSON.parse(String(await getValue('newsIds', '') || 'null')); } catch (_) { return null; } }, setSeen: v => setValue('newsIds', JSON.stringify(v)) };
 const UPDATE_URL = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js';
 const verNum = v => String(v || '').split('.').map(x => parseInt(x, 10) || 0);
 const newerVer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
@@ -8128,7 +8604,7 @@ return `<div class="verfoot">v${esc(MY_VER)}<a class="vhome" href="https://joah.
 };
 const fxOff = it => !!it.head && NO_INJ.has(FIXED + '|' + itemKey(it.head));
 const FX_SEP = '｜', fxCut = it => String(it.title || '').indexOf(FX_SEP);
-const FX_MODELS = [['fablechat', '페이블챗', '#E88B5A'], ['ultrachat', '울트라챗', '#5A7BE8'], ['hyperchat', '하이퍼챗', '#7687cc'], ['prochat2_5', '프로챗 2.5', '#3FB2A0'], ['prochat1_0', '프로챗 1.0', '#5AB2E8']];
+const FX_MODELS = [['fablechat', '페이블챗', '#E88B5A'], ['ultrachat', '울트라챗', '#5A7BE8'], ['hyperchat', '하이퍼챗', '#9B5AE8'], ['prochat2_5', '프로챗 2.5', '#3FB2A0'], ['prochat1_0', '프로챗 1.0', '#5AB2E8']];
 const fxMk = it => it.cat + '|' + itemKey(fxName(it)), fxMdlOf = it => (fxGrpOf(it) ? FX_MDL['@g:' + fxGrpOf(it)] : FX_MDL[fxMk(it)]) || '', fxMdlSave = cid => setValue('fxmodel:' + cid, JSON.stringify(FX_MDL));
 const fxMdChip = g => { const m = FX_MODELS.find(x => x[0] === g); return m ? `<span class="fx-md${g === crkMdl() ? ' now' : ''}" style="--c:${m[2]}"><i></i>${m[1]}</span>` : ''; };
 const fxMdQ = '<details class="pg-hq qi"><summary class="nf-q" aria-label="모델 설명">?</summary><span class="pg-hb"><span>고르면 그 모델일 때만 넣어요</span><span>안 고르면 항상 넣어요</span></span></details>';
@@ -8156,12 +8632,13 @@ if (cid) await setValue('noinj:' + cid, JSON.stringify([...NO_INJ]));
 await fxSaveBody(fixJoin(items), msg); }
 function fixedHtml() {
 if (nav.fxEdit) return `<section class="bk fx">${fxEditHtml()}</section>`;
-const items = fixItems((splitSections(noteMemory()).find(x => x.key === FIXED)?.body || ''));
+const items = fixItems((splitSections(noteMemory()).find(x => x.key === FIXED)?.body || '')), total = items.reduce((a, it) => a + it.title.length + it.text.length, 0);
 const flt = FIX_CATS.includes(nav.fxFilter) ? nav.fxFilter : '', shown = items.map((it, i) => [it, i]).filter(([it]) => !flt || it.cat === flt);
 const cnt = c => items.filter(it => it.cat === c).length;
 return `<section class="bk fx">
-      <div class="fx-top"><div class="fx-seg"><button data-act="fxfilter" data-arg="" aria-pressed="${!flt}">전체 <small>${items.length}</small></button>${FIX_CATS.map(c => `<button data-act="fxfilter" data-arg="${c}" aria-pressed="${flt === c}">${c} <small>${cnt(c)}</small></button>`).join('')}</div><button class="fx-movebtn" data-act="fxlibopen">⇄ 옮기기</button></div>
-      ${shown.length ? `<ul class="fx-list">${(() => { const row = ([it, i]) => `<li${fxOff(it) ? ' class="fx-off"' : ''}><details data-k="fx|${esc(it.cat + '|' + it.title)}"><summary><span class="fx-t"><span class="fx-tn"><b>${esc(fxName(it) || '이름 없음')}</b></span><small>${it.cat} · ${fmt(it.title.length + it.text.length)}자${fxGrpOf(it) ? '' : fxMdChip(fxMdlOf(it))}</small></span>${it.head ? `<button class="fx-sw" data-act="fxinj" data-arg="${i}" aria-pressed="${!fxOff(it)}" aria-label="${fxOff(it) ? '채팅에 안 넣는 중 · 누르면 넣기' : '채팅에 넣는 중 · 누르면 빼기'}"><i></i></button>` : ''}</summary>
+      <div class="fx-top"><div><b>고정 설정</b><small>켠 것만 매 턴 들어가요${items.length ? ' · ' + fmt(total) + '자' : ''}</small></div></div>
+      <div class="fx-seg"><button data-act="fxfilter" data-arg="" aria-pressed="${!flt}">전체 <small>${items.length}</small></button>${FIX_CATS.map(c => `<button data-act="fxfilter" data-arg="${c}" aria-pressed="${flt === c}">${c} <small>${cnt(c)}</small></button>`).join('')}</div>
+      ${shown.length ? `<ul class="fx-list">${(() => { const row = ([it, i]) => `<li${fxOff(it) ? ' class="fx-off"' : ''}><details data-k="fx|${esc(it.cat + '|' + it.title)}"><summary><span class="fx-t"><span class="fx-tn"><b>${esc(fxName(it) || '이름 없음')}</b>${fxGrpOf(it) ? '' : fxMdChip(fxMdlOf(it))}</span><small>${it.cat} · ${fmt(it.title.length + it.text.length)}자</small></span>${it.head ? `<button class="fx-sw" data-act="fxinj" data-arg="${i}" aria-pressed="${!fxOff(it)}" aria-label="${fxOff(it) ? '채팅에 안 넣는 중 · 누르면 넣기' : '채팅에 넣는 중 · 누르면 빼기'}"><i></i></button>` : ''}</summary>
           <div class="fx-body">${esc(it.text) || '<span class="muted">내용 없음</span>'}</div><div class="fx-acts"><button class="btn sm" data-act="fixopen" data-arg="${i}">수정</button><button class="btn sm" data-act="fxrm" data-arg="${i}">삭제</button></div></details></li>`;
 const segs = [], seen = new Set(), fold = nav.fxFold ||= new Set();
 for (const x of shown) { const g = fxGrpOf(x[0]), last = segs[segs.length - 1];
@@ -8173,6 +8650,7 @@ return `<li class="fx-box fx-grp" data-st="${st}"><div class="fx-grp-h"><button 
               ${shut ? '' : `<ul class="fx-rows">${rows.map(row).join('')}</ul>`}</li>`; }).join(''); })()}</ul>`
 : `<p class="muted fx-empty">${flt ? flt + ' 설정이 아직 없어요.' : '바뀌면 안 되는 설정을 넣어 두세요.'}</p>`}
       <div class="actions fx-btm"><button class="btn" data-act="fxgrpedit" data-arg=""${items.length ? '' : ' disabled'}>+ 묶음</button><button class="btn pri" data-act="fixopen" data-arg="new">+ 새 설정</button></div>
+      <p class="fx-mvrow"><button class="linkbtn" data-act="fxlibopen">⇄ 다른 방으로 옮기기</button></p>
       ${nav.fxGrp ? fxGrpHtml(items) : ''}
       ${nav.fxLib ? fxLibHtml(items) : ''}
     </section>`;
@@ -8401,10 +8879,10 @@ function hwSheetHtml() {
 const dis = busyNow ? ' disabled' : '', file = (t, o) => `<label class="bk-it"><span class="bk-tx"><b>${t}</b></span><em class="bk-chev">›</em><input type="file" accept=".json,.txt,application/json,text/plain" data-out="${o}" hidden></label>`, btn = (t, act, d) => `<button class="bk-it" data-act="${act}"${d}><span class="bk-tx"><b>${t}</b></span><em class="bk-chev">›</em></button>`;
 return sheetBox('확프연동', SHEET_Q('확프연동', ['다른 확프 기억을 가져와요. 위에서부터 순서대로 눌러요.']), '<div class="bk-list">' + file('1. 기억 불러오기', 'restorefile') + file('2. 고정 설정만 불러오기', 'fximport') + btn('3. 우리 형식으로 맞추기', 'tidyrun', dis || !snapshot?.note ? ' disabled' : '') + btn('4. 채팅 흔적 지우기', 'extclean', dis) + '</div>');
 }
-const EIC = { '✂️': 'e_cut', '🔍': 'e_find', '⏪': 'e_undo', '🌀': 'e_regress', '💾': 'e_save', '📦': 'e_box', '🔁': 'e_sync', '🧹': 'e_broom', '🗑️': 'e_trash' };
-const eIc = e => EIC[e] ? icon(EIC[e], 'currentColor', 22, 1.7) : '';
 function memSetHtml() {
 const dis = busyNow ? ' disabled' : '', rvDis = busyNow || noFullHere() ? ' disabled' : '', file = (t, o) => `<label>${t}<input type="file" accept=".json,.txt,application/json,text/plain" data-out="${o}" hidden></label>`, btn = (t, act, arg = '', d = dis) => `<button data-act="${act}"${arg ? ` data-arg="${arg}"` : ''}${d}>${t}</button>`;
+const EIC = { '✂️': 'e_cut', '🔍': 'e_find', '⏪': 'e_undo', '🌀': 'e_regress', '💾': 'e_save', '📦': 'e_box', '🔁': 'e_sync', '🧹': 'e_broom', '🗑️': 'e_trash' };
+const eIc = e => EIC[e] ? icon(EIC[e], 'currentColor', 22, 1.7) : '';
 const it = (ic, t, q, body) => `<div class="bk-it"><span class="bk-ic">${eIc(ic)}</span><span class="bk-tx"><b>${t}${SHEET_Q(t, q)}</b></span><span class="bk-act">${body}</span></div>`;
 const one = (ic, t, act, d = dis) => `<button class="bk-it" data-act="${act}"${d}><span class="bk-ic">${eIc(ic)}</span><span class="bk-tx"><b>${t}</b></span><em class="bk-chev">›</em></button>`;
 const when = histLast ? esc(new Date(histLast.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric' })) : '';
@@ -8425,21 +8903,31 @@ return `<section class="bk">
         ${sceneOn ? one('🗑️', '장기기억 모두 지우기', 'ltmdelall') : ''}
       </div>${nav.fxPick ? fxLibHtml(true) : ''}</section>`;
 }
-function homeHtml(part = '') {
-if (!snapshot) return part ? '' : emptyBox(loading ? '대화를 읽는 중이에요…' : '불러오는 중…');
+const orbS = (pc, spin, mini = '') => { const nm = [...people().keys()][0]; 
+return `<div class="orb-s${mini}${spin ? ' busy' : ''}" aria-hidden="true" style="--d:-${Date.now() % 3000}ms"><svg class="r" viewBox="0 0 40 40"><circle class="t" cx="20" cy="20" r="19.4"/><circle class="p" cx="20" cy="20" r="19.4" pathLength="100" stroke-dasharray="${pc.toFixed(1)} 200" transform="rotate(-90 20 20)"/></svg><i style="transform:rotate(${(pc * 3.6).toFixed(1)}deg)"></i>${nm ? `<span class="fc" style="background:${avColor(nm)[0]}">${esc(ANIM.get(nm) || PROF.get(nm)?.emoji || animalOf(nm))}</span>` : SPARK}</div>`; };
+const SPARK = '<svg viewBox="-2.5 -.5 24 24"><path d="m12 3 1.3 3.7L17 8l-3.7 1.3L12 13l-1.3-3.7L7 8l3.7-1.3L12 3Z"/><path d="m5 14 .8 2.2L8 17l-2.2.8L5 20l-.8-2.2L2 17l2.2-.8L5 14Z"/></svg>';
+function homeHtml() {
+if (!snapshot) return emptyBox(loading ? '대화를 읽는 중이에요…' : '불러오는 중…');
 const n = snapshot.note, turns = freshTurns(), left = Math.max(0, cycle - turns), due = turns >= cycle;
 const over = Math.max(0, turns - cycle);
 const spin = busyHere() && (!genProg || genProg.kind === 'summary') && !nav.packWork;
+const prog = `<div class="orb${spin ? ' busy' : ''}">${orbS(Math.min(100, turns / cycle * 100), spin)}${spin ? `<b>기억을 정리하고 있어요</b><p>지난 ${turns}턴에서 중요한 내용을 찾는 중이에요</p><div class="wd-bar ind"><i></i></div><small><span class="gp-time">${genProg ? genView().tm : ''}</span> <span class="gp-mini">${genProg ? genMini() : ''}</span></small>` : `<b>${over ? '정리가 ' + over + '턴 밀렸어요' : due ? '이제 정리할 때예요' : (n ? '다음 정리까지 ' : '첫 기억까지 ') + left + '턴'}</b><p>${n ? `1~${n.turns}턴을 기억하고 있어요` : due ? '지금까지 나눈 이야기를 기억으로 만들어요' : sceneOn && autoSumOn ? cycle + '턴이 쌓이면 알아서 기억을 만들어요' : cycle + '턴이 쌓이면 정리할 때를 알려 드려요'}</p><div class="wd-bar"><i style="width:${Math.min(100, Math.round(turns / cycle * 100))}%"></i></div><small>${turns} / ${cycle}</small>`}</div>`;
 const injectedText = n ? stripProof(noteMemory()) : '', injected = injectedText.length, pc = Math.min(100, Math.round(injected / NOTE_LIMIT * 100));
+const injSw = `<label class="inj-sw"><input type="checkbox" data-act="inject"${injectOn ? ' checked' : ''}${busyNow ? ' disabled' : ''}><i></i>채팅에 넣기${injectOn ? '' : ' <small>꺼짐</small>'}</label>`;
+const runBtn = `<button class="btn hero-first${due ? ' pri' : ''}" data-act="runsheet"${busyNow ? ' disabled' : ''}>${spin ? '정리하는 중…' : '지금 바로 정리'}</button>`;
 const cst = homeStar(), live = spin || autoHere();
-const head = `<section class="wd jh${injPicking ? ' picking' : ''}">${nav.shoot ? (nav.shoot = 0, '<i class="shoot"></i>') : ''}${cst}
+const head = `<section class="wd jh${injPicking ? ' picking' : ''}">${cst}
       <div class="wd-status"><i class="lv-dot${!injectOn ? ' off' : ''}"></i><b class="wd-st ${injectOn ? 'on' : 'off'}">${!injectOn ? '주입 꺼짐' : injPicking ? '<span class="wd-live">기억 고르는 중…</span>' : autoHere() ? '<span class="wd-live">자동 정리 중…</span>' : n ? '실시간 기억' : '아직 정리 전'}</b></div>
       <p class="big">${live ? `<b class="wd-tm">${genProg ? genView().tm : '…'}</b><em>${genProg ? '지남' : '정리 중'}</em>` : due ? `<b>지금</b><em>정리할 때예요</em>` : `<b>${left}</b><em>턴 뒤 ${n ? '' : '첫 '}정리</em>`}</p>
       <p class="ts">${live ? `지난 ${turns}턴에서 중요한 내용을 찾는 중이에요` : n ? `1~${n.turns}턴을 기억하고 있어요${over ? ' · ' + over + '턴 밀림' : ''}` : due ? '지금까지 나눈 이야기를 기억으로 만들어요' : sceneOn && autoSumOn ? cycle + '턴이 쌓이면 알아서 기억을 만들어요' : cycle + '턴이 쌓이면 정리할 때를 알려 드려요'}</p>
       <div class="wd-bar${live ? ' ind' : ''}"><i style="width:${Math.min(100, Math.round(turns / cycle * 100))}%"></i></div>
       <div class="go"><button class="btn wd-now" data-act="runsheet"${busyNow ? ' disabled' : ''}>${live ? '정리하는 중…' : '지금 바로 정리'}</button>${n ? `<p>${sceneOn || lastInj ? `채팅에 넣는 기억<b><span class="wd-num">${fmt(lastInj?.chars || 0)}</span>자</b>${lastInj?.total && lastInj.total !== injected ? '원문 포함' : '전체'} ${fmt(lastInj?.total || injected)}자 중` : `기억 노트<b>${fmt(injected)}자</b>${NOTE_LIMIT === NO_LIMIT ? '제한 없음' : fmt(NOTE_LIMIT) + '자 중'}`}</p>` : ''}</div>
     </section>`;
-if (!n) return part ? '' : upHtml() + head + (chunkLine() ? `<section class="hc">${chunkLine()}</section>` : '');
+if (!n) return upHtml() + head + chunkLine() + `${sceneOn ? '' : `<div class="st-card"><label class="srow"><div><b>채팅에 넣기</b><small>${injectOn ? '기억 노트를 채팅에 넣고 있어요' : '꺼짐 · 기억 노트를 채팅에 안 넣어요'}</small></div><input type="checkbox" class="switch" data-act="inject"${injectOn ? ' checked' : ''}${busyNow ? ' disabled' : ''}></label>${n && n.at ? `<div class="srow"><div><b>마지막 정리</b><small>${esc(new Date(n.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${n.by ? ` · ${esc(n.by)}${n.by === DEVICE ? ' (이 기기)' : ''}` : ''} · ${turns} / ${cycle}턴</small></div></div>` : ''}${n ? `<button type="button" class="srow throw" data-act="reset"${busyNow ? ' disabled' : ''}><div><b>기억 초기화</b><small>이 방의 기억 노트를 비워요</small></div><em class="bk-chev">›</em></button>` : ''}</div>`}` + verFoot();
+const hero = `<section class="hero2">${prog}${chunkLine()}
+      ${n.at ? `<p class="hero-meta">마지막 정리 · ${esc(new Date(n.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${n.by ? ` · ${esc(n.by)}${n.by === DEVICE ? ' (이 기기)' : ''}` : ''}</p>` : ''}
+      ${runBtn}
+      <div class="hero-foot">${injSw}<span class="hero-dot">·</span><button class="hero-reset" data-act="reset"${busyNow ? ' disabled' : ''}>기억 초기화</button></div></section>`;
 
 const parts = splitSections(injectedText).map(x => ({ key: x.key, len: x.body.length })).filter(x => x.len).sort((a, b) => b.len - a.len);
 const total = parts.reduce((a, x) => a + x.len, 0) || 1;
@@ -8453,36 +8941,42 @@ const donut = `<details class="ncomp"><summary><div class="h3 comp-h"><span>${NO
       ${NOTE_LIMIT === NO_LIMIT ? `<div class="nc-g nc-all" role="img" aria-label="전체 ${fmt(injected)}자">${parts.map(x => `<i style="width:${(x.len / total * 100).toFixed(1)}%;background:${secInfo(x.key).color}"></i>`).join('')}</div>` : `<div class="nc-g" role="img" aria-label="노트 ${fmt(injected)}자 / ${fmt(NOTE_LIMIT)}자"><i style="width:${pc}%"></i><u></u></div>`}
       <p class="nc-line">${(NOTE_LIMIT === NO_LIMIT ? parts.slice(0, 3) : parts).map(x => `${NOTE_LIMIT === NO_LIMIT ? `<i style="background:${secInfo(x.key).color}"></i>` : ''}${esc(x.key)} ${Math.round(x.len / total * 100)}%`).join(NOTE_LIMIT === NO_LIMIT ? '&emsp;' : ' · ')}<span class="nc-more">자세히</span></p></summary>
       <div class="nc-rows">${parts.map(x => `<button data-act="jump" data-arg="${tabFor(x.key)}|${esc(x.key)}"><i style="background:${secInfo(x.key).color}"></i>${esc(x.key)}</button><span class="nc-bar"><i style="width:${Math.max(2, x.len / total * 100).toFixed(1)}%;background:${secInfo(x.key).color}"></i></span><span class="nc-num">${fmt(x.len)}자</span>`).join('')}</div>
-      <p class="muted" style="margin:8px 0 0;display:flex;justify-content:space-between"><span>${NOTE_LIMIT === NO_LIMIT ? '제한 없음 · 안 줄이고 다 기억해요' : '85% 넘으면 오래된 사건부터 한 줄로 줄여요'}</span><button class="linkbtn" data-act="ncfold">접기</button></p></details>${sceneOn ? '' : injLine}`;
+      <p class="muted" style="margin:8px 0 0;display:flex;justify-content:space-between"><span>${NOTE_LIMIT === NO_LIMIT ? '제한 없음 · 안 줄이고 다 기억해요' : '85% 넘으면 오래된 사건부터 한 줄로 줄여요'}</span><button class="linkbtn" data-act="ncfold">접기</button></p></details>${webBox}${sceneOn ? '' : injLine}${fullBox}`;
 
 const cast = [...people().keys()];
 const fxNpc = fixItems(splitSections(noteMemory()).find(x => x.key === FIXED)?.body || '').map((it, i) => [it, i]).filter(([it]) => it.cat === 'NPC' && it.title.trim());
 const fxOf = nm => fxNpc.find(([it]) => sameName(it.title.trim(), nm) || it.title.includes(nm));
 const fxOnly = fxNpc.filter(([it]) => !cast.some(nm => sameName(it.title.trim(), nm) || it.title.includes(nm)));
-const castHtml = cast.length || fxOnly.length ? `<section class="hc"><h2>등장인물</h2><div class="cast-row">${cast.map(nm =>
+const castHtml = cast.length || fxOnly.length ? `<div class="h3">등장인물</div><div class="cast-row hcard">${cast.map(nm =>
 `<button data-act="castpick" data-arg="${esc(nm)}">${avatar(nm)}<span>${fxOf(nm) ? '<em class="fx-pin">📌</em>' : ''}${esc(nm)}</span></button>`).join('')}${fxOnly.map(([it, i]) =>
-`<button data-act="fixopen" data-arg="${i}" class="fx-npc">${avatar(it.title.trim())}<span><em class="fx-pin">📌</em>${esc(it.title.trim())}</span></button>`).join('')}</div></section>` : '';
+`<button data-act="fixopen" data-arg="${i}" class="fx-npc">${avatar(it.title.trim())}<span><em class="fx-pin">📌</em>${esc(it.title.trim())}</span></button>`).join('')}</div>
+` : '';
 const old = /^##\s/m.test(n.memory) ? '<div class="notice">예전 형식 노트예요. 다음 정리 때 새 형식으로 바뀌어요.</div>' : '';
 const h = histLast && histLast.afterUpto === n.upto ? histLast : null;
 const recent = h ? (() => {
 const nowM = n.sel && !(fullNote && fullNote.upto === n.upto) ? h.after : noteMemory(); if (recentCh.h !== h || recentCh.m !== nowM) recentCh = { h, m: nowM, c: changesOf(h.before, nowM) }; const c = recentCh.c, rows = [], cut = t => { t = String(t); return t.length > 48 ? t.slice(0, 47) + '…' : t; };
 const dirHtml = d => { const [x, y] = d.split(/\s*→\s*/); return y ? nameChip(x) + '<i class="nar">→</i>' + nameChip(y) + ' ' : esc(d) + ' '; };
-if (c.people.length) rows.push('<li><em class="rk y">새 인물</em>' + c.people.map(esc).join(', ') + '</li>');
+if (c.people.length) rows.push('<li><em class="rk">새 인물</em>' + c.people.map(esc).join(', ') + '</li>');
 for (const r of c.rels) rows.push('<li><em class="rk">관계</em>' + dirHtml(r.dir) + esc(cut(relPart(r.after))) + '</li>');
 for (const x of c.feels) { const t = x.added[x.added.length - 1].text; rows.push('<li><em class="rk">마음</em>' + dirHtml(x.dir) + '<span class="hl">' + esc(cut((t.split('|')[1] || t).trim())) + '</span></li>'); }
 for (const sec of c.sections) {
 if (sec.key === '날짜로그') { for (const l of sec.added) { const m = l.match(/^[▸#\s]*\[?([^\]\-]+?)\s*-\s*(.+?)\]?$/); if (/^(▸|###)/.test(l) && m) rows.push('<li><em class="rk">사건</em>' + esc(cut(m[2])) + ' <small class="pdim">' + esc(m[1]) + '</small></li>'); } continue; }
 if (sec.added.length) rows.push('<li><em class="rk">' + esc(secInfo(sec.key).short) + '</em>' + pillLine(sec.added[0], 48) + (sec.added.length > 1 ? ' <small class="pdim">외 ' + (sec.added.length - 1) + '줄</small>' : '') + '</li>');
 }
-return '<section class="hc"><h2>최근 정리에서 바뀐 것<button class="linkbtn" data-act="changes">' + (rows.length > 6 ? '나머지 ' + (rows.length - 6) + '개 · ' : '') + '자세히 · 지난 회차</button></h2>'
-+ (rows.length ? '<ul class="nrules">' + rows.slice(0, 6).join('') + '</ul>' : '<p class="muted">큰 변화 없음</p>') + '</section>';
+return '<div class="h3">최근 정리에서 바뀐 것 <small class="muted">' + histName(h) + '</small></div>'
++ (rows.length ? '<ul class="nrules hcard">' + rows.slice(0, 6).join('') + '</ul>' : '<p class="muted">큰 변화 없음</p>')
++ '<button class="linkbtn" data-act="changes" style="margin:8px 0 4px">' + (rows.length > 6 ? '나머지 ' + (rows.length - 6) + '개 · ' : '') + '자세히 · 지난 회차</button>';
 })() : '';
 const ltmRow = '<button class="ltm-row" data-act="ltmopen"><b>🧠 장기기억</b><span>' + (ltmQ?.cands?.length ? '<em>줄어든 사건 ' + ltmQ.cands.length + '개 남길까요?</em>' : ltmData && !ltmData.err ? '카드 ' + ltmData.items.length + '장' : '노트에서 덜어 낸 옛 사건 보관') + '</span><i>›</i></button>';
-const rest = `${webBox}${fullBox}${n && n.sel && !(fullNote && fullNote.upto === n.upto) ? `<section class="nf"><details class="nf-help"><summary><b>${brRun.has(chatIdFromPath()) ? '분기하기 전 방의 정리본을 찾는 중이에요…' : nav.gsOn && (gsRe.get(chatIdFromPath() + '|' + n.upto + '|' + (n.me || 0)) || 0) < 3 ? '전체 기억을 드라이브에서 받는 중이에요…' : '이 기기엔 전체 기억이 없어요'}</b><i class="nf-q" aria-label="설명 보기">?</i></summary><div class="nf-more"><p>웹 모드는 전체 기억을 <b>정리한 기기</b>(예: 폰)에만 저장하고, 채팅엔 장면에 맞게 고른 일부만 넣어요. 그래서 다른 기기에선 전체 기억을 가져와야 이어서 정리할 수 있어요.</p><p><b>구글 드라이브</b> · 정리할 때마다 자동으로 올라가고, 다른 기기에서 이 방을 열면 알아서 받아 와요. 정리한 기기와 이 기기 <b>둘 다</b> 같은 주소·비밀번호로 연결해 주세요. 드라이브에 이 방이 없으면 정리한 기기에서 위 구름 › 지금 올리기를 한 번 눌러요.</p><p><b>백업 파일</b> · 정리한 기기에서 설정 › 기억 › 보관하기 → 그 파일을 여기서 불러와요. 그 뒤 거기서 또 정리하면 다시 옮겨야 해요.</p></div></details><p class="nf-sub">다른 기기에서 정리한 방이에요 · 둘 중 하나로 가져와 주세요</p><div class="nf-opts"><div class="nf-opt"><div><span class="nf-ic" aria-hidden="true">☁️</span><b>구글 드라이브</b><em class="nf-tag">추천</em><small>정리할 때마다 자동 백업 · 기기끼리 알아서 맞춰요</small></div>${nav.gsOn ? `<button class="btn pri" data-act="gspick"${busyNow ? ' disabled' : ''}>드라이브에서 찾기</button>` : `<button class="btn pri" data-act="gsopen">연결하기</button>`}</div><div class="nf-opt"><div><span class="nf-ic" aria-hidden="true">💾</span><b>백업 파일</b><small>지금 한 번만 · 정리한 기기에서 받은 파일로</small></div><label class="btn">불러오기<input type="file" accept=".json,.txt,application/json,text/plain" data-out="restorefile" hidden></label></div></div>${nav.gsPick ? `<div class="nf-pick"><small>${nav.gsPickAll ? '드라이브의 다른 방 백업 · 턴 수가 같아야 가져올 수 있어요' : '이 방과 제목·턴 수가 같은 백업'}</small>${nav.gsPick.length ? nav.gsPick.map(x => `<button class="nf-pi" data-act="gspickgo" data-arg="${esc(x.chat)}"><b>${esc(x.title)}</b><small>${esc(x.note)} · ${esc(x.when)}</small></button>`).join('') : `<small>맞는 방이 없어요 · 정리한 기기에서 그 방을 드라이브에 올렸는지 확인해 주세요</small>`}${nav.gsPickAll ? '' : '<button class="linkbtn" data-act="gspick" data-arg="all">제목 다른 방도 보기</button>'}</div>` : ''}<p class="nf-foot">둘 다 안 되면 <button class="linkbtn" data-act="runsheet" data-arg="rebuild"${busyNow ? ' disabled' : ''}>처음부터 다시 만들기</button> · 시간·돈이 많이 들어요</p></section>` : ''}${chunkLine()}${injLine}`;
-const more = `<p class="bk-g">기억 노트</p>${donut}${sceneOn ? '' : ltmRow}<div class="st-card">${sceneOn ? '' : `<label class="srow"><div><b>채팅에 넣기</b><small>${injectOn ? '기억 노트를 채팅에 넣고 있어요' : '꺼짐 · 기억 노트를 채팅에 안 넣어요'}</small></div><input type="checkbox" class="switch" data-act="inject"${injectOn ? ' checked' : ''}${busyNow ? ' disabled' : ''}></label>`}${n.at ? `<div class="srow"><div><b>마지막 정리</b><small>${esc(new Date(n.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${n.by ? ` · ${esc(n.by)}${n.by === DEVICE ? ' (이 기기)' : ''}` : ''} · ${turns} / ${cycle}턴</small></div></div>` : ''}<button type="button" class="srow throw" data-act="reset"${busyNow ? ' disabled' : ''}><div><b>기억 초기화</b><small>이 방의 기억 노트를 비워요</small></div><em class="bk-chev">›</em></button></div>`;
-if (part) return more;
-return upHtml() + old + head + rest + castHtml + recent;
+const injPc = lastInj ? Math.min(100, Math.round(lastInj.chars / INJ_MAX * 100)) : 0;
+const dash = `<section class="wdx">
+      ${n && n.sel && !(fullNote && fullNote.upto === n.upto) ? `<section class="nf"><details class="nf-help"><summary><b>${brRun.has(chatIdFromPath()) ? '분기하기 전 방의 정리본을 찾는 중이에요…' : nav.gsOn && (gsRe.get(chatIdFromPath() + '|' + n.upto + '|' + (n.me || 0)) || 0) < 3 ? '전체 기억을 드라이브에서 받는 중이에요…' : '이 기기엔 전체 기억이 없어요'}</b><i class="nf-q" aria-label="설명 보기">?</i></summary><div class="nf-more"><p>웹 모드는 전체 기억을 <b>정리한 기기</b>(예: 폰)에만 저장하고, 채팅엔 장면에 맞게 고른 일부만 넣어요. 그래서 다른 기기에선 전체 기억을 가져와야 이어서 정리할 수 있어요.</p><p><b>구글 드라이브</b> · 정리할 때마다 자동으로 올라가고, 다른 기기에서 이 방을 열면 알아서 받아 와요. 정리한 기기와 이 기기 <b>둘 다</b> 같은 주소·비밀번호로 연결해 주세요. 드라이브에 이 방이 없으면 정리한 기기에서 위 구름 › 지금 올리기를 한 번 눌러요.</p><p><b>백업 파일</b> · 정리한 기기에서 설정 › 기억 › 보관하기 → 그 파일을 여기서 불러와요. 그 뒤 거기서 또 정리하면 다시 옮겨야 해요.</p></div></details><p class="nf-sub">다른 기기에서 정리한 방이에요 · 둘 중 하나로 가져와 주세요</p><div class="nf-opts"><div class="nf-opt"><div><span class="nf-ic" aria-hidden="true">☁️</span><b>구글 드라이브</b><em class="nf-tag">추천</em><small>정리할 때마다 자동 백업 · 기기끼리 알아서 맞춰요</small></div>${nav.gsOn ? `<button class="btn pri" data-act="gspick"${busyNow ? ' disabled' : ''}>드라이브에서 찾기</button>` : `<button class="btn pri" data-act="gsopen">연결하기</button>`}</div><div class="nf-opt"><div><span class="nf-ic" aria-hidden="true">💾</span><b>백업 파일</b><small>지금 한 번만 · 정리한 기기에서 받은 파일로</small></div><label class="btn">불러오기<input type="file" accept=".json,.txt,application/json,text/plain" data-out="restorefile" hidden></label></div></div>${nav.gsPick ? `<div class="nf-pick"><small>${nav.gsPickAll ? '드라이브의 다른 방 백업 · 턴 수가 같아야 가져올 수 있어요' : '이 방과 제목·턴 수가 같은 백업'}</small>${nav.gsPick.length ? nav.gsPick.map(x => `<button class="nf-pi" data-act="gspickgo" data-arg="${esc(x.chat)}"><b>${esc(x.title)}</b><small>${esc(x.note)} · ${esc(x.when)}</small></button>`).join('') : `<small>맞는 방이 없어요 · 정리한 기기에서 그 방을 드라이브에 올렸는지 확인해 주세요</small>`}${nav.gsPickAll ? '' : '<button class="linkbtn" data-act="gspick" data-arg="all">제목 다른 방도 보기</button>'}</div>` : ''}<p class="nf-foot">둘 다 안 되면 <button class="linkbtn" data-act="runsheet" data-arg="rebuild"${busyNow ? ' disabled' : ''}>처음부터 다시 만들기</button> · 시간·돈이 많이 들어요</p></section>` : ''}
+      
+      ${injLine}
+    </section>`;
+return upHtml() + old + head + chunkLine() + (sceneOn ? dash : '') + castHtml + recent + donut + (sceneOn ? `<div class="wd-foot"><button class="hero-reset" data-act="reset"${busyNow ? ' disabled' : ''}>기억 초기화</button></div>` : ltmRow + `${sceneOn ? '' : `<div class="st-card"><label class="srow"><div><b>채팅에 넣기</b><small>${injectOn ? '기억 노트를 채팅에 넣고 있어요' : '꺼짐 · 기억 노트를 채팅에 안 넣어요'}</small></div><input type="checkbox" class="switch" data-act="inject"${injectOn ? ' checked' : ''}${busyNow ? ' disabled' : ''}></label>${n && n.at ? `<div class="srow"><div><b>마지막 정리</b><small>${esc(new Date(n.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${n.by ? ` · ${esc(n.by)}${n.by === DEVICE ? ' (이 기기)' : ''}` : ''} · ${turns} / ${cycle}턴</small></div></div>` : ''}${n ? `<button type="button" class="srow throw" data-act="reset"${busyNow ? ' disabled' : ''}><div><b>기억 초기화</b><small>이 방의 기억 노트를 비워요</small></div><em class="bk-chev">›</em></button>` : ''}</div>`}`) + verFoot();
 }
+
 function runHtml() {
 const n = snapshot?.note, turns = freshTurns();
 const opt = (group, val, title, sub, on = true) => `<button class="opt${nav[group] === val ? ' on' : ''}" data-act="${group}" data-arg="${val}"${on ? '' : ' disabled'}>
@@ -8550,13 +9044,12 @@ const MOD_API = 1, MOD_URL = 'https://raw.githubusercontent.com/foru5g-cmyk/joah
 let modList = null, modListAt = 0, modBusy = '';
 const modRun = code => { eval(code); };
 const modIds = async () => { try { return JSON.parse(String(await getValue('mods', '[]')) || '[]'); } catch (_) { return []; } };
-const MOD_LOCAL = { 'weather.js': "// joa-mod weather 1 1.0.20\n(() => {\nconst K = 'mod_wx';\nconst CL = 'M7 18h10a4 4 0 0 0 .6-7.96A5.5 5.5 0 0 0 7 9.5 4.3 4.3 0 0 0 7 18Z', CLs = 'M7.5 15.5h9a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 7.4 8 3.8 3.8 0 0 0 7.5 15.5Z';\nconst IC = {\n  맑음: '<circle cx=\"12\" cy=\"12\" r=\"4.2\"/><path d=\"M12 2.8v2.2M12 19v2.2M2.8 12H5M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M18.5 5.5l-1.6 1.6M7.1 16.9l-1.6 1.6\"/>',\n  구름: '<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M8 2.6v1.3M2.6 8h1.3M4.2 4.2l.9.9M11.8 4.2l-.9.9\"/><path d=\"M9.5 19h8a3.3 3.3 0 0 0 .5-6.56A4.6 4.6 0 0 0 9.3 11.6 3.7 3.7 0 0 0 9.5 19Z\"/>',\n  흐림: `<path d=\"${CL}\"/>`,\n  비: `<path d=\"${CLs}\"/><path d=\"M8.5 18.5l-.8 2.2M12.3 18.5l-.8 2.2M16.1 18.5l-.8 2.2\"/>`,\n  소나기: `<circle cx=\"17.5\" cy=\"6\" r=\"2.4\"/><path d=\"M17.5 1.9v.9M21.6 6h-.9M20.4 3.1l-.6.6\"/><path d=\"M6.5 16h8a3.2 3.2 0 0 0 .4-6.37A4.5 4.5 0 0 0 6.3 9 3.5 3.5 0 0 0 6.5 16Z\"/><path d=\"M8 19l-.7 2M11.8 19l-.7 2\"/>`,\n  장마: `<path d=\"${CLs}\"/><path d=\"M7.2 18.3l-1 2.9M10.4 18.3l-1 2.9M13.6 18.3l-1 2.9M16.8 18.3l-1 2.9\"/>`,\n  태풍: '<path d=\"M12 12m-1.6 0a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0\"/><path d=\"M12 6.2a5.8 5.8 0 0 1 5.8 5.8c0 4.4-3.4 8-7.6 8.6\"/><path d=\"M12 17.8a5.8 5.8 0 0 1-5.8-5.8c0-4.4 3.4-8 7.6-8.6\"/>',\n  눈: '<path d=\"M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9\"/><path d=\"M9.8 4.6L12 6.8l2.2-2.2M9.8 19.4L12 17.2l2.2 2.2\"/>',\n  우박: `<path d=\"${CLs}\"/><circle cx=\"8\" cy=\"19.6\" r=\".9\"/><circle cx=\"12\" cy=\"20.6\" r=\".9\"/><circle cx=\"16\" cy=\"19.6\" r=\".9\"/>`,\n  안개: '<path d=\"M4 8h13M7 12h13M4 16h11M17.5 16H20\"/>',\n  바람: '<path d=\"M3 9h10.5a2.5 2.5 0 1 0-2.4-3.2M3 13h15a2.6 2.6 0 1 1-2.5 3.3M3 17h7\"/>' };\nconst svg = k => `<svg class=\"wx-i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">${IC[k]}</svg>`;\nconst W = { 맑음: ['맑음', '#E08A2E', '#FFF4E2'], 구름: ['구름 조금', '#C2952E', '#FBF5E4'], 흐림: ['흐림', '#7E7A90', '#F1F0F5'], 비: ['비', '#3B6FD4', '#EAF1FC'], 소나기: ['소나기', '#2BA39B', '#E4F5F3'], 장마: ['장맛비', '#4A63C9', '#EBEEFB'], 태풍: ['태풍', '#D2546E', '#FCEBEF'], 눈: ['눈', '#5B8DEF', '#ECF2FE'], 우박: ['우박', '#4a5aa8', '#f1f2f8'], 안개: ['안개', '#8C869C', '#F3F2F6'], 바람: ['강한 바람', '#3F9E8A', '#E6F5F1'] };\nconst G = { 맑음: ['#FFE9B8', '#FFD3DE'], 구름: ['#DDEBFF', '#ebeef8'], 흐림: ['#DFE3EE', '#eaebf0'], 비: ['#C9DBF5', '#dcdfea'], 소나기: ['#CFE3F7', '#FFE7C7'], 장마: ['#BFD3F2', '#d5d9e9'], 태풍: ['#C3CBE4', '#E6CFE0'], 눈: ['#E6F0FF', '#f3f4fa'], 우박: ['#D6E2F5', '#e3e5ed'], 안개: ['#E9E9F0', '#F1EEF5'], 바람: ['#DCEEEF', '#eaecf2'] };\nconst P_EAST = {\n  봄: { 맑음: 46, 구름: 22, 흐림: 12, 비: 10, 소나기: 3, 안개: 3, 바람: 3, 우박: 1 },\n  여름: { 맑음: 40, 구름: 20, 흐림: 12, 비: 10, 소나기: 12, 태풍: 2, 안개: 2, 우박: 1, 바람: 1 },\n  가을: { 맑음: 52, 구름: 22, 흐림: 10, 비: 8, 소나기: 2, 태풍: 1, 안개: 3, 바람: 2 },\n  겨울: { 맑음: 45, 구름: 20, 흐림: 14, 눈: 12, 비: 3, 바람: 4, 안개: 1, 우박: 1 } };\nconst P_WEST = {\n  봄: { 맑음: 25, 구름: 25, 흐림: 25, 비: 15, 안개: 6, 바람: 4 },\n  여름: { 맑음: 35, 구름: 25, 흐림: 18, 비: 12, 소나기: 6, 안개: 2, 바람: 2 },\n  가을: { 맑음: 22, 구름: 22, 흐림: 26, 비: 18, 안개: 8, 바람: 4 },\n  겨울: { 맑음: 18, 구름: 20, 흐림: 30, 비: 16, 눈: 6, 안개: 6, 바람: 4 } };\nconst P_FAN = Object.fromEntries(Object.entries(P_EAST).map(([s, o]) => { const c = { ...o }; if (c.태풍) { c.바람 = (c.바람 || 0) + c.태풍; delete c.태풍; } return [s, c]; }));\nconst CLIM = {\n  usne: [{ 맑음: 30, 구름: 25, 흐림: 18, 비: 17, 소나기: 4, 바람: 4, 안개: 2 }, { 맑음: 38, 구름: 22, 흐림: 10, 비: 8, 소나기: 18, 태풍: 1, 안개: 2, 바람: 1 }, { 맑음: 40, 구름: 24, 흐림: 14, 비: 12, 태풍: 1, 바람: 5, 안개: 4 }, { 맑음: 28, 구름: 20, 흐림: 20, 눈: 18, 비: 8, 바람: 6 }, [[5, 16], [20, 29], [9, 19], [-5, 4]]],\n  usw: [{ 맑음: 62, 구름: 22, 흐림: 6, 비: 4, 안개: 6 }, { 맑음: 78, 구름: 14, 안개: 8 }, { 맑음: 70, 구름: 16, 흐림: 4, 비: 2, 바람: 6, 안개: 2 }, { 맑음: 48, 구름: 20, 흐림: 12, 비: 16, 바람: 2, 안개: 2 }, [[12, 22], [17, 29], [15, 27], [9, 19]]],\n  uss: [{ 맑음: 45, 구름: 25, 흐림: 8, 비: 8, 소나기: 12, 바람: 2 }, { 맑음: 25, 구름: 20, 흐림: 8, 비: 8, 소나기: 34, 태풍: 3, 안개: 1, 바람: 1 }, { 맑음: 40, 구름: 22, 흐림: 8, 비: 8, 소나기: 18, 태풍: 3, 바람: 1 }, { 맑음: 52, 구름: 24, 흐림: 10, 비: 10, 안개: 4 }, [[19, 28], [25, 33], [21, 30], [14, 24]]],\n  weu: [{ 맑음: 28, 구름: 26, 흐림: 22, 비: 16, 소나기: 4, 바람: 4 }, { 맑음: 42, 구름: 24, 흐림: 10, 비: 8, 소나기: 14, 우박: 1, 바람: 1 }, { 맑음: 24, 구름: 22, 흐림: 26, 비: 18, 안개: 8, 바람: 2 }, { 맑음: 18, 구름: 20, 흐림: 32, 비: 14, 눈: 10, 안개: 6 }, [[5, 16], [14, 25], [7, 15], [-2, 4]]],\n  med: [{ 맑음: 52, 구름: 24, 흐림: 8, 비: 10, 소나기: 4, 바람: 2 }, { 맑음: 80, 구름: 12, 소나기: 6, 바람: 2 }, { 맑음: 48, 구름: 20, 흐림: 10, 비: 14, 소나기: 6, 바람: 2 }, { 맑음: 36, 구름: 22, 흐림: 18, 비: 20, 바람: 4 }, [[11, 20], [21, 31], [14, 24], [5, 13]]],\n  nord: [{ 맑음: 28, 구름: 24, 흐림: 22, 비: 10, 눈: 10, 바람: 6 }, { 맑음: 40, 구름: 26, 흐림: 14, 비: 12, 소나기: 6, 안개: 2 }, { 맑음: 20, 구름: 20, 흐림: 30, 비: 18, 눈: 6, 안개: 6 }, { 맑음: 18, 구름: 16, 흐림: 26, 눈: 34, 바람: 6 }, [[-1, 9], [12, 22], [1, 9], [-14, -5]]],\n  trop: [{ 맑음: 40, 구름: 28, 흐림: 6, 소나기: 24, 비: 2 }, { 맑음: 22, 구름: 22, 흐림: 10, 비: 12, 소나기: 30, 태풍: 3, 바람: 1 }, { 맑음: 26, 구름: 22, 흐림: 10, 비: 12, 소나기: 26, 태풍: 3, 바람: 1 }, { 맑음: 50, 구름: 28, 흐림: 6, 소나기: 14, 비: 2 }, [[25, 33], [26, 32], [25, 31], [23, 30]]],\n  desert: [{ 맑음: 72, 구름: 16, 바람: 10, 비: 2 }, { 맑음: 84, 구름: 6, 바람: 10 }, { 맑음: 80, 구름: 12, 바람: 8 }, { 맑음: 66, 구름: 20, 흐림: 4, 비: 6, 바람: 4 }, [[20, 32], [30, 42], [24, 36], [14, 24]]],\n  aus: [{ 맑음: 46, 구름: 24, 흐림: 10, 비: 12, 소나기: 6, 바람: 2 }, { 맑음: 50, 구름: 20, 흐림: 6, 비: 8, 소나기: 14, 태풍: 1, 바람: 1 }, { 맑음: 44, 구름: 24, 흐림: 12, 비: 14, 안개: 4, 바람: 2 }, { 맑음: 48, 구름: 22, 흐림: 12, 비: 14, 바람: 4 }, [[14, 23], [19, 27], [14, 23], [8, 17]]] };\nconst SN = ['봄', '여름', '가을', '겨울'], climTab = z => CLIM[z] && Object.fromEntries(SN.map((n, i) => [n, CLIM[z][i]])), climTemp = z => CLIM[z] && Object.fromEntries(SN.map((n, i) => [n, CLIM[z][4][i]]));\nconst PLACE = [['usw', /엘에이|(?<![A-Za-z])LA(?![A-Za-z])|로스앤젤레스|Los Angeles|할리우드|Hollywood|산타모니카|베벌리|비버리|샌디에이고|San Diego|샌프란시스코|San Francisco|캘리포니아|California|말리부/i], ['desert', /라스베이거스|라스베가스|Las Vegas|두바이|Dubai|아부다비|카이로|Cairo|이집트|사막|애리조나|Arizona|리야드|카타르|도하/i], ['uss', /마이애미|Miami|플로리다|Florida|휴스턴|Houston|텍사스|Texas|댈러스|뉴올리언스|New Orleans|애틀랜타|Atlanta/i], ['usne', /뉴욕|New York|NYC|맨해튼|Manhattan|브루클린|보스턴|Boston|시카고|Chicago|워싱턴|Washington|필라델피아|토론토|Toronto|몬트리올|뉴저지|디트로이트|시애틀|Seattle|미국|(?<![A-Za-z])USA(?![A-Za-z])/i], ['uk', /런던|London|영국|England|잉글랜드|스코틀랜드|에든버러|Edinburgh|아일랜드|더블린|맨체스터|옥스퍼드|케임브리지/i], ['med', /로마|(?<![A-Za-z])Rome|이탈리아|Italy|밀라노|피렌체|베네치아|나폴리|시칠리아|스페인|Spain|바르셀로나|마드리드|그리스|아테네|산토리니|모나코|남프랑스|포르투갈|리스본|몰타|이스탄불/i], ['nord', /모스크바|Moscow|러시아|Russia|시베리아|상트페테르부르크|핀란드|헬싱키|노르웨이|오슬로|스웨덴|스톡홀름|아이슬란드|알래스카|덴마크|코펜하겐/i], ['weu', /파리(?:\\s|에|의|로|는|$|·|,)|Paris|프랑스|France|독일|Germany|베를린|뮌헨|프랑크푸르트|오스트리아|비엔나|프라하|체코|암스테르담|네덜란드|벨기에|브뤼셀|스위스|취리히|제네바|폴란드|바르샤바|부다페스트|헝가리/i], ['trop', /방콕|태국|싱가포르|Singapore|발리|인도네시아|자카르타|베트남|호치민|하노이|다낭|필리핀|마닐라|세부|말레이시아|쿠알라룸푸르|하와이|Hawaii|호놀룰루|괌|사이판|카리브|칸쿤|몰디브|리우/i], ['aus', /시드니|Sydney|호주|Australia|멜버른|브리즈번|뉴질랜드|부에노스아이레스|아르헨티나|칠레|남아공|케이프타운/i]];\nconst placeZone = m => { const cs = (splitSections(m || '').find(x => x.key === '현재상태')?.body) || '', pl = cs.split(/\\n(?=▸)/).find(t => /^▸\\s*기준/.test(t)) || '', wd = (splitSections(m || '').find(x => x.key === '세계관')?.body) || ''; for (const t of [pl, cs, wd]) for (const [z, re] of PLACE) if (re.test(t)) return z; return 'east'; };\nconst TYN = z => /^(usne|uss)$/.test(z) ? ['허리케인', 'hurricane'] : z === 'aus' ? ['사이클론', 'cyclone'] : ['태풍', 'typhoon'];\nconst smo = (z, m) => z === 'aus' ? (m + 5) % 12 + 1 : m;\nconst TEMP_E = { 봄: [9, 19], 여름: [23, 31], 가을: [11, 21], 겨울: [-6, 3] }, TEMP_W = { 봄: [6, 14], 여름: [13, 22], 가을: [8, 15], 겨울: [2, 8] };\nconst seasonOf = m => m >= 3 && m <= 5 ? '봄' : m >= 6 && m <= 8 ? '여름' : m >= 9 && m <= 11 ? '가을' : '겨울';\nconst rnd = s => { let x = s >>> 0; return () => (x = (x * 1664525 + 1013904223) >>> 0) / 4294967296; };\nconst hash = t => { let h = 2166136261; for (const c of String(t)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };\nconst DOW = '일월화수목금토';\nconst ymd = day => { const x = new Date(day * 864e5); return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate(), w: DOW[x.getUTCDay()] }; };\nconst zone = () => { const m = noteMemory() || '', w = pWorld(m); return w === 'fantasy' ? (eraMagic(m) ? 'fan' : 'west') : w === 'modern' ? placeZone(m) : 'east'; };\nconst TAB = z => z === 'west' || z === 'uk' ? P_WEST : z === 'fan' ? P_FAN : climTab(z) || P_EAST;\nfunction rainy(room, y, z) { if (z !== 'east') return null; const r = rnd(hash(room + '|jm|' + y)), s = Math.floor(170 + r() * 8), e = s + 24 + Math.floor(r() * 7); return [s, e]; }\nconst doy = (y, m, d) => Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 864e5);\nconst LV = [[.5, .15], [1, 1], [1.6, 1.4]], LVN = ['약', '중', '강'];\nconst scaled = (P, lv = 1) => { const [f, ft] = LV[lv] || LV[1], o = {}; let bad = 0, calm = 0; for (const [k, p] of Object.entries(P)) { if (k === '맑음' || k === '구름') { calm += p; continue; } o[k] = p * (k === '태풍' ? ft : f); bad += o[k]; } bad = Math.min(bad, 92); const sum = Object.entries(o).reduce((a, [, v]) => a + v, 0), out = {}; for (const [k, p] of Object.entries(P)) out[k] = k === '맑음' || k === '구름' ? p / calm * (100 - bad) : o[k] / sum * bad; return out; };\nconst lvNow = () => H && HC === (chatIdFromPath() || '') && H.lv in LV ? H.lv : 1;\nfunction roll(room, day, z, lv = lvNow()) { const o = roll0(room, day, z, lv); o.hi = Math.max(o.lo + 4, o.hi0); delete o.hi0;\n  const e = rnd(hash(room + '|' + day + '|e')), sm = seasonOf(smo(z, o.m)), ev = [], cal = /^(맑음|구름)$/.test(o.k), f = [.5, 1, 1.6][lv] || 1;\n  if (sm === '여름' && cal && z !== 'nord' && e() < .22 * f) { o.hi += 4; o.lo += 2; ev.push(['폭염 특보', 'heat wave advisory']); }\n  if (sm === '겨울' && (cal || o.k === '바람') && !/^(trop|desert|usw|aus)$/.test(z) && e() < .18 * f) { o.lo -= 7; o.hi -= 5; ev.push(['한파 특보', 'cold wave: bitter cold, frozen pipes possible']); }\n  if (o.k === '눈' && o.snow === '쌓임' && e() < .35 * f) ev.push(['대설 특보', 'heavy snow piling up: roads blocked, transit delays, could get snowed in']);\n  if (z === 'east' && sm === '봄' && /^(맑음|구름|흐림)$/.test(o.k) && e() < .12 * f) ev.push(['황사·미세먼지', 'yellow dust/fine dust: hazy sky, gritty air']);\n  if (o.k === '소나기' && sm === '여름' && e() < .45) ev.push(['천둥번개', 'thunder & lightning']);\n  if (/^(장마|비)$/.test(o.k) && e() < .12 * f) ev.push(['호우 특보', 'downpour: low streets & underpasses flooding']);\n  if ((o.k === '태풍' || ev.some(x => x[0] === '대설 특보')) && e() < .5) ev.push(['정전 주의', 'power outage possible']);\n  if (/^(usw|med|aus)$/.test(z) && /^(여름|가을)$/.test(sm) && cal && e() < .05 * f) ev.push(['산불 주의', 'very dry: wildfire smoke on the horizon']);\n  if (z === 'desert' && o.k === '바람') ev.push(['모래폭풍', 'sandstorm']);\n  o.ev = ev; return o; }\nfunction roll0(room, day, z, lv) {\n  const t = ymd(day), r = rnd(hash(room + '|' + day)), jm = rainy(room, t.y, z), n = doy(t.y, t.m, t.d);\n  let k = '맑음';\n  if (jm && n >= jm[0] && n <= jm[1]) k = r() < .7 ? '장마' : r() < .5 ? '흐림' : '구름';\n  else { let x = r() * 100; for (const [kk, p] of Object.entries(scaled(TAB(z)[seasonOf(smo(z, t.m))], lv))) if ((x -= p) < 0) { k = kk; break; } }\n  const [lo, hi] = (z === 'west' || z === 'uk' ? TEMP_W : climTemp(z) || TEMP_E)[seasonOf(smo(z, t.m))], wet = /비|장마|태풍|눈|흐림|우박/.test(k);\n  const odd = k !== '장마' && (TAB(z)[seasonOf(smo(z, t.m))][k] || 0) <= 1 && lv < 2;\n  return { ...t, day, k, jmDay: jm && k !== '맑음' && n >= jm[0] && n <= jm[1] ? n - jm[0] + 1 : 0, inJm: !!(jm && n >= jm[0] && n <= jm[1]), odd,\n    lo: Math.round(lo + r() * 2 - (wet ? 1 : 0)), hi0: Math.round(hi - r() * 2 - (wet ? 2 : 0)), at: 13 + Math.floor(r() * 5), snow: k === '눈' ? (r() < .45 ? '쌓임' : '날림') : '' };\n}\nlet H = null, HC = '', loading = '';\nconst blank = () => ({ on: 0, sig: '', sent: null });\nconst save = async () => { if (!HC) return; H.at = Date.now(); await setValue(K + ':' + HC, JSON.stringify(H)); try { gsModeSoon(HC); } catch (_) {} };\nconst seedOf = c => (H && HC === c && H.seed) || c;\nconst parentOf = async c => { let ctx; try { ctx = await branchCtx(c); } catch (_) { return undefined; } if (ctx === undefined) return undefined; if (!ctx?.from) return null; let p = null; try { p = JSON.parse(String(await getValue(K + ':' + ctx.from, '') || 'null')); } catch (_) {} return { from: ctx.from, at: ctx.at, p }; };\nasync function load(c) { if (HC === c && H) return H; let v = null; try { v = JSON.parse(String(await getValue(K + ':' + c, '') || 'null')); } catch (_) {} H = v && typeof v === 'object' ? { ...blank(), ...v } : blank(); HC = c; return H; }\nconst here = () => { const c = chatIdFromPath() || ''; if (HC === c && H) return H; if (c && loading !== c) { loading = c; load(c).then(() => { loading = ''; if (isOpen()) render(); }); } return null; };\nconst today = () => { const d = lotDay(); return typeof d === 'number' && isFinite(d) ? d : null; };\nconst days = (c, d0, n = 7) => { const z = zone(), s = seedOf(c); return [...Array(n)].map((_, i) => roll(s, d0 + i, z)); };\nconst nameOf = x => x.k === '눈' ? (x.snow === '쌓임' ? '눈 · 쌓이는 중' : '눈 · 흩날림') : x.k === '장마' ? '장맛비' + (x.jmDay ? ' ' + x.jmDay + '일째' : '') : x.k === '태풍' ? TYN(zone())[0] : W[x.k][0];\nfunction alertOf(L) { const ty = L.findIndex(x => x.k === '태풍'); const tn = TYN(zone())[0]; if (ty === 0) return tn + ' 상륙 · 외출 조심'; if (ty > 0) return `${tn} 북상 중 · ${L[ty].w}요일쯤 상륙`;\n  if (L[0].ev?.length) return L[0].ev.map(v => v[0]).join(' · ');\n  if (L[0].inJm && L[0].jmDay === 1) return '장마 시작'; if (L[0].odd) return '이상 기후 · ' + W[L[0].k][0]; return ''; }\nconst SC = { e: ['bare branches|frozen streams|white breath|icicles on eaves|old snow in the shade|crows on bare trees|wind through dry reeds', 'first plum blossoms|thinning ice|softer afternoons|melting snow dripping|buds on bare twigs|early camellias', 'forsythia|azaleas on the hills|magnolia buds|spring wind & dust|fields being ploughed|first warm rain', 'cherry blossoms|petals drifting like snow|fresh green leaves|yellow pollen on puddles|spring evening chill|swallows back', 'lilac scent|acacia blossoms|deep green hills|roses on fences|warm long evenings|barley turning gold', 'hydrangeas|humid air|frogs at night|chestnut blossom smell|early heat|fireflies near water', 'loud cicadas|lotus in ponds|heat haze|tropical nights|sudden evening storms|watermelon season', 'cicadas fading|crape myrtle|dragonflies|cooler nights|ripening grapes|late-summer thunder', 'cosmos|high clear sky|crickets at night|rice fields turning gold|cool mornings|full harvest moon', 'red maples|yellow ginkgo carpets|crisp air|persimmons on bare branches|smoke from burning leaves|cold clear nights', 'falling leaves|first frost|bare trees|thin morning ice|kimchi-making season|early dark', 'bare trees|first snow any day|frost on windows|long nights|steaming breath|frozen puddles'],\n  w: ['frost on windows|bare oaks|snowdrops|frozen ponds|smoke from chimneys|grey short days', 'crocuses|snowdrops|long grey afternoons|first lambs|mud & melting frost|catkins on hazel', 'daffodils|blossom on fruit trees|lambs in the fields|spring gales|primroses|rooks building nests', 'apple blossom|bluebells in the woods|spring showers|fresh green hedges|cuckoo calls|cherry blossom', 'lilac|wisteria|hawthorn in bloom|long light evenings|gardens coming alive|elderflower', 'roses in full bloom|hay meadows|elderflower|warm dusk|strawberries|midsummer bonfires', 'lavender|wildflowers|long golden evenings|warm still nights|swallows high|ripe cherries', 'ripe wheat|harvest beginning|blackberries in hedges|thunder in the heat|late roses|dusty roads', 'apples ripening|misty mornings|golden fields|spiders\\' webs in dew|harvest suppers|geese overhead', 'leaves turning|crisp air|chimney smoke|conkers & acorns|rainy gusts|early candlelight', 'bare trees|foggy mornings|first frost|wet fallen leaves|fires lit early|starlings at dusk', 'holly berries|hard frost|candles lit early|snow on rooftops|ice on the water trough|evergreen boughs'] };\nObject.assign(SC, {\n  usne: ['bare trees|slush on the sidewalks|steam rising from street grates|frozen breath', 'grey slush|icy wind between buildings|bare trees|early dark', 'first buds|wet sidewalks|cold bright mornings|crocuses in the park', 'cherry & magnolia blossom in the park|spring rain|fresh green|longer evenings', 'tulips|warm afternoons|leafy trees|people sitting outside', 'humid air|fireflies at dusk|ice-cream trucks|thunderheads', 'sticky heat|thunderstorms|hydrants & sprinklers|heat off the pavement', 'late-summer haze|cicadas in the trees|warm nights|beach crowds', 'cooler mornings|early leaves turning|back-to-school bustle|crisp nights', 'fall foliage|pumpkins on stoops|crunching leaves|apple cider', 'bare trees|cold rain|early dark|first frost', 'holiday lights|first snow|bare trees|frozen breath'],\n  usw: ['mild sun|green hills after rain|cool nights|clear mountain views', 'green hills|wildflowers starting|cool ocean breeze|mild days', 'wildflowers|jacaranda buds|soft sun|ocean haze', 'jacaranda purple|bright sun|marine layer mornings|palm shadows', 'May gray mornings|jacaranda petals on the sidewalk|warm afternoons|ocean breeze', 'June gloom mornings|warm afternoons|golden hills|beach crowds', 'dry heat|golden hills|long sunsets|palm trees still', 'dry heat|hazy sunsets|warm nights|brown hills', 'warm dry days|hazy light|still palms|late heat', 'Santa Ana winds possible|dry hills|warm days|clear nights', 'cooler evenings|dry leaves|crisp clear air|early sunsets', 'mild sun|cool nights|clear skies after rain|holiday lights on palms'],\n  uss: ['mild sun|cool mornings|blooming camellias|breezy days', 'azaleas|mild warm days|spring showers|humid nights starting', 'azaleas & dogwood|warm humid air|afternoon showers|green everywhere', 'magnolias|thick humidity|thunderstorms in the afternoon|mosquitoes', 'heavy humidity|daily afternoon storms|cicadas|heat haze', 'thick heat|afternoon thunderstorms|hurricane season begins|AC hum', 'oppressive heat|thunder every afternoon|heat lightning|sticky nights', 'peak heat|storms building fast|hurricane watch season|cicadas', 'still hot|hurricane season peak|humid nights|late storms', 'cooler air at last|clear skies|mild days|marsh grass turning', 'mild days|crisp mornings|clear skies|pecans falling', 'mild winter sun|cool nights|holiday lights|occasional cold snap'],\n  med: ['cool rain|citrus on the trees|quiet piazzas|sea mist', 'almond blossom|cool sunny days|rough sea|wet stone streets', 'almond & cherry blossom|mild sun|green hills|spring wind', 'wildflowers|warm sun|wisteria|swallows back', 'roses & jasmine|warm days|long light|terraces filling', 'bright sun|cicadas|lavender|sea warming', 'blazing sun|cicadas|siesta-quiet streets|warm sea', 'heat|dry hills|late sunsets|crowded beaches', 'grape harvest|warm sea|softer light|late figs', 'olive harvest|first autumn rain|golden light|cooler evenings', 'rain & wind|olives|roasted chestnuts|quiet beaches', 'mild winter sun|citrus|cool damp nights|holiday lights'],\n  nord: ['deep snow|short pale days|frozen lakes|steaming breath', 'deep snow|crackling frost|longer light returning|ice on windows', 'snow melting|grey slush|longer days|thin ice', 'snowmelt|bare birches|mud|first green', 'birch leaves|bright evenings|lilac|cool sun', 'white nights|endless dusk|wildflowers|lakes warming', 'long light|berries in the forest|mosquitoes|warm lakes', 'berry picking|cool nights returning|mushrooms|late sun', 'birches turning gold|mushrooms|first frost|rain', 'early snow|bare trees|dark evenings|wet leaves', 'first snow|very short days|ice|candles in windows', 'deep snow|darkness by afternoon|frost|candles everywhere'],\n  trop: ['dry season|blue skies|warm sea|mango blossoms', 'hot dry days|bright sun|dusty roads|frangipani', 'peak heat|hazy sun|cicadas|ripe mangoes', 'peak heat|festival water fights|first storms|ripe fruit', 'rainy season begins|afternoon downpours|steaming streets|lush green', 'daily downpours|flooded streets|frogs|lush green', 'monsoon rains|heavy clouds|wet heat|mosquitoes', 'monsoon|sudden squalls|wet streets|tropical storms nearby', 'heavy rains|swollen rivers|lush jungle|storms', 'rains easing|lush green|humid nights|clearer mornings', 'dry season returning|cooler nights|clear skies|lanterns', 'dry & breezy|clear skies|warm sea|holiday lights'],\n  desert: ['mild sun|cool desert nights|clear skies|dates', 'mild days|clear skies|cool nights|blowing sand', 'warming days|sandy wind|clear skies|blooming desert plants', 'heat building|dust haze|clear nights|palm shade', 'hot days|dusty wind|bright glare|warm nights', 'scorching heat|heat shimmer|empty streets at noon|AC everywhere', 'brutal heat|heat haze|nights barely cooler|glare', 'brutal heat|humid sea air|dust haze|late nights outside', 'still hot|dust|long evenings|warm sea', 'heat easing|clear skies|cooler evenings|dates ripe', 'pleasant days|cool nights|clear skies|people outdoors', 'mild sun|cool nights|clear skies|desert stars'],\n  aus: ['high summer|cicadas|beach crowds|thunderstorms', 'late summer|humid heat|storms|ripe mangoes', 'early autumn|cooler mornings|golden light|still warm sea', 'autumn leaves in the parks|crisp mornings|mild days|clear skies', 'cool mornings|autumn rain|fog in the valleys|shorter days', 'winter|cold clear nights|frosty mornings inland|whales offshore', 'midwinter|cool sunny days|cold nights|bare trees', 'wattle blooming yellow|winds|cool days|clear skies', 'spring|jacaranda buds|wildflowers|magpies swooping', 'jacaranda purple|warm days|spring storms|blossom', 'warm days|jacarandas fading|beach weather|storms', 'summer|Christmas at the beach|cicadas|long hot evenings'] });\nconst pick2 = (L, r) => { const a = L.split('|'), i = Math.floor(r() * a.length); let j = Math.floor(r() * (a.length - 1)); if (j >= i) j++; return a[i] + ', ' + a[j]; };\nconst STR = ['light', 'moderate', 'heavy'], WHEN = ['from dawn', 'from AM', 'from noon', 'from late PM', 'from evening', 'overnight'];\nconst EN = { 흐림: 'overcast all day', 비: 'steady rain', 소나기: 'sudden shower', 장마: 'monsoon rain', 태풍: 'typhoon landfall (dangerous outside/at sea; severity up to story)', 눈: 'snow', 우박: 'brief hail ~10min', 안개: 'dense fog (morning)', 바람: 'strong wind' };\nfunction line(c) {\n  const d = today(); if (d == null) return '';\n  const z = zone(), sd = seedOf(c), x = roll(sd, d, z), nx = roll(sd, d + 1, z), pv = roll(sd, d - 1, z), S = P_STR(d), add = [];\n  if (nx.k === '태풍' && x.k !== '태풍') add.push('a ' + TYN(z)[1] + ' due tomorrow: wind rising, boats back to port');\n  if (pv.k === '태풍' && x.k !== '태풍') add.push('day after ' + TYN(z)[1] + ': debris, puddles, clearing');\n  else if (/^(비|장마|소나기)$/.test(pv.k) && !/^(비|장마|소나기|태풍)$/.test(x.k)) add.push(\"yesterday's rain: damp ground, puddles, wet smell (fades by PM)\");\n  else if (pv.k === '눈' && pv.snow === '쌓임' && x.k !== '눈') add.push(\"yesterday's snow still on ground, icy in shade\");\n  const vr = rnd(hash(sd + '|' + d + '|v')), sc = pick2((SC[z] || SC[z === 'east' ? 'e' : 'w'])[x.m - 1], vr), ph = x.d <= 10 ? 'early' : x.d <= 20 ? 'mid' : 'late';\n  let w = x.k === '태풍' ? EN.태풍.replace('typhoon', TYN(z)[1]) : EN[x.k] || (x.k === '맑음' ? 'clear' : 'partly cloudy');\n  for (const v of x.ev || []) add.push(v[1]);\n  if (/^(비|눈|바람|흐림)$/.test(x.k)) { const st = STR[vr() < .35 ? 0 : vr() < .8 ? 1 : 2]; if (x.k === '비' && st === 'light') w = 'quiet drizzle'; w += ` (${st}, ${WHEN[Math.floor(vr() * WHEN.length)]})`; }\n  if (x.k === '소나기') w += ` mid-scene ~${x.at}:00, ~30min, then clear`;\n  if (x.k === '장마' && x.jmDay) w += ` d${x.jmDay} of rainy season`;\n  if (x.k === '눈') w += x.snow === '쌓임' ? ', settling (slippery)' : ', flurries, not settling';\n  if (x.odd) w += ' (unusual for season)';\n  return `※ wx ${S}: ${w} · ${x.hi}/${x.lo}°${add.length ? \" · \" + add.join(\" · \") : \"\"} · ${ph} ${[\"\",\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\",\"Jul\",\"Aug\",\"Sep\",\"Oct\",\"Nov\",\"Dec\"][x.m]}: ${sc}\\n→ weave into narration · strong wx may stir up the scene, mild wx just sets the mood (your call) · indoor=sound/light · chars react freely · outside, it physically hits {{user}} too (✗their lines) · HUD weather = this (its own style, emoji ok) · weather already set in today's story wins · not every reply`;\n}\nconst out = c => !H || HC !== c || !H.on ? [] : [line(c)].filter(Boolean);\nasync function tick(c) { await load(c); if (!H.bchk) { const b = await parentOf(c); if (b !== undefined) { if (b) { if (b.p && !H.on && !H.sig) { H.on = b.p.on; if (b.p.lv in LV) H.lv = b.p.lv; } H.seed = b.p?.seed || b.from; } H.bchk = 1; await save(); } } return out(c).join('\\n') !== (H.sig || ''); }\nfunction sent(c) { if (!H || HC !== c) return; const s = out(c).join('\\n'); if (s !== H.sig || (s && H.sent !== today())) { H.sig = s; H.sent = s ? today() : null; save(); } }\nconst fxOf = x => x.k === '태풍' ? 'ty' : /^(비|장마|소나기)$/.test(x.k) ? 'rain' : x.k === '눈' ? 'snow' : x.k === '우박' ? 'hail' : x.k === '안개' ? 'fog' : x.k === '바람' ? 'leaf' : x.m === 4 || (x.m === 3 && x.d > 25) ? 'petal' : x.m === 10 || x.m === 11 ? 'leaf' : x.m >= 7 && x.m <= 8 ? 'haze' : '';\nconst fxOn = () => { try { return localStorage.getItem('jm-wxfx') !== '0'; } catch (_) { return true; } };\nconst fxHtml = x => { const k = fxOf(x); if (!k || !fxOn()) return ''; const n = { rain: 34, ty: 40, snow: 34, hail: 18, fog: 4, leaf: 16, petal: 22, haze: 4 }[k], r = rnd(hash(x.day + k)); let h = ''; for (let i = 0; i < n; i++) h += `<i style=\"left:${(r() * 104 - 2).toFixed(1)}%;animation-delay:-${(r() * 6).toFixed(2)}s;animation-duration:${({ rain: .7, ty: .5, snow: 6, hail: 1.1, fog: 14, leaf: 3.2, petal: 6, haze: 5 }[k] * (.75 + r() * .5)).toFixed(2)}s;--s:${(.7 + r() * .6).toFixed(2)};--c:${['#FFC2D4', '#FFD6E2', '#E8A72A', '#F2C230', '#D9452B'][k === 'leaf' ? 2 + (r() * 3 | 0) : r() * 2 | 0]}\"></i>`; return `<div class=\"wx-fx wx-fx-${k}\" aria-hidden=\"true\">${h}</div>`; };\nconst FX_CSS = '.wx-sky{position:relative;overflow:hidden}.wx-sky>*:not(.wx-fx){position:relative}.wx-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}.wx-fx i{position:absolute;top:-10%;display:block}.wx-fx-rain i,.wx-fx-ty i{width:2px;height:20px;background:linear-gradient(transparent,rgba(255,255,255,.95));filter:drop-shadow(0 0 1px rgba(60,70,120,.35));animation:wxR linear infinite}.wx-fx-ty i{height:26px;transform:rotate(28deg)}.wx-fx-ty i{animation-name:wxT}.wx-fx-snow i{width:calc(5px*var(--s));height:calc(5px*var(--s));border-radius:50%;background:#fff;box-shadow:0 0 3px rgba(70,90,150,.45);animation:wxS linear infinite}.wx-fx-hail i{width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 3px rgba(70,90,150,.5);animation:wxH ease-in infinite}.wx-fx-petal i{width:calc(12px*var(--s));height:calc(8px*var(--s));border-radius:60% 0 60% 0;background:var(--c);box-shadow:0 0 2px rgba(200,80,120,.35);animation:wxP linear infinite}.wx-fx-leaf i{width:calc(13px*var(--s));height:calc(8px*var(--s));border-radius:0 70% 0 70%;background:var(--c);top:auto;left:-8%!important;animation:wxL linear infinite}.wx-fx-leaf i:nth-child(3n){top:20%}.wx-fx-leaf i:nth-child(3n+1){top:50%}.wx-fx-leaf i:nth-child(3n+2){top:75%}.wx-fx-fog i{width:70%;height:60px;top:auto;border-radius:50%;background:radial-gradient(rgba(255,255,255,.75),transparent 70%);animation:wxF linear infinite alternate}.wx-fx-fog i:nth-child(1){top:5%}.wx-fx-fog i:nth-child(2){top:35%}.wx-fx-fog i:nth-child(3){top:60%}.wx-fx-fog i:nth-child(4){top:80%}.wx-fx-haze i{width:60%;height:40px;top:auto;bottom:0;border-radius:50%;background:radial-gradient(rgba(255,255,255,.55),transparent 70%);animation:wxZ ease-in-out infinite alternate}@keyframes wxR{to{transform:translate(-14px,320px)}}@keyframes wxT{from{transform:translate(40px,0) rotate(28deg)}to{transform:translate(-150px,330px) rotate(28deg)}}@keyframes wxS{0%{transform:translate(0,0)}50%{transform:translate(10px,150px)}100%{transform:translate(-6px,310px)}}@keyframes wxH{0%{transform:translateY(0)}80%{transform:translateY(240px)}90%{transform:translateY(222px)}100%{transform:translateY(246px);opacity:0}}@keyframes wxP{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(110px,310px) rotate(540deg)}}@keyframes wxL{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(460px,-30px) rotate(720deg)}}@keyframes wxF{from{transform:translateX(-30%)}to{transform:translateX(70%)}}@keyframes wxZ{from{transform:translate(-10%,6px) scaleY(.8);opacity:.4}to{transform:translate(60%,-6px) scaleY(1.2);opacity:.9}}@media (prefers-reduced-motion:reduce){.wx-fx{display:none}}';\nconst CSS = '<style>' + FX_CSS + '.wx{--ink2:#555863;--gr:#8C869C;--rl:#e5e6ec}.wx-i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.wx-card{background:#fff;border:1px solid var(--rl);border-radius:22px;overflow:hidden;margin-bottom:10px}.wx-sky{padding:16px 16px 14px;background:linear-gradient(160deg,var(--a),var(--b))}.wx-k{font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:rgba(44,47,57,.55)}.wx-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.wx-dt{margin:3px 0 0;font-size:16px;font-weight:800}.wx-now{display:flex;align-items:center;gap:14px;margin-top:14px}.wx-orb{flex:none;width:76px;height:76px;border-radius:26px;display:grid;place-items:center;background:rgba(255,255,255,.72);color:var(--c)}.wx-orb .wx-i{width:42px;height:42px}.wx-now h2{margin:0;font-size:25px;letter-spacing:-.8px;line-height:1.15}.wx-now p{margin:4px 0 0;font-size:14px;font-weight:700;color:var(--ink2)}.wx-tags{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.wx-tag{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.75);color:var(--c,#555863)}.wx-sec{padding:12px 14px 12px}.wx-days{display:grid;grid-template-columns:repeat(7,1fr);margin-top:8px}.wx-d{border:0;background:none;padding:7px 0 9px;display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;color:var(--gr);border-radius:12px 12px 0 0;cursor:pointer}.wx-d span{font-size:11px;font-weight:700}.wx-d .wx-i{width:21px;height:21px;color:var(--c)}.wx-d i{font-style:normal;font-size:11px;font-weight:700;color:var(--ink2)}.wx-d u{width:5px;height:5px;border-radius:50%}.wx-d.jm u{background:#5B8DEF}.wx-d.on{background:#F7F6FB;color:#22242a;box-shadow:inset 0 -3px 0 #22242a}.wx-s{font-size:11.5px;color:var(--gr);margin:6px 0 0}.wx-al{display:flex;align-items:center;gap:8px;background:#FCEBEF;color:#C4405C;border-radius:14px;padding:9px 12px;font-size:13px;font-weight:700;margin:0 0 8px}.wx-al i{flex:none;width:20px;height:20px;border-radius:50%;background:#D2546E;color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center}.wx-bar{display:grid;grid-template-columns:18px 70px 1fr 34px;align-items:center;gap:8px;font-size:12.5px;margin-top:6px}.wx-bar .wx-i{width:17px;height:17px;color:var(--c)}.wx-bar span{height:7px;border-radius:4px;background:#F1EFF6;overflow:hidden}.wx-bar span i{display:block;height:100%;background:var(--c)}.wx-bar em{font-style:normal;font-weight:700;text-align:right;color:var(--ink2)}.wx-fold{font-size:11.5px;color:var(--gr);padding:4px 6px}.wx-fold summary{cursor:pointer}.wx-inj{margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid var(--rl);font:10.5px/1.5 ui-monospace,Consolas,monospace;color:var(--ink2);white-space:pre-wrap;word-break:break-all}.wx-ok{font-size:11.5px;font-weight:700;color:#2F7A55;background:rgba(255,255,255,.75);border-radius:999px;padding:3px 9px}.wx-sw{width:40px;height:23px;border-radius:99px;border:0;background:#d6d6de;position:relative;flex:none;cursor:pointer}.wx-sw::after{content:\"\";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#fff}.wx-sw.on{background:#7381ba}.wx-sw.on::after{left:auto;right:3px}</style>';\nfunction card() {\n  const h = here(), c = chatIdFromPath() || '', d = today();\n  let chips = '<span class=\"pg-wchip\">불러오는 중…</span>';\n  if (h) { if (d == null) chips = '<span class=\"pg-wchip\">이야기 날짜를 못 읽었어요</span>'; else { const L = days(c, d), x = L[0], a = alertOf(L); chips = `<span class=\"pg-wchip\" style=\"color:${W[x.k][1]}\">${svg(x.k).replace('class=\"wx-i\"', 'class=\"wx-i\" style=\"width:14px;height:14px;vertical-align:-2px\"')} ${esc(nameOf(x))} ${x.hi}°</span>${a ? `<span class=\"pg-wchip\" style=\"color:#C4405C\">! ${esc(a)}</span>` : ''}${h.on ? '' : '<span class=\"pg-wchip\">꺼져 있어요</span>'}`; } }\n  return CSS + modeCard({ ic: '🌦', title: '날씨', heart: h ? modeHeart('md:weather:on', !!h.on, '날씨', ['이 방 이야기 날짜의 날씨가 지문·배경에 묻어나요', '이야기에 안 들어가요 · 예보는 그대로 볼 수 있어요', '맑은 날·구름 조금은 아무것도 안 넣어요']) : '', chips, open: 'weather' });\n}\nfunction page() {\n  const h = here(), c = chatIdFromPath() || ''; if (!h) return '<div class=\"pg\"><div class=\"pg-card\"><small>불러오는 중…</small></div></div>';\n  const d = today(); if (d == null) return CSS + '<div class=\"pg\"><div class=\"pg-card\"><b>이야기 날짜를 못 읽었어요</b><small style=\"display:block;margin-top:4px\">정리를 한 번 하면 노트의 기준 시점(날짜)을 읽어서 날씨가 나와요</small></div></div>';\n  const L = days(c, d), z = zone(), pick = Math.min(6, Math.max(0, nav.wxPick || 0)), x = L[pick], [nm, col] = [nameOf(x), W[x.k][1]], a = alertOf(L), view = nav.wxView || 'day', ln = line(c);\n  const fed = h.on && ln && h.sent === d && h.sig === ln;\n  const tags = [x.inJm && '<span class=\"wx-tag\" style=\"--c:#4A63C9\">장마 중</span>', x.k === '태풍' && '<span class=\"wx-tag\" style=\"--c:#D2546E\">' + TYN(zone())[0] + ' 특보</span>', x.odd && '<span class=\"wx-tag\" style=\"--c:#D2546E\">이상 기후</span>', x.k === '소나기' && `<span class=\"wx-tag\" style=\"--c:${col}\">오후 ${x.at - 12}시쯤 30분</span>`, x.k === '우박' && `<span class=\"wx-tag\" style=\"--c:${col}\">낮에 10분쯤</span>`, x.k === '안개' && `<span class=\"wx-tag\" style=\"--c:${col}\">아침에만</span>`, pick && /맑음|구름/.test(x.k) && '<span class=\"wx-tag\">평범한 날</span>'].filter(Boolean).join('');\n  const st = !pick ? (!h.on ? '<span class=\"wx-ok\" style=\"color:#8C869C\">꺼짐 · 이야기에 안 들어가요</span>' : !ln ? '<span class=\"wx-ok\" style=\"color:#8C869C\">평범한 날이라 안 넣어요</span>' : fed ? '<span class=\"wx-ok\">✓ 이야기에 들어감</span>' : '<span class=\"wx-ok\" style=\"color:#4A63C9\">다음 답부터 들어가요</span>') : '';\n  let html = CSS + '<div class=\"pg wx\">' + (a ? `<div class=\"wx-al\"><i>!</i>${esc(a)}</div>` : '')\n    + `<div class=\"pg-chips\" style=\"margin-bottom:8px\"><button class=\"pg-wchip\"${view === 'day' ? ' style=\"background:#2f3340;color:#fff\"' : ''} data-act=\"md:weather:view\" data-arg=\"day\">오늘</button><button class=\"pg-wchip\"${view === 'week' ? ' style=\"background:#2f3340;color:#fff\"' : ''} data-act=\"md:weather:view\" data-arg=\"week\">일주일</button><button class=\"pg-wchip\" data-act=\"md:weather:fx\">${fxOn() ? '움직임 켬' : '움직임 끔'}</button><i style=\"flex:1\"></i><i style=\"font-style:normal;font-size:12px;color:#8C869C;align-self:center\">세기</i>${LVN.map((n, i) => `<button class=\"pg-wchip\"${i === lvNow() ? ' style=\"background:#2f3340;color:#fff\"' : ''} data-act=\"md:weather:lv\" data-arg=\"${i}\">${n}</button>`).join('')}</div>`;\n  if (view === 'week') html += '<div class=\"wx-card\"><div class=\"wx-sec\"><div class=\"wx-row\"><span class=\"wx-k\">THIS WEEK</span><span class=\"wx-k\" style=\"letter-spacing:0\">정해진 날씨는 안 바뀌어요</span></div>' + L.map((y, i) => `<button class=\"wx-d\" style=\"--c:${W[y.k][1]};flex-direction:row;width:100%;justify-content:space-between;padding:9px 2px;border-top:${i ? '1px solid #e5e6ec' : '0'};border-radius:0\" data-act=\"md:weather:pick\" data-arg=\"${i}\"><span style=\"width:64px;text-align:left\">${i ? y.w + '요일' : '오늘'} <small style=\"font-weight:500\">${y.m}.${y.d}</small></span>${svg(y.k)}<span style=\"flex:1;text-align:left;color:#22242a;font-size:13px\">${esc(nameOf(y))}</span><i>${y.hi}° <small style=\"color:#8C869C\">${y.lo}°</small></i></button>`).join('') + '</div></div>';\n  else html += `<div class=\"wx-card\"><div class=\"wx-sky\" style=\"--a:${G[x.k][0]};--b:${G[x.k][1]}\">${fxHtml(x)}<div class=\"wx-row\"><div><div class=\"wx-k\">WEATHER</div><p class=\"wx-dt\">${pick ? `${x.m}월 ${x.d}일 ${x.w}요일` : `오늘 · ${x.m}월 ${x.d}일 ${x.w}요일`}</p></div>${modeHeart('md:weather:on', !!h.on, '날씨')}</div>`\n    + `<div class=\"wx-now\"><div class=\"wx-orb\" style=\"--c:${col}\">${svg(x.k)}</div><div><h2>${esc(nm)}</h2><p>${x.hi}° <span style=\"color:#8C869C;font-weight:600\">/ ${x.lo}°</span></p></div></div><div class=\"wx-tags\">${tags}${st}</div></div>`\n    + `<div class=\"wx-sec\"><div class=\"wx-row\"><span class=\"wx-k\">FORECAST</span><span class=\"wx-k\" style=\"letter-spacing:0\">정해진 날씨는 안 바뀌어요</span></div><div class=\"wx-days\">${L.map((y, i) => `<button class=\"wx-d${i === pick ? ' on' : ''}${y.inJm ? ' jm' : ''}\" style=\"--c:${W[y.k][1]}\" data-act=\"md:weather:pick\" data-arg=\"${i}\"><span>${i ? y.w : '오늘'}</span>${svg(y.k)}<i>${y.hi}°</i><u></u></button>`).join('')}</div>`\n    + (z === 'east' && [6, 7].includes(x.m) ? (() => { const r = rainy(seedOf(c), x.y, z), s = ymd(Date.UTC(x.y, 0, 0) / 864e5 + r[0]), e = ymd(Date.UTC(x.y, 0, 0) / 864e5 + r[1]); return `<p class=\"wx-s\"><b style=\"color:#4A63C9\">●</b> 장마 ${s.m}월 ${s.d}일 ~ ${e.m}월 ${e.d}일쯤${x.inJm ? ' · 지금 장마 중' : ''}</p>`; })() : '') + '</div></div>';\n  const P = Object.fromEntries(Object.entries(scaled(TAB(z)[seasonOf(smo(z, x.m))], lvNow())).map(([k, p]) => [k, Math.round(p)]));\n  html += `<details class=\"wx-fold\"><summary>${x.m}월 날씨 확률 · ${({ west: '영국풍', fan: '판타지', uk: '영국', usne: '미국 동부', usw: '미국 서부', uss: '미국 남부', weu: '유럽 내륙', med: '지중해', nord: '북유럽·러시아', trop: '열대', desert: '사막', aus: '남반구' })[z] || '한국'} 기후</summary>${Object.entries(P).map(([k, p]) => `<div class=\"wx-bar\" style=\"--c:${W[k][1]}\">${svg(k)}<b>${W[k][0]}</b><span><i style=\"width:${Math.max(3, p * 2)}%\"></i></span><em>${p}%</em></div>`).join('')}</details>`\n    + `<details class=\"wx-fold\"><summary>이야기에 넣는 줄 · ${h.on ? '자동으로 넣는 중' : '꺼짐'}</summary>${!h.on ? '<p style=\"margin:6px 0 0\">켜면 그날 날씨가 알아서 들어가요</p>' : ln ? `<div class=\"wx-inj\">${esc(ln)}</div>` : '<p style=\"margin:6px 0 0\">맑은 날·구름 조금은 아무것도 안 넣어요</p>'}</details>`\n    + '<p class=\"muted\" style=\"font-size:12px;margin:6px 4px\">날씨는 방과 이야기 날짜로 정해져서 새로고침·다시 굴리기를 해도 안 바뀌어요 · 웹 모드에서만 이야기에 들어가요</p></div>';\n  return html;\n}\nasync function act(a, arg, el, keep) {\n  const h = here(); if (!h) return;\n  if (a === 'fx') { try { localStorage.setItem('jm-wxfx', fxOn() ? '0' : '1'); } catch (_) {} return keep(render); }\n  if (a === 'on') { h.on = h.on ? 0 : 1; await save(); toast(h.on ? '날씨를 켰어요 · 이 방에서만' : '날씨를 껐어요', 'ok', 2500); return keep(render); }\n  if (a === 'lv') { const v = +arg; if (!(v in LV) || v === lvNow() || !confirm('날씨 세기를 「' + LVN[v] + '」로 바꿀까요?\\n\\n· 이 방의 앞으로 날씨가 새로 정해져요\\n· 이미 이야기에 나온 날씨는 그대로 따라가요')) return; h.lv = v; await save(); return keep(render); }\n  if (a === 'view') { nav.wxView = arg === 'week' ? 'week' : 'day'; nav.wxPick = 0; return keep(render); }\n  if (a === 'pick') { nav.wxPick = +arg || 0; nav.wxView = 'day'; return keep(render); }\n}\nMODS.weather = { name: '날씨', keys: [K], reload: c => { if (HC === c) HC = ''; }, init: () => load(chatIdFromPath() || ''), out, tick, sent, card, page, act, _roll: roll, _line: line };\n})();\n" }, MOD_EXTRA = [{ id: 'weather', name: '날씨 · 계절', ic: '🌦', desc: '이야기 날짜마다 날씨·계절이 지문에 묻어나요 · 지역 기후·특보 (베타)', kb: 38, v: '1.0.20' }];
-const modFetch = async f => { if (MOD_LOCAL[f]) return MOD_LOCAL[f]; const r = await fetch(MOD_URL + f + '?t=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };
+const modFetch = async f => { const r = await fetch(MOD_URL + f + '?t=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };
 const modEach = fn => Object.entries(MODS).flatMap(([id, m]) => { try { return [fn(m, id)]; } catch (e) { logErr('모드', id + ' · ' + e.message); return []; } });
 const modOut = c => modEach(m => m.out?.(c) || []).flat();
 let modDropAt = 0; const modSeen = new Map();
 async function modTick(c, snap) { let n = modDropAt > (modSeen.get(c) || 0); if (modSeen.size > 300) modSeen.clear(); modSeen.set(c, Date.now()); for (const [id, m] of Object.entries(MODS)) { try { if (await m.tick?.(c, snap)) n = true; } catch (e) { logErr('모드', id + ' · ' + e.message); } } return n; }
-async function modListGet(force) { if (modList && !force && Date.now() - modListAt < 6e5) return modList; try { const l = JSON.parse(await modFetch('list.json')); modList = [...(Array.isArray(l) ? l : []), ...MOD_EXTRA.filter(x => !(Array.isArray(l) ? l : []).some(y => y?.id === x.id))]; modListAt = Date.now(); delete modErr.list; } catch (e) { modList = modList || []; modErr.list = e.message; } return modList; }
+async function modListGet(force) { if (modList && !force && Date.now() - modListAt < 6e5) return modList; try { const l = JSON.parse(await modFetch('list.json')); modList = Array.isArray(l) ? l : []; modListAt = Date.now(); delete modErr.list; } catch (e) { modList = modList || []; modErr.list = e.message; } return modList; }
 async function modStart(id, code) { const t = String(code).match(/^\/\/ joa-mod (\w+) (\d+) (\S+)/) || []; if (t[1] !== id) throw new Error('다른 파일이에요'); if (+t[2] !== MOD_API) throw new Error('이 조아 판과 맞지 않아요'); delete MODS[id]; modRun(code); const m = MODS[id]; if (!m) throw new Error('켜지지 않았어요'); m.v = t[3]; for (const k of m.keys || []) { if (!BACKUP_KEYS.includes(k)) BACKUP_KEYS.push(k); if (!GS_MODE.includes(k)) GS_MODE.push(k); } await m.init?.(); }
 async function modGet(id, quiet = false) { if (modBusy) return; modBusy = id; if (!quiet && isOpen()) render();
 try { const c = await modFetch(id + '.js'); await modStart(id, c); await setValue('xcode:' + id, c); const ids = await modIds(); if (!ids.includes(id)) { ids.push(id); await setValue('mods', JSON.stringify(ids)); } delete modErr[id]; if (!quiet) toast((MODS[id].name || id) + ' 모드를 받았어요', 'ok', 3000); }
@@ -9442,7 +9935,6 @@ return `<div class="h3" style="margin-top:10px">최근 정리</div><ul class="nr
       <p class="muted" style="margin-top:8px">근거·명대사는 이 브라우저에만 저장돼요. 기기를 바꾸기 전에 내보내 두세요.</p>${snapshot?.note ? `<p style="margin-top:10px;font-size:11px;opacity:.7"><button type="button" class="linkbtn" style="font-size:11px" data-act="trimmeasure">미리 재기</button>${packDone().length ? ` · <button type="button" class="linkbtn" style="font-size:11px" data-act="packundo"${busyNow ? ' disabled' : ''}>간추린 사건 ${packDone().length}개 원문으로 되돌리기</button>` : ''}</p>${nav.trimInfo ? `<p class="muted" style="margin-top:2px;font-size:11px;white-space:pre-line">${esc(nav.trimInfo)}</p>` : ''}` : ''}`;
 }
 
-const TL_STAR = '<span class="av tl-star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3-7.3-2.2 7.3-2.2z"/></svg></span>';
 function memoryHtml(tabs = STORY_TABS, segFor = null) {
 if (!snapshot?.note && snapshot && tabs.includes(FIXED)) return fixedHtml();
 if (!snapshot?.note) return emptyBox('아직 정리한 기억이 없어요.<br>확인 탭에서 "지금 정리"를 눌러 주세요.');
@@ -9501,7 +9993,7 @@ const ICON_OF = { '놓인 곳': '📦', '장소': '🏠', '조직': '🏛', '메
 const groupHtml = (groups, rowOf) => {
 const cur = groups.has(nav.grp) ? nav.grp : '';
 const circle = (g, face, n) => `<button data-act="grp" data-arg="${esc(g)}" aria-pressed="${g === cur}">${face}<small>${esc(g || '전체')}</small></button>`;
-const row = `<div class="tl-who">${circle('', TL_STAR, 0)}${[...groups].map(([g, list]) => circle(g, people().has(g) ? avatar(g) : `<span class="av tl-all">${ICON_OF[g] || (/^\d+회차$/.test(g) ? '🌀' : '•')}</span>`, list.length)).join('')}</div>`;
+const row = `<div class="tl-who">${circle('', '<span class="av tl-all">✦</span>', 0)}${[...groups].map(([g, list]) => circle(g, people().has(g) ? avatar(g) : `<span class="av tl-all">${ICON_OF[g] || (/^\d+회차$/.test(g) ? '🌀' : '•')}</span>`, list.length)).join('')}</div>`;
 return row + `<div class="fkeep pl-set">${(cur ? groups.get(cur) : [...groups].filter(([g]) => g !== SHELF && !/^\d+회차$/.test(g)).flatMap(([, l]) => l)).map(rowOf).join('')}</div>`;
 };
 if (k === '소지품') {
@@ -9656,7 +10148,7 @@ finally { busyOff(); render(); }
 function phView(x) {
 const R = (Array.isArray(x.rows) ? x.rows : []).filter(r => r && (r.title || r.sub || r.right)).slice(0, 10), v = String(x.view || '');
 if (!R.length || !v || v === 'list') return '';
-const c = /^#[0-9a-f]{3,8}$/i.test(x.color || '') ? x.color : '#707fbc', T = r => esc(r.title || ''), S = r => esc(r.sub || ''), E = r => esc(r.right || '');
+const c = /^#[0-9a-f]{3,8}$/i.test(x.color || '') ? x.color : '#5856D6', T = r => esc(r.title || ''), S = r => esc(r.sub || ''), E = r => esc(r.right || '');
 const num = r => { const n = Number(r.value); if (Number.isFinite(n) && n) return n; const m = String(r.right || r.title || '').replace(/,/g, '').match(/-?\d+(?:\.\d+)?/); return m ? Number(m[0]) : 0; };
 const hh = t => { let h = 7; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }, emo = r => esc(String(r.emoji || '').slice(0, 4));
 const list = rows => rows.map(r => `<div class="bk-tx"><span><b>${emo(r) ? emo(r) + ' ' : ''}${T(r)}</b><small>${S(r)}</small></span><em>${E(r)}</em></div>`).join('');
@@ -9687,7 +10179,7 @@ const marketOf = d => (Array.isArray(d?.market) ? { items: d.market } : d?.marke
 const PH_ICON = {
 insta: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="#fff" stroke="none"/></svg>',
 msg: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 3.5c5 0 9 3.3 9 7.4s-4 7.4-9 7.4c-.9 0-1.8-.1-2.6-.3L5 20l1.1-3.6C4.2 15.1 3 13.1 3 10.9 3 6.8 7 3.5 12 3.5z"/></svg>',
-album: '<svg viewBox="0 0 24 24">' + [['#FF9500', 0], ['#FFCC00', 45], ['#34C759', 90], ['#5AC8FA', 135], ['#007AFF', 180], ['#6e7fc2', 225], ['#FF2D55', 270], ['#FF3B30', 315]].map(([c, r]) => `<ellipse cx="12" cy="7" rx="2.6" ry="4.6" fill="${c}" opacity=".88" transform="rotate(${r} 12 12)"/>`).join('') + '</svg>',
+album: '<svg viewBox="0 0 24 24">' + [['#FF9500', 0], ['#FFCC00', 45], ['#34C759', 90], ['#5AC8FA', 135], ['#007AFF', 180], ['#AF52DE', 225], ['#FF2D55', 270], ['#FF3B30', 315]].map(([c, r]) => `<ellipse cx="12" cy="7" rx="2.6" ry="4.6" fill="${c}" opacity=".88" transform="rotate(${r} 12 12)"/>`).join('') + '</svg>',
 market: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 21.5c-.6 0-1-.5-1.3-1.2L7.6 11.4C7.2 10 8.2 8.8 9.6 8.8h4.8c1.4 0 2.4 1.2 2 2.6l-3.1 8.9c-.3.7-.7 1.2-1.3 1.2z"/><path fill="#fff" d="M11.3 8.2C10.4 6.6 9 5.6 7.4 5.4c.6 1.5 2 2.6 3.6 2.9zM12 7.9c-.2-1.9.4-3.6 1.6-4.6.5 1.6 0 3.4-1.2 4.6zm.8.4c1-1.4 2.5-2.2 4.1-2.1-.8 1.4-2.4 2.3-4 2.3z"/></svg>',
 memo: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="0" fill="#fff"/><rect x="2" y="2" width="20" height="5.5" fill="#FFD60A"/><path stroke="#d1d1d6" stroke-width="1" d="M5 11h14M5 14.5h14M5 18h9"/></svg>',
 bank: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="3" y="6" width="18" height="12.5" rx="2.5"/><path d="M3 10h18"/><path d="M6.5 15h4" stroke-linecap="round"/></svg>',
@@ -9765,7 +10257,7 @@ if (scr === 'home') {
 const app = (key, label, cls, emo, n) => `<button class="ph-app" data-act="phapp" data-arg="${key}"><i class="${cls}">${PH_ICON[key] || emo}</i><span>${label}</span>${n ? `<em>${n}</em>` : ''}</button>`;
 const unread = msgs.filter(m => !(m.thread || []).slice(-1)[0]?.me).length, dmUnread = dms.filter(m => !(m.thread || []).slice(-1)[0]?.me).length;
 inner = `${bar}<div class="ph-home" style="--wb:${bg};--wf:${fg}"><div class="ph-widget"><span>${face}</span><b>${esc(who)}</b><small>${rec.turns}턴 시점</small></div>
-          <div class="ph-grid">${d.insta ? app('insta', '인스타', 'ic-insta', '📷', dmUnread) : ''}${d.market ? app('market', '당근', 'ic-market', '🥕', items.reduce((a, x) => a + (Number(x.chats) || 0), 0) || '') : ''}${memo.length || secret.length ? app('memo', '메모', 'ic-memo', '📝', '') : ''}${bank ? `<button class="ph-app" data-act="phapp" data-arg="bank"><i class="ic-bank" style="background:linear-gradient(${fg},${fg}cc)">${PH_ICON.bank}</i><span>${esc(String(bank.bank || '은행').slice(0, 5))}</span></button>` : ''}${SYS_APPS.filter(s => s.dock === false && (d[s.key] || []).length).map(s => sysBtn(s)).join('')}${(d.apps || []).map((x, i) => [x, i]).filter(phUniq(d)).map(([x, i]) => `<button class="ph-app" data-act="phgo" data-arg="xapp:${i}"><i class="ic-x" style="background:${esc(x.color || '#707fbc')}">${esc(x.emoji || '📱')}</i><span>${esc(String(x.name || '').slice(0, 6))}</span></button>`).join('')}</div>
+          <div class="ph-grid">${d.insta ? app('insta', '인스타', 'ic-insta', '📷', dmUnread) : ''}${d.market ? app('market', '당근', 'ic-market', '🥕', items.reduce((a, x) => a + (Number(x.chats) || 0), 0) || '') : ''}${memo.length || secret.length ? app('memo', '메모', 'ic-memo', '📝', '') : ''}${bank ? `<button class="ph-app" data-act="phapp" data-arg="bank"><i class="ic-bank" style="background:linear-gradient(${fg},${fg}cc)">${PH_ICON.bank}</i><span>${esc(String(bank.bank || '은행').slice(0, 5))}</span></button>` : ''}${SYS_APPS.filter(s => s.dock === false && (d[s.key] || []).length).map(s => sysBtn(s)).join('')}${(d.apps || []).map((x, i) => [x, i]).filter(phUniq(d)).map(([x, i]) => `<button class="ph-app" data-act="phgo" data-arg="xapp:${i}"><i class="ic-x" style="background:${esc(x.color || '#5856D6')}">${esc(x.emoji || '📱')}</i><span>${esc(String(x.name || '').slice(0, 6))}</span></button>`).join('')}</div>
           ${SYS_APPS.some(s => s.dock && (d[s.key] || []).length) || msgs.length || album.length ? `<div class="ph-dock">${SYS_APPS.filter(s => s.dock && (d[s.key] || []).length).map(s => sysBtn(s)).join('')}${msgs.length ? app('msg', '메시지', 'ic-msg', '💬', unread) : ''}${album.length ? app('album', '사진', 'ic-photos', '🌼', '') : ''}</div>` : ''}</div>`;
 } else if (scr === 'insta') {
 inner = screen(`<div class="ig-top"><span class="ig-av" style="background:${bg}">${face}</span><div class="ig-nums"><p><b>${posts.length}</b>게시물</p><p><b>${esc(ins.followers || '0')}</b>팔로워</p><p><b>${esc(ins.following || '0')}</b>팔로잉</p></div></div>
@@ -9829,7 +10321,7 @@ const s = SYS_APPS.find(x => x.key === arg) || SYS_APPS[0], list = d[s.key] || [
 inner = screen(`<div style="--xc:${s.color}"><p class="xa-h">${s.title}</p>${list.map(x => { const r = s.row(x); return `<div class="sy-row"><b>${esc(r[0])}</b>${r[1] ? `<small>${esc(r[1])}</small>` : ''}${r[2] ? `<em class="${r[3] || ''}">${esc(r[2])}</em>` : ''}</div>`; }).join('') || '<p class="ph-empty">비어 있어요</p>'}</div>`, s.label, '', true);
 } else if (scr === 'xapp') {
 const x = (d.apps || [])[at] || {};
-inner = screen(`<p class="xa-h" style="--xc:${esc(x.color || '#707fbc')}">${esc(x.title || x.name || '')}</p>${phView(x) || (x.rows || []).map(r => `<div class="bk-tx"><span><b>${esc(r.title || '')}</b><small>${esc(r.sub || '')}</small></span><em>${esc(r.right || '')}</em></div>`).join('') || '<p class="ph-empty">비어 있어요</p>'}`, esc(x.name || ''), '', true);
+inner = screen(`<p class="xa-h" style="--xc:${esc(x.color || '#5856D6')}">${esc(x.title || x.name || '')}</p>${phView(x) || (x.rows || []).map(r => `<div class="bk-tx"><span><b>${esc(r.title || '')}</b><small>${esc(r.sub || '')}</small></span><em>${esc(r.right || '')}</em></div>`).join('') || '<p class="ph-empty">비어 있어요</p>'}`, esc(x.name || ''), '', true);
 } else if (scr === 'secret') {
 inner = nav.phUnlock === who
 ? screen(`<p class="nt-big">🔒 잠긴 메모</p><div class="nt-list">${secret.map((x, i) => `<button data-act="phgo" data-arg="snote:${i}"><b>${esc(x.title)}</b><small>${esc(x.date || '')}</small></button>`).join('') || '<p class="ph-empty">잠긴 메모가 없어요</p>'}</div>`, '', '', true)
@@ -10171,6 +10663,7 @@ return { name, tm, info: stall || info, pct: board && g.posts && g.expect ? Math
 const genMini = () => { const g = genProg; return g?.chars ? `${fmt(g.chars)}자 쓰는 중` : ''; };
 function paintGen() {
 if (!genProg) return; const v = genView();
+root.querySelectorAll('.orb.busy').forEach(c => { c.querySelector('.gp-time').textContent = v.tm; c.querySelector('.gp-mini').textContent = genMini(); });
 root.querySelectorAll('.wd-tm').forEach(b => { b.textContent = v.tm; });
 root.querySelectorAll('.gen-prog').forEach(c => { c.querySelector('.gp-time').textContent = v.tm; c.querySelector('.gp-info').textContent = v.info;
 const bar = c.querySelector('.gp-bar'); bar.classList.toggle('ind', !v.pct); bar.firstElementChild.style.width = (v.pct || 35) + '%'; });
@@ -10268,7 +10761,7 @@ nav.bdPost = null; if (only) (nav.bdPage || (nav.bdPage = {}))[only] = 1; toast(
 finally { busyOff(); render(); }
 }
 const VIBE = {};
-const boardColors = nm => [['#FF7A59', '#FFB36B'], ['#8194df', '#a3b1e8'], ['#13B38B', '#7EDBB8'], ['#E24A6A', '#FF9AA2'], ['#2E3A59', '#6B7FB0'], ['#F2994A', '#F2C94C']][[...String(nm || '')].reduce((a, ch) => a + ch.codePointAt(0), 0) % 6];
+const boardColors = nm => [['#FF7A59', '#FFB36B'], ['#7B61FF', '#C08CFF'], ['#13B38B', '#7EDBB8'], ['#E24A6A', '#FF9AA2'], ['#2E3A59', '#6B7FB0'], ['#F2994A', '#F2C94C']][[...String(nm || '')].reduce((a, ch) => a + ch.codePointAt(0), 0) % 6];
 async function snapBoard(from) {
 const card = from || root.querySelector('.bd'); if (!card) return;
 const cr = card.getBoundingClientRect(), vr = (out('main') || card).getBoundingClientRect();
@@ -10489,7 +10982,7 @@ const all = posts.map((p, i) => [p, i]);
 const open = nav.bdPost != null && posts[nav.bdPost] ? posts[nav.bdPost] : null;
 const cur = open ? open.board : (boards.some(b => b.name === nav.bdBoard) ? nav.bdBoard : '');
 const nm = String(d.name || '커뮤니티'), hash = [...nm].reduce((a, ch) => a + ch.codePointAt(0), 0);
-const [c1, c2] = [['#FF7A59', '#FFB36B'], ['#8194df', '#a3b1e8'], ['#13B38B', '#7EDBB8'], ['#E24A6A', '#FF9AA2'], ['#2E3A59', '#6B7FB0'], ['#F2994A', '#F2C94C']][hash % 6];
+const [c1, c2] = [['#FF7A59', '#FFB36B'], ['#7B61FF', '#C08CFF'], ['#13B38B', '#7EDBB8'], ['#E24A6A', '#FF9AA2'], ['#2E3A59', '#6B7FB0'], ['#F2994A', '#F2C94C']][hash % 6];
 const members = d.members || 3000 + (hash * 37) % 47000, today = Math.round(members * 0.08);
 const refreshBtn = open ? '' : `<span class="bd-tools" style="position:absolute;right:12px;top:0;margin:0">${posts.some(p => p.putAt) || (snapshot?.all || []).some(m => msgRole(m) === 'assistant' && msgText(m).includes('📱 커뮤니티')) ? `<button data-act="bdunput" style="font-size:11.5px;padding:4px 9px"${busyNow ? ' disabled' : ''}>${busyNow ? '빼는 중…' : '넣은 글 빼기'}</button> ` : ''}<button data-act="bdrefresh" data-arg="${esc(cur)}" style="font-size:11.5px;padding:4px 9px"${busyNow ? ' disabled' : ''}>${busyNow ? '불러오는 중…' : cur ? '🔄 이 게시판 새로고침' : '🔄 전체 새로고침'}</button></span>`;
 const bar = `<div class="bd-cover" style="background:linear-gradient(135deg,${c1},${c2})"></div>
@@ -11922,7 +12415,7 @@ return same == null ? null : (h[1] - wkDay(same) + 7) % 7; }
 let tlYr = new Set();
 const noYearOf = y => y >= P_NOYEAR && tlYr.has(y) ? (y - P_NOYEAR + 1) + '년차' : y + '년';
 const tlYmTxt = ym => { const y = Math.floor(ym / 12); return noYearOf(y) + ' ' + (ym % 12 + 1) + '월'; };
-const DUE_D = '(\\d{1,3}\\s*년차\\s*\\d{1,2}[.\\/]\\d{1,2}|\\d{4}\\.\\d{1,2}\\.\\d{1,2})(?:\\s+(\\d{1,2}:\\d{2}))?', DUE_T = '(?:\\s*(?:오전|오후|아침|낮|저녁|밤|새벽|정오|자정))?',
+const DUE_D = '(\\d{1,3}\\s*년차\\s*\\d{1,2}[.\\/]\\d{1,2}|(?<![\\d.])\\d{3,4}\\.\\d{1,2}\\.\\d{1,2})(?:\\s+(\\d{1,2}:\\d{2}))?', DUE_T = '(?:\\s*(?:오전|오후|아침|낮|저녁|밤|새벽|정오|자정))?',
 DUE_UNTIL = new RegExp(DUE_D + DUE_T + '\\s*(?:전\\s*)?까지'), DUE_END = new RegExp('(?:기한|마감|만료)(?:일)?(?:은|는|이)?\\s*[:：]?\\s*' + DUE_D), DUE_END2 = new RegExp(DUE_D + '\\s*(?:마감|만료|기한)'), DUE_PLAN = new RegExp(DUE_D + '[^.。!?\\n]{0,40}?(?:[가-힣]기로|예정|약속)', 'g'), DUE_ANY = new RegExp(DUE_D, 'g'), DUE_OK = new RegExp('끝\\s*[(（]\\s*' + DUE_D + '[^)）]{0,12}[)）]\\s*지킴');
 function dueOf(t, today) {
 const p = String(t.title).split(/\s*·\s*/), base = { key: fxH(itemKey(p[p.length - 1])), kind: p.length > 1 ? p[0] : '', who: p.length > 2 ? p.slice(1, -1).join(' · ') : '', name: p[p.length - 1] };
@@ -11978,7 +12471,7 @@ const mon = i => { const k = py * 12 + i, n = ymN.get(k) || 0; return ymN.has(k)
 const pick = !nav.tlPick ? '' : `<div class="cal"><div class="cal-h"><button data-act="tlpy" data-arg="${years[pa - 1] ?? ''}"${pa > 0 ? '' : ' disabled'} aria-label="앞 해">‹</button><span class="cal-tm"><button class="cal-t" data-act="tlpick" aria-expanded="true"><b>${noYearOf(py)}</b><small>사건 ${pN}개</small></button></span><button data-act="tlpy" data-arg="${years[pa + 1] ?? ''}"${pa < years.length - 1 ? '' : ' disabled'} aria-label="뒤 해">›</button></div><div class="cal-p">${Array.from({ length: 12 }, (_, i) => mon(i)).join('')}</div></div>`;
 return (pick || `<div class="cal"><div class="cal-h"><button data-act="tlym" data-arg="${yms[at - 1] ?? ''}"${at > 0 ? '' : ' disabled'} aria-label="앞 달">‹</button><span class="cal-tm"><button class="cal-t" data-act="tlpick" aria-expanded="${!!nav.tlPick}"><b>${tlYmTxt(ym)}</b></button><span><small>${rounds ? round + '회차 · ' : ''}사건 ${ymN.get(ym)}개</small>${today != null && sel !== today && ymN.has(tlYmOf(today)) ? `<button class="cal-now" data-act="tlnow" data-arg="${today}">오늘</button>` : ''}</span></span><button data-act="tlym" data-arg="${yms[at + 1] ?? ''}"${at < yms.length - 1 ? '' : ' disabled'} aria-label="뒤 달">›</button></div>
       <div class="cal-g">${noYear ? '' : [...WK].map(w => `<div class="cw">${w}</div>`).join('') + '<div></div>'.repeat(wd(first))}${days.map((d, i) => d === sel && nav.tlEgg && eBy.has(d) ? `<div class="cal-cw">${cell(d)}<div class="cal-eg${noYear ? '' : ['', '', ' m', ' m', ' m', ' r', ' r'][wd(d)]}">${eBy.get(d).map(x => `<p><i>${x.ic}</i><span>${esc(x.txt)}</span><button data-act="tldx" data-arg="o${esc(x.key)}" aria-label="지우기">✕</button></p>`).join('')}</div></div>` : cell(d)).join('')}</div></div>`) + `
-      <section class="hc cal-day"><div class="cal-d"><b>${m + 1}월 ${dn(sel)}일 <button class="cal-wk" data-act="tlwk" aria-expanded="${!!nav.tlWk}">${noYear ? '요일' : WK[wd(sel)] + '요일'}</button></b><small>${L.length ? '사건 ' + L.length + '개' : '사건 없음'}${ago ? ' · ' + ago : ''}</small><details class="pg-hq qi cal-q"><summary class="nf-q" aria-label="달력 설명">?</summary><span class="pg-hb"><span>보기용 · 채팅·노트엔 안 들어감</span><span>정리해야 반영</span><span>보라 예정 · 빨강 안 지켜짐 · 초록 지킴</span><span>＋ 약속 적기 · 누르면 고치기 · 이 기기에만</span><span>날짜 고치기·↑↓만 노트에 반영</span><span>요일을 누르면 시초 날짜·요일 정하기</span></span></details><button class="cal-ht add" data-act="tladd" aria-expanded="${!!nav.tlAdd}" aria-label="이 날에 약속 적기">＋</button>${nav.tlAdd ? `<div class="cal-pop"><span class="cal-ed"><input data-tladd placeholder="이 날 할 일 · 약속" maxlength="60" aria-label="약속 적기" autocomplete="off"><button class="btn sm pri" data-act="tladdok" data-arg="${sk(sel)}">적기</button></span>${pickL.length ? `<p>끝나지 않은 일에서 고르기</p>${pickL.slice(0, 30).map(x => `<button data-act="tldset" data-arg="${x.key}|${sel}">${x.kind ? `<em>${esc(x.kind)}</em>` : ''}${esc(x.name)}</button>`).join('')}` : ''}</div>` : ''}</div>${nav.tlWk ? `<div class="cal-wks"><p>시초 날짜<input data-tlwkd value="${dTxt(du.w?.[2] === 'me' ? du.w[0] : sel)}" aria-label="시초 날짜" autocomplete="off"><button class="linkbtn" data-act="tlwkset" data-arg="">${du.w?.[2] === 'me' ? '자동으로' : '자동'}</button></p><div class="pseg">${[...WK].map((w, i) => `<button data-act="tlwkset" data-arg="${i}" aria-pressed="${!noYear && wd(du.w?.[2] === 'me' ? du.w[0] : sel) === i}">${w}</button>`).join('')}</div></div>` : ''}${L.length ? `<ol class="tline tl-calev">${L.map((e, i) => li(e, false, L.length, i)).join('')}</ol>` : ''}${dBy.has(sel) ? dueFold(dBy.get(sel), sk(sel)) : ''}${hid.size ? `<p class="cal-hid"><button class="linkbtn" data-act="tldbk" aria-expanded="${!!nav.tlBack}">지운 것 ${hid.size}개 다시 보기</button></p>${nav.tlBack ? [...hid].map(([k, x]) => `<div class="cal-hd"><span>${x.ic}${esc(x.txt)}<small>${dTxt(x.d)}</small></span><button class="linkbtn" data-act="tldback" data-arg="${esc(k)}">되살리기</button></div>`).join('') : ''}` : ''}</section>`;
+      <div class="cal-d"><b>${m + 1}월 ${dn(sel)}일 <button class="cal-wk" data-act="tlwk" aria-expanded="${!!nav.tlWk}">${noYear ? '요일' : WK[wd(sel)] + '요일'}</button></b><small>${L.length ? '사건 ' + L.length + '개' : '사건 없음'}${ago ? ' · ' + ago : ''}</small><details class="pg-hq qi cal-q"><summary class="nf-q" aria-label="달력 설명">?</summary><span class="pg-hb"><span>보기용 · 채팅·노트엔 안 들어감</span><span>정리해야 반영</span><span>보라 예정 · 빨강 안 지켜짐 · 초록 지킴</span><span>＋ 약속 적기 · 누르면 고치기 · 이 기기에만</span><span>날짜 고치기·↑↓만 노트에 반영</span><span>요일을 누르면 시초 날짜·요일 정하기</span></span></details><button class="cal-ht add" data-act="tladd" aria-expanded="${!!nav.tlAdd}" aria-label="이 날에 약속 적기">＋</button>${nav.tlAdd ? `<div class="cal-pop"><span class="cal-ed"><input data-tladd placeholder="이 날 할 일 · 약속" maxlength="60" aria-label="약속 적기" autocomplete="off"><button class="btn sm pri" data-act="tladdok" data-arg="${sk(sel)}">적기</button></span>${pickL.length ? `<p>끝나지 않은 일에서 고르기</p>${pickL.slice(0, 30).map(x => `<button data-act="tldset" data-arg="${x.key}|${sel}">${x.kind ? `<em>${esc(x.kind)}</em>` : ''}${esc(x.name)}</button>`).join('')}` : ''}</div>` : ''}</div>${nav.tlWk ? `<div class="cal-wks"><p>시초 날짜<input data-tlwkd value="${dTxt(du.w?.[2] === 'me' ? du.w[0] : sel)}" aria-label="시초 날짜" autocomplete="off"><button class="linkbtn" data-act="tlwkset" data-arg="">${du.w?.[2] === 'me' ? '자동으로' : '자동'}</button></p><div class="pseg">${[...WK].map((w, i) => `<button data-act="tlwkset" data-arg="${i}" aria-pressed="${!noYear && wd(du.w?.[2] === 'me' ? du.w[0] : sel) === i}">${w}</button>`).join('')}</div></div>` : ''}${L.length ? `<ol class="tline tl-calev">${L.map((e, i) => li(e, false, L.length, i)).join('')}</ol>` : ''}${dBy.has(sel) ? dueFold(dBy.get(sel), sk(sel)) : ''}${hid.size ? `<p class="cal-hid"><button class="linkbtn" data-act="tldbk" aria-expanded="${!!nav.tlBack}">지운 것 ${hid.size}개 다시 보기</button></p>${nav.tlBack ? [...hid].map(([k, x]) => `<div class="cal-hd"><span>${x.ic}${esc(x.txt)}<small>${dTxt(x.d)}</small></span><button class="linkbtn" data-act="tldback" data-arg="${esc(k)}">되살리기</button></div>`).join('') : ''}` : ''}`;
 }
 function evDateSet(mem, key, date) {
 const list = splitSections(mem), s0 = list.find(x => x.key === '날짜로그'); if (!s0) return null;
@@ -12255,7 +12748,7 @@ return seg + `<div class="meta"><span>${snapshot.note.turns}턴 시점의 옷차
 const ppl = people();
 if (which === 'list') {
 const meNm = [...ppl.keys()].find(x => PROF.get(x)?.isUser) || '', relL = meNm ? relAll(ppl) : [], tagOf = nm => { if (nm === meNm) return '<em class="rk">나</em>'; let k = ''; try { k = meNm ? pairKind(relL, meNm, nm) : ''; } catch (_) {} return k ? `<em class="rk${/연인|부부|약혼/.test(k) ? ' y' : ''}">${esc(k)}</em>` : ''; };
-return seg + rvBar() +
+return seg + descHtml('list') + `<div class="meta"><span>${ppl.size}명</span></div>` + rvBar() +
 (ppl.size > 5 ? `<label class="search">${icon('eye', 'var(--graphite)', 16).replace(ICON.eye, '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>')}<input type="search" data-out="psearch" placeholder="이름이나 설명으로 찾기" autocomplete="off"></label>` : '') +
 (ppl.size ? `<div class="list pl-card">${[...ppl].map(([nm, d]) => `<button class="pcard${exitOf(nm) ? ' gone' : ''}${nav.rvPick ? ' rvp' + (nav.rvSel?.has('person:' + nm) ? ' sel' : '') : ''}" data-find="${esc((nm + ' ' + (d || '')).toLowerCase())}" data-act="${nav.rvPick ? 'rvtoggle' : 'person'}" data-arg="${esc(nav.rvPick ? 'person:' + nm : nm)}">${nav.rvPick ? rvCk('person:' + nm) : ''}${avatar(nm)}<span class="t"><b>${esc(nm)}${exitOf(nm) ? ' <em class="gone-tag">🕊 퇴장</em>' : ''}</b><small>${esc(exitOf(nm) || d || '설명 없음')}</small></span>${tagOf(nm)}</button>`).join('')}</div>` : emptyBox('인물 정보가 없어요.'));
 }
@@ -12320,8 +12813,8 @@ if (rel.some(r => [r.from, r.to].includes(b.who) && ![r.from, r.to].includes(b.f
 return [b.who, b.father].filter(Boolean).map(p => ({ from: p, to: kid, text: '아기' }));
 }); };
 let relPillOn = true;
-const REL_PILL = { '연인': ['#FFD6E4', '#C2416B'], '약혼': ['#FFE7C7', '#B05F00'], '부부': ['#e6e9f5', '#5a6aa9'], '자녀': ['#FFF0B3', '#8A6D00'], '형제': ['#DFF3E6', '#2F8A4A'], '전 연인': ['#ECECF2', '#6B6880'] };
-const REL_PILL0 = ['#edeff6', '#4e577b'];
+const REL_PILL = { '연인': ['#FFD6E4', '#C2416B'], '약혼': ['#FFE7C7', '#B05F00'], '부부': ['#E3DCFF', '#5B3FC4'], '자녀': ['#FFF0B3', '#8A6D00'], '형제': ['#DFF3E6', '#2F8A4A'], '전 연인': ['#ECECF2', '#6B6880'] };
+const REL_PILL0 = ['#ECE7FC', '#4B3F8A'];
 let relMemo = {}, relMemoChat = '', relMemoT = 0;
 const pairKind = (rel, a, b) => { const k = pairKind0(rel, a, b), id = [a, b].sort().join('\u0000'), cid = chatIdFromPath(); if (!a || !b || a === b || !cid || cid !== relMemoChat) return k;
 if ((relMemo[id] || '')[0] === '-' && (!k || relMemo[id] === '-' + k)) return '';
@@ -12588,7 +13081,7 @@ return parts.map(x => x.replace(/[.。]\s*$/, '').trim()).filter(x => /[\p{L}\p{
 const LABEL = /^([^\s:："“”'「」()（）\d→][^:："“”'「」()（）→.]{0,15}?)\s*[:：]\s+(.+)$/;
 const labelHtml = x => { const m = String(x).match(LABEL); return m ? `<b>${esc(m[1])}</b> ${esc(m[2])}` : esc(x); };
 const bitHtml = x => { const ba = x.match(/^전\s*(?:→|->)\s*후\s*[:：]?\s*(.+)$/); if (ba) return `<p class="pnt"><i class="pba">전 → 후</i>${esc(ba[1])}</p>`; const m = x.match(/^(지금|원인|위험|배경|다음|결과)\s*[:：]\s*(.+)$/) || x.match(LABEL); return m ? `<p class="pnt"><i>${esc(m[1])}</i>${esc(m[2])}</p>` : `<p class="pnt">${esc(x)}</p>`; };
-const whereIcon = loc => ''; const whereIcon0 = loc => { const head = String(loc).trim().split(/[\s(（,·]/)[0]; return [...people().keys()].some(n => sameName(n, head) || sameName(n, String(loc).trim())) ? '👤 ' : '📦 '; };
+const whereIcon = loc => { const head = String(loc).trim().split(/[\s(（,·]/)[0]; return [...people().keys()].some(n => sameName(n, head) || sameName(n, String(loc).trim())) ? '👤 ' : '📦 '; };
 const ITEM_HIST = /^(내력|입수|이력)\s*[:：]\s*(.*)$/;
 const itemBody = (b, peek = false) => {
 const loc = (String(b.title || '').match(/\(([^)]*)\)\s*$/) || [])[1], ls = b.lines.filter(l => !/^(근거|번역)\s*[:：]/.test(l));
@@ -12615,8 +13108,8 @@ const itemStatus = b => { const first = (b.lines.filter(l => !/^(근거|번역)\
 return (first.match(/^(분실|잃어버림|망가짐|부서짐|고장|다 씀|소진|사용 완료|없어짐|행방불명|도난|압수|빼앗김)/) || [])[1] || ''; };
 const isOrg = b => /조직|단체|세력|회사|기관/.test((String(b.title || '').match(/\(([^)]*)\)\s*$/) || [])[1] || '');
 const placeBits = b => b.lines.filter(l => !/^(근거|번역)\s*[:：]/.test(l)).flatMap(bitsOf);
-const placeBody = (b, peek = false) => placeBits(b).map((x, i) => i === 0 ? (peek ? '' : isOrg(b) ? bitHtml(x) : `<p class="tl-meta">${esc(x)}</p>`) : bitHtml(x)).join('');
-const placePeek = b => placeBits(b)[0] || '';
+const placeBody = (b, peek = false) => placeBits(b).map((x, i) => i === 0 ? (peek ? '' : isOrg(b) ? bitHtml(x) : `<p class="tl-meta">🏠 ${esc(x)}</p>`) : bitHtml(x)).join('');
+const placePeek = b => { const first = placeBits(b)[0] || ''; return first ? `${isOrg(b) ? '🏛' : '🏠'} ${first}` : ''; };
 const placeHead = t => { t = String(t).trim(); return /·/.test(t) || /^📍/.test(t) || ([...t].length <= 18 && /(실|방|집|관|장|원|교|당|점|터|역|층|복도|거실|부엌|주방|옥상|골목|길|거리|카페|병원|사무실|라운지|하우스|캠퍼스|공원|호텔|숲|해변|창고|차고|마당|정원|학교|기숙사|강당|도서관|식당)\s*(?:[(（][^)）]*[)）])?\s*$/.test(t)); };
 function evMeta2(lines) {
 const [a, b] = lines; if (!a || !b || metaOf(a)) return lines;
@@ -12660,7 +13153,7 @@ const m0 = hasMeta && metaOf(parts[0]);
 const rest = hasMeta ? parts.slice(1) : parts;
 return (hasMeta ? `<p class="tl-meta">${m0 ? `${m0.place ? `📍 ${esc(m0.place)} · ` : ''}👥 ${esc(m0.who.join(', '))}` : `📍 ${esc(parts[0].replace(/^📍\s*/, ''))}`}</p>` : '')
 + (rest.length > 1 ? bitHtml(rest.map(x => x.replace(/[.。]\s*$/, '').trim()).join(' → ')) : rest.flatMap(bitsOf).map(bitHtml).join('')); };
-const MEM_DATE = /^((?:\d+년차\s*)?\d{1,2}[./]\d{1,2}(?:\s+\d{1,2}:\d{2})?|\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2}(?:\s+\d{1,2}:\d{2})?)\s+(.+)$/;
+const MEM_DATE = /^((?:\d+년차\s*)?\d{1,2}[./]\d{1,2}(?:\s+\d{1,2}:\d{2})?|(?<![\d.])\d{3,4}[.\-/]\d{1,2}[.\-/]\d{1,2}(?:\s+\d{1,2}:\d{2})?)\s+(.+)$/;
 const memProof = text => {
 const k = String(text).replace(/\s/g, ''); if ([...k].length < 3) return '';
 const b = blocksOf(bodyOf('날짜로그')).find(b => { const t = ((b.title || '').match(/-\s*(.+?)\]?(?:\s*\(요약\))?$/) || [])[1]?.replace(/\s/g, '') || '';
@@ -13009,10 +13502,10 @@ return `<button class="pvrow" data-act="pvEdit" data-arg="${esc(s.key)}"><span c
       </div>`;
 }
 
-const HY_TOK = /\d{4}\s*(?:년|[.\/-])\s*\d{1,2}\s*(?:월|[.\/-])\s*\d{1,2}(?:\s*일)?|\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}[.\/]\d{1,2}(?![\d:])/g, HY_YR = /^\d{4}\s*(?:년|[.\/-])\s*/;
+const HY_TOK = /(?<![\d.])\d{3,4}\s*(?:년|[.\/-])\s*\d{1,2}\s*(?:월|[.\/-])\s*\d{1,2}(?:\s*일)?|\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}[.\/]\d{1,2}(?![\d:])/g, HY_YR = /^\d{3,4}\s*(?:년|[.\/-])\s*/;
 const hy = { chat: '', txt: '', sel: 0, y: 0, wrap: true, fix: false, ov: {}, skip: new Set(), msgs: null, cut: false, all: false, edit: -1, busy: '', bak: 0 };
 const hyToks = () => [...hy.txt.matchAll(HY_TOK)];
-const hyRe = tok => new RegExp('(?<!\\d)(?:(\\d{4})\\s*(?:년|[.\\/-])\\s*)?' + tok.replace(HY_YR, '').split(/(\d+|\s+)/).filter(Boolean).map(p => /^\d+$/.test(p) ? '(\\d{1,2})' : /^\s+$/.test(p) ? '\\s*' : p.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')).join('') + '(?!\\d)');
+const hyRe = tok => new RegExp('(?<![\\d.])(?:(\\d{3,4})\\s*(?:년|[.\\/-])\\s*)?' + tok.replace(HY_YR, '').split(/(\d+|\s+)/).filter(Boolean).map(p => /^\d+$/.test(p) ? '(\\d{1,2})' : /^\s+$/.test(p) ? '\\s*' : p.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')).join('') + '(?!\\d)');
 const hyFind = (text, re) => { const L = stripBlocks(text).split('\n'), idx = [...L.keys()].filter(i => L[i].trim()); for (const i of new Set([...idx.slice(0, 8), ...idx.slice(-8)])) { const m = L[i].match(re); if (m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31) return { line: L[i], m }; } return null; };
 function hyPlan() {
 const tok = hyToks()[hy.sel]?.[0]; if (!tok || !hy.msgs) return [];
@@ -13025,7 +13518,7 @@ else if (dt < -60 && hy.wrap) { if (!skip) { y = yy = y + 1; prev = cur; } chg =
 else if (dt < 0) back = -dt;
 else if (dt > 300) { back = prev + 365 - cur; yy = y - 1; }
 else if (!skip) prev = cur;
-const date = f.m[0].replace(HY_YR, ''), rep = had && !hy.fix ? f.m[0] : ko ? `${yy}년 ${date}` : `${yy}${sep}${date}`;
+const date = f.m[0].replace(HY_YR, ''), rep = had && !hy.fix ? f.m[0] : ko ? `${String(yy).padStart(4, '0')}년 ${date}` : `${String(yy).padStart(4, '0')}${sep}${date}`;
 out.push({ k, id: msgId(msg), line: f.line, newLine: f.line.slice(0, f.m.index) + rep + f.line.slice(f.m.index + f.m[0].length), old: f.m[0], rep, y: yy, had, chg, back, skip }); });
 return out; }
 function hyPvHtml() {
@@ -13035,7 +13528,7 @@ return `<div class="hy-sum">바꾸는 중 <b>${d}</b>/${t}<small>${d ? '남은 �
 if (!hyToks()[hy.sel]) return '';
 if (!hy.msgs) return `<button class="btn" data-act="hyread">미리보기 만들기</button><small>이 방 대화 전체를 읽어요(긴 방은 몇십 초)</small>`;
 const P = hyPlan(), todo = P.filter(x => x.line && !x.skip && x.newLine !== x.line), F = P.filter(x => x.line);
-const yb = x => hy.edit === x.k ? `<input type="number" data-hud="ov" data-k="${x.k}" value="${x.y}">` : `<button class="linkbtn" data-act="hyedit" data-arg="${x.k}">${x.y}</button>`;
+const yb = x => hy.edit === x.k ? `<input type="number" data-hud="ov" data-k="${x.k}" value="${x.y}">` : `<button class="linkbtn" data-act="hyedit" data-arg="${x.k}">${String(x.y).padStart(4, '0')}</button>`;
 let rows = '', hid = 0; const more = () => { if (hid) rows += `<p class="hy-c"><button class="linkbtn" data-act="hyall">⋯ ${hid}개 더 보기</button></p>`; hid = 0; };
 F.forEach((x, i) => { if (!(hy.all || i === 0 || x.chg || x.back || x.skip || hy.edit === x.k)) return void hid++;
 const same = x.newLine === x.line && !x.skip, nw = /^\d{4}/.test(x.rep || '') ? yb(x) + esc(x.rep.slice(4)) : esc(x.rep || ''), main = x.chg ? `${nw} · 다음 해로 🎉` : same ? `${esc(x.old)} · 그대로` : `${esc(x.old)} → ${nw}${i === 0 ? '부터' : ''}`;
@@ -13089,7 +13582,7 @@ const cur = ['mem', 'view', 'log'].includes(nav.setTab) ? nav.setTab : 'mem';
 const tabs = [['mem', '기억'], ['view', '화면'], ['log', '기록']];
 let i = 0; const box = body => { const k = tabs[i++][0]; return `<section data-sec="${k}"${k === cur ? '' : ' hidden'}>${body}</section>`; };
 const seg = `<div class="seg ul">${tabs.map(([k, l]) => `<button data-act="stab" data-arg="${k}" aria-pressed="${k === cur}">${l}</button>`).join('')}</div>`;
-return seg + box(homeHtml('more') + memSetHtml() + (nav.etcSheet ? etcSheetHtml() : ''))
+return seg + box(memSetHtml() + (nav.etcSheet ? etcSheetHtml() : ''))
 + box(nav.themeOpen ? themeHtml() : `
         <div class="st-card"><div class="st-h">💬 말풍선</div>
           ${sRow('말풍선 턴 번호', sw('badges'))}
@@ -13112,8 +13605,7 @@ return seg + box(homeHtml('more') + memSetHtml() + (nav.etcSheet ? etcSheetHtml(
         <button data-act="history"><b>정리 기록 · 쓴 돈</b><span class="v">${usage.filter(r => !r.label).length ? `${usage.filter(r => !r.label).length}번 정리` : ''}</span></button>
         <button data-act="errlog"><b>오류 기록</b><span class="v">${errHere().length ? `${errHere().length}개` : '없음'}</span></button>
         <button data-act="storesize"><b>이 기기 저장 용량</b><span class="v">${nav.storeSize || '눌러서 재기'}</span></button>
-        <button data-act="newsagain"><b>업데이트 소식 다시 보기</b><span class="v">지난 소식 8개까지</span></button>
-        </div>` + verFoot());
+        </div>`);
 }
 
 
@@ -13174,10 +13666,12 @@ const n = snapshot?.note, turns = freshTurns();
 const label = snapshot ? `${Math.min(turns, cycle)}/${cycle}` : '기억', due = !!snapshot && turns >= cycle;
 paintInlineButton(label, due);
 
+const tabName = nav.tab === 'settings' ? '설정' : '조아메모리';
+const tabK = TP_TABS.includes(nav.tab) ? nav.tab : 'home';
 const inSettings = nav.tab === 'settings' && !nav.view;
-const tabK = TP_TABS.includes(nav.tab) ? nav.tab : 'home', stat = brRun.has(chatIdFromPath()) ? '분기하기 전 방의 정리본을 찾는 중이에요…'  : n ? `1~${n.turns}턴 기억 · ${turns > cycle ? `정리할 때예요 (+${turns - cycle}턴)` : turns === cycle ? '정리할 때예요' : `다음 정리까지 ${cycle - turns}턴`}` : '아직 정리 전';
-let title = '조아메모리', sub = stat;
-if (nav.view === 'person') { title = nav.key; sub = String(people().get(nav.key) || '이 사람에 관한 자료 모아 보기').split(/\s+·\s+/).slice(0, 2).join(' · ').slice(0, 36); }
+let title = tabName, sub = inSettings ? '바꾸면 바로 저장돼요' : brRun.has(chatIdFromPath()) ? '분기하기 전 방의 정리본을 찾는 중이에요…'  : n ? `1~${n.turns}턴 기억 · ${turns > cycle ? `정리할 때예요 (+${turns - cycle}턴)` : turns === cycle ? '정리할 때예요' : `다음 정리까지 ${cycle - turns}턴`}` : '아직 정리 전';
+const baseTitle = title, baseSub = sub;
+if (nav.view === 'person') { title = '인물'; sub = '이 사람에 관한 자료 모아 보기'; }
 if (nav.view === 'graph') { title = '전체 관계도'; sub = '확대해서 한눈에'; }
 if (nav.view === 'injected') { title = '들어간 노트'; sub = '채팅 안에 실제로 있는 그대로'; }
 if (nav.view === 'history') { title = '정리 기록'; sub = '이어진 기억 · 쓴 돈'; }
@@ -13195,14 +13689,14 @@ const back = nav.view ? `<button class="hbtn" data-act="back" aria-label="뒤로
 : '';
 const editing = nav.view === 'edit' || nav.view === 'pvEdit';
 const inline = !!nav.view && !editing && nav.view !== 'preview';
-const backBtn = inline ? `<button class="backrow" data-act="back">‹ <b>${esc(title)}</b><span>${sub}</span></button>` : '', backRow = nav.view === 'graph' ? backBtn : '';
-const hasJh = !nav.view && tabK === 'home' && !!snapshot && !nav.fbSheet;
-const tp = !inline && nav.view || nav.view === 'graph' || nav.fbSheet || hasJh ? '' : `<div class="tp">${inline ? backBtn + (nav.view === 'person' ? `<span class="tp-em" aria-hidden="true">${esc(ANIM.get(nav.key) || PROF.get(nav.key)?.emoji || animalOf(nav.key))}</span>` : '') : (([x, y]) => `${tpStar(tabK)}<p class="tp-t">${esc(x)}</p><p class="tp-s">${esc(y)}</p>`)(tabHead(tabK, stat))}</div>`;
+const backRow = inline ? `<button class="backrow" data-act="back">‹ <b>${esc(title)}</b><span>${sub}</span></button>` : '';
+const stat = baseSub, hasJh = !nav.view && tabK === 'home' && !!snapshot && !nav.fbSheet;
+const tp = nav.view || nav.fbSheet || hasJh ? '' : `<div class="tp">${(([x, y]) => `${tpStar(tabK)}<p class="tp-t">${esc(x)}</p><p class="tp-s">${esc(y)}</p>`)(tabHead(tabK, stat))}</div>`;
 out('header').classList.toggle('solo', !tp && !hasJh);
 out('header').innerHTML = editing
 ? `${back}<div class="htitle"><b>${esc(title)}</b><span>${sub}</span></div>
         ${nav.part == null && !nav.fxEdit && editHasList(nav.key) ? '' : `<button class="hsave" data-act="saveEdit"${busyNow ? ' disabled' : ''}>${nav.view === 'pvEdit' ? '적용' : '저장'}</button>`}`
-: `${inline ? '' : back}<div class="htitle"><b>${nav.view === 'preview' ? esc(title) : ''}</b><span>${nav.view === 'preview' ? sub : ''}${attendMiss && attendMiss === new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) ? '<button class="linkbtn" data-act="attendnow" style="color:#ff8a8a;font-weight:800">오늘 출석 안 됨</button>' : ''}</span></div>
+: `${inline ? '' : back}<div class="htitle"><b>${tp || hasJh ? '' : esc(inline ? baseTitle : title) + ((inline ? baseTitle : title) === '조아메모리' ? HLOGO : '')}</b><span>${tp || hasJh ? '' : inline ? baseSub : sub}${attendMiss && attendMiss === new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) ? ' · <button class="linkbtn" data-act="attendnow" style="color:#D7263D;font-weight:800">오늘 출석 안 됨</button>' : ''}</span></div>
       ${snapshot && nav.tab === 'home' && !nav.view ? `<button class="hic hweb${sceneOn ? ' on' : ''}" data-act="scenemode" aria-pressed="${sceneOn}" aria-label="웹 모드" title="웹 모드 ${sceneOn ? '켜짐' : '꺼짐'}"${busyNow ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M3.6 12h16.8M12 3.4c2.4 2.4 3.6 5.3 3.6 8.6s-1.200 6.200-3.600 8.600c-2.400-2.400-3.600-5.300-3.600-8.600s1.200-6.200 3.600-8.600Z"/></svg></button>` : ''}
       ${nav.view ? '' : `<button class="hic${nav.gsOn ? ' on' : ''}" data-act="gsopen" aria-label="구글 드라이브${nav.gsOn ? '' : ' · 연결 안 됨'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 18.5h9.9a4.1 4.1 0 0 0 .7-8.1 5.9 5.9 0 0 0-11.3-1.1 4.7 4.7 0 0 0 .7 9.2Z"/></svg></button><button class="hic${pregHasKey ? ' on' : ''}" data-act="aisheet" aria-label="AI 연결${pregHasKey ? '' : ' · 키 없음'}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.5" r="4.2"/><path d="M11.1 12.4 19.5 4M16.4 7.1l2.6 2.6M13.9 9.6l1.8 1.8"/></svg></button>`}
       <button class="hic hpal" data-act="uipal" aria-label="색 테마" title="색 테마"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.3 6.3 0 0 0 10.1 10.1Z"/><path d="M17 3.5v3M15.5 5h3"/></svg></button>
@@ -13213,7 +13707,7 @@ const typed = new Map([...main.querySelectorAll('input[data-set]:not([type=check
 main.style.padding = nav.view === 'graph' ? '0' : '';
 const hadSheet = !!main.querySelector('.fx-sheet');
 const opened = new Set([...main.querySelectorAll('details[data-k][open]')].map(d => d.dataset.k));
-const where = (nav.tab === 'now' ? 'people' : nav.tab) + '|' + (nav.view || ''), slid = render.where === where ? [...main.querySelectorAll(SLIDE)].filter(x => x.scrollLeft).map(x => [x.classList[0], [...main.getElementsByClassName(x.classList[0])].indexOf(x), x.scrollLeft]) : []; const sameWhere = render.where === where; render.where = where; const keepSy = sameWhere && (editing || /^(INPUT|TEXTAREA|SELECT)$/.test(root.activeElement?.tagName || '')) ? main.scrollTop : -1;
+const where = (nav.tab === 'now' ? 'people' : nav.tab) + '|' + (nav.view || ''), slid = render.where === where ? [...main.querySelectorAll(SLIDE)].filter(x => x.scrollLeft).map(x => [x.classList[0], [...main.getElementsByClassName(x.classList[0])].indexOf(x), x.scrollLeft]) : []; render.where = where;
 const fxHad = !!main.querySelector(".fx-sheet-in");
 main.innerHTML =nav.fbSheet ? fbSheetHtml() : devAskHtml() + packAskHtml() + etcAskHtml() + fullAskHtml() + tp + (nav.view ? '' : nav.sheet === 'drive' ? gsSheetHtml() : nav.sheet === 'ai' ? aiSheetHtml() : nav.sheet === 'hw' ? hwSheetHtml() : nav.sheet === 'hud' ? hySheetHtml() : nav.sheet === 'numfix' ? nfSheetHtml() : '') + backRow + (nav.view === 'preview' ? previewHtml()
 : nav.view === 'edit' || nav.view === 'pvEdit' ? editHtml(nav.key)
@@ -13232,7 +13726,7 @@ main.innerHTML =nav.fbSheet ? fbSheetHtml() : devAskHtml() + packAskHtml() + etc
         <div class="actions" style="grid-template-columns:1fr 1fr;margin-bottom:12px"><button class="btn pri" data-act="errcopy">복사</button><button class="btn" data-act="errclear">지우기</button></div>
         ${errHere().length ? '<ol class="errl-list">' + [...errHere()].reverse().map(x => `<li><small>${esc(new Date(x.at).toLocaleString('ko-KR'))} · ${esc(x.where)}</small><p>${esc(x.msg)}</p></li>`).join('') + '</ol>' : emptyBox('아직 오류가 없어요.')}</section>`
 : nav.tab === 'timeline' ? timelineHtml()
-: nav.tab === 'mode' ? (nav.modeSub ? `<p class="md-back"><button class="linkbtn" data-act="modesub" data-arg="">‹ 모드 목록</button></p>` + (nav.modeSub === 'love' ? loveHtml() : nav.modeSub === 'market' ? marketHtml() : MODS[nav.modeSub]?.page ? (modEach(m => m === MODS[nav.modeSub] ? m.page() : '').join('') || '<div class="pg"><div class="pg-card"><small>모드 화면을 못 열었어요</small></div></div>') : modeHtml()) : modeSummary())
+: nav.tab === 'mode' ? (nav.modeSub ? `<p class="md-back"><button class="linkbtn" data-act="modesub" data-arg="">‹ 모드</button></p>` + (nav.modeSub === 'love' ? loveHtml() : nav.modeSub === 'market' ? marketHtml() : MODS[nav.modeSub]?.page ? (modEach(m => m === MODS[nav.modeSub] ? m.page() : '').join('') || '<div class="pg"><div class="pg-card"><small>모드 화면을 못 열었어요</small></div></div>') : modeHtml()) : modeSummary())
 : nav.tab === 'phone' ? (nav.dev === 'pc' ? pcHtml() : nav.dev === 'board' ? boardHtml() : nav.dev === 'news' ? newsHtml() : nav.dev === 'wiki' ? wikiHtml() : nav.dev === 'live' ? liveHtml() : nav.dev === 'bet' ? betHtml() : nav.dev === 'lot' ? lotHtml() : nav.dev === 'if' ? ifHtml() : nav.dev === 'talk' ? talkHtml() : nav.dev === 'rv' ? rvHtml() : nav.dev === 'gc' ? gcHtml() : phoneHtml())
 : nav.tab === 'story' ? memoryHtml(STORY_TABS)
 : nav.tab === 'now' ? memoryHtml(NOW_TABS, k => pplSeg('now:' + k))
@@ -13241,9 +13735,7 @@ main.innerHTML =nav.fbSheet ? fbSheetHtml() : devAskHtml() + packAskHtml() + etc
 : nav.tab === 'fixed' ? fixedHtml()
 : nav.tab === 'settings' ? settingsHtml()
 : (crStart() ? crCard() : crFree()) + heirEditHtml() + homeHtml());
-{ const top = main.querySelector(hasJh ? ':scope>.jh' : ':scope>.tp'); if (editing || nav.view === 'preview' || nav.view === 'graph' || nav.fbSheet) ui('.screen').prepend(hd); else { if (top) hd.append(top); main.prepend(hd); } }
 if (fxHad) main.querySelector('.fx-sheet-in')?.style.setProperty('animation', 'none');
-if (keepSy >= 0) main.scrollTop = keepSy;
 for (const [c, k, x] of slid) { const el = main.getElementsByClassName(c)[k]; if (el) el.scrollLeft = x; }
 for (const [k, v] of typed) { const el = main.querySelector(`input[data-set="${k}"]`); if (el && !el.value) el.value = v; }
 if (opened.size) main.querySelectorAll('details[data-k]').forEach(d => { if (opened.has(d.dataset.k)) d.open = true; });
@@ -13263,14 +13755,16 @@ ui('.screen').dataset.mode = ['edit', 'pvEdit', 'preview'].includes(nav.view) ||
 ui('.screen').classList.toggle('fx-open', !!ui('.fx-sheet'));
 if (hadSheet) main.querySelectorAll('.fx-sheet-in').forEach(x => { x.style.animation = 'none'; });
 if (nav.tab === 'phone' && !nav.view) centerEmoji(main);
+{ const top = main.querySelector(hasJh ? ':scope>.jh' : ':scope>.tp'); if (editing || nav.view === 'preview' || nav.view === 'graph' || nav.fbSheet) ui('.screen').prepend(hd); else { if (top) hd.append(top); main.prepend(hd); } }
 if (nav.tab === 'mode' && nav.modeSub === 'preg') setupKit(main);
+if ((out('main')?.scrollTop || 0) < 60) ui('nav.top')?.classList.remove('dock-hide');
 out('tabs').innerHTML = (sceneOn ? WEB_TABS : TABS.filter(([k]) => k !== 'settings')).map(([k, l]) => `<button data-act="tab" data-arg="${k}" aria-label="${l}"${nav.tab === k || (k === 'people' && nav.tab === 'now') ? ' aria-current="page"' : ''}>${navIc(k)}<span>${l}</span></button>`).join('')
-+ `<button data-act="tab" data-arg="settings" aria-label="설정"${nav.tab === 'settings' ? ' aria-current="page"' : ''}>${navIc('settings')}<span>설정</span></button>`;
++ `<button class="rail-set" data-act="tab" data-arg="settings" aria-label="설정"${nav.tab === 'settings' ? ' aria-current="page"' : ''}>${navIc('settings')}<span>설정</span></button>`;
 if (nav.view === 'preview') updatePreviewCount();
 if ((nav.sheet || nav.tab === 'settings') && !nav.view) fillSettings();
 if (nav.view === 'graph') { try { setupGraph(!render.keepGraph); } catch (e) { logErr('관계도', e.message); } } render.keepGraph = false;
-deco(ui('.screen'));
 maskSoon();
+deco(ui('.screen'));
 }
 
 const spotOf = snap => { const n = snap?.note, ai = (snap?.all || []).filter(m => msgRole(m) === 'assistant'), i = n ? ai.findIndex(m => msgId(m) === n.carrierId) : -1; if (i < 0) return ''; const k = ai.length - 1 - i; return (k === 0 ? '맨 아래' : k === 1 ? '전' : k === 2 ? '전전' : k + '개 위') + ' AI 답변' + (n.more ? ' + 뒷부분은 그다음 답변' : ''); };
@@ -14381,6 +14875,8 @@ case 'maskdel': return maskSet('maskNames', mask.raw.filter((_, i) => i !== +arg
 case 'maskmode': return maskSet('maskMode', arg);
 case 'maskcolor': return maskSet('maskColor', arg);
 case 'maskemo': return maskSet('maskEmoji', arg);
+case 'uipal': nav.palOpen = !nav.palOpen; render(); return;
+case 'palpick': { const p = UI_PALS.find(x => x[0] === (arg || '')) || UI_PALS[0]; nav.palOpen = false; uiPal = p[0]; if (uiPal) host.dataset.pal = uiPal; else delete host.dataset.pal; render(); try { await setValue('uiPal', uiPal); } catch (e) { logErr('색 테마', e.message); } return; }
 case 'close': return openSheet(false);
 case 'notes': nav.view = 'notes'; nav.key = null; if (arg) nav.ngrp = N_GROUPS.find(([, ks]) => ks.includes(arg))?.[0] || nav.ngrp; nav.nopen = nav.nedit = null; render(); out('main').scrollTop = 0; return;
 case 'nfold': { if (e.target.closest('.nh-add')) return; const o = nav.nshow?.open || []; nav.nshow = { g: nav.ngrp, open: o.includes(arg) ? o.filter(x => x !== arg) : [...o, arg] }; return keepScroll(render); }
@@ -14483,7 +14979,7 @@ sec.body = L.join('\n').trim(); nav.hookEdit = null; busyOn(); render(); const b
 try { await rewriteNote(cid, after); nav.hookUndo = { cid, before, after }; await refresh(); }
 catch (err) { toast('바꾸기 실패 · ' + errMsg(err), 'err'); } finally { busyOff(); keepScroll(render); } return; }
 case 'ncfold': { const d = el.closest('details'); if (d) { d.open = false; d.scrollIntoView({ block: 'nearest' }); } return; }
-case 'tab': histList = [];  nav.tab = arg; nav.palOpen = false; nav.shoot = arg === 'home' ? 1 : 0; nav.view = null; if (arg === 'mode') nav.modeSub = null; nav.themeOpen = false; nav.fxEdit = null; nav.fxLib = false; nav.fxDel = false; quiet(); { const t0 = performance.now(); render(); const ms = performance.now() - t0; if (ms > 400) logErr('느림', `${arg} 탭 그리기 ${(ms / 1000).toFixed(1)}초`); } out('main').scrollTop = 0; { const mn = out('main'); mn.classList.add('tabin'); clearTimeout(render.tabT); render.tabT = setTimeout(() => mn.classList.remove('tabin'), 260); } return;
+case 'tab': histList = [];  nav.tab = arg; nav.palOpen = false; nav.view = null; if (arg === 'mode') nav.modeSub = null; nav.themeOpen = false; nav.fxEdit = null; nav.fxLib = false; nav.fxDel = false; quiet(); { const t0 = performance.now(); render(); const ms = performance.now() - t0; if (ms > 400) logErr('느림', `${arg} 탭 그리기 ${(ms / 1000).toFixed(1)}초`); } out('main').scrollTop = 0; return;
 case 'k3open': { const cid = chatIdFromPath(); if (!cid) return; const st = keepSt = await k3Get(cid, 'keep3'); nav.view = 'keep3'; nav.key = null; render(); out('main').scrollTop = 0;
 k3List(cid, 'longTerm').then(l => { const u = l.filter(x => x.by === 'user' && !k3Mine(st, x)); st.user = u.length; st.userCards = u.map(x => ({ title: x.title, summary: x.summary })); if (st.user && nav.view === 'keep3' && chatIdFromPath() === cid) keepScroll(render); }).catch(() => {}); return; }
 case 'k3on': { const st = keepSt; if (!st || st.chat !== chatIdFromPath()) return; st.on = !!el.checked; await k3Set(st); keepScroll(render); return k3Sync(st.kind, true); }
@@ -14657,7 +15153,7 @@ case 'tlpy': if (arg === '') return; nav.tlPickY = Number(arg); return tlCalPain
 case 'tldate': e.preventDefault(); nav.tlEd = arg; tlCalPaint(); root.querySelector('[data-tldate]')?.focus({ preventScroll: true }); return;
 case 'tldsave': { e.preventDefault(); const cid = chatIdFromPath(), it = logItems(noteMemory()).find(x => itemKey(x.key) === arg), v = (root.querySelector('[data-tldate]')?.value || '').trim(); if (!cid || busyNow) return;
 if (it && v === nSplitTitle(it.lines[0].trim().replace(/^▸\s*/, '').replace(/\s*\(요약\)\s*$/, ''))[0]) { nav.tlEd = ''; return tlCalPaint(); }
-const d = !/년차|\d{4}/.test(v) ? null : tlDayOf(v); if (d == null) return toast('날짜를 못 읽었어요 · 1996.02.24나 5년차 02.24처럼 적어 주세요', 'err', 3500);
+const d = !/년차|\d{4}/.test(yy4(v)) ? null : tlDayOf(v); if (d == null) return toast('날짜를 못 읽었어요 · 1996.02.24나 5년차 02.24처럼 적어 주세요', 'err', 3500);
 const hm = v.match(/\d{1,2}:\d{2}/), r = evDateSet(noteMemory(), arg, (/년차/.test(v) ? P_STR(d) : (x => String(x.getUTCFullYear()).padStart(4, '0') + '.' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.' + String(x.getUTCDate()).padStart(2, '0'))(new Date(d * 864e5))) + (hm ? ' ' + hm[0] : '')); if (!r) return toast(r === '' ? '그 날짜에 같은 제목의 사건이 이미 있어요' : '그 사건을 못 찾았어요', 'err', 3000);
 await nWriteMem(r.memory, ['날짜로그'], '날짜를 고쳤어요');
 if (chatIdFromPath() !== cid || !logItems(noteMemory()).some(x => itemKey(x.key) === r.nk)) return;
@@ -14725,13 +15221,15 @@ case 'crpsave': { const k = Number(arg); if (!crs?.ok || !crPre) return; await c
 case 'loveon': { const to = !loveMode, cid = chatIdFromPath(); if (cid && loveChat !== cid) await loveLoad(cid); loveMode = to; await setValue(cid ? 'loveHeart:' + cid : 'loveMode', to ? 'on' : 'off'); if (loveMode) { love = love || {}; loveSync(storyDay(noteMemory() || ''), noteMemory() || ''); loveScan(cid); } toast(loveMode ? '이 방 현실 연애를 켰어요 · 다른 방은 그대로예요' : '이 방 현실 연애를 껐어요 · 다른 방은 그대로예요', 'ok', 3000); keepScroll(render); if (cid) { if (sceneOn) reinject(cid); else loveAppSync(cid).then(() => refresh()).then(render).catch(() => {}); } return; }
 case 'lvtab': nav.lvTab = arg; return keepScroll(render);
 case 'lvback': nav.lvTab = 'now';
-case 'lovewho': if (!love) return; loveSnap(act === 'lvback' ? '다시 사귀기' : '상대 바꾸기'); { const auto = loveAutoWho(), day = storyDay(noteMemory() || ''), when = day != null ? P_STR(day) + ' · ' : '';
+case 'lovewho': if (!love) return; if (arg && love.delWho?.includes(arg)) love.delWho = love.delWho.filter(n => n !== arg); loveSnap(act === 'lvback' ? '다시 사귀기' : '상대 바꾸기'); { const auto = loveAutoWho(), day = storyDay(noteMemory() || ''), when = day != null ? P_STR(day) + ' · ' : '';
 if (love.who !== arg) { const back = !!love.book?.[arg]; if (love.who && arg) love.cycles = [...(love.cycles || []), when + (back ? `${love.who}와 ${love.stage === 'broke' ? '헤어진 뒤' : '끝'} → ${arg}와 다시 사귐` : `${love.who}${love.stage === 'broke' ? '와 헤어진 뒤' : '와 끝'} → 새 연애 ${arg}`)].slice(-30);
 loveStash(day); Object.assign(love, { who: arg, ev: null, kinds: [], side: '', sideBy: '', poly: false });
 if (arg && loveUnstash(arg)) { if (love.stage !== 'dating') { if (!love.cycles?.at(-1)?.includes(arg + '와 다시 사귐')) love.cycles = [...(love.cycles || []), when + `${arg}와 다시 사귐${(P_GAP(love.broke, day) ?? -1) >= 0 ? ` · ${day - love.broke}일 만에` : ''}`].slice(-30); loveAgain(day); } love.stage = 'dating'; love.stageBy = 'user'; love.stageK = loveKindNow(); }
 else love.stage = 'dating'; }
 love.whoBy = 'user'; love.whoAuto = auto; } nav.loveAll = false; loveSave(); return keepScroll(render);
 case 'lovelogdel': if (!love?.log) return; loveSnap('기록 지우기'); { const [x] = love.log.splice(Number(arg), 1); if (x) love.logDel = [...(love.logDel || []).filter(t => t !== x.t), x.t].slice(-30); } loveSave(); return keepScroll(render);
+case 'lovepdel': { if (!love || !arg || !window.confirm(arg + ' 연애 기록을 지울까요?\n지나온 일·지난 연애 기록에서 ' + arg + ' 것이 다 사라져요(헤어짐과 달리 기록이 안 남아요).')) return; loveSnap('기록 지우기'); const dw = [...new Set([...(love.delWho || []), arg])].slice(-30), gone = (love.log || []).filter(x => x.w === arg).map(x => x.t), cg = (love.cycles || []).filter(t => t.includes(arg)); Object.assign(love, loveDropWho(love, dw), { delWho: dw, logDel: [...(love.logDel || []), ...gone].slice(-60), cycDel: [...(love.cycDel || []), ...cg].slice(-30) }); for (const k in love) if (love[k] === undefined) delete love[k]; loveSave(); return keepScroll(render); }
+case 'lovewipe': { if (!love || !window.confirm('이 방 연애 기록을 모두 지울까요?\n상대·사귄 날·지나온 일·지난 연애 기록·권태기까지 다 사라지고 현실 연애가 꺼져요.')) return; const c = chatIdFromPath(), names = [...new Set([love.who, ...loveSidesOf(love.side), ...(love.log || []).map(x => x.w), ...Object.keys(love.book || {})].filter(Boolean))]; love = { wipedAt: Date.now(), delWho: [...new Set([...(love.delWho || []), ...names])].slice(-30), logDel: [...(love.logDel || []), ...(love.log || []).map(x => x.t)].slice(-60), cycDel: [...(love.cycDel || []), ...(love.cycles || [])].slice(-30), log: [], cycles: [] }; loveSave(); loveMode = false; if (c) { await setValue('loveHeart:' + c, 'off'); await setValue('lovesnap:' + c, ''); } loveOut = []; loveSig = ''; toast('이 방 연애 기록을 지웠어요', 'ok', 2500); return keepScroll(render); }
 case 'lovecycdel': if (!love?.cycles) return; loveSnap('기록 지우기'); { const [t] = love.cycles.splice(Number(arg), 1); if (t) love.cycDel = [...(love.cycDel || []).filter(x => x !== t), t].slice(-30); } loveSave(); return keepScroll(render);
 case 'attendnow': { attendFailDay = ''; await autoAttend(true); if (String(await getValue('attendDay', '')) !== kstDay()) toast('출석이 안 됐어요 · 크랙 크래커 화면에서 직접 눌러 주세요', 'err', 4000); return render(); }
 case 'lovequiet': if (!love) return; love.quiet = !love.quiet; loveSave(); toast(love.quiet ? '기록만 해요 · 채팅엔 연애 줄이 안 들어가요' : '다시 채팅에 연애 줄을 넣어요', 'ok', 2200); return keepScroll(render);
@@ -14752,7 +15250,7 @@ case 'lovescan': loveSnap('날짜로그 다시 확인'); loveSave(); return love
 case 'loveall': nav.loveAll = true; return keepScroll(render);
 case 'lovesideopen': nav.loveSideOpen = !nav.loveSideOpen; return keepScroll(render);
 case 'loveside': if (!love) return; loveSnap('다른 연인'); { const S = loveSides(); love.side = !arg ? '' : (S.includes(arg) ? S.filter(x => x !== arg) : [...S, arg]).join(', '); } love.sideBy = 'user'; loveSave(); return keepScroll(render);
-case 'loveslump': { if (!love) return; const d = pregDay(noteMemory() || '', snapshot) ?? storyDay(noteMemory() || ''); if (d == null) return; loveSnap('권태기'); if (loveSlump(d)) slumpOff(d); else slumpOn(d, Math.random(), 0, 'user'); loveSave(); return keepScroll(render); }
+case 'loveslump': { if (!love) return; const d = pregDay(noteMemory() || '', snapshot) ?? storyDay(noteMemory() || ''); if (d == null) return; loveSnap('권태기'); love.slumpAt = Date.now(); if (love.slumpNo) delete love.slumpNo; else if (loveSlump(d) || love.slumpEnd != null && d >= love.slumpEnd && d - love.slumpEnd < 7) { delete love.slump; delete love.slumpEnd; love.slumpNo = 1; } else slumpOn(d, Math.random(), 0, 'user'); loveSave(); return keepScroll(render); }
 case 'lovepoly': if (!love) return; loveSnap('어떤 사이'); love.poly = !!arg; loveSave(); return keepScroll(render);
 case 'lovesideall': nav.loveSideAll = true; return keepScroll(render);
 case 'lovestage': if (!love?.who) return; if (arg !== love.stage) loveSnap(arg === 'married' ? '결혼' : arg === 'broke' ? '헤어짐' : '연애 중'); { const day = storyDay(noteMemory() || ''), to = arg || (love.stage === 'broke' ? 'dating' : 'broke'); if (to === love.stage) return; if (to === 'married') { const n0 = Math.max(0, (P_GAP(love.start, day) ?? -1) + 1), mine0 = (love.log || []).filter(x => !x.w || x.w === love.who), cy0 = love.cycles || [];
@@ -14987,9 +15485,6 @@ if (d.turns !== c.turns) return toast(`턴 수가 달라서 못 가져와요 · 
 if (at !== c.at && !confirm(`턴 수는 같은데 정리 시각이 달라요.\n· 그 백업: 1~${d.turns}턴 · ${fmtAt(at)}\n· 이 방: 1~${c.turns}턴 · ${fmtAt(c.at)}\n\n이 방이 그 방에서 분기한 게 맞으면 [확인]`)) return;
 await saveFull(cid, c.upto, d.memory, c.turns, c.at); nav.gsPick = null; toast('전체 기억을 가져왔어요 · 이제 이 방에서 이어 쓸 수 있어요', 'ok', 4000); await refresh(); render();
 } catch (e) { toast('가져오기 실패 · ' + e.message, 'err', 6000); } return; }
-case 'uipal': nav.palOpen = !nav.palOpen; render(); return;
-case 'palpick': { const p = UI_PALS.find(x => x[0] === (arg || '')) || UI_PALS[0]; nav.palOpen = false; uiPal = p[0]; if (uiPal) host.dataset.pal = uiPal; else delete host.dataset.pal; render(); try { await setValue('uiPal', uiPal); } catch (e) { logErr('색 테마', e.message); } return; }
-case 'newsagain': await joaNews.run({ ...NEWS_ARG, force: true }); if (!document.getElementById('joa-news')) toast('지금은 보여 줄 소식이 없어요', 'info', 2500); return;
 case 'gsopen': nav.etcSyncOn = String(await getValue('etcSync', 'off')) === 'on'; nav.sheet = 'drive'; nav.gsSt = ''; return render();
 case 'shclose': nav.sheet = ''; if (out('cr').firstChild) { crFlush(); crDrop(); return crPaint(); } return render();
 case 'gstest': return gsTest();
@@ -15173,7 +15668,7 @@ inlineBtn.setAttribute('aria-label', snapshot ? (due ? '조아메모리 · 정�
 const over = snapshot ? Math.max(0, freshTurns() - cycle) : 0;
 const txt = !snapshot ? '' : over ? '+' + over : due ? '✓' : String(left);
 if (sceneOn) {
-const on = injectOn, spin = autoHere() || injPicking || busyHere(), late = !spin && (missOn() || autoSumOn && over > 0 && ansOk()), acc = late ? '#FF3B30' : '#4a5aa8';
+const on = injectOn, spin = autoHere() || injPicking || busyHere(), late = !spin && (missOn() || autoSumOn && over > 0 && ansOk()), acc = late ? '#FF3B30' : '#7B61D9';
 const chars = lastInj?.chars || (snapshot?.note ? stripProof(noteMemory()).length : 0);
 const tip = !on ? '조아메모리 · 주입 꺼짐' : injPicking ? '조아메모리 · 기억 고르는 중' : autoHere() ? '조아메모리 · 자동 정리 중' : busyHere() ? '조아메모리 · 정리하는 중' : late ? `조아메모리 · ${missOn() ? autoMiss.t : '정리가 밀렸어요'}` : `조아메모리 · 채팅에 넣는 기억 ${fmt(chars)}자 · ${autoSumOn ? '자동 정리까지' : '다음 정리까지(수동)'} ${left}턴`;
 inlineBtn.setAttribute('aria-label', tip); inlineBtn.title = tip;
@@ -15633,7 +16128,7 @@ openSheet(false); dkSave();
 snapshot = null; draft = null; nav = { ...fresh(), gsOn: nav.gsOn }; histList = []; histLast = null; histN = 0;
 fullNote = null; origMap = {}; packSig = {}; OWC.clear(); PKH.clear(); tlOld = tlCalDraw = null; tlDu = { c: '', v: { o: {}, m: [] } }; injPins = new Set(); refresh.n = (refresh.n || 0) + 1; loading = false;
 inlineBtn.remove(); capBtn.remove(); if (cap.on) capOff();
-setTimeout(() => joaNews.run(NEWS_ARG), 2500);
+setTimeout(() => joaNews.run({ name: '조아메모리', head: '조아메모리가 새로워졌어요', ver: MY_VER, getSeen: async () => { try { return JSON.parse(String(await getValue('newsIds', '') || 'null')); } catch (_) { return null; } }, setSeen: v => setValue('newsIds', JSON.stringify(v)) }), 2500);
 placeInlineButton();
 render();
 if (chatIdFromPath()) { const c = chatIdFromPath(); setTimeout(() => refresh().then(() => { dkLoad(c); return openAuto(); }), 500); }
