@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.44
+// @version      0.1.45
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -18,18 +18,19 @@
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.44', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.45', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
   const joaNews = (() => {
     const URL = 'https://raw.githubusercontent.com/foru5g-cmyk/joamemory_home/main/data/news.txt';
     const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-    const parse = (txt, name) => { let on = false; const o = { e: [], items: [] }; for (const l of String(txt || '').split(/\r?\n/)) { const t = l.trim(); if (!t || t[0] === '#') continue; const h = t.match(/^\[(.+)\]$/); if (h) { on = h[1].trim() === name; continue; } if (!on) continue; const e = t.match(/^이모지\s*[:：]\s*(.+)$/); if (e) { o.e = e[1].split(/\s+/).filter(Boolean).slice(0, 5); continue; } const p = t.split('|').map(x => x.trim()); if (p.length >= 3 && /^\d+(?:\.\d+)+$/.test(p[0]) && p[1]) { const k = o.items.filter(x => x.v === p[0]).length; o.items.push({ id: p[0] + '#' + k, v: p[0], t: p[1], b: p.slice(2).join(' | ').replace(/\\n/g, '\n') }); } } return o; };
+    const parse = (txt, name) => { let on = false; const o = { e: [], items: [] }; for (const l of String(txt || '').split(/\r?\n/)) { const t = l.trim(); if (!t || t[0] === '#') continue; const h = t.match(/^\[(.+)\]$/); if (h) { on = h[1].trim() === name; continue; } if (!on) continue; const e = t.match(/^이모지\s*[:：]\s*(.+)$/); if (e) { o.e = e[1].split(/\s+/).filter(Boolean).slice(0, 5); continue; } const hh = t.match(/^제목\s*[:：]\s*(.+)$/); if (hh) { o.h = hh[1].trim().slice(0, 40); continue; } const p = t.split('|').map(x => x.trim()); if (p.length >= 3 && /^\d+(?:\.\d+)+$/.test(p[0]) && p[1]) { const k = o.items.filter(x => x.v === p[0]).length; o.items.push({ id: p[0] + '#' + k, v: p[0], t: p[1], b: p.slice(2).join(' | ').replace(/\\n/g, '\n') }); } } return o; };
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const CSS = '#joa-news{position:fixed;left:50%;top:50%;z-index:2147483646;box-sizing:border-box;width:min(290px,calc(100vw - 40px));padding:32px 20px 16px;border-radius:22px;background:#fff;color:#221E2E;transform:translate(-50%,-50%);box-shadow:0 14px 44px rgba(34,30,46,.24),0 0 0 1px rgba(34,30,46,.05);font:13px/1.55 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;text-align:left;animation:joa-news .2s ease-out}@keyframes joa-news{from{opacity:0;transform:translate(-50%,-46%)}}#joa-news .e{position:absolute;left:16px;top:-20px;display:flex;gap:2px;padding:5px 8px;border-radius:99px;background:#fff;box-shadow:0 4px 12px rgba(34,30,46,.14),0 0 0 1px rgba(34,30,46,.06)}#joa-news .e i{display:grid;place-items:center;width:30px;height:30px;font-style:normal;font-size:18px}#joa-news h3{margin:0 0 13px;padding:0;font-size:17px;font-weight:700;letter-spacing:-.03em;color:#221E2E}#joa-news ul{margin:0;padding:0;list-style:none;display:grid;gap:11px;max-height:58vh;overflow:auto;scrollbar-width:none}#joa-news li{color:#7B7489;margin:0;padding:0;white-space:pre-line}#joa-news li b{display:block;font-size:14px;font-weight:700;color:#221E2E}#joa-news button{all:unset;box-sizing:border-box;display:block;margin:16px 0 0 auto;width:max-content;padding:9px 17px 10px;border-radius:12px;background:#6B5BD6;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer}#joa-news button:focus-visible{outline:2px solid #221E2E;outline-offset:2px}@media (prefers-reduced-motion:reduce){#joa-news{animation:none}}';
     let txt = null, txtAt = 0;
     const load = async () => { if (txt != null && Date.now() - txtAt < 6e5) return txt; try { const r = await fetch(URL + '?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }); txt = r.ok ? await r.text() : ''; } catch (_) { txt = ''; } txtAt = Date.now(); return txt; };
     const show = (head, o, list, onOk, tries = 0) => {
+      head = o.h || head;
       if (!list.length || !document.body) return;
       if (document.getElementById('joa-news')) { if (tries < 20) setTimeout(() => show(head, o, list, onOk, tries + 1), 3000); return; }
       if (!document.getElementById('joa-news-css')) { const st = document.createElement('style'); st.id = 'joa-news-css'; st.textContent = CSS; document.head.appendChild(st); }
