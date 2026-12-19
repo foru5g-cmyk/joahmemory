@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.308
+// @version      6.0.309
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -9652,7 +9652,7 @@ function hySheetHtml() {
 const q = SHEET_Q('HUD에 연도 넣기', ['이 방 AI 답 머리말의 날짜에 연도를 붙여요. 본문은 안 건드려요.', '12월 다음에 1월이 오면 다음 해로 올려요. 며칠만 앞으로 돌아간 답(회상·리롤)은 해를 안 넘기고 ⚠️로 보여 줘요.', '미리보기에서 연도를 누르면 그 답부터 끝까지 그 연도로 다시 세요.']);
 return sheetBox('HUD에 연도 넣기', q, `<div class="hy">
       <div><h5>HUD 한 줄 붙여 넣고 날짜 누르기</h5><textarea data-hud="txt" rows="2" placeholder="📅 09월 22일 (월) | 14:30 | 카페 앞">${esc(hy.txt)}</textarea><div class="hy-tw">${hyTokHtml()}</div>${hy.auto ? '<small>최근 AI 답에서 찾아 넣었어요 · 다르면 지우고 붙여 넣어요</small>' : ''}</div>
-      <div class="hy-set"><div class="hy-row"><b>시작 연도</b><span><input type="number" data-hud="y" value="${hy.y}">년</span></div>
+      <div class="hy-set"><div class="hy-row"><b>시작 연도</b><span><input type="number" inputmode="numeric" data-hud="y" value="${String(hy.y).padStart(hy.y < 1000 ? 4 : 1, '0')}">년</span></div>
         ${sRow('12월 → 1월이면 다음 해', `<input type="checkbox" class="switch" data-hud="wrap"${hy.wrap ? ' checked' : ''}>`)}${sRow('이미 적힌 연도도 고치기', `<input type="checkbox" class="switch" data-hud="fix"${hy.fix ? ' checked' : ''}>`, '17XX처럼 잘못 적힌 연도도 시작 연도부터 다시 세요')}</div>
       <div class="hy-pv">${hyPvHtml()}</div>
       ${hy.bak ? `<button class="btn ghost" data-act="hyundo"${hy.busy ? ' disabled' : ''}>되돌리기 (${hy.bak}개)</button>` : ''}</div>`); }
@@ -10905,7 +10905,7 @@ return true;
 {
 const ef = Object.assign(document.createElement('input'), { type: 'file', id: 'jm-extfile', accept: '.txt,.md,text/plain,text/markdown', hidden: true }); root.appendChild(ef);
 ef.addEventListener('change', async () => { const file = ef.files?.[0]; ef.value = ''; if (file) try { await importResult(await file.text()); } catch (err) { toast('불러오기 실패 · ' + err.message, 'err', 5000); } }); }
-root.addEventListener('input', e => { if (e.target.dataset?.evpaste !== undefined && nav.evPick) nav.evPick.v = e.target.value; });
+root.addEventListener('input', e => { if (e.target.dataset?.evpaste !== undefined && nav.evPick) nav.evPick.v = e.target.value; if (e.target.dataset?.hud === 'y' && +e.target.value > 0 && hy.y !== +e.target.value) { hy.y = +e.target.value; hyPaint(); } });
 root.addEventListener('change', async e => { if (e.target.dataset?.out !== 'fximport') return; const file = e.target.files?.[0]; e.target.value = ''; if (file) fxPickOpen(file.name, await file.text()); });
 for (const ev of ['keydown', 'keypress', 'keyup']) root.addEventListener(ev, e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable) e.stopPropagation(); });
 root.addEventListener('keydown', e => { const el = e.target; if (e.key === 'Enter' && el?.dataset?.out === 'pcpw' && !e.isComposing) { e.preventDefault(); root.querySelector('[data-act="pctry"]')?.click(); return; }  if (!el?.dataset?.ed || !(el.isContentEditable || el.tagName === 'TEXTAREA')) return; e.stopPropagation();
