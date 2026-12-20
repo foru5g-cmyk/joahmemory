@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.57
+// @version      6.2.58
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -7987,7 +7987,6 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{display:none}
 header .hic.hweb.on{color:#22b35e!important}
 .errl>.stdc,.screen main>.phero+.empty{margin-top:12px}
 .fx-grp-x{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 4px}
-.screen .tl-who .ph-new{width:6px;height:6px;min-width:0;padding:0;margin-top:-2px;border-radius:50%;background:var(--ac2);color:#fff;font-size:0}
 .gctl{gap:0;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);overflow:hidden}
 .gctl button{border:0;border-radius:0;background:none;color:var(--ink)}
 .gctl button+button{border-top:1px solid var(--rule)}
@@ -10372,7 +10371,7 @@ if (!snapshot?.note && !freshTurns()) return devSeg() + emptyBox('아직 대화�
 const names = etcPeople(), who = names.includes(nav.phWho) ? nav.phWho : names[0];
 if (!who) return devSeg() + `<div class="bd"><div class="bd-empty"><b>이 세계 사람들의 폰</b><small>고른 대화에 나온 인물들을 한 번에 · AI를 1번 불러요 · 기억 노트엔 안 들어가요</small><button class="ph-make" data-act="npcrange">📱 폰 열어 보기</button></div></div>${npcSheet()}`;
 nav.phWho = who;
-const picker = `<div class="tl-who">${names.map(n => `<button data-act="phwho" data-arg="${esc(n)}" aria-pressed="${n === who}">${avatar(n)}<small>${esc(n)}</small>${phoneData[n] ? '' : '<i class="ph-new">새</i>'}</button>`).join('')}${addBtn()}</div>${nameAdder()}`;
+const picker = `<div class="tl-who">${names.map(n => `<button data-act="phwho" data-arg="${esc(n)}" aria-pressed="${n === who}">${avatar(n)}<small>${esc(n)}</small></button>`).join('')}${addBtn()}</div>${nameAdder()}`;
 const rec = phoneData[who], d = scrubUser(rec?.data || {}), [bg, fg] = avColor(who), face = PROF.get(who)?.emoji || ANIM.get(who) || animalOf(who);
 const idOf = d.ids || {}, byId = new Map(Object.entries(idOf).map(([n, id]) => [String(id), canon(n)]));
 const faceOf = idOrName => { const n = byId.get(String(idOrName)) || (people().has(canon(idOrName)) ? canon(idOrName) : '');
@@ -10700,7 +10699,7 @@ if (!snapshot?.note && !freshTurns()) return devSeg() + emptyBox('아직 대화�
 const names = etcPeople(), who = names.includes(nav.phWho) ? nav.phWho : names[0];
 if (!who) return devSeg() + `<div class="bd"><div class="bd-empty"><b>이 세계 사람들의 컴퓨터</b><small>고른 대화에 나온 인물들을 한 번에 · AI를 1번 불러요 · 기억 노트엔 안 들어가요</small><button class="ph-make" data-act="npcrange">💻 컴퓨터 켜 보기</button></div></div>${npcSheet()}`;
 nav.phWho = who;
-const picker = `<div class="tl-who">${names.map(n => `<button data-act="phwho" data-arg="${esc(n)}" aria-pressed="${n === who}">${avatar(n)}<small>${esc(n)}</small>${pcData[n] ? '' : '<i class="ph-new">새</i>'}</button>`).join('')}${addBtn()}</div>${nameAdder()}`;
+const picker = `<div class="tl-who">${names.map(n => `<button data-act="phwho" data-arg="${esc(n)}" aria-pressed="${n === who}">${avatar(n)}<small>${esc(n)}</small></button>`).join('')}${addBtn()}</div>${nameAdder()}`;
 const rec = pcData[who], d = scrubPcUser(rec?.data || {}), [bg, fg] = avColor(who), clk = phClock();
 const bar = `<div class="pc-bar"><b>${d.os === 'win' ? '⊞' : ''} ${esc(d.login || who)}</b><span>${esc(clk.date)} ${clk.t}</span></div>`;
 const txt = t => String(t || '').split('\n').map(l => `<p>${esc(l) || '&nbsp;'}</p>`).join('');
