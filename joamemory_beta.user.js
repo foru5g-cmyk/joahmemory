@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.13
+// @version      6.2.14
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -33,7 +33,7 @@
 // @connect      d394jeh9729epj.cloudfront.net
 // @connect      static.wrtn.ai
 // @run-at       document-idle
-// .....
+// ......
 // ==/UserScript== 
 
 (function () {
@@ -8202,7 +8202,7 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 :host([data-pal=ocean]) .screen[data-mode="home"] header{border-radius:0!important;border-bottom:10px solid transparent;background-origin:border-box;-webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(26px 10px at 50% 0,#000 97%,#0000) bottom/44px 10px repeat-x;mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(26px 10px at 50% 0,#000 97%,#0000) bottom/44px 10px repeat-x}
 :host([data-pal=ocean]) .screen :is(.pg-card,.nf,.ncomp,.hc,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:12px;box-shadow:inset 0 3px 0 #bfe8cd}
 :host([data-pal=ocean]) nav.top{border-top:2px solid #bfe8cd}
-:host([data-pal=sakura]) .screen[data-mode="home"] header{margin:8px 0 0!important;border-radius:22px!important;outline:1.5px dashed rgba(236,154,124,.6);outline-offset:-8px;box-shadow:0 6px 20px rgba(236,154,124,.18)!important}
+:host([data-pal=sakura]) .screen[data-mode="home"] header{margin:8px 0 0!important;border-radius:22px!important;box-shadow:0 6px 20px rgba(236,154,124,.18)!important}
 :host([data-pal=sakura]) .screen :is(.pg-card,.nf,.ncomp,.hc,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:18px;border:1px solid #f6dfd4}
 :host([data-pal=sakura]) nav.top{border-top:0;border-radius:24px 24px 0 0;box-shadow:0 -4px 18px rgba(236,154,124,.14)}
 :host([data-pal=lavender]) .screen[data-mode="home"] header{border-radius:0!important;border-bottom:12px solid transparent;background-origin:border-box;-webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 12px) no-repeat,radial-gradient(12px at 50% 0,#000 97%,#0000) bottom/24px 12px repeat-x;mask:linear-gradient(#000 0 0) top/100% calc(100% - 12px) no-repeat,radial-gradient(12px at 50% 0,#000 97%,#0000) bottom/24px 12px repeat-x}
