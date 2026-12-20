@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.27
+// @version      6.2.28
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -33,7 +33,7 @@
 // @connect      d394jeh9729epj.cloudfront.net
 // @connect      static.wrtn.ai
 // @run-at       document-idle
-// .............
+// ..............
 // ==/UserScript== 
 
 (function () {
@@ -4084,12 +4084,12 @@ const heart = (x, y, R) => `<path class="ht" d="M${x} ${f(y + R * .9)}C${f(x - R
 const bubble = (x, y, r) => `<circle class="bf" cx="${x}" cy="${y}" r="${r}"/><ellipse class="hl" cx="${f(x - r * .42)}" cy="${f(y - r * .42)}" rx="${f(r * .26)}" ry="${f(r * .14)}" transform="rotate(-40 ${f(x - r * .42)} ${f(y - r * .42)})"/>`;
 const dot = (x, y, r, c) => `<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
 const faces = (list, shape, k) => list.map(([x, y, r], i) => shape(x, y, r) + emo(i, x, y, f(r * k), false)).join('');
-const scatter = (seed, F, set) => { let q = seed; const r = () => (q = (q * 1103515245 + 12345) % 2147483648) / 2147483648, out = [], Z = [[0, 0, 92, 22], [0, 8, 206, 92], [0, 116, 142, 182], [244, 98, 360, 190]];
+const scatter = (seed, F, set) => { if (!set.length) return ''; let q = seed; const r = () => (q = (q * 1103515245 + 12345) % 2147483648) / 2147483648, out = [], Z = [[0, 0, 92, 22], [0, 8, 206, 92], [0, 116, 142, 182], [244, 98, 360, 190]];
 for (let n = 0; n < 500 && out.length < 11; n++) { const x = 8 + r() * 344, y = 6 + r() * 150, z = 9 + r() * 9; if (Z.some(([a, b, c, d]) => x > a - 6 && x < c + 6 && y > b - 6 && y < d + 6) || F.some(([fx, fy, fr]) => Math.hypot(x - fx, y - fy) < fr + z) || out.some(o => Math.hypot(x - o[0], y - o[1]) < (z + o[2]) * 2.2)) continue; out.push([f(x, 1), f(y, 1), f(z, 1), f(r() * 40 - 20, 0), f(.35 + r() * .65)]); }
 return out.map(([x, y, z, t, o], i) => `<text class="sp s${i % 3}" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" transform="rotate(${t} ${x} ${y})" style="font-size:${z}px;opacity:${o}">${set[i % set.length]}</text>`).join(''); };
 const clover = (x, y, r) => { const L = r * .5, leaf = heart(x, f(y - L * .95), L); return `<g class="cv">${[45, 135, 225, 315].map(t => `<g transform="rotate(${t} ${x} ${y})">${leaf}</g>`).join('')}</g>`; };
-const SPR = { dawn: [7, '🫧 🩵 🤍 💙 ✨ 🫧 💎'.split(' '), [[322, 38, 20], [176, 124, 13], [262, 84, 13], [232, 22, 11]], bubble, .62], ocean: [11, '🍀 🌼 🤍 🌱 💛 🫧 🍃'.split(' '), [[300, 30, 18], [218, 124, 13], [338, 82, 13], [244, 58, 12]], clover, .66], sakura: [23, '🩷 🍑 🤍 🌸 🎀 💗 🍑'.split(' '), [[256, 34, 19], [336, 60, 14], [210, 120, 12], [296, 86, 13]], (x, y, r) => heart(x, f(y + r * .15), r * 1.05), .6], lavender: [31, ['✦', '⋆', '✧', '·', '✦', '⋆', '✧'], [[340, 34, 18], [236, 46, 14], [220, 126, 12], [292, 84, 12]], (x, y, r) => dot(x, y, r, 'lv'), .62] }[uiPal];
-if (SPR) return svg(uiPal, (uiPal === 'lavender' ? '<defs><radialGradient id="jmw"><stop offset="0" stop-color="#f1dcff" stop-opacity=".55"/><stop offset=".5" stop-color="#c9b0ff" stop-opacity=".22"/><stop offset="1" stop-color="#c9b0ff" stop-opacity="0"/></radialGradient></defs><ellipse class="mw" cx="250" cy="70" rx="190" ry="30" transform="rotate(-18 250 70)"/>' + [[180, 92, .8], [204, 84, 1.1], [226, 76, .7], [246, 70, 1], [268, 62, .8], [292, 56, 1.2], [314, 48, .7], [336, 42, 1], [214, 94, .6], [282, 74, .7], [326, 60, .6]].map(([x, y, r]) => dot(x, y, r, 'md')).join('') : '') + (uiPal === 'dawn' ? '<defs><radialGradient id="jbF" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".65" stop-color="#eef3ff" stop-opacity=".35"/><stop offset="1" stop-color="#cfdcff" stop-opacity=".6"/></radialGradient><linearGradient id="jbS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".5" stop-color="#f4a9e0"/><stop offset="1" stop-color="#ffd978"/></linearGradient></defs>' : '') + scatter(SPR[0], SPR[2], SPR[1]) + faces(SPR[2], SPR[3], SPR[4]));
+const SPR = { dawn: [7, '🫧 🩵 🤍 💙 ✨ 🫧 💎'.split(' '), [[322, 38, 20], [176, 124, 13], [262, 84, 13], [232, 22, 11]], bubble, .62], ocean: [11, '🍀 🌼 🤍 🌱 💛 🫧 🍃'.split(' '), [[300, 30, 18], [218, 124, 13], [338, 82, 13], [244, 58, 12]], clover, .66], sakura: [23, '🩷 🍑 🤍 🌸 🎀 💗 🍑'.split(' '), [[256, 34, 19], [336, 60, 14], [210, 120, 12], [296, 86, 13]], (x, y, r) => heart(x, f(y + r * .15), r * 1.05), .6], lavender: [31, [], [[340, 34, 18], [236, 46, 14], [220, 126, 12], [292, 84, 12]], (x, y, r) => dot(x, y, r, 'lv'), .62] }[uiPal];
+if (SPR) return svg(uiPal, (uiPal === 'lavender' ? (() => { let q = 97; const rr = () => (q = (q * 1103515245 + 12345) % 2147483648) / 2147483648; let o = ''; for (let n = 0; n < 90; n++) { const x = f(rr() * 360, 1), y = f(rr() * 186, 1), z = rr(); if ([[0, 0, 92, 22], [0, 8, 206, 92], [0, 116, 142, 182], [244, 98, 360, 190]].some(([a, b, c, d]) => x > a - 4 && x < c + 4 && y > b - 4 && y < d + 4)) continue; o += `<circle class="st" cx="${x}" cy="${y}" r="${f(.4 + z * z * 1.4)}" style="opacity:${f(.25 + rr() * .75)}"/>`; } return o; })() : '') + (uiPal === 'dawn' ? '<defs><radialGradient id="jbF" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".65" stop-color="#eef3ff" stop-opacity=".35"/><stop offset="1" stop-color="#cfdcff" stop-opacity=".6"/></radialGradient><linearGradient id="jbS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".5" stop-color="#f4a9e0"/><stop offset="1" stop-color="#ffd978"/></linearGradient></defs>' : '') + scatter(SPR[0], SPR[2], SPR[1]) + faces(SPR[2], SPR[3], SPR[4]));
 const P = [[240, 70], [294, 22], [338, 54], [272, 92]];
 return svg('base', scatter(41, P.map(([x, y]) => [x, y, 12]), ['✦', '⋆', '✧', '·', '✦', '⋆', '✧']) + `<path class="cl" d="M${P.map(p => p.join(' ')).join('L')}Z"/>${P.map(([x, y], i) => emo(i, x, y) || `<circle${i ? '' : ' class="y"'} cx="${x}" cy="${y}" r="${i ? 2.2 : 3}"/>`).join('')}`); };
 const KO_N = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
@@ -7516,7 +7516,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 :host([data-pal=dawn]){--j-head:#f6f7fc;--j-hbg:linear-gradient(180deg,#f7f8fd,#eceff8);--j-hink:#232a4a;--j-head-sub:#5a6287;--j-acc:#8592cf;--j-acc-soft:#f0f2fa;--j-bg:#f3f5fb;--j-card:#fff;--j-ink:#232a4a;--j-ink2:#4a5170;--j-sub:#6a7090;--j-line:#e6e9f4;--j-fill:#f0f2fa;--j-off:#cdd2e6;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#e5e9f6;--j-hbtn-ink:#3e4a85;--j-hbar:rgba(133,146,207,.2);--j-dot:#929ed4;--j-hfill:#9ca7d8;--j-brand:#6a7090;--hbase:#f7f8fd;--hline:#aab3dc;--hdot:#8592cf;--hfg:#232a4a;--hsub:#5a6287;--star:#d9a441;--gold:#d9a441}
 :host([data-pal=ocean]){--j-head:#f6faf7;--j-hbg:linear-gradient(180deg,#f7fbf8,#e8f2eb);--j-hink:#1f3a2c;--j-head-sub:#557564;--j-acc:#8cc4a6;--j-acc-soft:#edf5f0;--j-bg:#f6faf7;--j-card:#fff;--j-ink:#1f3a2c;--j-ink2:#3f5a4b;--j-sub:#5b7868;--j-line:#e0efe6;--j-fill:#edf7f1;--j-off:#c6dfd0;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#e2f0e7;--j-hbtn-ink:#3f6b52;--j-hbar:rgba(140,196,166,.22);--j-dot:#99cbb0;--j-hfill:#a6d2b9;--j-brand:#5b7868;--hbase:#f7fbf8;--hline:#b0d6c0;--hdot:#8cc4a6;--hfg:#1f3a2c;--hsub:#557564;--star:#d9a441;--gold:#d9a441}
 :host([data-pal=sakura]){--j-head:#fcf5f5;--j-hbg:linear-gradient(180deg,#fcf6f6,#f6e7e8);--j-hink:#4a3236;--j-head-sub:#8a6a6f;--j-acc:#d8a5ad;--j-acc-soft:#f8eeef;--j-bg:#fcf9f9;--j-card:#fff;--j-ink:#4a3236;--j-ink2:#6a5156;--j-sub:#8a6a6f;--j-line:#efe5e6;--j-fill:#f8f1f1;--j-off:#e3d3d5;--j-gold:#d9a65a;--j-nav:#fff;--j-hbtn:#f3e3e5;--j-hbtn-ink:#8a4e5a;--j-hbar:rgba(216,165,173,.22);--j-dot:#dcaeb5;--j-hfill:#e2b9bf;--j-brand:#8a6a6f;--hbase:#fcf6f6;--hline:#e6c3c8;--hdot:#d8a5ad;--hfg:#4a3236;--hsub:#8a6a6f;--star:#d9a65a;--gold:#d9a65a}
-:host([data-pal=lavender]){--j-head:#3c3a7e;--j-hbg:linear-gradient(160deg,#21234f 0%,#3c3a7e 55%,#6b58a6 100%);--j-hink:#fff;--j-head-sub:#ece7fc;--j-acc:#5444a1;--j-acc-soft:#ece8fa;--j-bg:#f6f4fc;--j-card:#fff;--j-ink:#231e3d;--j-ink2:#4b4570;--j-sub:#625c85;--j-line:#e5e1f2;--j-fill:#efecf8;--j-off:#cac4e2;--j-gold:#e8b64a;--j-nav:#fff;--j-hbtn:#fff;--j-hbtn-ink:#473889;--j-hbar:rgba(255,255,255,.2);--j-dot:#fff;--j-hfill:#e8b64a;--j-brand:#6a6492;--hbase:#3c3a7e;--hline:#cdc3ff;--hdot:#fff;--hfg:#fff;--hsub:#ece7fc;--star:#e8b64a;--gold:#e8b64a}
+:host([data-pal=lavender]){--j-head:#3c3a7e;--j-hbg:radial-gradient(90% 75% at 88% 18%,rgba(255,150,214,.38),transparent 62%),radial-gradient(80% 70% at 8% 95%,rgba(120,176,255,.32),transparent 60%),linear-gradient(160deg,#1a1c48 0%,#33307a 55%,#55489c 100%);--j-hink:#fff;--j-head-sub:#ece7fc;--j-acc:#5444a1;--j-acc-soft:#ece8fa;--j-bg:#f6f4fc;--j-card:#fff;--j-ink:#231e3d;--j-ink2:#4b4570;--j-sub:#625c85;--j-line:#e5e1f2;--j-fill:#efecf8;--j-off:#cac4e2;--j-gold:#e8b64a;--j-nav:#fff;--j-hbtn:#fff;--j-hbtn-ink:#473889;--j-hbar:rgba(255,255,255,.2);--j-dot:#fff;--j-hfill:#e8b64a;--j-brand:#6a6492;--hbase:#3c3a7e;--hline:#cdc3ff;--hdot:#fff;--hfg:#fff;--hsub:#ece7fc;--star:#e8b64a;--gold:#e8b64a}
 /* 마지막 고침(정식판 모양·겹침) · 뒤에 둬서 앞 규칙보다 이김 */
 .screen .seg.ul{justify-content:flex-start;gap:4px}
 .screen .md-go{display:inline}
@@ -8196,6 +8196,10 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 :host(:not([data-pal])) .cst path{stroke-width:.7;opacity:.6}
 .jh{isolation:isolate}
 .cst.cx{top:40px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 40px);z-index:-1;transform:none;overflow:hidden}
+/* 테마별 머리판 아래 끝 모양(틀은 기본 그대로) */
+:host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:10px;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
+:host([data-pal=sakura]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:14px;background:radial-gradient(70px 14px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/130px 14px repeat-x}
+:host([data-pal=lavender]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:12px;background:radial-gradient(12px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/24px 12px repeat-x}
 .cst.cx .dust{opacity:.6}
 .cst-dawn .bf{fill:url(#jbF);stroke:url(#jbS);stroke-width:1.5}
 .cst-dawn .hl{fill:#fff;opacity:.95}
@@ -8206,8 +8210,7 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .cst-base .sp.s2{fill:#aab6e6}
 .cst-base .cl{fill:none;stroke:var(--hline);stroke-width:.8;opacity:.6}
 .cst-lavender .lv{fill:rgba(255,255,255,.14);stroke:rgba(255,255,255,.55);stroke-width:1}
-.cst-lavender .mw{fill:url(#jmw)}
-.cst-lavender .md{fill:#fff;opacity:.85}
+.cst-lavender .st{fill:#fff}
 .cst-lavender .sp.s0{fill:#fff}
 .cst-lavender .sp.s1{fill:#f3c8ff}
 .cst-lavender .sp.s2{fill:#ffd98a}
