@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.318
+// @version      6.0.319
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6093,6 +6093,7 @@ details.spgrp[open]>summary::after{transform:rotate(90deg)}
 .ge path{fill:none;stroke:color-mix(in srgb,var(--j-tog,#9D8CEB) 30%,#fff);stroke-width:3;stroke-linecap:round}
 .ge.faint path{stroke:color-mix(in srgb,var(--j-tog,#9D8CEB) 14%,#fff);stroke-width:2}
 .ge.on path{stroke:var(--j-tog,#9D8CEB)}
+.ge .ghit{fill:none;stroke:transparent!important;stroke-width:22!important;pointer-events:stroke;cursor:pointer}
 .ge .who{font-weight:800;fill:var(--ink)}
 .gn{cursor:pointer}
 .gn .halo{fill:var(--paper);stroke-width:0;filter:drop-shadow(0 2px 4px rgba(78,87,123,.14))}
@@ -12885,7 +12886,6 @@ par.slice(0, 2).forEach(m => out.push({ from: m, to: n, text }));
 return out;
 };
 const relAll = ppl => { const nm = [...ppl.keys()], r0 = pairs('관계·감정선').map(r => ({ ...r, from: canon(r.from, nm), to: canon(r.to, nm) })).filter(r => r.from !== r.to), r1 = [...r0, ...noteKids(r0, ppl)], all = [...r1, ...pregKids(r1, ppl)]; relAll.parents = new Set(all.slice(r0.length).filter(r => r.text === '아기').map(r => r.from)); return all; };
-const chipW = n => [...n].length * 12.5 + 44;
 function graphModel() {
 const ppl = people(), rel = relAll(ppl), names = [...ppl.keys()];
 rel.forEach(r => { if (!names.includes(r.from)) names.push(r.from); if (!names.includes(r.to)) names.push(r.to); });
@@ -12983,22 +12983,22 @@ const pairKey = r => [r.from, r.to].sort().join('\u0000');
 const groups = new Map();
 g.rel.filter(r => g.pos.has(r.from) && g.pos.has(r.to) && !(g.kids.get(r.to)?.includes(r.from) || g.kids.get(r.from)?.includes(r.to))).forEach(r => { const k = pairKey(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
 const kidPill = new Set();
-const placed = g.names.filter(n => g.pos.has(n)).map(n => { const p = g.pos.get(n); if (p.ring === 4) { const cw = chipW(n); return [p.x - cw / 2 - 4, p.y - 19, p.x + cw / 2 + 4, p.y + 19]; } const r = p.ring === 0 ? 32 : 26, w = [...n].length * 13 + 18; return [Math.min(p.x - r - 5, p.x - w / 2) - 2, p.y - r - 5, Math.max(p.x + r + 5, p.x + w / 2) + 2, p.y + r + 33]; });
+const placed = g.names.filter(n => g.pos.has(n)).map(n => { const p = g.pos.get(n); const r = p.ring === 0 ? 32 : 26, w = [...n].length * 13 + 18; return [Math.min(p.x - r - 5, p.x - w / 2) - 2, p.y - r - 5, Math.max(p.x + r + 5, p.x + w / 2) + 2, p.y + r + 33]; });
 const roomFor = (x, y, w) => { const b = [x - w / 2, y - 11, x + w / 2, y + 11]; if (placed.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) return false; placed.push(b); return true; };
 const edges = [...groups.values()].map(list => {
 const [x, y] = [list[0].from, list[0].to].sort(), a = g.pos.get(x), b = g.pos.get(y);
-const on = !sel || x === sel || y === sel;
+const pk = nav.relPick, on = pk ? [x, y].sort().join('\u0000') === pk : !sel || x === sel || y === sel;
 const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
 let nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
 if (nx < 0 || (Math.abs(nx) < 0.01 && ny < 0)) { nx = -nx; ny = -ny; }
 const anchor = Math.abs(nx) > 0.3 ? 'start' : 'middle';
 const bend = 28, cx = mx + nx * bend, cy = my + ny * bend;
 const lx = mx + nx * (bend / 2 + 12), ly = my + ny * (bend / 2 + 12) - (list.length - 1) * 8 + 4;
-const k0 = nav.gpill && !sel ? pairKind(list, x, y) : '', kid = k0 === '자녀' && (g.kids.has(x) ? x : g.kids.has(y) ? y : ''), fk = kid && g.kids.get(kid).join('\u0000'), k = fk && kidPill.has(fk) ? '' : (fk && kidPill.add(fk), k0), px = (a.x + 2 * cx + b.x) / 4, py = (a.y + 2 * cy + b.y) / 4, pw = [...k].length * 12 + 20;
+const k0 = nav.gpill && !sel && !pk ? pairKind(list, x, y) : '', kid = k0 === '자녀' && (g.kids.has(x) ? x : g.kids.has(y) ? y : ''), fk = kid && g.kids.get(kid).join('\u0000'), k = fk && kidPill.has(fk) ? '' : (fk && kidPill.add(fk), k0), px = (a.x + 2 * cx + b.x) / 4, py = (a.y + 2 * cy + b.y) / 4, pw = [...k].length * 12 + 20;
 const pill = k && roomFor(px, py, pw) ? `<g class="gp" data-act="relpick" data-arg="${encodeURIComponent([x, y].sort().join('\u0000'))}" style="cursor:pointer" transform="translate(${px},${py})"><rect x="${-pw / 2}" y="-11" width="${pw}" height="22" rx="11" fill="${(REL_PILL[k] || REL_PILL0)[0]}" stroke="#fff" stroke-width="2"/><text y="4.5" text-anchor="middle" fill="${(REL_PILL[k] || REL_PILL0)[1]}">${esc(k)}</text></g>` : '';
-const spans = sel && on ? list.map((r, i) => `<tspan x="${lx}" dy="${i ? 17 : 0}"><tspan class="who">${esc(r.from)}</tspan> ${esc(cut(r.text, 16))}</tspan>`).join('') : '';
+const spans = (sel || pk) && on ? list.map((r, i) => `<tspan x="${lx}" dy="${i ? 17 : 0}"><tspan class="who">${esc(r.from)}</tspan> ${esc(cut(r.text, 16))}</tspan>`).join('') : '';
 const tip = (p, q) => q.y - p.y > Math.abs(q.x - p.x) ? { x: p.x, y: p.y + (p.ring === 0 ? 32 : 26) + 33 } : p, a1 = tip(a, b), b1 = tip(b, a), bd = Math.min(bend, Math.hypot(b1.x - a1.x, b1.y - a1.y) / 3);
-return `<g class="ge${on ? '' : ' dim'}${sel && on ? ' on' : ''}${!sel && !g.core.has(x) && !g.core.has(y) ? ' faint' : ''}"><path d="M${a1.x},${a1.y} Q${(a1.x + b1.x) / 2 + nx * bd},${(a1.y + b1.y) / 2 + ny * bd} ${b1.x},${b1.y}"/>
+return `<g class="ge${on ? '' : ' dim'}${(sel || pk) && on ? ' on' : ''}${!sel && !pk && !g.core.has(x) && !g.core.has(y) ? ' faint' : ''}">${(d => `<path d="${d}"/><path class="ghit" data-act="relpick" data-arg="${encodeURIComponent([x, y].sort().join('\u0000'))}" d="${d}"/>`)(`M${a1.x},${a1.y} Q${(a1.x + b1.x) / 2 + nx * bd},${(a1.y + b1.y) / 2 + ny * bd} ${b1.x},${b1.y}`)}
         ${spans ? `<text x="${lx}" y="${ly}" text-anchor="${anchor}">${spans}</text>` : ''}${pill}</g>`;
 }).join('');
 const trees = [...g.fam].map(([k, ks]) => { const [pa, pb] = k.split('\u0000'), a = g.pos.get(pa), b = g.pos.get(pb);
@@ -13010,10 +13010,8 @@ const d = down ? (() => { const bar = Math.min(...kp.map(p => p.y)) - 75; return
 return `<g class="ge gt${on ? '' : ' dim'}"><path d="${d}"/></g>`; }).join('');
 const nodes = g.names.filter(n => g.pos.has(n)).map(n => {
 const p = g.pos.get(n), [bg, fg] = avColor(n), r = p.ring === 0 ? 32 : 26;
-const on = !sel || n === sel || g.rel.some(x => (x.from === sel && x.to === n) || (x.to === sel && x.from === n));
+const on = nav.relPick ? nav.relPick.split('\u0000').includes(n) : !sel || n === sel || g.rel.some(x => (x.from === sel && x.to === n) || (x.to === sel && x.from === n));
 const face = PROF.get(n)?.emoji || ANIM.get(n) || animalOf(n), w = [...n].length * 13 + 18;
-if (p.ring === 4) { const cw = chipW(n); return `<g class="gn gl${on ? '' : ' dim'}${n === sel ? ' sel' : ''}" data-act="gnode" data-arg="${esc(n)}" transform="translate(${p.x},${p.y})">
-        <g class="lb" style="transform-origin:0 0"><rect class="halo" x="${-cw / 2}" y="-15" width="${cw}" height="30" rx="15" stroke="${fg}"/>${emoFO(face, -cw / 2 + 17, 0, 15) || `<text x="${-cw / 2 + 17}" y="5.5" text-anchor="middle" font-size="15">${esc(face)}</text>`}<text x="${-cw / 2 + 32}" y="4.5" class="nm" fill="${fg}">${esc(n)}</text></g></g>`; }
 return `<g class="gn${on ? '' : ' dim'}${n === sel ? ' sel' : ''}" data-act="gnode" data-arg="${esc(n)}" transform="translate(${p.x},${p.y})">
         <circle r="${r + 5}" class="halo" stroke="${fg}"/><circle r="${r}" fill="${bg}"/>
         ${emoFO(face, 0, 0, p.ring === 0 ? 30 : 24) || `<text y="${p.ring === 0 ? 11 : 9}" text-anchor="middle" font-size="${p.ring === 0 ? 30 : 24}">${esc(face)}</text>`}
