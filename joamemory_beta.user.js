@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.48
+// @version      6.2.49
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -8151,6 +8151,8 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:#22b35e}
 :host([data-pal=ocean]) .screen[data-mode="home"] header{-webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 9px) no-repeat,radial-gradient(26px 10px at 50% 100%,#0000 97%,#000) 0 100%/44px 10px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 9px) no-repeat,radial-gradient(26px 10px at 50% 100%,#0000 97%,#000) 0 100%/44px 10px repeat-x}
 :host([data-pal=sakura]) .screen[data-mode="home"] header{-webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 13px) no-repeat,radial-gradient(70px 14px at 50% 100%,#0000 97%,#000) 0 100%/130px 14px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 13px) no-repeat,radial-gradient(70px 14px at 50% 100%,#0000 97%,#000) 0 100%/130px 14px repeat-x}
 :host([data-pal]) .screen[data-mode="home"] header:has(.palpop){-webkit-mask:none;mask:none}
+.screen[data-mode="home"] main>header{margin-right:-17px!important}
+nav.top{box-shadow:0 -6px 18px rgba(20,20,40,.06),0 120px 0 100px var(--j-nav,#fff)}
 .cst.cx .dust{opacity:.6}
 .cst-dawn .bf{fill:url(#jbF);stroke:url(#jbS);stroke-width:1.5}
 .cst-dawn .hl{fill:#fff;opacity:.95}
