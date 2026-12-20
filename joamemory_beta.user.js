@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.17
+// @version      6.2.18
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -8201,7 +8201,8 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 :host([data-pal=ocean]) .screen[data-mode="home"] header{border-radius:0!important}
 :host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;height:10px;opacity:1;animation:none!important;pointer-events:none;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
 :host([data-pal=ocean]) .screen :is(.pg:not(.md-wrap)>.pg-card,.md-wrap,.nf,.ncomp,.hc:not(.tl-evs),.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:12px}
-:host([data-pal=sakura]) .screen[data-mode="home"] header{margin:8px 0 0!important;border-radius:22px!important;box-shadow:0 6px 20px rgba(236,154,124,.18)!important}
+:host([data-pal=sakura]) .screen[data-mode="home"] header{border-radius:0!important}
+:host([data-pal=sakura]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;height:14px;opacity:1;animation:none!important;pointer-events:none;background:radial-gradient(70px 14px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/130px 14px repeat-x}
 :host([data-pal=sakura]) .screen :is(.pg:not(.md-wrap)>.pg-card,.md-wrap,.nf,.ncomp,.hc:not(.tl-evs),.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:18px}
 :host([data-pal=lavender]) .screen[data-mode="home"] header{border-radius:0!important}
 :host([data-pal=lavender]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;height:12px;opacity:1;animation:none!important;pointer-events:none;background:radial-gradient(12px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/24px 12px repeat-x}
