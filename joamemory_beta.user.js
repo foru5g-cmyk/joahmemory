@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.14
+// @version      6.2.15
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4085,11 +4085,11 @@ const bubble = (x, y, r) => `<circle class="bf" cx="${x}" cy="${y}" r="${r}"/><e
 const dot = (x, y, r, c) => `<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
 const faces = (list, shape, k) => list.map(([x, y, r], i) => shape(x, y, r) + emo(i, x, y, f(r * k), false)).join('');
 const scatter = (seed, F, set) => { let q = seed; const r = () => (q = (q * 1103515245 + 12345) % 2147483648) / 2147483648, out = [], Z = [[0, 0, 92, 22], [0, 8, 206, 92], [0, 116, 142, 182], [244, 98, 360, 190]];
-for (let n = 0; n < 500 && out.length < 11; n++) { const x = 8 + r() * 344, y = 6 + r() * 176, z = 9 + r() * 9; if (Z.some(([a, b, c, d]) => x > a - 6 && x < c + 6 && y > b - 6 && y < d + 6) || F.some(([fx, fy, fr]) => Math.hypot(x - fx, y - fy) < fr + z) || out.some(o => Math.hypot(x - o[0], y - o[1]) < (z + o[2]) * 2.2)) continue; out.push([f(x, 1), f(y, 1), f(z, 1), f(r() * 40 - 20, 0), f(.35 + r() * .65)]); }
+for (let n = 0; n < 500 && out.length < 11; n++) { const x = 8 + r() * 344, y = 6 + r() * 150, z = 9 + r() * 9; if (Z.some(([a, b, c, d]) => x > a - 6 && x < c + 6 && y > b - 6 && y < d + 6) || F.some(([fx, fy, fr]) => Math.hypot(x - fx, y - fy) < fr + z) || out.some(o => Math.hypot(x - o[0], y - o[1]) < (z + o[2]) * 2.2)) continue; out.push([f(x, 1), f(y, 1), f(z, 1), f(r() * 40 - 20, 0), f(.35 + r() * .65)]); }
 return out.map(([x, y, z, t, o], i) => `<text class="sp s${i % 3}" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" transform="rotate(${t} ${x} ${y})" style="font-size:${z}px;opacity:${o}">${set[i % set.length]}</text>`).join(''); };
 const clover = (x, y, r) => { const L = r * .5, leaf = heart(x, f(y - L * .95), L); return `<g class="cv">${[45, 135, 225, 315].map(t => `<g transform="rotate(${t} ${x} ${y})">${leaf}</g>`).join('')}</g>`; };
 const bloom = (x, y, r) => [0, 1, 2, 3, 4].map(k => { const t = (k * 72 - 90) * Math.PI / 180; return `<circle class="pe" cx="${f(x + Math.cos(t) * r * .6)}" cy="${f(y + Math.sin(t) * r * .6)}" r="${f(r * .48)}"/>`; }).join('') + `<circle class="pc" cx="${x}" cy="${y}" r="${f(r * .5)}"/>`;
-const SPR = { dawn: [7, '🫧 🩵 🤍 💙 ✨ 🫧 💎'.split(' '), [[322, 38, 20], [200, 158, 14], [262, 90, 13], [232, 22, 11]], bubble, .62], ocean: [11, '🍀 🌼 🤍 🌱 💛 🫧 🍃'.split(' '), [[300, 30, 18], [220, 150, 14], [338, 82, 13], [244, 58, 12]], clover, .66], sakura: [23, '🍑 🧡 💗 🤍 🍊 🩷 💕'.split(' '), [[256, 34, 19], [336, 60, 14], [210, 120, 12], [296, 86, 13]], (x, y, r) => heart(x, f(y + r * .15), r * 1.05), .6], lavender: [31, '🪻 💜 🌸 🤍 🔮 💐 ✨'.split(' '), [[340, 34, 18], [236, 46, 14], [214, 150, 13], [292, 84, 12]], (x, y, r) => bloom(x, y, r * 1.15), .62] }[uiPal];
+const SPR = { dawn: [7, '🫧 🩵 🤍 💙 ✨ 🫧 💎'.split(' '), [[322, 38, 20], [222, 122, 13], [262, 90, 13], [232, 22, 11]], bubble, .62], ocean: [11, '🍀 🌼 🤍 🌱 💛 🫧 🍃'.split(' '), [[300, 30, 18], [218, 124, 13], [338, 82, 13], [244, 58, 12]], clover, .66], sakura: [23, '🍑 🧡 💗 🤍 🍊 🩷 💕'.split(' '), [[256, 34, 19], [336, 60, 14], [210, 120, 12], [296, 86, 13]], (x, y, r) => heart(x, f(y + r * .15), r * 1.05), .6], lavender: [31, '🪻 💜 🌸 🤍 🔮 💐 ✨'.split(' '), [[340, 34, 18], [236, 46, 14], [220, 126, 12], [292, 84, 12]], (x, y, r) => bloom(x, y, r * 1.15), .62] }[uiPal];
 if (SPR) return svg(uiPal, (uiPal === 'dawn' ? '<defs><radialGradient id="jbF" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".65" stop-color="#eef3ff" stop-opacity=".35"/><stop offset="1" stop-color="#cfdcff" stop-opacity=".6"/></radialGradient><linearGradient id="jbS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".5" stop-color="#f4a9e0"/><stop offset="1" stop-color="#ffd978"/></linearGradient></defs>' : '') + scatter(SPR[0], SPR[2], SPR[1]) + faces(SPR[2], SPR[3], SPR[4]));
 const P = [[240, 70], [294, 22], [338, 54], [272, 92]];
 return svg('base', scatter(41, P.map(([x, y]) => [x, y, 12]), ['✦', '⋆', '✧', '·', '✦', '⋆', '✧']) + `<path class="cl" d="M${P.map(p => p.join(' ')).join('L')}Z"/>${P.map(([x, y], i) => emo(i, x, y) || `<circle${i ? '' : ' class="y"'} cx="${x}" cy="${y}" r="${i ? 2.2 : 3}"/>`).join('')}`); };
@@ -5665,6 +5665,10 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .im-b.me{align-self:flex-end;background:#0A84FF;color:#fff;border-bottom-right-radius:5px}
 .im-b.them{align-self:flex-start;background:#E9E9EB;color:#000;border-bottom-left-radius:5px}
 .im-input{margin:6px 12px 16px;border-radius:18px;font-size:13px;color:#c7c7cc}
+.mkt-hero{position:relative;margin:0 0 12px;padding:40px 16px 16px;border-radius:16px;background:var(--paper);overflow:hidden;display:flex;flex-direction:column;gap:3px}
+.mkt-hero .awn{position:absolute;left:0;right:0;top:0;height:28px;background:repeating-linear-gradient(90deg,var(--j-acc,#6f7fd0) 0 24px,var(--j-acc-soft,#eef1fc) 24px 48px);-webkit-mask:linear-gradient(#000 0 0) top/100% 18px no-repeat,radial-gradient(12px at 50% 0,#000 97%,#0000) 0 18px/24px 10px repeat-x;mask:linear-gradient(#000 0 0) top/100% 18px no-repeat,radial-gradient(12px at 50% 0,#000 97%,#0000) 0 18px/24px 10px repeat-x}
+.mkt-hero b{font-size:18px;font-weight:800;color:var(--ink)}
+.mkt-hero small{font-size:13px;color:var(--graphite)}
 .mkl{background:var(--paper);border-radius:16px;overflow:hidden}
 .mkl-r{display:flex;align-items:center;gap:12px;padding:14px 16px}
 .mkl-r+.mkl-r{border-top:1px solid var(--rule)}
@@ -8199,13 +8203,15 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 :host([data-pal=dawn]) .screen[data-mode="home"] header{margin:8px 0 0!important;border-radius:30px!important;box-shadow:0 10px 30px rgba(111,127,208,.16)!important}
 :host([data-pal=dawn]) .screen :is(.pg-card,.nf,.ncomp,.hc,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:24px;box-shadow:0 4px 18px rgba(111,127,208,.09)}
 :host([data-pal=dawn]) nav.top{left:12px;right:12px;bottom:12px;height:62px;padding:6px 2px;border:0;border-radius:31px;box-shadow:0 8px 26px rgba(60,70,130,.16)}
-:host([data-pal=ocean]) .screen[data-mode="home"] header{border-radius:0!important;border-bottom:10px solid transparent;background-origin:border-box;-webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(26px 10px at 50% 0,#000 97%,#0000) bottom/44px 10px repeat-x;mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(26px 10px at 50% 0,#000 97%,#0000) bottom/44px 10px repeat-x}
+:host([data-pal=ocean]) .screen[data-mode="home"] header{border-radius:0!important}
+:host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;height:10px;opacity:1;animation:none!important;pointer-events:none;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
 :host([data-pal=ocean]) .screen :is(.pg-card,.nf,.ncomp,.hc,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:12px;box-shadow:inset 0 3px 0 #bfe8cd}
 :host([data-pal=ocean]) nav.top{border-top:2px solid #bfe8cd}
 :host([data-pal=sakura]) .screen[data-mode="home"] header{margin:8px 0 0!important;border-radius:22px!important;box-shadow:0 6px 20px rgba(236,154,124,.18)!important}
 :host([data-pal=sakura]) .screen :is(.pg-card,.nf,.ncomp,.hc,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:18px;border:1px solid #f6dfd4}
 :host([data-pal=sakura]) nav.top{border-top:0;border-radius:24px 24px 0 0;box-shadow:0 -4px 18px rgba(236,154,124,.14)}
-:host([data-pal=lavender]) .screen[data-mode="home"] header{border-radius:0!important;border-bottom:12px solid transparent;background-origin:border-box;-webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 12px) no-repeat,radial-gradient(12px at 50% 0,#000 97%,#0000) bottom/24px 12px repeat-x;mask:linear-gradient(#000 0 0) top/100% calc(100% - 12px) no-repeat,radial-gradient(12px at 50% 0,#000 97%,#0000) bottom/24px 12px repeat-x}
+:host([data-pal=lavender]) .screen[data-mode="home"] header{border-radius:0!important}
+:host([data-pal=lavender]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;height:12px;opacity:1;animation:none!important;pointer-events:none;background:radial-gradient(12px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/24px 12px repeat-x}
 :host([data-pal=lavender]) .screen :is(.pg-card,.nf,.ncomp,.hc,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:26px}
 :host([data-pal=lavender]) nav.top{border-top:0;border-radius:26px 26px 0 0;box-shadow:0 -4px 18px rgba(154,139,211,.14)}
 .cst.cx .dust{opacity:.6}
@@ -9327,7 +9333,7 @@ if (!modList) { modListGet().then(() => { if (isOpen()) render(); }); return '<d
 const rows = modList.filter(m => m && /^\w+$/.test(m.id)).map(m => { const on = !!MODS[m.id], busy = modBusy === m.id, err = modErr[m.id], up = on && m.v && m.v !== MODS[m.id].v;
 return '<div class="mkl-r"><span class="mkl-ic">' + esc(m.ic || '🧩') + '</span><span class="mkl-t"><b>' + esc(m.name || m.id) + '</b><small>' + esc(m.desc || '') + ' · 약 ' + (Number(m.kb) || 0) + 'KB</small>' + (err ? '<small class="mkl-e">⚠ ' + esc(err) + '</small>' : '') + (on ? '<button class="mkl-x" data-act="moddrop" data-arg="' + m.id + '">지우기</button>' : '') + '</span><span class="mkl-b">'
 + (on ? (up ? '<button class="mkl-p" data-act="modget" data-arg="' + m.id + '">새 판</button>' : '') + '<button class="mkl-p" data-act="modesub" data-arg="' + m.id + '">열기</button>' : '<button class="mkl-p" data-act="modget" data-arg="' + m.id + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '받는 중' : '받기') + '</button>') + '</span></div>'; }).join('');
-return '<div class="pg">' + (rows ? '<div class="mkl">' + rows + '</div>' : '<div class="pg-card"><small>' + (modErr.list ? '목록을 못 받았어요 · ' + esc(modErr.list) : '아직 모드가 없어요') + '</small></div>') + '<p class="muted" style="font-size:12px;margin:8px 4px">받은 모드는 이 기기에만 켜져요 · 지울 때 기록까지 지울지 골라요 · 기록은 백업·드라이브에 같이 들어가요</p></div>'; }
+return '<div class="pg"><div class="mkt-hero"><i class="awn" aria-hidden="true"></i><b>🛍️ 모드 마켓</b><small>받고 싶은 모드만 골라 받아요' + (modList.length ? ' · ' + modList.length + '개' : '') + '</small></div>' + (rows ? '<div class="mkl">' + rows + '</div>' : '<div class="pg-card"><small>' + (modErr.list ? '목록을 못 받았어요 · ' + esc(modErr.list) : '아직 모드가 없어요') + '</small></div>') + '<p class="muted" style="font-size:12px;margin:8px 4px">받은 모드는 이 기기에만 켜져요 · 지울 때 기록까지 지울지 골라요 · 기록은 백업·드라이브에 같이 들어가요</p></div>'; }
 setTimeout(async () => { const ids = await modIds(); if (!ids.length) return; for (const id of ids) { const c = String(await getValue('xcode:' + id, '') || ''); try { if (!c) throw new Error('받은 코드가 없어요'); await modStart(id, c); } catch (e) { modErr[id] = e.message; logErr('모드', id + ' 켜기 실패 · ' + e.message); } }
 try { if (isOpen()) render(); } catch (_) {} const L = await modListGet(); for (const m of L) if (MODS[m.id] && m.v && m.v !== MODS[m.id].v) await modGet(m.id, true); }, 0);
 async function backupData(light = false) {
