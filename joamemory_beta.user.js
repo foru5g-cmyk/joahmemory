@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.4
+// @version      6.2.5
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -351,6 +351,7 @@ for (const it of offs) { const k = FIXED + '|' + itemKey(it.head); if (!NO_INJ.h
 let NO_INJ = new Set();
 let FX_MDL = {}, FX_MDL_CID = '';
 const crkMdl = () => (document.querySelector('button[aria-haspopup="dialog"] img[src*="model-icon/"]')?.src.split('model-icon/')[1] || '').replace(/\.\w+$/, '').replace(/^(hyperchat|superchat|fablechat).*/, '$1');
+const opusRoom = () => { if (crkMdl() === 'hyperchat') return true; const btn = [...document.querySelectorAll('button[aria-haspopup="dialog"]')].find(b => b.querySelector('img[src*="model-icon/"]')); return /opus/i.test((btn && MDL_MAP[[...btn.childNodes].filter(n => !n.classList?.contains('jm-msc')).map(n => n.textContent).join('').trim()]) || ''); };
 addEventListener('click', e => { if (FX_MDL_CID && e.target.closest?.('[role="dialog"]')?.querySelector('img[src*="model-icon/"]')) { setTimeout(fxMdlSync, 400); setTimeout(fxMdlSync, 1500); } }, true);
 let mdlScOn = true, MDL_SC = { at: 0, d: {} }, MDL_MAP = {}, mdlScBusy = false, mdlScTry = 0, mdlScOk = null;
 const mdlScGet = path => fetch('https://rs.igx.kr/api/v2/' + path, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).catch(() => null);
@@ -2080,7 +2081,7 @@ loveOut = [broke ? `※ 현실 연애(규칙): ${josa(who, '과', '와')} 헤어
 `※ 현실 연애 지금: ${who} · ${loveDays(day)}${!broke && loveLive(mem, who) ? ' · 함께 사는 중(같이 사는 연인의 현실대로)' : ''}${loveAnniv(day)}${open.length ? ' · 안 풀림: ' + open.join(' / ') : ''}${!broke && pile.length >= 3 ? ` · 요즘 다툼·서운함 잦음(최근 30일 ${pile.length}번: ${pile.slice(-3).map(x => x.t.slice(0, 18)).join(' / ')}) — 쌓인 감정은 이 사람 성격대로 · 계속 이어지면 헤어지자는 말도 나올 수 있음` : ''}${broke && love.exNew ? ` · ${who}의 새 사람: ${love.exNew}(유저가 아는지는 서사대로)` : ''}`];
 if (!broke) { const mk = day != null ? 'd' + day : 't' + Math.floor(turn / 10); let h = 2166136261; for (const ch of chatId + '|mood|' + mk) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h ^= h >>> 12;
 const M = [['좋음', 1], ['평소', 2], ['장난기', 1.5], ['고집', 1], ['피곤', 1], ['예민', 1 + tn * 0.5], ['서운', 0.8 + tn * 0.5], ['퉁명', 0.8 + tn * 0.5]], tot = M.reduce((a, x) => a + x[1], 0); let roll = (h >>> 0) / 4294967296 * tot, mood = M[0][0]; for (const [m, w] of M) { if ((roll -= w) < 0) { mood = m; break; } }
-if (slump) loveOut.push(`※ ${who} 권태기(${slump.name} · ${slump.n}일째): 유저 캐릭터를 향한 설렘과 열기가 식어 익숙해지고 날이 섬(순애·다정한 성격이어도 예외 없음 · 애정까지 식었는지는 이 인물 성격과 서사대로) · ${slump.how} — 티 나는 방식은 이 인물 성격대로 · 제작자 설정·말투·세계관은 그대로 지킴(다툼·막말도 이 인물이 할 법한 선에서) · 천천히, 장면 흐름에 맞을 때만`); else if (!broke && day != null && love.slumpEnd != null && day >= love.slumpEnd && day - love.slumpEnd < 7) loveOut.push(`※ ${who} 권태기 끝 · 마음이 돌아오는 중(${day - love.slumpEnd + 1}일째 · 7일쯤) · 권태기 때 생긴 차가움은 지난 일이라 이어 가지 않음 · 기준은 권태기 전 평소 이 인물${love.slumpFrom != null ? "(날짜로그 " + P_STR(love.slumpFrom) + " 이전 기록)" : ""} · 언제 어떻게 풀리는지는 이 인물 성격과 서사대로 천천히`); else if (mood !== '평소') loveOut.push(`※ ${who} ${day != null ? '오늘' : '요즘'} 기분: ${mood} — 이유·드러내는 방식은 이 인물 생활·성격대로`); }
+if (slump) loveOut.push(`※ ${who} 권태기(${slump.name} · ${slump.n}일째): 유저 캐릭터를 향한 설렘과 열기가 식어 익숙해지고 날이 섬(순애·다정한 성격이어도 예외 없음 · 애정까지 식었는지는 이 인물 성격과 서사대로) · ${slump.how} — 티 나는 방식은 이 인물 성격대로 · 제작자 설정·말투·세계관은 그대로 지킴(다툼·막말도 이 인물이 할 법한 선에서) · 천천히, 장면 흐름에 맞을 때만${opusRoom() ? ' · 유저 편들기 끔(일부러 차갑게도 ×) · 서운함→사과 한 번에 안 풀림 · 믿음은 말보다 행동으로 · 불리하면 피하거나 남 탓도 함 · 깎인 믿음은 저절로 회복 ×' : ''}`); else if (!broke && day != null && love.slumpEnd != null && day >= love.slumpEnd && day - love.slumpEnd < 7) loveOut.push(`※ ${who} 권태기 끝 · 마음이 돌아오는 중(${day - love.slumpEnd + 1}일째 · 7일쯤) · 권태기 때 생긴 차가움은 지난 일이라 이어 가지 않음 · 기준은 권태기 전 평소 이 인물${love.slumpFrom != null ? "(날짜로그 " + P_STR(love.slumpFrom) + " 이전 기록)" : ""} · 언제 어떻게 풀리는지는 이 인물 성격과 서사대로 천천히`); else if (mood !== '평소') loveOut.push(`※ ${who} ${day != null ? '오늘' : '요즘'} 기분: ${mood} — 이유·드러내는 방식은 이 인물 생활·성격대로`); }
 if (love.phase && !broke) { const P = love.phase, n = day != null && P.from != null ? day - P.from + 1 : 0;
 loveOut.push(`※ ${who} 요즘: ${P.what ? P.what : '생활에 며칠 이어지는 일 하나(' + (P.kind ? P.kind + ' · ' : '') + (P.hard ? '힘든 쪽' : '좋은 쪽') + ' · 이 인물 직업·나이·처지에서 AI가 정하고 이어 감 · 설정에 없는 큰 과거·가족사는 새로 만들지 않음)'}${n > 0 ? ' · ' + n + '일째' : ''} — 장면에 저절로 묻어남(연락·약속·기분·데이트에 영향) · 드러낼지는 이 인물이 정함`); }
 if (love.ev) loveOut.push(love.ev.line);
@@ -4074,20 +4075,20 @@ const TP_STAR = { timeline: ['8 26L50 36L92 26L92 74L50 84L8 74', '29 52'], peop
 const starDots = (pts, big) => pts.map((p, i) => { const [x, y] = p.split(' '); return `<circle cx="${x}" cy="${y}" r="${big(i)}"/>`; }).join('');
 const tpStar = k => { const t = TP_STAR[k === 'mode' && nav.modeSub ? (TP_STAR['m_' + nav.modeSub] ? 'm_' + nav.modeSub : 'm_etc') : { story: 'timeline', now: 'people', feel: 'people' }[k] || k]; if (!t) return ''; const [x, y] = t[1].split(' ');
 return `<svg class="tp-mo" viewBox="0 0 100 100" aria-hidden="true"><path d="M${t[0]}Z"/>${starDots(t[0].split('L'), i => i % 3 ? 1.5 : 2.3)}<circle class="y" cx="${x}" cy="${y}" r="2.9"/></svg>`; };
+const emoFO = (e, x, y, sz) => /\u200d/.test(e) ? `<foreignObject x="${x - sz}" y="${y - sz}" width="${sz * 2}" height="${sz * 2}"><div xmlns="http://www.w3.org/1999/xhtml" class="gfe" style="font-size:${sz}px">${esc(e)}</div></foreignObject>` : '';
 const homeStar = () => { let cast = []; try { cast = snapshot?.note ? [...people().keys()].slice(0, 4) : []; } catch (_) {}
 const face = i => cast[i] ? ANIM.get(cast[i]) || PROF.get(cast[i])?.emoji || '' : '', f = (n, d = 2) => +n.toFixed(d);
-const emo = (i, x, y, r = 11, bg = true) => { const e = face(i); return e ? (bg ? `<circle class="bg" cx="${x}" cy="${y}" r="${r}"/>` : '') + `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" style="font-size:${f(r * 1.15, 1)}px">${esc(g1(e))}</text>` : ''; };
+const emo = (i, x, y, r = 11, bg = true) => { const e = face(i); return e ? (bg ? `<circle class="bg" cx="${x}" cy="${y}" r="${r}"/>` : '') + (emoFO(e, x, y, f(r * 1.15, 1)) || `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" style="font-size:${f(r * 1.15, 1)}px">${esc(g1(e))}</text>`) : ''; };
 const svg = (k, body) => `<svg class="cst cx cst-${k}" viewBox="0 0 150 104" aria-hidden="true">${body}</svg>`;
 if (uiPal === 'dawn') return svg('dawn', '<defs><radialGradient id="jbF" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".65" stop-color="#eef3ff" stop-opacity=".35"/><stop offset="1" stop-color="#cfdcff" stop-opacity=".6"/></radialGradient><linearGradient id="jbS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".5" stop-color="#f4a9e0"/><stop offset="1" stop-color="#ffd978"/></linearGradient></defs>'
 + [[40, 56, 22], [102, 34, 17], [124, 80, 13], [72, 88, 11], [12, 20, 6], [140, 10, 5], [64, 14, 4]].map(([x, y, r], i) => `<circle class="bf" cx="${x}" cy="${y}" r="${r}"/><ellipse class="hl" cx="${f(x - r * .42)}" cy="${f(y - r * .42)}" rx="${f(r * .26)}" ry="${f(r * .14)}" transform="rotate(-40 ${f(x - r * .42)} ${f(y - r * .42)})"/>${i < 4 ? emo(i, x, y, r * .62, false) : ''}`).join(''));
 if (uiPal === 'ocean') return svg('ocean', '<path class="wv" d="M-4 76Q15 64 34 76T72 76T110 76T148 76T186 76"/><path class="wv w2" d="M-20 92Q-1 80 18 92T56 92T94 92T132 92T170 92"/>'
 + [[48, 60, 2.6], [53, 50, 1.8], [116, 62, 2.2], [88, 16, 1.6], [12, 30, 1.8]].map(([x, y, r]) => `<circle class="rb" cx="${x}" cy="${y}" r="${r}"/>`).join('')
 + [[26, 44], [66, 28], [104, 44], [136, 22]].map(([x, y], i) => emo(i, x, y) || `<circle class="rb" cx="${x}" cy="${y}" r="${i ? 3 : 4}"/>`).join(''));
-if (uiPal === 'sakura') return svg('sakura', '<path class="br" d="M152 4C120 12 98 26 76 44S38 78 4 96"/><path class="br t" d="M110 20L118 6M78 42L94 52M44 70L38 56"/>'
-+ [[22, 30, 20], [138, 60, -30], [96, 90, 50], [8, 70, 10]].map(([x, y, a]) => `<ellipse class="pt fl" cx="${x}" cy="${y}" rx="3.4" ry="2" transform="rotate(${a} ${x} ${y})"/>`).join('')
-+ [[124, 16, 13], [92, 34, 12], [58, 58, 12], [26, 82, 11]].map(([x, y, R], i) => [0, 1, 2, 3, 4].map(k => { const a = (k * 72 - 90) * Math.PI / 180; return `<circle class="pt" cx="${f(x + Math.cos(a) * R * .62)}" cy="${f(y + Math.sin(a) * R * .62)}" r="${f(R * .5)}"/>`; }).join('') + (emo(i, x, y, R * .55, true) || `<circle class="y" cx="${x}" cy="${y}" r="${f(R * .22)}"/>`)).join(''));
-if (uiPal === 'lavender') return svg('lavender', [[34, 40], [66, 20], [98, 28], [130, 44]].map(([x, y], i) => { const bx = x - 10, by = 100, dx = x - bx, dy = y - by, L = Math.hypot(dx, dy), px = -dy / L, py = dx / L, deg = f(Math.atan2(dy, dx) * 180 / Math.PI + 90, 1);
-return `<path class="st" d="M${bx} ${by}Q${bx + 2} ${f((by + y) / 2)} ${x} ${y}"/>` + [.34, .46, .58, .7, .8].map((t, j) => { const o = (j % 2 ? 3 : -3), cx = f(bx + dx * t + px * o), cy = f(by + dy * t + py * o); return `<ellipse class="bd${j % 2 ? ' d' : ''}" cx="${cx}" cy="${cy}" rx="2.6" ry="4" transform="rotate(${deg} ${cx} ${cy})"/>`; }).join('') + (emo(i, x, y) || `<ellipse class="bd" cx="${x}" cy="${y}" rx="2.6" ry="4" transform="rotate(${deg} ${x} ${y})"/>`); }).join(''));
+const heart = (x, y, R) => `<path class="ht" d="M${x} ${f(y + R * .9)}C${f(x - R * 1.6)} ${f(y - R * .1)} ${f(x - R * .7)} ${f(y - R * 1.2)} ${x} ${f(y - R * .45)}C${f(x + R * .7)} ${f(y - R * 1.2)} ${f(x + R * 1.6)} ${f(y - R * .1)} ${x} ${f(y + R * .9)}Z"/>`;
+if (uiPal === 'sakura') return svg('sakura', [[16, 24, 5], [140, 12, 4], [66, 18, 4], [146, 56, 3.5]].map(([x, y, R]) => heart(x, y, R)).join('') + [[42, 58, 20], [104, 36, 16], [126, 84, 12], [74, 92, 10]].map(([x, y, R], i) => heart(x, y, R) + emo(i, x, f(y - R * .05), R * .6, false)).join(''));
+const cloud = (x, y, s) => `<g class="cl"><circle cx="${f(x - s * .5)}" cy="${f(y + s * .12)}" r="${f(s * .42)}"/><circle cx="${x}" cy="${f(y - s * .12)}" r="${f(s * .58)}"/><circle cx="${f(x + s * .52)}" cy="${f(y + s * .12)}" r="${f(s * .4)}"/><rect x="${f(x - s * .9)}" y="${f(y + s * .08)}" width="${f(s * 1.8)}" height="${f(s * .46)}" rx="${f(s * .23)}"/></g>`;
+if (uiPal === 'lavender') return svg('lavender', '<circle class="mn" cx="20" cy="20" r="8"/><circle class="mc" cx="24" cy="17" r="7"/>' + [[60, 14], [142, 14], [10, 60], [96, 70]].map(([x, y]) => `<circle class="sd" cx="${x}" cy="${y}" r="1.6"/>`).join('') + [[44, 62, 30], [106, 36, 26], [128, 86, 18], [74, 92, 16]].map(([x, y, s], i) => cloud(x, y, s) + emo(i, x, f(y + s * .06), s * .36, false)).join(''));
 const P = [[30, 70], [84, 22], [128, 54], [62, 90]];
 return `<svg class="cst" viewBox="0 0 150 104" aria-hidden="true"><path d="M${P.map(p => p.join(' ')).join('L')}Z"/>${P.map(([x, y], i) => emo(i, x, y) || `<circle${i ? '' : ' class="y"'} cx="${x}" cy="${y}" r="${i ? 2.2 : 3}"/>`).join('')}</svg>`; };
 const KO_N = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
@@ -5949,10 +5950,6 @@ mark.tq{color:inherit;border-radius:4px;padding:0 2px;-webkit-box-decoration-bre
 .tl-pin::before{content:"";position:absolute;inset:0;background:#b0b8c1;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z'/%3E%3C/svg%3E") center/contain no-repeat}
 .tl-pin.on::before{background:#191f28}
 .tl-pin::after{content:"";position:absolute;inset:-16px}
-.tl-pers{display:flex;align-items:center;gap:8px;width:100%;margin:2px 0 12px;padding:13px 16px;border:0;border-radius:var(--j-r-card,16px);background:var(--j-card,var(--paper));font:inherit;text-align:left;cursor:pointer}
-.tl-pers b{font-size:15px;font-weight:600;color:var(--j-ink)}
-.tl-pers span{margin-left:auto;font-size:13px;color:var(--j-sub)}
-.tl-pers::after{content:"›";color:#b0b8c1;font-size:18px;line-height:1}
 .tl-title{display:block;color:var(--ink);word-break:keep-all}
 .tline p{margin:1px 0;font-size:14px;line-height:1.65;color:var(--ink2)}
 .tl-up .thr{padding:8px 0}
@@ -8184,14 +8181,11 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .cst-ocean .wv{fill:none;stroke:var(--hline);stroke-width:1.5;stroke-linecap:round;opacity:.85}
 .cst-ocean .w2{opacity:.45}
 .cst-ocean .rb{fill:none;stroke:var(--hline);stroke-width:1;opacity:.9}
-.cst-sakura .br{fill:none;stroke:#fff;stroke-opacity:.5;stroke-width:1.8;stroke-linecap:round}
-.cst-sakura .br.t{stroke-width:1.1}
-.cst-sakura .pt{fill:#ffd9e6}
-.cst-sakura .fl{fill:#ffc4d8;opacity:.85}
-.cst-sakura .bg{fill:#fff4f8;stroke:none;opacity:1}
-.cst-lavender .st{fill:none;stroke:#e2dbff;stroke-opacity:.7;stroke-width:1.2;stroke-linecap:round}
-.cst-lavender .bd{fill:#d6c8ff}
-.cst-lavender .bd.d{fill:#b09cf2}
+.cst-sakura .ht{fill:#ffd9e6;stroke:#fff;stroke-opacity:.7;stroke-width:1}
+.cst-lavender .cl{fill:#fff;opacity:.92}
+.cst-lavender .mn{fill:var(--star)}
+.cst-lavender .mc{fill:var(--hbase)}
+.cst-lavender .sd{fill:#fff;opacity:.8}
 .cst.cx{top:38px;width:150px;height:104px}
 .setbox .srow.go{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .setbox .srow.go>i{flex:none;font-style:normal;font-size:18px;color:var(--graphite)}
@@ -12770,7 +12764,7 @@ get all() { return al ??= (b.title || '') + ' ' + b.lines.filter(l => notProofLi
 });
 const evs = evsAll.filter(e => !who || has(e.all));
 const chips = `<div class="tl-who"><button data-act="tlwho" data-arg="" aria-pressed="${!who}">${TL_STAR}<small>전체</small></button>${names.map(n =>
-`<button data-act="tlwho" data-arg="${esc(n)}" aria-pressed="${n === who}">${avatar(n)}<small>${esc(n)}</small></button>`).join('')}</div>${who ? `<button class="tl-pers" data-act="person" data-arg="${esc(who)}"><b>${esc(who)} 인물 정보</b><span>프로필·관계</span></button>` : ''}`;
+`<button data-act="tlwho" data-arg="${esc(n)}" aria-pressed="${n === who}">${avatar(n)}<small>${esc(n)}</small></button>`).join('')}</div>`;
 const th = rnd || (tlCal && evs.length) ? [] : threads().filter(t => !who || has(t.title) || has(t.text)), openTh = th.filter(t => !t.closed), doneTh = th.filter(t => t.closed);
 const nowTurn = (snapshot?.note?.turns || 0) + freshTurns(); let allNm = null;
 const thRow = t => { let thWho = ''; const m = String(t.title).match(/^(.{1,6}?)\s*[·:：]\s*(.+)$/);
@@ -13232,16 +13226,15 @@ const on = !sel || [pa, pb, ...ks].includes(sel), down = kp.every(p => p.y > m.y
 const d = down ? (() => { const bar = Math.min(...kp.map(p => p.y)) - 75; return `M${m.x},${m.y} V${bar}` + (kp.length > 1 ? ` M${Math.min(...kp.map(p => p.x))},${bar} H${Math.max(...kp.map(p => p.x))}` : ` H${kp[0].x}`) + kp.map(p => ` M${p.x},${bar} V${p.y - 28}`).join(''); })()
 : (() => { const j = { x: m.x + (ax - m.x) * 0.5, y: m.y + (ay - m.y) * 0.5 }; return `M${m.x},${m.y} L${j.x},${j.y}` + kp.map(p => ` M${j.x},${j.y} L${p.x},${p.y}`).join(''); })();
 return `<g class="ge gt${on ? '' : ' dim'}"><path d="${d}"/></g>`; }).join('');
-const fo = (e, x, y, sz) => /\u200d/.test(e) ? `<foreignObject x="${x - sz}" y="${y - sz}" width="${sz * 2}" height="${sz * 2}"><div xmlns="http://www.w3.org/1999/xhtml" class="gfe" style="font-size:${sz}px">${esc(e)}</div></foreignObject>` : '';
 const nodes = g.names.filter(n => g.pos.has(n)).map(n => {
 const p = g.pos.get(n), [bg, fg] = avColor(n), r = p.ring === 0 ? 32 : 26;
 const on = !sel || n === sel || g.rel.some(x => (x.from === sel && x.to === n) || (x.to === sel && x.from === n));
 const face = PROF.get(n)?.emoji || ANIM.get(n) || animalOf(n), w = [...n].length * 13 + 18;
 if (p.ring === 4) { const cw = chipW(n); return `<g class="gn gl${on ? '' : ' dim'}${n === sel ? ' sel' : ''}" data-act="gnode" data-arg="${esc(n)}" transform="translate(${p.x},${p.y})">
-        <g class="lb" style="transform-origin:0 0"><rect class="halo" x="${-cw / 2}" y="-15" width="${cw}" height="30" rx="15" stroke="${fg}"/>${fo(face, -cw / 2 + 17, 0, 15) || `<text x="${-cw / 2 + 17}" y="5.5" text-anchor="middle" font-size="15">${esc(face)}</text>`}<text x="${-cw / 2 + 32}" y="4.5" class="nm" fill="${fg}">${esc(n)}</text></g></g>`; }
+        <g class="lb" style="transform-origin:0 0"><rect class="halo" x="${-cw / 2}" y="-15" width="${cw}" height="30" rx="15" stroke="${fg}"/>${emoFO(face, -cw / 2 + 17, 0, 15) || `<text x="${-cw / 2 + 17}" y="5.5" text-anchor="middle" font-size="15">${esc(face)}</text>`}<text x="${-cw / 2 + 32}" y="4.5" class="nm" fill="${fg}">${esc(n)}</text></g></g>`; }
 return `<g class="gn${on ? '' : ' dim'}${n === sel ? ' sel' : ''}" data-act="gnode" data-arg="${esc(n)}" transform="translate(${p.x},${p.y})">
         <circle r="${r + 5}" class="halo" stroke="${fg}"/><circle r="${r}" fill="${bg}"/>
-        ${fo(face, 0, 0, p.ring === 0 ? 30 : 24) || `<text y="${p.ring === 0 ? 11 : 9}" text-anchor="middle" font-size="${p.ring === 0 ? 30 : 24}">${esc(face)}</text>`}
+        ${emoFO(face, 0, 0, p.ring === 0 ? 30 : 24) || `<text y="${p.ring === 0 ? 11 : 9}" text-anchor="middle" font-size="${p.ring === 0 ? 30 : 24}">${esc(face)}</text>`}
         <g class="lb" style="transform-origin:0 ${r + 9}px"><rect x="${-w / 2}" y="${r + 9}" width="${w}" height="22" rx="11" fill="#fff" stroke="#e5e5ea"/>
         <text y="${r + 24.5}" text-anchor="middle" class="nm" fill="${fg}">${esc(n)}</text></g>${(bd => bd ? `<circle class="gb" cx="${r * 0.72}" cy="${-r * 0.72}" r="11"/><text x="${r * 0.72}" y="${-r * 0.72 + 4.5}" text-anchor="middle" font-size="12">${bd}</text>` : '')(kidBadge(n))}</g>`;
 }).join('');
