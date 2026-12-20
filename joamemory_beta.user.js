@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.56
+// @version      6.2.57
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2914,7 +2914,7 @@ const EXTRA_RULE = `\n\n[덧붙임 규칙]
 - 고민·향후 계획은 【이름】 블록 안에 '고민: …', '향후 계획: …'으로 한 줄씩, 번호 없이 씀. 프로필 줄에 섞지 않음.
 - 현재상태에는 다음 장면까지 이어질 상태만 씀. 곧 바뀔 순간 상태(앉은 자리·자세·손에 든 컵·잠깐의 표정)는 쓰지 않음.
 - 한 번 허락·동의한 것을 늘 허락한 것으로 넓히지 않음. 약속·합의는 실제로 정한 범위·조건까지만 씀.
-- 폭력·성적 장면: 불필요한 신체 동작의 세부 순서·감각·잔혹한 묘사는 생략함.
+- 성적 장면: 사건으로만 남김 — 누구와·언제·어디서·합의 여부·감정과 관계의 변화·결과만 담담한 말로 씀(예: 처음으로 관계를 가짐, 밤을 함께 보냄). 신체 부위·행위 이름·노골적인 낱말·감각 묘사는 쓰지 않음. 폭력 장면: 세부 순서·잔혹한 묘사는 생략함.
 - 근거 줄은 [근거]에 적힌 칸에 더해, 현재상태의 둘만의 것에도 붙임(형식 예시대로). 줄거리·이정표·세계관에는 붙이지 않음.
 - 서사 고리 줄은 '- [열림] 종류 · 누가→누구 · 제목: …' 꼴로, 종류 다음에 그 약속·예정을 꺼낸 사람→받은 사람을 쓴다(둘이 함께 정했으면 '주태정·윤희수', 혼자 품은 목표면 이름 하나). 이미 있는 고리에 이게 없으면 이번에 그 고리를 고칠 때 붙인다.
 - 서사 고리: 이미 열려 있는 고리와 같은 약속·예정·일이 진행되거나 날짜·장소가 정해지면 새 고리를 만들지 않음. 그 고리를 제목 그대로 다시 써서 바뀐 것과 '지금:'·(마지막 언급)만 고치고, 원래 있던 내용(언제·누가 제안했는지·이어진 다른 약속)은 빼지 않음(예: '공연 및 작업실 초대'가 있는데 작업실 날짜가 정해지면 그 고리를 고침 · '작업실 방문' 고리를 새로 만들지 않음). 새 고리를 쓰기 전에 열린 고리를 하나씩 대조함: 같은 사람이 같은 목적으로 하는 일이면(표현·상대·방법만 다름 — 예: 직접 캐묻다가 부하에게 조사를 시킴) 새로 만들지 않고 그 고리의 '지금:'에 새 진행을 이어 씀. 하는 사람이 다르거나 목적이 다르면 같은 사건에 얽혀 있어도 따로 둠. 새 고리를 만들더라도 이번 대화로 상황이 달라진 열린 고리(막혔던 것이 풀림·답을 들음·단서가 나옴)는 '지금:'·(마지막 언급)을 꼭 고쳐 쓰고, 하려던 일이 이뤄졌으면 [닫힘]으로 바꿈.
@@ -7986,6 +7986,7 @@ header .hic:not(.hweb):not(.hpal):not(.hbell)::after{content:"";position:absolut
 header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{display:none}
 header .hic.hweb.on{color:#22b35e!important}
 .errl>.stdc,.screen main>.phero+.empty{margin-top:12px}
+.fx-grp-x{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 4px}
 .screen .tl-who .ph-new{width:6px;height:6px;min-width:0;padding:0;margin-top:-2px;border-radius:50%;background:var(--ac2);color:#fff;font-size:0}
 .gctl{gap:0;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);overflow:hidden}
 .gctl button{border:0;border-radius:0;background:none;color:var(--ink)}
@@ -8147,7 +8148,7 @@ m.scrollTop += lc.getBoundingClientRect().top - m.getBoundingClientRect().top - 
 }
 const isOpen = () => host.classList.contains('open');
 if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
-let idle = null, over = false; const nv = () => ui('nav.top'), wake = () => { nv()?.classList.remove('dock-idle'); clearTimeout(idle); idle = setTimeout(() => { if (!over) nv()?.classList.add('dock-idle'); }, 5000); };
+let idle = null, over = false; const nv = () => ui('nav.top'), wake = () => { nv()?.classList.remove('dock-idle'); clearTimeout(idle); idle = setTimeout(() => { if (!over) nv()?.classList.add('dock-idle'); }, 3000); };
 for (const ev of ['mousemove', 'wheel', 'keydown', 'pointerdown']) root.addEventListener(ev, wake, { passive: true });
 root.addEventListener('mouseover', e => { over = !!e.target.closest?.('nav.top'); if (over) wake(); }, { passive: true });
 ui('main')?.addEventListener('scroll', wake, { passive: true }); wake();
@@ -8757,7 +8758,7 @@ return `<div class="fx-sheet" data-act="fxgrpclose"><div class="fx-sheet-in" dat
       <div class="fx-pickbar"><small class="muted">이 묶음에 넣을 것을 골라요 · 한 설정은 한 묶음에만</small></div>
       <ul class="fx-pick">${items.map((it, i) => it.head ? `<li><label><input type="checkbox" data-act="fxgrpchk" data-arg="${i}"${g.on.has(i) ? ' checked' : ''}><span class="fx-tag" data-c="${it.cat}">${it.cat}</span><b>${esc(fxName(it) || '이름 없음')}</b><small>${fxGrpOf(it) && fxGrpOf(it) !== g.old ? esc(fxGrpOf(it)) + ' 묶음' : fmt(it.text.length) + '자'}</small></label></li>` : '').join('')}</ul>
       <div class="actions one" style="margin-top:12px"><button class="btn pri" data-act="fxgrpsave">저장</button></div>
-      ${g.old ? '<div class="actions one" style="margin-top:8px"><button class="btn" data-act="fxgrplib">이 묶음을 보관함에 넣기</button></div><p style="margin:10px 0 0;text-align:center"><button class="linkbtn" data-act="fxgrpdel">묶음 풀기 (설정은 그대로 남아요)</button></p><p style="margin:6px 0 0;text-align:center"><button class="linkbtn" data-act="fxgrpwipe" style="color:var(--bad)">묶음째 지우기 (안에 든 설정까지)</button></p>' : ''}</div></div>`; }
+      ${g.old ? '<p class="fx-grp-x"><button class="linkbtn" data-act="fxgrplib">보관함에 넣기</button><button class="linkbtn" data-act="fxgrpdel" title="설정은 그대로 남아요">묶음 풀기</button><button class="linkbtn" data-act="fxgrpwipe" title="안에 든 설정까지 지워요 · 보관함은 그대로" style="color:var(--bad)">묶음째 지우기</button></p>' : ''}</div></div>`; }
 async function fxGrpApply(next, msg) { const cid = chatIdFromPath(), items = fixItems(editBody(FIXED)); let moved = false;
 items.forEach((it, i) => { const g = next(it, i); if (g == null || !it.head || g === fxGrpOf(it)) return;
 const off = fxOff(it); NO_INJ.delete(FIXED + '|' + itemKey(it.head)); it.title = (g ? g + FX_SEP : '') + fxName(it); if (off) NO_INJ.add(FIXED + '|' + itemKey('[' + it.cat + '] ' + it.title.replace(/\s+/g, ' ').trim())); moved = true; });
@@ -14920,7 +14921,7 @@ case 'maskdel': return maskSet('maskNames', mask.raw.filter((_, i) => i !== +arg
 case 'maskmode': return maskSet('maskMode', arg);
 case 'maskcolor': return maskSet('maskColor', arg);
 case 'maskemo': return maskSet('maskEmoji', arg);
-case 'uipal': nav.palOpen = !nav.palOpen; render(); return;
+case 'uipal': { nav.palOpen = !nav.palOpen; const hb = ui('.palpop')?.parentElement || ui('[data-act="uipal"]')?.parentElement; if (!hb) return render(); if (nav.palOpen) hb.insertAdjacentHTML('beforeend', palPop()); else hb.querySelectorAll('.palbk,.palpop').forEach(x => x.remove()); return; }
 case 'palpick': { const p = UI_PALS.find(x => x[0] === (arg || '')) || UI_PALS[0]; nav.palOpen = false; uiPal = p[0]; if (uiPal) host.dataset.pal = uiPal; else delete host.dataset.pal; document.documentElement.dataset.jmPal = uiPal || 'base'; try { repaintInline(); } catch (_) {} render(); try { await setValue('uiPal', uiPal); } catch (e) { logErr('색 테마', e.message); } return; }
 case 'close': return openSheet(false);
 case 'notes': nav.view = 'notes'; nav.key = null; if (arg) nav.ngrp = N_GROUPS.find(([, ks]) => ks.includes(arg))?.[0] || nav.ngrp; nav.nopen = nav.nedit = null; render(); out('main').scrollTop = 0; return;
