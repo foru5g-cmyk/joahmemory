@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.43
+// @version      6.2.44
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -1882,8 +1882,7 @@ if (!loveThin(await loveOf(chatId))) return false;
 await setValue('love:' + chatId, x.j); await heartCopy('loveHeart:', ctx.from, chatId); await setValue('lbchk:' + chatId, '1'); logErr('연동', '분기한 방 · ' + ctx.from.slice(0, 8) + '… 방의 ' + (x.turn || ctx.at) + '턴 연애 기록을 복사'); return true;
 } finally { w.delete(chatId); } }
 const loveHeartLoad = async c => { const v = String(await getValue('loveHeart:' + c, '') || await getValue('loveMode', 'off')); if (loveChat === c) loveMode = v === 'on'; };
-let loveLoading = null;
-const loveHere = () => { const c = chatIdFromPath(); if (c && loveChat !== c) { if (!loveLoading) loveLoading = loveLoad(c).catch(() => {}).finally(() => { loveLoading = null; if (isOpen()) render(); }); return false; } return loveMode; };
+const loveHere = () => { const c = chatIdFromPath(); return !c || loveChat === c ? loveMode : false; };
 const heartCopy = async (pre, from, to) => { const v = from && await getValue(pre + from, ''); if (v && !(await getValue(pre + to, ''))) await setValue(pre + to, v); };
 const loveSlump = day => { const S = love?.slump; if (!S || day == null || day > S.to) return null; day = Math.max(day, S.from); const p = (day - S.from) / Math.max(1, S.to - S.from), i = p < 0.25 ? 0 : p < 0.75 ? 1 : 2; return { i, n: day - S.from + 1, left: S.to - day, name: ['낌새', '한창', '지나는 중'][i], how: ['설렘이 빠지고 연락·관심·스킨십이 조금씩 줄어듦 · 본인도 잘 모름', '식은 티를 숨기지 못하고 어딘가 새어 나옴 · 같이 있어도 귀찮고 건성 · 사소한 일로 자주 싸움 · 싸우다 가끔 막말 · 상대에게 상처 되는 말·행동도 함 · 잘해 줘도 안 풀림 · 다른 사람에게 눈이 가거나 흔들릴 수도 있음(뜬금없이 말고 주변에 있던 사람·계기가 있을 때만 · 바람까지 갈지는 이 인물 성격·처지대로)', '끝이 갈림 · 다시 마음이 돌아오는 순간이 생기거나, 끝내 어그러지면 헤어지자는 말이 나옴(쌓인 다툼·성격·서사대로)'][i] }; };
 const slumpOn = (day, x, tn, by) => { love.slumpAt = Date.now(); love.slump = { by, from: day, to: day + 14 + Math.floor(x * 22) + Math.round(tn * 3) }; };
@@ -8225,6 +8224,10 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 
 .jh .go .wd-inj{flex:none;margin-left:8px;background:transparent!important;color:var(--hfg)!important;box-shadow:inset 0 0 0 1.5px var(--j-hbar)!important}
 .jh .go .wd-inj.on{background:var(--j-hbar)!important}
+/* 모드 하트: 「?」·닫힌 도움말 상자가 하트를 덮어 마우스로 안 눌리던 것 */
+.pg-hw>button{position:relative;z-index:3}
+.pg-hw>.pg-hq{transform:translate(9px,-5px)}
+.pg-hq:not([open]) .pg-hb{pointer-events:none}
 .cst.cx{top:40px;left:auto;right:0;bottom:0;width:min(100%,360px);height:min(calc(100% - 40px),187px);z-index:-1;transform:none;overflow:hidden}
 /* 테마별 머리판 아래 끝 모양(민트·복숭아만 · 틀은 기본 그대로) */
 :host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:10px;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
@@ -15527,7 +15530,7 @@ return crDo(async s => { const was = s.note; await crPut(s, { userNote: { conten
 case 'crclear': { if (!crs) return; const k = crs.slot; if (crText(k)) crs.draft[k] = ''; else delete crs.draft[k]; crs.undo = null; crPaint(); ui('.cr-ta')?.focus(); return; }
 case 'crkeep': { if (!crs?.ok || !crPre) return; const i = crPre.findIndex(p => !p.t.trim()); if (i < 0) return toast('번호 세 개가 다 찼어요 · 바꿀 번호를 눌러 저장해 주세요', 'info', 3500); await crPreSet(i, crText(0)); toast(i + 1 + '번에 저장해 뒀어요', 'ok', 2500); return crPaint(); }
 case 'crpsave': { const k = Number(arg); if (!crs?.ok || !crPre) return; await crPreSet(k - 1, crText(k)); delete crs.draft[k]; toast(k + '번에 저장했어요', 'ok', 2500); return crPaint(); }
-case 'loveon': { const cid = chatIdFromPath(); if (loveLoading) await loveLoading; if (cid && loveChat !== cid) await loveLoad(cid); const to = !loveMode; if (cid) await setValue('loveHeart:' + cid, to ? 'on' : 'off'); await setValue('loveMode', to ? 'on' : 'off'); loveMode = to; if (loveMode) { love = love || {}; loveSync(storyDay(noteMemory() || ''), noteMemory() || ''); loveScan(cid); } toast(loveMode ? '이 방 현실 연애를 켰어요 · 다른 방은 그대로예요' : '이 방 현실 연애를 껐어요 · 다른 방은 그대로예요', 'ok', 3000); keepScroll(render); if (cid) { if (sceneOn) reinject(cid); else loveAppSync(cid).then(() => refresh()).then(render).catch(() => {}); } return; }
+case 'loveon': { const cid = chatIdFromPath(); if (cid && loveChat !== cid) await loveLoad(cid); const to = !loveMode; if (cid) await setValue('loveHeart:' + cid, to ? 'on' : 'off'); await setValue('loveMode', to ? 'on' : 'off'); loveMode = to; if (loveMode) { love = love || {}; loveSync(storyDay(noteMemory() || ''), noteMemory() || ''); loveScan(cid); } toast(loveMode ? '이 방 현실 연애를 켰어요 · 다른 방은 그대로예요' : '이 방 현실 연애를 껐어요 · 다른 방은 그대로예요', 'ok', 3000); keepScroll(render); if (cid) { if (sceneOn) reinject(cid); else loveAppSync(cid).then(() => refresh()).then(render).catch(() => {}); } return; }
 case 'lvtab': nav.lvTab = arg; return keepScroll(render);
 case 'lvback': nav.lvTab = 'now';
 case 'lovewho': if (!love) return; if (arg && love.delWho?.includes(arg)) love.delWho = love.delWho.filter(n => n !== arg); loveSnap(act === 'lvback' ? '다시 사귀기' : '상대 바꾸기'); { const auto = loveAutoWho(), day = storyDay(noteMemory() || ''), when = day != null ? P_STR(day) + ' · ' : '';
