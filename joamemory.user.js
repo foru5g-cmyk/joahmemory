@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.319
+// @version      6.0.320
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -7012,10 +7012,7 @@ input[type=checkbox]:not(.switch):not(.fx-sw):disabled,input[type=radio]:disable
 .tl-who button[aria-pressed="true"] .tl-star{box-shadow:0 0 0 1px rgba(255,255,255,.4)}
 .secdesc,.sechead{margin:12px 2px 6px;font-size:var(--fs-s);line-height:1.5;color:var(--graphite);background:none;padding:0}
 .sechead{margin-top:0}
-.pl-set{margin:0 0 12px;padding:0 var(--pad);border-radius:var(--r-card);background:var(--paper);box-shadow:var(--csh)}
-.pl-set>*{margin:0;padding:0;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none}
-.pl-set>:last-child{border-bottom:0}
-.pl-set>.fold>summary,.pl-set>.fold-flat{min-height:52px;padding:0}
+.pl-set>.fold>summary{min-height:52px;padding:0}
 .pl-set .fold-t{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
 .pl-set .fold-t b{font-size:15px;font-weight:600}
 .pl-set .fold-t small{font-size:var(--fs-s);color:var(--graphite)}
@@ -8143,7 +8140,8 @@ const isOpen = () => host.classList.contains('open');
 let dockKeep = () => {}, dockWake = () => {};
 {
 let idle = null, over = false, dozing = false; const nv = () => ui('nav.top'), wake = () => { dozing = false; nv()?.classList.remove('dock-idle'); clearTimeout(idle); idle = setTimeout(() => { idle = null; if (!over) { dozing = true; nv()?.classList.add('dock-idle'); } }, 3000); };
-for (const ev of ['mousemove', 'wheel', 'keydown', 'pointerdown', 'touchstart']) root.addEventListener(ev, wake, { passive: true });
+for (const ev of ['mousemove', 'wheel', 'keydown']) root.addEventListener(ev, wake, { passive: true });
+root.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || e.clientY > innerHeight - 96) wake(); }, { passive: true });
 dockWake = wake; dockKeep = () => { if (dozing) nv()?.classList.add('dock-idle'); else if (isOpen() && !idle) wake(); };
 root.addEventListener('mouseover', e => { over = !!e.target.closest?.('nav.top'); if (over) wake(); }, { passive: true });
 ui('main')?.addEventListener('scroll', wake, { passive: true }); wake();
