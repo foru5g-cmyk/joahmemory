@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.30
+// @version      6.2.31
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -33,7 +33,7 @@
 // @connect      d394jeh9729epj.cloudfront.net
 // @connect      static.wrtn.ai
 // @run-at       document-idle
-// ..................
+// ...................
 // ==/UserScript== 
 
 (function () {
@@ -8201,6 +8201,9 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 :host(:not([data-pal])) .cst path{stroke-width:.7;opacity:.6}
 .jh{isolation:isolate}
 .cst.cx{top:40px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 40px);z-index:-1;transform:none;overflow:hidden}
+/* 테마별 머리판 아래 끝 모양(민트·복숭아만 · 틀은 기본 그대로) */
+:host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:10px;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
+:host([data-pal=sakura]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:14px;background:radial-gradient(70px 14px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/130px 14px repeat-x}
 .cst.cx .dust{opacity:.6}
 .cst-dawn .bf{fill:url(#jbF);stroke:url(#jbS);stroke-width:1.5}
 .cst-dawn .hl{fill:#fff;opacity:.95}
