@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.38
+// @version      6.2.39
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -15523,7 +15523,7 @@ return crDo(async s => { const was = s.note; await crPut(s, { userNote: { conten
 case 'crclear': { if (!crs) return; const k = crs.slot; if (crText(k)) crs.draft[k] = ''; else delete crs.draft[k]; crs.undo = null; crPaint(); ui('.cr-ta')?.focus(); return; }
 case 'crkeep': { if (!crs?.ok || !crPre) return; const i = crPre.findIndex(p => !p.t.trim()); if (i < 0) return toast('번호 세 개가 다 찼어요 · 바꿀 번호를 눌러 저장해 주세요', 'info', 3500); await crPreSet(i, crText(0)); toast(i + 1 + '번에 저장해 뒀어요', 'ok', 2500); return crPaint(); }
 case 'crpsave': { const k = Number(arg); if (!crs?.ok || !crPre) return; await crPreSet(k - 1, crText(k)); delete crs.draft[k]; toast(k + '번에 저장했어요', 'ok', 2500); return crPaint(); }
-case 'loveon': { const cid = chatIdFromPath(); if (cid && loveChat !== cid) await loveLoad(cid); const to = !loveMode; loveMode = to; await setValue(cid ? 'loveHeart:' + cid : 'loveMode', to ? 'on' : 'off'); if (loveMode) { love = love || {}; loveSync(storyDay(noteMemory() || ''), noteMemory() || ''); loveScan(cid); } toast(loveMode ? '이 방 현실 연애를 켰어요 · 다른 방은 그대로예요' : '이 방 현실 연애를 껐어요 · 다른 방은 그대로예요', 'ok', 3000); keepScroll(render); if (cid) { if (sceneOn) reinject(cid); else loveAppSync(cid).then(() => refresh()).then(render).catch(() => {}); } return; }
+case 'loveon': { const cid = chatIdFromPath(); if (cid && loveChat !== cid) await loveLoad(cid); const to = !loveMode; loveMode = to; if (cid) await setValue('loveHeart:' + cid, to ? 'on' : 'off'); await setValue('loveMode', to ? 'on' : 'off'); if (loveMode) { love = love || {}; loveSync(storyDay(noteMemory() || ''), noteMemory() || ''); loveScan(cid); } toast(loveMode ? '이 방 현실 연애를 켰어요 · 다른 방은 그대로예요' : '이 방 현실 연애를 껐어요 · 다른 방은 그대로예요', 'ok', 3000); keepScroll(render); if (cid) { if (sceneOn) reinject(cid); else loveAppSync(cid).then(() => refresh()).then(render).catch(() => {}); } return; }
 case 'lvtab': nav.lvTab = arg; return keepScroll(render);
 case 'lvback': nav.lvTab = 'now';
 case 'lovewho': if (!love) return; if (arg && love.delWho?.includes(arg)) love.delWho = love.delWho.filter(n => n !== arg); loveSnap(act === 'lvback' ? '다시 사귀기' : '상대 바꾸기'); { const auto = loveAutoWho(), day = storyDay(noteMemory() || ''), when = day != null ? P_STR(day) + ' · ' : '';
