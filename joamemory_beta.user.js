@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.26
+// @version      6.2.27
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -33,7 +33,7 @@
 // @connect      d394jeh9729epj.cloudfront.net
 // @connect      static.wrtn.ai
 // @run-at       document-idle
-// ...........
+// .............
 // ==/UserScript== 
 
 (function () {
@@ -4106,7 +4106,7 @@ if (b.length) return ['기억', '사건 ' + fmt(b.length) + '개' + (d.length ? 
 return [{ timeline: '기억', story: '기억', people: '인물', now: '인물', feel: '인물' }[k] || '기억 노트', k === 'home' ? stat : '아직 정리한 기억이 없어요'];
 }
 const TL_STAR = '<span class="av tl-star"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.7 5.5-4.7s4.9 1.7 5.5 4.7"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16 14.4c2.6-.2 4.5 1.3 5 4"/></svg></span>';
-const PAL_SW = { '': ['#161d3d', '#4a5aa8', '#e6c36a'], dawn: ['#eceff8', '#8592cf', '#d9a441'], ocean: ['#e8f2eb', '#8cc4a6', '#d9a441'], sakura: ['#f6e7e8', '#d8a5ad', '#d9a65a'], lavender: ['#3d2c68', '#a99cd3', '#ffd98a'] };
+const PAL_SW = { '': ['#161d3d', '#4a5aa8', '#e6c36a'], dawn: ['#eceff8', '#8592cf', '#d9a441'], ocean: ['#e8f2eb', '#8cc4a6', '#d9a441'], sakura: ['#f6e7e8', '#d8a5ad', '#d9a65a'], lavender: ['#3c3a7e', '#e8b64a', '#ece7fc'] };
 const palPop = () => `<button class="palbk" data-act="uipal" aria-label="닫기"></button><div class="palpop" role="menu">${UI_PALS.map(([k, l]) => `<button data-act="palpick" data-arg="${k}" aria-pressed="${k === uiPal}"><i style="background:${PAL_SW[k][0]}"><u style="background:${PAL_SW[k][1]}"></u><u style="background:${PAL_SW[k][2]}"></u></i><span>${l}</span></button>`).join('')}</div>`;
 const pplSeg = which => `<div class="seg ul">${PEOPLE_TABS.map(([k, l]) => `<button data-act="ppl" data-arg="${k}" aria-pressed="${k === which}">${l}</button>`).join('')}</div>`;
 const tabFor = k => (['줄거리', '이정표', '날짜로그', '서사 고리', '명대사', '세계관', FIXED].includes(k) ? 'timeline' : STORY_TABS.includes(k) ? 'story' : NOW_TABS.includes(k) ? 'now' : 'people');
@@ -4122,7 +4122,7 @@ const host = document.createElement('div');
 host.id = 'memo-note-host';
 document.documentElement.appendChild(host);
 const root = host.attachShadow({ mode: 'open' });
-const UI_PALS = [['', '기본'], ['dawn', '하얀'], ['ocean', '민트'], ['sakura', '복숭아'], ['lavender', '라벤더']]; let uiPal = '';
+const UI_PALS = [['', '기본'], ['dawn', '하얀'], ['ocean', '민트'], ['sakura', '복숭아'], ['lavender', '은하']]; let uiPal = '';
 getValue('uiPal', '').then(v => { uiPal = UI_PALS.some(x => x[0] === v) ? v : ''; if (uiPal) host.dataset.pal = uiPal; document.documentElement.dataset.jmPal = uiPal || 'base'; try { repaintInline(); } catch (_) {} }).catch(() => {});
 setTimeout(() => { maskLoad().catch(e => logErr('이름 가리기', e.message)); themeLoad().catch(e => logErr('테마', e.message)); }, 0);
 { let saved = null; const vp = () => document.querySelector('meta[name="viewport"]');
@@ -7516,7 +7516,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 :host([data-pal=dawn]){--j-head:#f6f7fc;--j-hbg:linear-gradient(180deg,#f7f8fd,#eceff8);--j-hink:#232a4a;--j-head-sub:#5a6287;--j-acc:#8592cf;--j-acc-soft:#f0f2fa;--j-bg:#f3f5fb;--j-card:#fff;--j-ink:#232a4a;--j-ink2:#4a5170;--j-sub:#6a7090;--j-line:#e6e9f4;--j-fill:#f0f2fa;--j-off:#cdd2e6;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#e5e9f6;--j-hbtn-ink:#3e4a85;--j-hbar:rgba(133,146,207,.2);--j-dot:#929ed4;--j-hfill:#9ca7d8;--j-brand:#6a7090;--hbase:#f7f8fd;--hline:#aab3dc;--hdot:#8592cf;--hfg:#232a4a;--hsub:#5a6287;--star:#d9a441;--gold:#d9a441}
 :host([data-pal=ocean]){--j-head:#f6faf7;--j-hbg:linear-gradient(180deg,#f7fbf8,#e8f2eb);--j-hink:#1f3a2c;--j-head-sub:#557564;--j-acc:#8cc4a6;--j-acc-soft:#edf5f0;--j-bg:#f6faf7;--j-card:#fff;--j-ink:#1f3a2c;--j-ink2:#3f5a4b;--j-sub:#5b7868;--j-line:#e0efe6;--j-fill:#edf7f1;--j-off:#c6dfd0;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#e2f0e7;--j-hbtn-ink:#3f6b52;--j-hbar:rgba(140,196,166,.22);--j-dot:#99cbb0;--j-hfill:#a6d2b9;--j-brand:#5b7868;--hbase:#f7fbf8;--hline:#b0d6c0;--hdot:#8cc4a6;--hfg:#1f3a2c;--hsub:#557564;--star:#d9a441;--gold:#d9a441}
 :host([data-pal=sakura]){--j-head:#fcf5f5;--j-hbg:linear-gradient(180deg,#fcf6f6,#f6e7e8);--j-hink:#4a3236;--j-head-sub:#8a6a6f;--j-acc:#d8a5ad;--j-acc-soft:#f8eeef;--j-bg:#fcf9f9;--j-card:#fff;--j-ink:#4a3236;--j-ink2:#6a5156;--j-sub:#8a6a6f;--j-line:#efe5e6;--j-fill:#f8f1f1;--j-off:#e3d3d5;--j-gold:#d9a65a;--j-nav:#fff;--j-hbtn:#f3e3e5;--j-hbtn-ink:#8a4e5a;--j-hbar:rgba(216,165,173,.22);--j-dot:#dcaeb5;--j-hfill:#e2b9bf;--j-brand:#8a6a6f;--hbase:#fcf6f6;--hline:#e6c3c8;--hdot:#d8a5ad;--hfg:#4a3236;--hsub:#8a6a6f;--star:#d9a65a;--gold:#d9a65a}
-:host([data-pal=lavender]){--j-head:#2e2350;--j-hbg:linear-gradient(160deg,#261c45,#3d2c68 60%,#4b3579);--j-hink:#fff;--j-head-sub:#ddd4f7;--j-acc:#a99cd3;--j-acc-soft:#f2effa;--j-bg:#f9f8fc;--j-card:#fff;--j-ink:#2e2944;--j-ink2:#4d4766;--j-sub:#6c6688;--j-line:#e9e5f4;--j-fill:#f2effa;--j-off:#d3cde8;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#fff;--j-hbtn-ink:#4a3a8a;--j-hbar:rgba(255,255,255,.2);--j-dot:#fff;--j-hfill:#ffd98a;--j-brand:#6c6688;--hbase:#2e2350;--hline:#c9b8ff;--hdot:#fff;--hfg:#fff;--hsub:#ddd4f7;--star:#ffd98a;--gold:#d9a441}
+:host([data-pal=lavender]){--j-head:#3c3a7e;--j-hbg:linear-gradient(160deg,#21234f 0%,#3c3a7e 55%,#6b58a6 100%);--j-hink:#fff;--j-head-sub:#ece7fc;--j-acc:#5444a1;--j-acc-soft:#ece8fa;--j-bg:#f6f4fc;--j-card:#fff;--j-ink:#231e3d;--j-ink2:#4b4570;--j-sub:#625c85;--j-line:#e5e1f2;--j-fill:#efecf8;--j-off:#cac4e2;--j-gold:#e8b64a;--j-nav:#fff;--j-hbtn:#fff;--j-hbtn-ink:#473889;--j-hbar:rgba(255,255,255,.2);--j-dot:#fff;--j-hfill:#e8b64a;--j-brand:#6a6492;--hbase:#3c3a7e;--hline:#cdc3ff;--hdot:#fff;--hfg:#fff;--hsub:#ece7fc;--star:#e8b64a;--gold:#e8b64a}
 /* 마지막 고침(정식판 모양·겹침) · 뒤에 둬서 앞 규칙보다 이김 */
 .screen .seg.ul{justify-content:flex-start;gap:4px}
 .screen .md-go{display:inline}
