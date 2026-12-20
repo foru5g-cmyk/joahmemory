@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.12
+// @version      6.2.13
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -33,7 +33,7 @@
 // @connect      d394jeh9729epj.cloudfront.net
 // @connect      static.wrtn.ai
 // @run-at       document-idle
-// ...
+// .....
 // ==/UserScript== 
 
 (function () {
@@ -4089,7 +4089,7 @@ for (let n = 0; n < 500 && out.length < 11; n++) { const x = 8 + r() * 344, y = 
 return out.map(([x, y, z, t, o], i) => `<text class="sp s${i % 3}" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" transform="rotate(${t} ${x} ${y})" style="font-size:${z}px;opacity:${o}">${set[i % set.length]}</text>`).join(''); };
 const clover = (x, y, r) => { const L = r * .5, leaf = heart(x, f(y - L * .95), L); return `<g class="cv">${[45, 135, 225, 315].map(t => `<g transform="rotate(${t} ${x} ${y})">${leaf}</g>`).join('')}</g>`; };
 const bloom = (x, y, r) => [0, 1, 2, 3, 4].map(k => { const t = (k * 72 - 90) * Math.PI / 180; return `<circle class="pe" cx="${f(x + Math.cos(t) * r * .6)}" cy="${f(y + Math.sin(t) * r * .6)}" r="${f(r * .48)}"/>`; }).join('') + `<circle class="pc" cx="${x}" cy="${y}" r="${f(r * .5)}"/>`;
-const SPR = { dawn: [7, ['🫧', '🤍', '✨', '🩵', '🫧', '💭', '☁️'], [[322, 38, 20], [200, 158, 14], [262, 90, 13], [232, 22, 11]], bubble, .62], ocean: [11, '🍀 🌿 🍃 🌱 🍄 🐞 🌼'.split(' '), [[300, 30, 18], [220, 150, 14], [338, 82, 13], [244, 58, 12]], clover, .66], sakura: [23, '💗 💕 🍑 💖 💘 💝 🩷 💛'.split(' '), [[256, 34, 19], [336, 60, 14], [210, 120, 12], [296, 86, 13]], (x, y, r) => heart(x, f(y + r * .15), r * 1.05), .6], lavender: [31, '🌸 🌷 🌼 💜 💐 🌹 🌻'.split(' '), [[340, 34, 18], [236, 46, 14], [214, 150, 13], [292, 84, 12]], (x, y, r) => bloom(x, y, r * 1.15), .62] }[uiPal];
+const SPR = { dawn: [7, '🫧 🩵 🤍 💙 ✨ 🫧 💎'.split(' '), [[322, 38, 20], [200, 158, 14], [262, 90, 13], [232, 22, 11]], bubble, .62], ocean: [11, '🍀 🌼 🤍 🌱 💛 🫧 🍃'.split(' '), [[300, 30, 18], [220, 150, 14], [338, 82, 13], [244, 58, 12]], clover, .66], sakura: [23, '🍑 🧡 💗 🤍 🍊 🩷 💕'.split(' '), [[256, 34, 19], [336, 60, 14], [210, 120, 12], [296, 86, 13]], (x, y, r) => heart(x, f(y + r * .15), r * 1.05), .6], lavender: [31, '🪻 💜 🌸 🤍 🔮 💐 ✨'.split(' '), [[340, 34, 18], [236, 46, 14], [214, 150, 13], [292, 84, 12]], (x, y, r) => bloom(x, y, r * 1.15), .62] }[uiPal];
 if (SPR) return svg(uiPal, (uiPal === 'dawn' ? '<defs><radialGradient id="jbF" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".65" stop-color="#eef3ff" stop-opacity=".35"/><stop offset="1" stop-color="#cfdcff" stop-opacity=".6"/></radialGradient><linearGradient id="jbS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".5" stop-color="#f4a9e0"/><stop offset="1" stop-color="#ffd978"/></linearGradient></defs>' : '') + scatter(SPR[0], SPR[2], SPR[1]) + faces(SPR[2], SPR[3], SPR[4]));
 const P = [[240, 70], [294, 22], [338, 54], [272, 92]];
 return svg('base', scatter(41, P.map(([x, y]) => [x, y, 12]), ['✦', '⋆', '✧', '·', '✦', '⋆', '✧']) + `<path class="cl" d="M${P.map(p => p.join(' ')).join('L')}Z"/>${P.map(([x, y], i) => emo(i, x, y) || `<circle${i ? '' : ' class="y"'} cx="${x}" cy="${y}" r="${i ? 2.2 : 3}"/>`).join('')}`); };
