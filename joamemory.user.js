@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.326
+// @version      6.0.327
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6215,7 +6215,7 @@ label.f select{display:block;width:100%;height:46px;border:1.5px solid var(--rul
 .cal-ed input:focus{box-shadow:inset 0 0 0 1.5px var(--acc)}
 .tl-cal .tl-calev{border-left:0;margin:0 0 12px;padding:0}
 .tl-cal .tl-calev>li::before{content:none}
-.tl-cal .tl-calev>li{margin-bottom:9px;padding:12px 14px}
+.tl-cal .tl-calev>li{margin-bottom:12px;padding:12px 14px}
 .tl-cal .tl-calev .tl-ev-fold>details>summary{margin:0;padding-top:0}
 .tl-cal .tl-calev>li.side{opacity:1;background:var(--paper);border-style:solid;padding-bottom:12px}
 .tl-cal .tl-ppl .av{background:none!important;box-shadow:none;margin-right:1px;font-size:16px}
@@ -6689,8 +6689,8 @@ button:disabled{opacity:.4}
 .bk-it b{font-weight:500;font-size:14px}
 .jump{display:flex;flex-direction:column;padding:2px var(--pad)}
 .jump button{width:100%;border:0;border-bottom:1px solid var(--rule);background:transparent;display:flex;align-items:center;gap:12px;padding:14px 0;text-align:left;flex-wrap:wrap;row-gap:3px;min-height:54px}
-.jump button b{font-size:15px;font-weight:500}
-.jump button .v{font-size:var(--fs-s);color:var(--graphite)}
+.jump button b{font-size:15px;font-weight:600}
+.jump button .v{font-size:12.5px;color:var(--graphite)}
 .ncomp{display:block;width:100%;padding:14px var(--pad)}
 .ltm-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:1px solid var(--rule);background:var(--paper);font:inherit;font-size:13px;color:var(--ink2);text-align:left;cursor:pointer;border-radius:20px;margin:0 0 12px}
 .secdesc{word-break:keep-all}
@@ -7588,7 +7588,7 @@ nav.top button:active svg{background:var(--j-fill)}
 .screen .errl-list li:first-child{border-top:0}
 .screen .errl-list small{font-size:12px;color:var(--graphite)}
 .screen .errl-list p{margin:4px 0 0;font-size:14px;line-height:1.5;color:var(--ink);word-break:break-word}
-.screen{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483001;color:var(--ink);display:none;flex-direction:column;overflow:hidden;overscroll-behavior:contain;background:var(--j-bg);font-family:var(--j-font);--csh:none;--j-sh:none;--r-card:16px;--j-r-card:16px;--j-ink:#1c1c1e!important;--j-ink2:#48484a!important;--j-sub:#6e6e73!important;--ink:#1c1c1e!important;--ink2:#48484a!important;--graphite:#6e6e73!important;--acc-soft:var(--j-fill)!important;--j-acc-soft:var(--j-fill)!important;--lilac:var(--j-fill)!important}
+.screen{position:fixed;top:0;left:0;right:0;bottom:0;-webkit-text-size-adjust:100%;text-size-adjust:100%;z-index:2147483001;color:var(--ink);display:none;flex-direction:column;overflow:hidden;overscroll-behavior:contain;background:var(--j-bg);font-family:var(--j-font);--csh:none;--j-sh:none;--r-card:16px;--j-r-card:16px;--j-ink:#1c1c1e!important;--j-ink2:#48484a!important;--j-sub:#6e6e73!important;--ink:#1c1c1e!important;--ink2:#48484a!important;--graphite:#6e6e73!important;--acc-soft:var(--j-fill)!important;--j-acc-soft:var(--j-fill)!important;--lilac:var(--j-fill)!important}
 .screen:not([data-mode="home"]) header .hic,.screen:not([data-mode="home"]) header .hbtn{color:var(--j-ink2)}
 .screen :is(.ph-make,.mpill,.tl-star,.tline li){box-shadow:none}
 .empty,.screen .empty{border:0;border-radius:0;background:none;padding:18px 4px;margin:0;color:var(--graphite);font-size:13px;line-height:1.55;text-align:center}
@@ -7710,6 +7710,7 @@ header .hic.hweb.on{color:#22b35e!important}
 .jh .wd-status .wd-go{font-style:normal;font-size:14px;line-height:1;color:var(--hsub);opacity:.8}
 /* 모드 하트: 「?」·닫힌 도움말 상자가 하트를 덮어 마우스로 안 눌리던 것 */
 .pg-hw>button{position:relative;z-index:3}
+.pg-hw>.pg-hq{z-index:4}
 .pg-hq:not([open]) .pg-hb{pointer-events:none}
 /* 알림: 머리판 뒤로 숨어 잘리던 것 → 화면 아래 하단바 위에 띄움 */
 .cst.cx{top:40px;left:auto;right:0;bottom:0;width:min(100%,360px);height:min(calc(100% - 40px),187px);z-index:-1;transform:none;overflow:hidden}
