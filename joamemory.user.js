@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.323
+// @version      6.0.324
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -144,10 +144,11 @@ const histAdd = (c, rec) => histTx(c, st => { const q = st.getAllKeys(histRange(
 const write = last => { if (last && last.after != null && last.after === rec.before) { const { after, ...r } = last; st.put({ ...r, aN: 1 }); }
 st.put({ ...rec, at: Math.max(Number(rec.at) || 0, last ? last.at + 1 : 0), chat: c }); for (const k of ks.slice(0, Math.max(0, ks.length + 1 - HIST_MAX))) st.delete(k); };
 if (!ks.length) return write(null); const g = st.get(ks[ks.length - 1]); g.onsuccess = () => write(g.result || null); }; });
+const origJoin = (mine, theirs) => { const o = { ...mine }; for (const [k, v] of Object.entries(theirs || {})) if (!o[k] || String(o[k]).length < String(v).length) o[k] = v; return o; };
 const dbPick = (key, a, b) => { if (a == null || a === '') return b; if (b == null || b === '' || a === b) return a;
 try { const x = JSON.parse(a), y = JSON.parse(b);
 if (/^full:/.test(key)) return ((y?.turns || 0) - (x?.turns || 0) || String(y?.at || '').localeCompare(String(x?.at || ''))) >= 0 ? b : a;
-if (/^orig:/.test(key)) { const m = { ...x }; for (const [k, v] of Object.entries(y || {})) if (!m[k] || String(m[k]).length < String(v).length) m[k] = v; return JSON.stringify(m); }
+if (/^orig:/.test(key)) return JSON.stringify(origJoin(x, y));
 } catch (_) {}
 return b; };
 async function getValue(key, fallback) {
@@ -173,7 +174,8 @@ const p = dbPick(key, v, old); await dbDo('readwrite', st => st.put(p, key)); aw
 } catch (_) {}
 return gmGet(key, fallback);
 }
-async function listKeys() { const g = typeof GM_listValues === 'function' ? GM_listValues() : (hasGM && GM.listValues ? await GM.listValues() : []); let d = [], h = []; try { d = await dbDo('readonly', st => st.getAllKeys()) || []; } catch (_) {} try { h = ((await dbDo('readonly', st => st.getAllKeys(), 'hist')) || []).map(k => 'hist:' + k[0]); } catch (_) {} return [...new Set([...g, ...d.map(String), ...h])]; }
+const getJ = async (k, d = 'null', fb = null) => { try { return JSON.parse(String(await getValue(k, '') || d)); } catch (_) { return fb; } };
+const modelNow = async () => String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;async function listKeys() { const g = typeof GM_listValues === 'function' ? GM_listValues() : (hasGM && GM.listValues ? await GM.listValues() : []); let d = [], h = []; try { d = await dbDo('readonly', st => st.getAllKeys()) || []; } catch (_) {} try { h = ((await dbDo('readonly', st => st.getAllKeys(), 'hist')) || []).map(k => 'hist:' + k[0]); } catch (_) {} return [...new Set([...g, ...d.map(String), ...h])]; }
 setTimeout(async () => { try { const st = String(await gmGet('dbMigAll', '')); if (st === '1' || st === 'stop' || !(await db())) return;
 const run = (parseInt(await gmGet('dbMigRun', '0'), 10) || 0) + 1;
 if (run > 2) { await gmSet('dbMigAll', 'stop'); logErr('저장', 'DB로 나눠 옮기다 두 번 꺼져서 멈춤 · 방을 열 때 그 방 것만 옮겨요'); return; }
@@ -210,7 +212,11 @@ const neVal = x => x.tagName === 'TEXTAREA' ? x.value : x.textContent;
 const fmt = n => Number(n || 0).toLocaleString('ko-KR');
 const g1 = s => { s = String(s ?? ''); try { return [...new Intl.Segmenter().segment(s)][0]?.segment || ''; } catch (_) { return s.slice(0, 2); } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const GEM_SAFE = ['HARASSMENT', 'HATE_SPEECH', 'SEXUALLY_EXPLICIT', 'DANGEROUS_CONTENT', 'CIVIC_INTEGRITY'].map(c => ({ category: 'HARM_CATEGORY_' + c, threshold: 'OFF' }));
+const userList = () => [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
+const userHit = users => x => { const k = String(x || '').trim(); return !!k && users.some(u => k === u || canon(k) === u || personAlias(u).includes(k)); };
 const bullet = l => String(l).replace(/^\s*[-•]\s*/, '').trim();
+const SEC_HEAD = /^(?:##(?!#)|■)\s*(.+?)\s*$/;
 const isNone = l => /^[-•]?\s*없음\.?$/.test(String(l).trim());
 
 function chatIdFromPath() {
@@ -260,6 +266,7 @@ else viaGm(false);
 }
 const httpWhy = (status, text) => { let why = ''; try { const j = JSON.parse(text); const x = Array.isArray(j) ? j[0] : j; why = [x?.error?.message, x?.message, typeof x?.error === 'string' ? x.error : '', x?.detail, x?.code].filter(v => typeof v === 'string' && v.trim()).join(' · '); } catch (_) { why = String(text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); }
 return Object.assign(new Error(`HTTP ${status}${why ? ' · ' + why.slice(0, 160) : ''}`), { status }); };
+const gmFail = reject => ({ ontimeout: () => reject(new Error('응답 시간이 초과됐어요.')), onerror: () => reject(new Error('네트워크 요청에 실패했어요.')), onabort: () => reject(new Error('요청이 끊겼어요.')) });
 function request(method, url, { body, headers = {}, timeout = 30000 } = {}) {
 return new Promise((resolve, reject) => {
 if (!gmRequest) { reject(new Error('확장 프로그램이 외부 요청을 허용하지 않았어요.')); return; }
@@ -381,14 +388,14 @@ const logEv = logB.map(b => ({ date: dayOf(b.title), all: b.title + ' ' + b.line
 const inLog = (item, name) => { const d = dayOf(item); return !!d && !!name && logEv.some(e => e.date === d && personAlias(name).some(a => e.all.includes(a))); };
 let skip = false, sec = '', who = '', mine = false, at = '', itemSkip = false;
 const kept = String(memory).split('\n').filter(l => {
-const h = l.match(/^(?:##(?!#)|■)\s*(.+?)\s*$/);
+const h = l.match(SEC_HEAD);
 if (h) { skip = VIEW_ONLY.includes(h[1]); at = ALIAS[h[1]] || h[1]; mine = false; itemSkip = false; }
 else { const it = l.trim().match(/^▸\s*(.+)$/) || l.trim().match(/^【(.+?)】/); if (it) { const mt = at === '이정표' ? ((it[1].match(/-\s*(.+?)\]?$/) || [])[1] || '').replace(/\s/g, '') : '';
 itemSkip = NO_INJ.has(at + '|' + itemKey(it[1])) || (!keepMiles && !!mt && logT.includes(mt)); } }
 if (itemSkip) return false;
 return !skip && (!PROOF_LINE.test(l) || (sceneOn && /^\s*-?\s*\[닫힘\]/.test(l)));
 }).map(l => {
-const h = l.match(/^(?:##(?!#)|■)\s*(.+?)\s*$/);
+const h = l.match(SEC_HEAD);
 if (h) { sec = h[1]; who = ''; return l; }
 if (sec !== '인물') return l;
 const pf = l.match(/^(\s*-?\s*프로필\s*[:：]\s*)(.*)$/);
@@ -478,7 +485,6 @@ const packIs = (k, lines) => { const v = packSig[k]; return !!v && String(v).rep
 const packInherit = async (cid, src, store) => { if (!cid || !src || cid === src) return;
 for (const k of ['orig', 'pack']) { if (String(await getValue(k + ':' + cid, '') || '')) continue; const v = String(store?.[k] || await getValue(k + ':' + src, '') || ''); if (!v || v === '{}') continue;
 await setValue(k + ':' + cid, v); if (chatIdFromPath() === cid) try { const o = JSON.parse(v) || {}; if (k === 'orig') origMap = o; else packSig = o; } catch (_) {} } };
-const origJoin = (mine, theirs) => { const o = { ...mine }; for (const [k, v] of Object.entries(theirs || {})) if (!o[k] || String(o[k]).length < String(v).length) o[k] = v; return o; };
 const packTake = async (cid, orig, pack) => { if (!cid || !pack) return;
 let o, s; try { o = origJoin(JSON.parse(String(await getValue('orig:' + cid, '') || '{}')) || {}, JSON.parse(orig || '{}')); s = JSON.parse(pack) || {}; } catch (_) { return; }
 await setValue('orig:' + cid, JSON.stringify(o)); await setValue('pack:' + cid, JSON.stringify(s)); if (chatIdFromPath() === cid) { origMap = o; packSig = s; } };
@@ -676,7 +682,7 @@ return memoryOut;
 const wholeFrom = (f, n) => { if (!(f?.memory && f.upto === n.upto)) return null;
 if (!n.sel && f.memory.length < String(n.memory || '').length * 0.7) return null;
 return f.memory; };
-async function wholeOf(chatId, n) { let f = null; try { f = JSON.parse(String(await getValue('full:' + chatId, '') || 'null')); } catch (_) {} return wholeFrom(f, n); }
+async function wholeOf(chatId, n) { let f = await getJ('full:' + chatId); return wholeFrom(f, n); }
 const embProbe = {};
 async function embAltRoute(alt) {
 const id = alt.kind + '|' + (alt.fp || ''), [sid, way, at] = String(await getValue('embRoute:' + alt.kind, '')).split('§');
@@ -710,6 +716,7 @@ else if (vk) { headers = { 'x-goog-api-key': vk }; genUrl = m => `https://aiplat
 else return; }
 const hash = t => { let x = 0; for (let i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) | 0; return String(x) + ':' + t.length; };
 const units = [];
+const injAsk = async (guide, payload, timeout, maxOut) => { const r = await request('POST', genUrl(INJ_AI_MODEL), { headers: await getHdr(), timeout, body: { systemInstruction: { parts: [{ text: guide }] }, contents: [{ role: 'user', parts: [{ text: JSON.stringify(payload) }] }], safetySettings: GEM_SAFE, generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: maxOut } } }); pickSpend(chatId, r?.usageMetadata); return JSON.parse((r?.candidates?.[0]?.content?.parts || []).map(p => p.thought ? '' : p.text || '').join('') || '{}'); };
 const aiUrl = genUrl(INJ_AI_MODEL), aiNo = (([u, t]) => u === aiUrl && Date.now() - Number(t) < 864e5)(String(await getValue('injAiNo', '')).split('§'));
 const aiFail = async e => { if (/\b(40[1-4])\b/.test(String(e?.message))) {  await setValue('injAiNo', aiUrl + '§' + Date.now()); logErr('연동', '기억 고르는 AI(' + INJ_AI_MODEL + ')가 이 키로 안 됨 · ' + String(e.message).slice(0, 120) + ' · 하루 동안 낱말·뜻 검색만 써요'); return true; } return false; };
 const embNo = Date.now() - Number(await getValue('embNo', '0')) < 864e5;
@@ -752,13 +759,7 @@ const prev = stripBlocks(msgText([...chat].reverse().find(m => msgRole(m) !== 'u
 const ck = hash(injCtx.said + '\u0000' + prev + '\u0000' + cand.map(c => c.key + c.text.length).join('|'));
 if (aiPickCache.k === ck) { injCtx.ai = aiPickCache.v; injCtx.aiTop = Math.max(0, ...Object.values(injCtx.ai || {})); }
 else try {
-const r = await request('POST', genUrl(INJ_AI_MODEL), { headers: await getHdr(), timeout: 3500,
-body: { systemInstruction: { parts: [{ text: INJ_AI_GUIDE }] },
-contents: [{ role: 'user', parts: [{ text: JSON.stringify({ said: injCtx.said.slice(-1500), prev, candidates: cand.map((c, i) => ({ id: i, sec: c.sec, text: c.text.slice(0, 500) })) }) }] }],
-safetySettings: ['HARASSMENT', 'HATE_SPEECH', 'SEXUALLY_EXPLICIT', 'DANGEROUS_CONTENT', 'CIVIC_INTEGRITY'].map(c => ({ category: 'HARM_CATEGORY_' + c, threshold: 'OFF' })),
-generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 2048 } } });
-pickSpend(chatId, r?.usageMetadata);
-const j = JSON.parse((r?.candidates?.[0]?.content?.parts || []).map(p => p.thought ? '' : p.text || '').join('') || '{}'), ai = {};
+const j = await injAsk(INJ_AI_GUIDE, { said: injCtx.said.slice(-1500), prev, candidates: cand.map((c, i) => ({ id: i, sec: c.sec, text: c.text.slice(0, 500) })) }, 3500, 2048), ai = {};
 for (const row of Array.isArray(j.scores) ? j.scores : []) { const [id, sc] = Array.isArray(row) ? row : [row?.id, row?.score]; if (cand[id] && Number.isFinite(+sc)) ai[cand[id].key] = Math.max(0, Math.min(100, Math.round(+sc))); }
 if (Object.keys(ai).length) { injCtx.ai = ai; aiPickCache = { k: ck, v: ai }; }
 injCtx.aiTop = Math.max(0, ...Object.values(injCtx.ai || {})); console.info('[조아메모리 실험판] AI 재검토 · 후보 ' + cand.length + '개 · 점수 ' + Object.keys(ai).length + '개 · 1등 ' + injCtx.aiTop);
@@ -771,13 +772,7 @@ for (const k of ['날짜로그', '이정표', '서사 고리', PAST]) { const se
 (k === '날짜로그' ? items.slice(0, -injSet.recent) : items).forEach(it => { if (!injSkip.has(itemKey(it.key))) list.push({ key: itemKey(it.key), t: String(it.lines[0]).replace(/^\s*[▸-]\s*/, '').slice(0, 90) }); }); }
 if (list.length >= 3) try {
 const prev = stripBlocks(msgText([...chat].reverse().find(m => msgRole(m) !== 'user') || {})).slice(-1200);
-const r = await request('POST', genUrl(INJ_AI_MODEL), { headers: await getHdr(), timeout: 3000,
-body: { systemInstruction: { parts: [{ text: INJ_TOC_GUIDE }] },
-contents: [{ role: 'user', parts: [{ text: JSON.stringify({ said: injCtx.said.slice(-1500), prev, list: list.map((x, i) => [i, x.t]) }) }] }],
-safetySettings: ['HARASSMENT', 'HATE_SPEECH', 'SEXUALLY_EXPLICIT', 'DANGEROUS_CONTENT', 'CIVIC_INTEGRITY'].map(c => ({ category: 'HARM_CATEGORY_' + c, threshold: 'OFF' })),
-generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 256 } } });
-pickSpend(chatId, r?.usageMetadata);
-const j = JSON.parse((r?.candidates?.[0]?.content?.parts || []).map(p => p.thought ? '' : p.text || '').join('') || '{}'), got = (Array.isArray(j.ids) ? j.ids : []).map(Number).filter(i => list[i]).slice(0, 3);
+const j = await injAsk(INJ_TOC_GUIDE, { said: injCtx.said.slice(-1500), prev, list: list.map((x, i) => [i, x.t]) }, 3000, 256), got = (Array.isArray(j.ids) ? j.ids : []).map(Number).filter(i => list[i]).slice(0, 3);
 if (got.length) { injCtx.ai = { ...(injCtx.ai || {}) }; injCtx.toc = new Set(); for (const i of got) { injCtx.ai[list[i].key] = 95; injCtx.toc.add(list[i].key); } injCtx.aiTop = Math.max(0, ...Object.values(injCtx.ai)); }
 console.info('[조아메모리 실험판] 목차로 찾기 · 목록 ' + list.length + '개 · 고른 것 ' + got.length + '개');
 } catch (e) { console.info('[조아메모리 실험판] 목차로 찾기 건너뜀 · ' + e.message); await aiFail(e); }
@@ -796,7 +791,7 @@ const lotEra = () => { const m = noteMemory() || '', w = pWorld(m); return w ===
 const lotDay = () => { try { return pregDay(noteMemory() || '', snapshot); } catch (_) { return null; } };
 const lotRng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const lotDraw = d => d + ((6 - new Date(d * 864e5).getUTCDay() + 7) % 7 || 7);
-async function lotLoad(chatId) { if (lotChat === chatId && lot) return lot; let v = null; try { v = JSON.parse(String(await getValue('lot:' + chatId, '') || 'null')); } catch (_) {} lot = v && Array.isArray(v.t) ? v : { t: [] }; lotChat = chatId; return lot; }
+async function lotLoad(chatId) { if (lotChat === chatId && lot) return lot; let v = await getJ('lot:' + chatId); lot = v && Array.isArray(v.t) ? v : { t: [] }; lotChat = chatId; return lot; }
 const lotSave = () => lotChat && setValue('lot:' + lotChat, JSON.stringify(lot));
 function lotMakeDay(seed) { const R = lotRng(seed), E = lotEra(), r = R(), rank = r < 1 / 2000 ? 1 : r < 1 / 2000 + 1 / 6 ? 2 : 0, sym = E.sym, hit = rank === 1 ? E.jack : rank === 2 ? sym[Math.floor(R() * sym.length)] : '';
 const cells = hit ? [hit, hit, hit] : []; const cnt = {}; if (hit) cnt[hit] = 3;
@@ -862,7 +857,8 @@ const pick = (l, lead) => { const x = yy4(l.slice(0, 400).replace(/["“「『�
 const scan = l => { for (const [i, x] of l.slice(0, 8).entries()) { const p = HEAD_PROSE.test(x); if (p && i) return ''; const r = pick(x, p); if (r) return r; if (p) return ''; } return ''; };
 const top = scan(L); if (top) return top; const end = L.slice().reverse(); return HEAD_PROSE.test(end[0] || '') ? '' : scan(end); };
 const P_GAP = (a, b) => a == null || b == null || (a >= 339676) !== (b >= 339676) ? null : b - a;
-const P_STR = d => { const x = new Date(d * 864e5); if (x.getUTCFullYear() >= 2900) return (x.getUTCFullYear() - 2899) + '년차 ' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.' + String(x.getUTCDate()).padStart(2, '0'); return String(x.getUTCFullYear()).padStart(4, '0') + '.' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.' + String(x.getUTCDate()).padStart(2, '0'); };
+const P_STR = d => { const x = new Date(d * 864e5); if (x.getUTCFullYear() >= 2900) return (x.getUTCFullYear() - 2899) + '년차 ' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.' + String(x.getUTCDate()).padStart(2, '0'); return P_GREG(d); };
+const P_GREG = d => { const x = new Date(d * 864e5); return String(x.getUTCFullYear()).padStart(4, '0') + '.' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.' + String(x.getUTCDate()).padStart(2, '0'); };
 function storyDay(mem) {
 mem = noPast(mem);
 const nowB = splitSections(mem || '').find(x => x.key === '현재상태')?.body, d = P_DAY(nowB) ?? P_DAY2(nowB), logs = itemBlocks(splitSections(mem).find(x => x.key === '날짜로그')?.body || '').items.map(x => P_DAY(x.lines[0])).filter(x => x != null);
@@ -876,7 +872,8 @@ for (const m of [...(snapshot?.all || [])].reverse()) { if (msgRole(m) !== 'assi
 return null;
 }
 const pSeed = () => { let h = 2166136261; for (const ch of `${pregChat || chatIdFromPath()}|${(preg?.history || []).length}|${(preg?.books || []).length}|${preg?.reroll || 0}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h || 1; };
-const pR = k => { let h = ((preg?.seed || 1) >>> 0) ^ 0x9e3779b9; for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 0x85ebca6b) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+const hMix = h => { h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+const pR = k => { let h = ((preg?.seed || 1) >>> 0) ^ 0x9e3779b9; for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 0x85ebca6b) >>> 0; return hMix(h); };
 const pWorld = mem => eraOf(eraLine(mem)) || (preg?.world && preg.world !== 'auto' ? preg.world : pAuto(mem));
 const eraOf = t => { const x = String(t || ''); return /현대/.test(x) ? 'modern' : /동양|조선|고려|무협|사극/.test(x) ? 'old' : /서양|로판|리젠시|판타지|중세/.test(x) ? 'fantasy' : ''; };
 const eraLine = mem => { const secs = splitSections(mem || ''), f = (secs.find(x => x.key === FIXED)?.body || '').match(/시대\s*[:：]\s*([^\n]+)/); if (f && eraOf(f[1])) return f[1];
@@ -1370,12 +1367,12 @@ const turn = (snapshot?.note?.turns || 0) + (snapshot?.fresh || []).filter(m => 
 if (preg && turn && pregSave.at !== same && pregChat === chatIdFromPath()) { pregSave.at = same; pregSnapPut(pregChat, turn, j); }
 pregFlag(); return setValue('preg:' + pregChat, j); };
 const SNAP_KEEP = 10;
-async function pregSnapPut(c, turn, j, pre = 'pregsnap:') { let o = null; try { o = JSON.parse(String(await getValue(pre + c, '') || 'null')); } catch (_) {}
+async function pregSnapPut(c, turn, j, pre = 'pregsnap:') { let o = await getJ(pre + c);
 const was = o?.list || [], list = was.filter(x => x.turn < turn).filter((x, i, a) => !i || a[i - 1].j !== x.j); if (!list.length || list[list.length - 1].j !== j) list.push({ turn, j });
 if (list.length === was.length && was.length <= SNAP_KEEP && list.every((x, i) => x.turn === was[i].turn && x.j === was[i].j)) return; await setValue(pre + c, JSON.stringify({ title: roomTitle(), list: list.slice(-SNAP_KEEP) })); }
 async function pregRewind(c, again) { const t = (snapshot?.note?.turns || 0) + (snapshot?.fresh || []).filter(m => msgRole(m) === 'user').length; if (!t || c !== chatIdFromPath() || pregChat !== c) return;
-if (!again) { let o0 = null; try { o0 = JSON.parse(String(await getValue('pregsnap:' + c, '') || 'null')); } catch (_) {} if ((o0?.list || []).some(x => x.turn > t)) setTimeout(async () => { try { const s = await readSinceLastNote(c); if (chatIdFromPath() === c && !noteBusy()) { snapshot = s; await pregRewind(c, true); if (isOpen()) render(); } } catch (_) {} }, 3000); return; }
-let o = null; try { o = JSON.parse(String(await getValue('pregsnap:' + c, '') || 'null')); } catch (_) {} const list = o?.list || []; if (!list.some(x => x.turn > t)) return;
+if (!again) { let o0 = await getJ('pregsnap:' + c); if ((o0?.list || []).some(x => x.turn > t)) setTimeout(async () => { try { const s = await readSinceLastNote(c); if (chatIdFromPath() === c && !noteBusy()) { snapshot = s; await pregRewind(c, true); if (isOpen()) render(); } } catch (_) {} }, 3000); return; }
+let o = await getJ('pregsnap:' + c); const list = o?.list || []; if (!list.some(x => x.turn > t)) return;
 const keep = list.filter(x => x.turn <= t), x = keep[keep.length - 1]; await setValue('pregsnap:' + c, JSON.stringify({ ...o, list: keep }));
 if (x && x.j !== JSON.stringify(preg)) { await setValue('preg:' + c, x.j); await pregLoad(c); pregSave.at = ''; logErr('임신', '지운 대화 뒤 임신 기록을 ' + x.turn + '턴 때로 되돌림'); pageToast('지운 대화에 맞춰 임신 기록을 ' + x.turn + '턴 때로 되돌렸어요'); } }
 const pregSnapNow = c => { const t = (snapshot?.note?.turns || 0) + (snapshot?.fresh || []).filter(m => msgRole(m) === 'user').length; if (!preg || !t || pregChat !== c || c !== chatIdFromPath()) return;
@@ -1399,25 +1396,22 @@ if (!full && p0.next && (await crackGet(chatId))?.data?.isCreatedFromBranch === 
 const cur = full ? await readAllB(chatId) : await rabRun(chatId, () => branchLine(chatId, p0)), from = branchSrc(cur, chatId); if (!from) return null;
 return { from, at: branchTurns(cur, chatId) }; })().catch(() => { branchCtxMemo.delete(chatId); return undefined; })); return branchCtxMemo.get(chatId); };
 const chkDone = v => !!v && v !== 'no' && !(/^w\d+$/.test(v) && Date.now() - Number(v.slice(1)) > 216e5);
+const branchGate = async (chatId, kind, chk) => { const gs = !!String(await getValue('gsUrl', '')).trim(); if (!gs && !(await listKeys()).some(k => String(k).startsWith(kind + 'snap:') && k !== kind + 'snap:' + chatId)) return null; const ctx = await branchCtx(chatId); if (ctx === undefined) return null; if (!ctx) { await setValue(chk + chatId, 'n2'); return null; } return { gs, ctx }; };
+const snapPick = async (kind, ctx, at, still, gs) => { const read = () => getJ(kind + 'snap:' + ctx.from), pick = v => v?.list?.length ? v.list.filter(y => y.turn <= at).pop() || still(v.list[0]) : null; let o = await read(), x = pick(o); if (!x && gs && await gsSnapPull(ctx.from)) { o = await read(); x = pick(o); } return [o, x]; };
 async function pregBranch(chatId) {
 if (pregBranchSeen.has(chatId)) return false; pregBranchSeen.add(chatId);
 if (!pregEmpty(await getValue('preg:' + chatId, '')) || chkDone(String(await getValue('pbchk:' + chatId, '')))) return false;
-const gs = !!String(await getValue('gsUrl', '')).trim();
-if (!gs && !(await listKeys()).some(k => String(k).startsWith('pregsnap:') && k !== 'pregsnap:' + chatId)) return false;
-const ctx = await branchCtx(chatId); if (ctx === undefined) return false;
-if (!ctx) { await setValue('pbchk:' + chatId, 'n2'); return false; }
+const gate = await branchGate(chatId, 'preg', 'pbchk:'); if (!gate) return false; const { gs, ctx } = gate;
 const at = ctx.at;
 if (at < 3 || chatIdFromPath() !== chatId) return false;
-const read = async () => { let v = null; try { v = JSON.parse(String(await getValue('pregsnap:' + ctx.from, '') || 'null')); } catch (_) {} return v; }, pick = v => v?.list?.length ? v.list.filter(y => y.turn <= at).pop() || pregStill(v.list[0], at) : null;
-let o = await read(), x = pick(o);
-if (!x && gs && await gsSnapPull(ctx.from)) { o = await read(); x = pick(o); }
+const [o, x] = await snapPick('preg', ctx, at, l => pregStill(l, at), gs);
 if (!o?.list?.length) { if (gs) await setValue('pbchk:' + chatId, 'w' + Date.now()); return false; }
 if (!x) { logErr('연동', '분기 전 방 임신 기록을 ' + at + '턴에 맞추지 못해 안 가져옴(그때 임신 기록이 없었거나 · 그 턴에 임신 중이었는데 그 턴 사본이 이 기기에 없음)'); if (gs) await setValue('pbchk:' + chatId, 'w' + Date.now()); return false; }
 if (!pregEmpty(await getValue('preg:' + chatId, ''))) return false;
 await setValue('preg:' + chatId, x.j); await heartCopy('pregHeart:', ctx.from, chatId); await setValue('pbchk:' + chatId, '1'); logErr('연동', '분기한 방 · ' + ctx.from.slice(0, 8) + '… 방의 ' + x.turn + '턴 임신 기록을 복사'); return true;
 }
 function pregPut(j) { preg = JSON.parse(j); pregOut = []; pregSig = ''; pregSave(); }
-async function pregLoad(chatId) { let p0 = null; try { p0 = JSON.parse(String(await getValue('preg:' + chatId, '') || 'null')); } catch (_) {} pregHeartV = { on: true, off: false }[String(await getValue('pregHeart:' + chatId, ''))] ?? null; pregMode = pregHeartV ?? pregDef; if (pregChat !== chatId) { pregOut = []; pregSig = ''; } pregChat = chatId; preg = p0; pregSave.body = chatId + JSON.stringify(p0 && { ...p0, saved: 0 }); pregSave.base = { c: chatId, s: p0?.saved || 0 };
+async function pregLoad(chatId) { let p0 = await getJ('preg:' + chatId); pregHeartV = { on: true, off: false }[String(await getValue('pregHeart:' + chatId, ''))] ?? null; pregMode = pregHeartV ?? pregDef; if (pregChat !== chatId) { pregOut = []; pregSig = ''; } pregChat = chatId; preg = p0; pregSave.body = chatId + JSON.stringify(p0 && { ...p0, saved: 0 }); pregSave.base = { c: chatId, s: p0?.saved || 0 };
 if (preg && preg.after != null && !preg.afterV2) { delete preg.after; delete preg.afterTurn; }
 if (preg?.log && !preg.logAi1) { const sym = new Set(P_SYM.map(s => s[2].split(' — ')[0].replace(/\(NPC가[^)]*\)/, ''))); preg.log = preg.log.filter(x => x.ai || x.res || !sym.has(x.t)); preg.logAi1 = true; } pregFlag(); }
 function pregFlag() { try { const h = document.documentElement; h.dataset.jmPregV = '1'; if (pregLive() && preg?.start != null && !preg.ended && pregChat) h.dataset.jmPreg = pregChat; else delete h.dataset.jmPreg; } catch (_) {} }
@@ -1448,7 +1442,7 @@ return false;
 const P_ASK_PROMPT = '롤플레이 대화를 읽고, [유저 캐릭터]가 지금 이야기 속에서 실제로 임신한 상태인지 판단한다. 다른 인물의 임신, 농담·비유, 걱정·추측·질문·가정, 지난 일, 부정은 임신이 아니다. JSON 한 줄만 쓴다: {"pregnant": true} 또는 {"pregnant": false}';
 async function pregAsk() {
 const a = preg?.ask, cid = pregChat || chatIdFromPath(); if (!pregMode || !a || pregAsk.busy === a.k) return;
-const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;
+const m = await modelNow();
 if (!String(await getValue(keyOf(m), '')).trim()) { pregHasKey = false; preg.ask = null; pregSave(); return; }
 pregAsk.busy = a.k;
 try {
@@ -1540,7 +1534,7 @@ pregSave(); if (isOpen()) render();
 async function pregRelAsk(todo, who, fresh = new Set()) {
 if (pregRelAsk.busy || !pregMode || !pregHasKey || !preg) return; pregRelAsk.busy = true; const cid = pregChat;
 try {
-const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL; if (!String(await getValue(keyOf(m), '')).trim()) return;
+const m = await modelNow(); if (!String(await getValue(keyOf(m), '')).trim()) return;
 const r = parseJsonLoose(await askModel(P_REL_PROMPT, `[유저 캐릭터] ${who}\n\n` + todo.map((x, i) => `[${i}] ${x.src.slice(0, 1500)}`).join('\n\n'), '🍼관계 확인', true));
 const list = r?.rels; if (!preg || pregChat !== cid) return; if (!Array.isArray(list)) throw new Error('AI 답에 관계 목록이 없어요');
 preg.relAi ||= {}; const got = new Set();
@@ -1674,13 +1668,13 @@ const faint = kw === 'modern' && !declared && !done && res === 'pos' && !Object.
 const pill = r => r ? ` <span class="pg-odds" title="${esc(kitOdds(r.t)[1].join(' · '))}">🍼 ${Math.round(kitChance(r.t) * 100)}% · ${kitKind(r.t)}</span>` : '';
 const md = d => { const m = P_STR(d).match(/(\d{1,2})\.(\d{1,2})$/); return m ? `${+m[1]}/${+m[2]}` : P_STR(d); };
 const nowhy = r => kitOdds(r.t)[1].some(x => /피임함|사후피임약|피임약 복용/.test(x)) ? '피임이 됐어요' : kitOdds(r.t)[1].includes('생리 중') ? '생리 중이었어요' : P_NOWHY[Math.floor(pR('nowhy' + r.d) * P_NOWHY.length)].replace(/\(.*\)/, '');
-const relsA = [...testable, ...recent].filter(r => !last || last.d - r.d <= 14), allA = relsA.length > 1 ? Math.round((1 - relsA.reduce((q, r) => q * (1 - kitChance(r.t) * k), 1)) * 100) : null;
-const why = !last ? '최근 6주 안에 관계 기록이 없어요' : res === 'early' ? `아직 일러요 · ${md((recent[0] || last).d)} 관계 ${day - (recent[0] || last).d}일째` : (r => `${md(r.d)} 관계 · ${nowhy(r)}${allA ? ` <span class="pg-odds">🍼 ${allA}% · 관계 ${relsA.length}번(${kitKinds(relsA)})</span>` : pill(r)}${rl && rl.d !== r.d ? ` ·${md(rl.d)} 관계는 2주 뒤에` : ''}`)(tl || last);
+const rels = [...testable, ...recent].filter(r => !last || last.d - r.d <= 14), all = rels.length > 1 ? Math.round((1 - rels.reduce((q, r) => q * (1 - kitChance(r.t) * k), 1)) * 100) : null;
+const why = !last ? '최근 6주 안에 관계 기록이 없어요' : res === 'early' ? `아직 일러요 · ${md((recent[0] || last).d)} 관계 ${day - (recent[0] || last).d}일째` : (r => `${md(r.d)} 관계 · ${nowhy(r)}${all ? ` <span class="pg-odds">🍼 ${all}% · 관계 ${rels.length}번(${kitKinds(rels)})</span>` : pill(r)}${rl && rl.d !== r.d ? ` ·${md(rl.d)} 관계는 2주 뒤에` : ''}`)(tl || last);
 const force = [last && preg.start == null ? `<button class="pg-link" data-act="pregforce">✍️ 작가 설정</button>` : '', `<button class="pg-link" data-act="pgfix" aria-expanded="${!!nav.pgFix}">✏️ 관계 기록</button>`].filter(Boolean).join(' · ');
 if (done && done !== 'pos' && !declared) return `<div class="pg-card pg-kitdone"><b>${kcap.split(' ')[0]} 오늘 ${kname} · ${done === 'faint' ? '아주 흐린 줄…? · 이틀 뒤 다시 해 봐요' : done === 'evap' ? '회색 줄…? · 시약선(증발선)이라 임신 아니에요' : kw === 'modern' ? '한 줄' : kw === 'old' ? '태기 없음' : '구슬이 잠잠함'}</b><p class="pg-s">${why}${force ? ' · ' + force : ''}</p>${pregRelFixHtml(mem)}</div>`;
 const stick = kw === 'modern' ? `<div class="pg-stick"><span class="pg-win"><i class="c"></i><i class="t${faint || ef ? ' faint' : evap ? ' evap' : res === 'pos' ? ' on' : ''}"></i></span><small>C T</small></div>`
 : `<div class="pg-stick"><b style="font-size:14px">${res === 'pos' ? (kw === 'old' ? '🌿 희맥이 잡혀요 · 태기가 있어요' : '🔮 구슬이 분홍빛으로 빛나요') : (kw === 'old' ? '맥이 평소와 같아요' : '구슬이 잠잠해요')}</b></div>`;
-const rels = [...testable, ...recent].filter(r => !last || last.d - r.d <= 14), all = rels.length > 1 ? Math.round((1 - rels.reduce((q, r) => q * (1 - kitChance(r.t) * k), 1)) * 100) : null;
+
 const relWho = r => pRelWho(r.t, mem) || '상대 미상';
 const byWho = [...rels.reduce((m, r) => m.set(relWho(r), [...(m.get(relWho(r)) || []), r]), new Map())], lam = rs => rs.reduce((a, r) => a - Math.log(Math.max(1e-6, 1 - kitChance(r.t) * k)), 0), lamAll = lam(rels);
 const split = all && byWho.length > 1 && lamAll > 0 ? byWho.map(([n, rs]) => [n, Math.round((1 - Math.exp(-lam(rs))) * 100)]).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<span class="pg-odds pg-who">${esc(n)} <b>${v}%</b></span>`).join('') : '';
@@ -1867,15 +1861,9 @@ async function loveBranch(chatId) {
 const w = loveBranch.wait ||= new Set(), seen = loveBranch.seen ||= new Set(); if (seen.has(chatId)) return false; seen.add(chatId); w.add(chatId);
 try {
 if (!loveThin(await loveOf(chatId)) || chkDone(String(await getValue('lbchk:' + chatId, '')))) return false;
-const gs = !!String(await getValue('gsUrl', '')).trim();
-if (!gs && !(await listKeys()).some(k => String(k).startsWith('lovesnap:') && k !== 'lovesnap:' + chatId)) return false;
-const ctx = await branchCtx(chatId); if (ctx === undefined) return false;
-if (!ctx) { await setValue('lbchk:' + chatId, 'n2'); return false; }
+const gate = await branchGate(chatId, 'love', 'lbchk:'); if (!gate) return false; const { gs, ctx } = gate;
 if (ctx.at < 3 || chatIdFromPath() !== chatId) return false;
-const read = async () => { let v = null; try { v = JSON.parse(String(await getValue('lovesnap:' + ctx.from, '') || 'null')); } catch (_) {} return v; };
-const pick = v => v?.list?.length ? v.list.filter(y => y.turn <= ctx.at).pop() || loveRoll(v.list[0], storyDay(noteMemory() || '')) : null;
-let o = await read(), x = pick(o);
-if (!x && gs && await gsSnapPull(ctx.from)) { o = await read(); x = pick(o); }
+const [o, x] = await snapPick('love', ctx, ctx.at, l => loveRoll(l, storyDay(noteMemory() || '')), gs);
 if (!o?.list?.length) { if (gs) await setValue('lbchk:' + chatId, 'w' + Date.now()); return false; }
 if (!x) { if (gs) await setValue('lbchk:' + chatId, 'w' + Date.now()); logErr('연동', '분기 전 방 연애 기록을 ' + ctx.at + '턴에 맞추지 못해 안 가져옴(이야기 날짜를 모르거나 · 갈라진 뒤 상대가 바뀜)'); return false; }
 if (!loveThin(await loveOf(chatId))) return false;
@@ -1890,13 +1878,13 @@ const slumpOff = day => { love.slumpAt = Date.now(); if (love.slump?.from != nul
 const loveSides = () => String(love?.side || '').split(', ').filter(Boolean);
 function lovePut(o) { love = o; loveOut = []; loveSig = ''; loveSave(); }
 async function loveLoad(c) { const L0 = await loveOf(c), same = loveChat === c; loveChat = c; love = L0;
-if (love?.log?.length && !love.solvedBack) { love.solvedBack = 1; let o = null; try { o = JSON.parse(String(await getValue('lovesnap:' + c, '') || 'null')); } catch (_) {}
+if (love?.log?.length && !love.solvedBack) { love.solvedBack = 1; let o = await getJ('lovesnap:' + c);
 const was = new Set(); for (const x of o?.list || []) { try { for (const e of JSON.parse(x.j).log || []) if (e.open) was.add((e.w || '') + '|' + e.t); } catch (_) {} } if (love.undo) try { for (const e of JSON.parse(love.undo).log || []) if (e.open) was.add((e.w || '') + '|' + e.t); } catch (_) {}
 for (const e of love.log) if (!e.open && was.has((e.w || '') + '|' + e.t)) e.solved = true; await setValue('love:' + c, JSON.stringify(love)); } if (!same) { loveOut = []; loveSig = ''; } await loveHeartLoad(c);
 if (love && !love.cycFix) {
 if (love.cycles?.length) { const seen = new Set(), keep = love.cycles.filter(t => { const w = (t.match(/(?:·\s*)?([^·\s]+)와 (헤어짐|다시 사귐)/) || []); if (w[2] === '헤어짐') seen.add(w[1]); if (w[2] === '다시 사귐') { if (!seen.has(w[1])) return false; seen.delete(w[1]); } return true; }); if (keep.length !== love.cycles.length) { love.cycles = keep; if (love.startBy === 'again') { love.start = null; love.startBy = ''; } loveSave(); } }
 if (love?.startBy === 'again' && !(love.cycles || []).some(t => t.includes('다시 사귐'))) { love.start = null; love.startBy = ''; loveSave(); } }
-if (love?.who && !love.cycBack) { love.cycBack = 1; let o = null; try { o = JSON.parse(String(await getValue('lovesnap:' + c, '') || 'null')); } catch (_) {}
+if (love?.who && !love.cycBack) { love.cycBack = 1; let o = await getJ('lovesnap:' + c);
 const key = love.who + '와 다시 사귐', cur = love.cycles || [];
 for (const x of (o?.list || []).slice().reverse()) { let L = null; try { L = JSON.parse(x.j); } catch (_) {} const was = L?.who === love.who ? L.cycles || [] : [], seen = new Set(), lost = was.filter(t => { const w = (t.match(/(?:·\s*)?([^·\s]+)와 (헤어짐|다시 사귐)/) || []); if (w[2] === '헤어짐') seen.add(w[1]); if (w[2] !== '다시 사귐') return false; const pair = seen.delete(w[1]); return !pair && t.includes(key) && !cur.includes(t); }); if (!lost.length) continue;
 love.cycles = [...was.filter(t => lost.includes(t) || cur.includes(t)), ...cur.filter(t => !was.includes(t))].slice(-30); if (love.start == null && !love.startBy && L.startBy === 'again' && L.start != null) { love.start = L.start; love.startBy = 'again'; }
@@ -2034,20 +2022,21 @@ if (lines.length) { let last = love.start ?? null; const mk = lines.map(b => { c
 love.cycles = loveCycTidy([...(love.cycles || []).filter(t => !t.includes(who + '와 헤어짐') && !t.includes(who + '와 다시 사귐') && !t.includes(who + '와 결혼')), ...mk], love.cycDel).slice(-30); }
 const evs = (Array.isArray(d.events) ? d.events : []).map(e => ({ d: P_DAY2(e.d || ''), t: String(e.t || '').trim(), open: !!e.open, ...(e.solved && !e.open ? { solved: true } : {}), w: who })).filter(e => e.t);
 love.log = love.log || [];
-const bg = t => { const c = String(t).replace(/[^가-힣A-Za-z0-9]/g, ''), o = new Set(); for (let i = 0; i < c.length - 1; i++) o.add(c.slice(i, i + 2)); return o; }, sim = (p, q) => { const A = bg(p), B = bg(q); let n = 0; for (const x of A) if (B.has(x)) n++; return A.size && B.size ? n / Math.min(A.size, B.size) : 0; };
+const bg = gramA, sim = (p, q) => { const A = bg(p), B = bg(q); return A.size && B.size ? gHit(A, B) / Math.min(A.size, B.size) : 0; };
 for (const e of evs) { if (love.log.some(l => l.t === e.t) || love.logDel?.includes(e.t)) continue; const k = force ? love.log.findIndex(l => l.d != null && l.d === e.d && (!l.w || l.w === who) && sim(l.t, e.t) >= 0.3) : -1; if (k >= 0) love.log[k] = { ...e, solved: !!(love.log[k].solved || (love.log[k].open && !e.open)) }; else love.log.push(e); }
 love.log.sort((a, b) => (a.d ?? 0) - (b.d ?? 0)); love.log = love.log.slice(-60); love.scanned = key; love.sumT = Math.max(love.sumT || 0, snapshot?.note?.turns || 0); loveSave(); if (nav.gsOn) gsSave(true);
 } catch (e) { if (force) toast('연애 기록 확인 실패 · ' + errMsg(e), 'err', 3500); else logErr('연애', '기록 확인 실패 · ' + e.message); }
 finally { loveScanBusy = ''; render(); }
 }
-const loveAnniv = day => { if (love?.stage === 'broke' || (P_GAP(love?.start, day) ?? -1) < 0) return ''; const n = day - love.start + 1, M = [[100, '100일'], [200, '200일'], [300, '300일'], [366, '1주년'], [500, '500일'], [731, '2주년'], [1000, '1000일'], [1096, '3주년']], x = M.find(([m]) => m >= n && m - n <= 3); return x ? (x[0] === n ? ` · 오늘 ${x[1]}` : ` · ${x[0] - n}일 뒤 ${x[1]}`) + '(기억할지·챙길지는 정해지지 않음)' : ''; };
+const ANNIV = [[100, '100일'], [200, '200일'], [300, '300일'], [366, '1주년'], [500, '500일'], [731, '2주년'], [1000, '1000일'], [1096, '3주년']];
+const loveAnniv = day => { if (love?.stage === 'broke' || (P_GAP(love?.start, day) ?? -1) < 0) return ''; const n = day - love.start + 1, x = ANNIV.find(([m]) => m >= n && m - n <= 3); return x ? (x[0] === n ? ` · 오늘 ${x[1]}` : ` · ${x[0] - n}일 뒤 ${x[1]}`) + '(기억할지·챙길지는 정해지지 않음)' : ''; };
 const loveApx = d => d >= 365 ? `약 ${Math.floor(d / 365)}년${d % 365 >= 150 ? ' 반' : ''}` : d >= 60 ? `약 ${Math.round(d / 30.4)}개월` : `약 ${d}일`;
 const loveDays = day => { const n = x => Math.max(0, (P_GAP(x, day) ?? -1) + 1); if (love.stage !== 'broke' && love.startApprox && n(love.start)) return `사귄 지 ${loveApx(n(love.start))}`; if (love.stage === 'broke' && love.brokeApprox && n(love.broke)) return `헤어진 지 ${loveApx(n(love.broke))}`; return love.stage === 'broke' ? (n(love.broke) ? `헤어진 지 ${n(love.broke)}일` : '헤어진 사이') : (n(love.start) ? `사귄 지 ${n(love.start)}일` : '사귀는 중'); };
 function loveTick(chatId, snap, said = '', back = 0) {
 loveOut = []; loveSig = ''; if (!loveMode || loveChat !== chatId) return; love = love || {};
 const mem = noteMemory() || '', day = pregDay(mem, snap) ?? storyDay(mem); if (!loveSync(day, mem) || love.stage === 'married' || love.quiet) return;
 const turn = (snap?.note?.turns || 0) + (snap?.fresh || []).filter(m => msgRole(m) === 'user').length - back, who = love.who, broke = love.stage === 'broke';
-const r = k => { let h = 2166136261; for (const ch of `${chatId}|${turn}|${k}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+const r = k => { let h = 2166136261; for (const ch of `${chatId}|${turn}|${k}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0; return hMix(h); };
 if (love.ev && turn > love.ev.turn + 1) love.ev = null;
 const LV_FIGHT = /싸움|싸우|다툼|다투|언쟁|말다툼|서운|섭섭|속상|상처|질투|화냄|화를|토라|삐침|삐졌|오해|실망/;
 const mine0 = (love.log || []).filter(x => !x.w || x.w === who), tn = Math.min(4, mine0.filter(x => x.open).length + (day == null ? 0 : mine0.filter(x => !x.open && x.d != null && x.d <= day && day - x.d <= 14 && LV_FIGHT.test(x.t)).length * 0.5));
@@ -2234,7 +2223,7 @@ const row = (x, y) => { const r = rel.find(q => q.from === x && q.to === y), s1 
 const addr = s1 ? speechChips(s1.text).chips.flatMap(c => c.addr)[0] || '' : '', v = r ? relView(r.text, false).text : '';
 return v || addr ? `<li><em>${esc(x)} → ${esc(y)}</em><span>${addr ? `<b class="lv-addr">「${esc(addr)}」</b> ` : ''}${esc(v)}</span></li>` : ''; };
 const L2 = [row(love.who, me), row(me, love.who)].filter(Boolean); return L2.length ? `<section class="lv-sec"><h5>💗 지금 사이</h5><ul class="lv-log lv-rel">${L2.join('')}</ul></section>` : ''; } catch (_) { return ''; } })();
-const ann = !broke && n ? (() => { const M = [[100, '100일'], [200, '200일'], [300, '300일'], [366, '1주년'], [500, '500일'], [731, '2주년'], [1000, '1000일'], [1096, '3주년']], nx = M.find(([m]) => m >= n); return nx ? `<section class="lv-sec"><h5>🎂 다음 기념일</h5><p class="lv-ann"><b>${nx[1]}</b><span>${nx[0] === n ? '오늘이에요!' : 'D-' + (nx[0] - n)} · ${esc(P_STR(love.start + nx[0] - 1))}</span></p></section>` : ''; })() : '';
+const ann = !broke && n ? (() => { const nx = ANNIV.find(([m]) => m >= n); return nx ? `<section class="lv-sec"><h5>🎂 다음 기념일</h5><p class="lv-ann"><b>${nx[1]}</b><span>${nx[0] === n ? '오늘이에요!' : 'D-' + (nx[0] - n)} · ${esc(P_STR(love.start + nx[0] - 1))}</span></p></section>` : ''; })() : '';
 const cy = love.cycles || [], card4 = cy.length ? `<details class="lv-sec lv-fold"${nav.lvCycOpen ? ' open' : ''}><summary data-act="lvcycfold">📚 지난 연애 기록 ${cy.length}개</summary><ul class="lv-log">${cy.map((c, k) => `<li><span>${esc(c)}</span><button class="pg-link" data-act="lovecycdel" data-arg="${k}" aria-label="이 기록 지우기">×</button></li>`).reverse().join('')}</ul></details>` : '';
 const opens = (love.log || []).map((x, i) => [x, i]).filter(([x]) => x.open && (!x.w || x.w === love.who));
 const solved = (love.log || []).filter(x => x.solved && !x.open && (!x.w || x.w === love.who)).sort((p, q) => (q.d ?? -1e9) - (p.d ?? -1e9));
@@ -2308,7 +2297,7 @@ function splitSections(memory) {
 const out = [];
 let cur = null;
 for (const line of String(memory || '').split('\n')) {
-const h = line.match(/^(?:##(?!#)|■)\s*(.+?)\s*$/);
+const h = line.match(SEC_HEAD);
 if (h) {
 const key = secKey(h[1]);
 cur = out.find(s => s.key === key);
@@ -2367,7 +2356,7 @@ const held = !ITEM_PERISH.test(name) && (ITEM_KEEP.test(text) || ITEM_STAY.test(
 if (held && (ITEM_WEAR.test(name) || ITEM_STAY.test(text) || !yearOld(text))) return true;
 expired.push(name); it.why = held ? '극중 1년 넘게 안 나옴' : ITEM_PERISH.test(name) ? '시들거나 쓰는 물건 · ' + ITEM_STALE + '턴 안 나옴' : ITEM_STALE + '턴 안 나옴'; gone.push(it); return false;
 });
-sec.body = [...n.head, ...n.items.flatMap(x => x.lines)].join('\n').trim();
+sec.body = blkBody(n);
 if (gone.length) { let sh = list.find(x => x.key === SHELF); if (!sh) { sh = { key: SHELF, body: '' }; list.push(sh); }
 const nk = k => itemKey(k).replace(/\(.*\)$/, ''), all = [...itemBlocks(sh.body).items, ...gone.map(g => ({ key: g.key, lines: [...g.lines.filter(l => !/^\s*-?\s*치운 때\s*[:：]/.test(l)), '- 치운 때: ' + turns + '턴' + (g.why ? ' · ' + g.why : '')] }))];
 sh.body = all.filter((x, i) => !all.slice(i + 1).some(y => nk(y.key) === nk(x.key))).slice(-60).flatMap(x => x.lines).join('\n'); }
@@ -2384,8 +2373,8 @@ const cur = ib.items.find(x => !x.del && nm(x.key) === n), old = it.lines.find(l
 if (cur && old) { if (i < 0) cur.lines.push(old); else { const add = old.replace(hist, '').split(/\s*→\s*/).filter(s => s.trim() && !sq(cur.lines[i]).includes(sq(s))); if (add.length) cur.lines[i] = cur.lines[i].replace(hist, m => m + add.join(' → ') + ' → '); } }
 moved.push(String(it.key).replace(/\s*\(.*\)\s*$/, '')); return false; });
 if (!moved.length) return { memory, moved };
-inv.body = [...ib.head, ...ib.items.flatMap(x => x.lines)].join('\n').trim();
-sh.body = [...sb.head, ...sb.items.flatMap(x => x.lines)].join('\n').trim();
+inv.body = blkBody(ib);
+sh.body = blkBody(sb);
 return { memory: joinSections(list.filter(x => x.body.trim())), moved };
 }
 const REL_SUB = /^\s*(?:-\s*)?(?:전환|근거|번역)\s*[:：]/, relTo = l => !REL_SUB.test(l) && (l.match(/^\s*(?:-\s*)?[^:：→]*?\s*(?:→|->)\s*([^:：]+?)\s*[:：]/) || [])[1];
@@ -2410,7 +2399,11 @@ if (lines.length) out.push({ sec: k, key: o.key, lines, was: o.lines });
 }
 return out;
 }
-const grams = t => { const x = String(t || '').replace(/[\s\p{P}\p{S}]/gu, ''), g = new Set(); for (let k = 0; k < x.length - 1; k++) g.add(x.slice(k, k + 2)); return g; };
+const gram2 = x => { const g = new Set(); for (let k = 0; k < x.length - 1; k++) g.add(x.slice(k, k + 2)); return g; };
+const grams = t => gram2(String(t || '').replace(/[\s\p{P}\p{S}]/gu, ''));
+const gramA = t => gram2(String(t).replace(/[^가-힣A-Za-z0-9]/g, ''));
+const gHit = (A, B) => { let n = 0; for (const x of A) if (B.has(x)) n++; return n; };
+const gDice = (A, B) => A.size + B.size ? 2 * gHit(A, B) / (A.size + B.size) : 0;
 const manIn = (mem, k) => itemBlocks(splitSections(mem || '').find(x => x.key === '인물')?.body || '').items.find(x => sameName(itemKey(x.key), k));
 const manPick = (mem, k) => { const pb = splitSections(mem || '').find(x => x.key === '인물')?.body || '', o = manIn(mem, k); if (o) return joinSections([{ key: '인물', body: o.lines.join('\n') }]);
 const d = pb.split('\n').map(l => l.match(/^\s*-?\s*([^:：【】]{1,16}?)\s*[:：]\s*(.+)$/)).find(m => m && sameName(m[1].trim(), k))?.[2].trim(); return d ? joinSections([{ key: '인물', body: '【' + k + '】 ' + d }]) : ''; };
@@ -2426,10 +2419,10 @@ const sec = (m, k) => splitSections(m).find(x => x.key === k)?.body || '';
 const sq = t => String(t).replace(/\s+/g, '');
 const core = t => sq(String(t).replace(/[(（][^)）]*[)）]/g, '').replace(/[[\]]/g, ''));
 const DATE = /\d{4}\.\d{1,2}\.\d{1,2}/;
-const bi = t => { const x = core(t), g = new Set(); for (let i = 0; i < x.length - 1; i++) g.add(x.slice(i, i + 2)); return g; };
-const alike = (t, list, cut = 0.6) => { const a = bi(t); if (a.size < 2) return false; return list.some(c => { const b = bi(c); let n = 0; for (const x of a) if (b.has(x)) n++; return n / Math.min(a.size, b.size || 1) >= cut; }); };
+const bi = t => gram2(core(t));
+const alike = (t, list, cut = 0.6) => { const a = bi(t); if (a.size < 2) return false; return list.some(c => { const b = bi(c); const n = gHit(a, b); return n / Math.min(a.size, b.size || 1) >= cut; }); };
 const stems = t => new Set(String(t).replace(/[(（][^)）]*[)）]/g, ' ').split(/[^가-힣A-Za-z0-9]+/).filter(w => w.length >= 2).map(w => w.slice(0, 2)));
-const sameWords = (t, list) => { const a = stems(t); if (a.size < 3) return false; return list.some(c => { const b = stems(c); let n = 0; for (const x of a) if (b.has(x)) n++; return n / Math.min(a.size, b.size || 1) >= 0.5; }); };
+const sameWords = (t, list) => { const a = stems(t); if (a.size < 3) return false; return list.some(c => { const b = stems(c); const n = gHit(a, b); return n / Math.min(a.size, b.size || 1) >= 0.5; }); };
 const out = [];
 const facts = core(sec(newMem, '인지·비밀')), factTitles = blocksOf(sec(newMem, '인지·비밀')).map(b => b.title.split(/[:：]/)[0]);
 for (const b of blocksOf(sec(oldMem, '인지·비밀'))) {
@@ -2455,40 +2448,30 @@ return out;
 }
 
 const itemKey = k => String(k).replace(/\s*\(삭제\)\s*$/, '').replace(/\s+/g, '');
+const blkBody = b => [...b.head, ...b.items.flatMap(x => x.lines)].join('\n').trim();
+const splitItems = (body, mk) => { const head = [], items = []; let cur = null; for (const l of String(body || '').split('\n')) { const it = mk(l); if (it) { cur = it; items.push(cur); continue; } (cur ? cur.lines : head).push(l); } for (const it of items) if (!it.patch) it.lines = it.lines.map((l, k) => k ? l.replace(/^(\s*)\+\s+(?=\S)/, '$1') : l); return { head, items }; };
 function itemBlocks(body) {
-const head = [], items = []; let cur = null;
-for (const l of String(body || '').split('\n')) {
-const t = l.trim(), h = t.match(/^▸\s*(.+)$/) || t.match(/^【(.+?)】/);
-if (h) { cur = { key: h[1].replace(/\s*\(고침\)\s*$/, ''), del: /\(삭제\)\s*$/.test(t), patch: /\(고침\)\s*$/.test(t), lines: [l] }; items.push(cur); continue; }
-(cur ? cur.lines : head).push(l);
-}
-for (const it of items) if (!it.patch) it.lines = it.lines.map((l, k) => k ? l.replace(/^(\s*)\+\s+(?=\S)/, '$1') : l);
+const { head, items } = splitItems(body, l => { const t = l.trim(), h = t.match(/^▸\s*(.+)$/) || t.match(/^【(.+?)】/); return h && { key: h[1].replace(/\s*\(고침\)\s*$/, ''), del: /\(삭제\)\s*$/.test(t), patch: /\(고침\)\s*$/.test(t), lines: [l] }; });
 for (const it of items) it.lines = it.lines.filter((l, k) => !k || !/^\s*[-+]?\s*\(고침\)\s*$/.test(l)).map((l, k) => k ? l.replace(/\s*\(고침\)\s*$/, '') : l);
 return { head, items };
 }
 const shrunkOnly = (oldT, newT) => {
-const g = t => { const x = String(t).replace(/^\s*-?\s*근거\s*[:：].*$/gm, '').replace(/[\s\p{P}\p{S}]/gu, ''), out = new Set(); for (let k = 0; k < x.length - 1; k++) out.add(x.slice(k, k + 2)); return out; };
+const g = t => grams(String(t).replace(/^\s*-?\s*근거\s*[:：].*$/gm, ''));
 const NEG = /않|못|아니|없|안\s|거짓|사실은|알고\s*보니|불확실|모름|모른다|확인\s*안|미확인|취소|번복/g;
 const negs = t => new Set(String(t).match(NEG) || []);
 const no = negs(oldT); if ([...negs(newT)].some(x => !no.has(x))) return false;
 const a = g(oldT), b = g(newT); if (!b.size) return true;
-let n = 0; for (const x of b) if (a.has(x)) n++; return n / b.size >= 0.7;
+const n = gHit(b, a); return n / b.size >= 0.7;
 };
 function hookItems(body) {
-const head = [], items = []; let cur = null;
-for (const l of String(body || '').split('\n')) {
-const m = l.trim().replace(/^(?:[-•]\s*)+/, '').match(/^\[(열림|닫힘)\]\s*(.+?)(?:[:：]|$)/);
-if (m) { cur = { open: m[1] === '열림', key: itemKey(m[2].split('·').pop().replace(/\s*\(고침\)\s*$/, '')), del: /\(삭제\)/.test(l), patch: /\(고침\)\s*$/.test(l.trim()), lines: [l] }; items.push(cur); continue; }
-(cur ? cur.lines : head).push(l);
-}
-for (const it of items) if (!it.patch) it.lines = it.lines.map((l, k) => k ? l.replace(/^(\s*)\+\s+(?=\S)/, '$1') : l);
+const { head, items } = splitItems(body, l => { const m = l.trim().replace(/^(?:[-•]\s*)+/, '').match(/^\[(열림|닫힘)\]\s*(.+?)(?:[:：]|$)/); return m && { open: m[1] === '열림', key: itemKey(m[2].split('·').pop().replace(/\s*\(고침\)\s*$/, '')), del: /\(삭제\)/.test(l), patch: /\(고침\)\s*$/.test(l.trim()), lines: [l] }; });
 return { head, items };
 }
 const shrinkHook = it => !it.open && !it.del && /[:：]\s*\S{2}/.test(it.lines[0]) ? { ...it, lines: it.lines.filter((l, i) => !i || !/^\s*-?\s*(?:(?:[가-힣]{2,4}\s*)?근거|번역)\s*[:：]/.test(l)) } : it;
 let delSrc = '';
 const itemSaid = k => { const nm = String(k).replace(/\s*\(삭제\)\s*$/, '').replace(/\s*\(.*\)\s*$/, '').replace(/^(?:사진|영상)\s*[:：]\s*/, ''), tail = nm.split(/[\s·]+/).pop() || ''; return delSrc.includes(squash(nm)) || ([...tail].length >= 2 && delSrc.includes(squash(tail))); };
-const sameThing = (list, name, body) => { const g = t => { t = String(t).replace(/[\s\p{P}\p{S}]/gu, ''); const s = new Set(); for (let q = 0; q < t.length - 1; q++) s.add(t.slice(q, q + 2)); return s; };
-const over = (A, B, small) => { let n = 0; for (const x of A) if (B.has(x)) n++; return A.size && B.size ? n / (small ? Math.min(A.size, B.size) : (A.size + B.size) / 2) : 0; };
+const sameThing = (list, name, body) => { const g = t => gram2(String(t).replace(/[\s\p{P}\p{S}]/gu, ''));
+const over = (A, B, small) => { const n = gHit(A, B); return A.size && B.size ? n / (small ? Math.min(A.size, B.size) : (A.size + B.size) / 2) : 0; };
 const N = g(name), B = g(body); let best = -1, bs = 0; list.forEach(([n], k) => { const v = over(g(n), N, true); if (v > bs) { bs = v; best = k; } });
 return bs >= 0.75 && over(g(list[best][1]), B) >= 0.5 ? best : -1; };
 const josaFound = (q, src) => { const segs = [...evBodyOf(q).matchAll(/[「『｢]([^」』｣]*)[」』｣]|["“„＂«]([^"“”„＂«»]*)["”＂»]?/g)].map(m => splitTr(m[1] ?? m[2])[0]).filter(t => t.trim());
@@ -2508,10 +2491,10 @@ if (!target) return null;
 const text = flat(target.lines.join('')), words = (titleOf(oldIt.key).match(/[가-힣A-Za-z0-9]{2,}/g) || []).map(w => w.length > 2 && /[가-힣]$/.test(w) ? w.slice(0, -1) : w);
 return words.length && words.filter(w => text.includes(w)).length / words.length >= 0.5 ? target : null;
 }
-const hookG2 = t => { const x = String(t).replace(/[\s\p{P}\p{S}]/gu, ''), s = new Set(); for (let k = 0; k < x.length - 1; k++) s.add(x.slice(k, k + 2)); return s; };
+
 const hookWho = line => { const h = String(line).replace(/^\s*(?:[-•]\s*)*(?:\[(?:열림|닫힘)\]\s*)?/, '').split(/[:：]\s/)[0].split(/\s+·\s+/); return h.length >= 3 ? h.slice(1, -1).join('·').split(/\s*(?:→|->|·)\s*/).map(x => x.trim()).filter(Boolean).sort().join('|') : ''; };
 const hookNear = (a, b, la = '', lb = '') => { const same = !!hookWho(la) && hookWho(la) === hookWho(lb); const x = String(a).replace(/\s/g, ''), y = String(b).replace(/\s/g, ''); if (Math.min(x.length, y.length) >= 4 && (x.includes(y) || y.includes(x))) return true;
-const A = hookG2(a), B = hookG2(b); let c = 0; for (const z of A) if (B.has(z)) c++; return A.size + B.size ? 2 * c / (A.size + B.size) >= (same ? 0.5 : 0.6) : false; };
+return gDice(grams(a), grams(b)) >= (same ? 0.5 : 0.6); };
 function hookDrop(items) {
 const day = s => (String(s).match(/\d{4}\.\d{1,2}\.\d{1,2}/g) || []).map(d => d.split('.').map((v, i) => i ? v.padStart(2, '0') : v).join('.')).sort().pop() || '';
 const last = it => { const m = String(it.line).match(/마지막 언급\s*[:：]([^)）]*)/); return { d: m ? day(m[1]) : '', t: m ? Number((m[1].match(/(\d+)\s*턴/) || [0, 0])[1]) : 0 }; };
@@ -2618,9 +2601,9 @@ let j = i;
 if (j < 0 && d.key === '날짜로그' && !it.del) { const day = k => (String(k).match(/^\[?([^\]\-]*\d[^\]\-]*?)\s*-/) || [])[1], body = x => x.lines.slice(1).filter(l => l.trim() && !PROOF_LINE.test(l)).map(l => l.trim());
 const nb = new Set(body(it)); j = o.items.findIndex(x => day(x.key) && day(x.key) === day(it.key) && body(x).length && body(x).every(l => nb.has(l))); }
 if (j < 0 && i < 0 && ['날짜로그', '이정표'].includes(d.key) && !it.del) {
-const dayOf = k => (String(k).match(/(\d{4}[.\/-]\d{1,2}[.\/-]\d{1,2})/) || [])[1], grams = k => { const t = itemKey(k).replace(/^\[?[^\]\-]*\d\s*-\s*/, '').replace(/[\s\p{P}\p{S}]/gu, ''), g = new Set(); for (let q = 0; q < t.length - 1; q++) g.add(t.slice(q, q + 2)); return g; };
-const dice = (a, b) => { const A = grams(a), B = grams(b); let n = 0; for (const x of A) if (B.has(x)) n++; return A.size + B.size ? 2 * n / (A.size + B.size) : 0; }, dd = dayOf(it.key);
-const bodyDice = (a, b) => { const g = x => grams(x.lines.slice(1).filter(l => !PROOF_LINE.test(l)).join('')), A = g(a), B = g(b); let n = 0; for (const x of A) if (B.has(x)) n++; return A.size + B.size ? 2 * n / (A.size + B.size) : 0; };
+const dayOf = k => (String(k).match(/(\d{4}[.\/-]\d{1,2}[.\/-]\d{1,2})/) || [])[1], kg = k => grams(itemKey(k).replace(/^\[?[^\]\-]*\d\s*-\s*/, ''));
+const dice = (a, b) => gDice(kg(a), kg(b)), dd = dayOf(it.key);
+const bodyDice = (a, b) => { const g = x => kg(x.lines.slice(1).filter(l => !PROOF_LINE.test(l)).join('')); return gDice(g(a), g(b)); };
 if (dd) { let best = -1, bs = 0; o.items.forEach((x, k) => { if (dayOf(x.key) !== dd) return; const v = dice(x.key, it.key); if (v > bs) { bs = v; best = k; } }); if (bs >= 0.85 || (bs >= 0.7 && bodyDice(o.items[best], it) >= 0.4)) j = best; } }
 if (j < 0 && i < 0 && ['소지품', '장소·조직'].includes(d.key) && !it.del) {
 const best = sameThing(o.items.map(x => [nameOf(x.key), x.lines.slice(1).filter(l => !PROOF_LINE.test(l)).join('')]), nameOf(it.key), it.lines.slice(1).filter(l => !PROOF_LINE.test(l)).join('')); if (best >= 0) j = best; }
@@ -2631,8 +2614,8 @@ if (d.key === '인물' && i >= 0 && !it.del) { const hd = l => (String(l).match(
 if (d.key === '인물' && !it.del) { const m = String(it.lines[0]).match(/^(\s*【[^】]*】\s*)(.*)$/);
 if (m && /✕/.test(m[2])) { const ps = m[2].split(/\s+·\s+/), gone = ps.filter(x => /^\s*✕/.test(x)).map(x => x.replace(/^\s*✕\s*/, '').trim()); it = { ...it, gone, lines: [m[1] + ps.filter(x => !/^\s*✕/.test(x)).join(' · '), ...it.lines.slice(1)] }; } }
 if (!noGuard && d.key === '인물' && i >= 0 && !it.del && !it.patched) { const hd = l => (String(l).match(/^\s*【[^】]*】\s*(.*)$/) || [])[1], nh = hd(it.lines[0]), oh = hd(o.items[i].lines[0]);
-if (nh?.trim() && oh?.trim()) { const fr = t => t.split(/\s+·\s+/).map(x => x.trim()).filter(Boolean), gr = t => { const x = t.replace(/[\s\p{P}\p{S}]/gu, ''), g = new Set(); for (let k = 0; k < x.length - 1; k++) g.add(x.slice(k, k + 2)); return g; };
-const sim = (a, b) => { const A = gr(a), B = gr(b); if (!A.size || !B.size) return a === b ? 1 : 0; let c = 0; for (const x of A) if (B.has(x)) c++; return c / Math.min(A.size, B.size); };
+if (nh?.trim() && oh?.trim()) { const fr = t => t.split(/\s+·\s+/).map(x => x.trim()).filter(Boolean);
+const sim = (a, b) => { const A = grams(a), B = grams(b); if (!A.size || !B.size) return a === b ? 1 : 0; return gHit(A, B) / Math.min(A.size, B.size); };
 const top = t => { const w = t.trim().split(/\s+/).pop(); return (w.match(/(머리카락|머리|헤어|눈동자|체격|체형|몸매|피부|말투|목소리)$/) || w.match(/^(눈|키)$/) || [])[1] || ''; };
 const same = (x, y) => { if (x.replace(/\d+/g, '#') === y.replace(/\d+/g, '#') || (top(x) && top(x) === top(y))) return true;
 const a = x.trim().split(/\s+/), b = y.trim().split(/\s+/);
@@ -2647,7 +2630,7 @@ else if (i >= 0) o.items[i] = (proofsHidden || it.lines.some(l => PROOF_LINE.tes
 }
 if (packAt >= 0) { const packs = o.items.filter(x => isPack(x) && !keysBefore.has(itemKey(x.key)));
 if (packs.length) { o.items = o.items.filter(x => !packs.includes(x)); o.items.splice(Math.min(packAt, o.items.length), 0, ...packs); } }
-old.body = [...o.head, ...o.items.flatMap(x => x.lines)].join('\n').trim();
+old.body = blkBody(o);
 }
 const EV = /^\s*-?\s*(?:근거|번역)\s*[:：]/;
 for (const sec of list) { if (sec.key === FIXED) continue; sec.body = sec.body.replace(/^(?:[ \t]*(?:-[ \t]*)?(?:근거|번역)[ \t]*[:：].*(?:\n|$))+/, '');
@@ -2655,7 +2638,7 @@ const b = itemBlocks(sec.body); if (!b.items.length || !['현재상태', '인지
 const bare = it => !it.lines.slice(1).some(l => l.trim() && !EV.test(l) && !(sec.key === '현재상태' && isNone(l)));
 if (!b.items.some(bare)) continue;
 b.items = b.items.filter(it => !(bare(it) && sec.key === '현재상태' && !/[:：]/.test(it.lines[0]))).map(it => bare(it) ? { ...it, lines: it.lines.filter(l => !EV.test(l)) } : it);
-sec.body = [...b.head, ...b.items.flatMap(q => q.lines)].join('\n').trim(); }
+sec.body = blkBody(b); }
 return dropPeopleProof(joinSections(list.filter(s => s.body.trim())));
 }
 const coreLost = (names, aliasOf) => { const sq = t => String(t).replace(/\s+/g, '');
@@ -2692,7 +2675,7 @@ if (!oldItems.length || !sec) return { memory, kept: [] };
 const roomy = stripProof(base).length < NOTE_LIMIT * 0.85, names = namesIn(base), kept = [];
 const body = it => it.lines.slice(1).filter(l => !PROOF_LINE.test(l)).join('\n'), sq = t => String(t).replace(/\s+/g, '');
 const lacks = coreLost(names, aliasOf);
-const near = (a, b) => { const A = grams(a), B = grams(b); if (!B.size) return true; let c = 0; for (const x of B) if (A.has(x)) c++; return c / B.size >= 0.5; };
+const near = (a, b) => { const A = grams(a), B = grams(b); if (!B.size) return true; return gHit(B, A) / B.size >= 0.5; };
 const NEG = /않|못\s|못함|못했|아니|없(?:음|다|었|어|는|던|고)|안\s|거짓|사실은|알고\s*보니|불확실|모름|모른|모르|미확인|취소|번복/g;
 const n = itemBlocks(sec.body);
 n.items = n.items.map(it => {
@@ -2704,7 +2687,7 @@ if (roomy || lacks(a, b)) { if (!roomy) kept.push(o.key); return o; }
 const have = new Set(it.lines.map(sq));
 return { ...it, lines: [...it.lines, ...o.lines.filter(l => PROOF_LINE.test(l) && !have.has(sq(l)))] };
 });
-sec.body = [...n.head, ...n.items.flatMap(x => x.lines)].join('\n').trim();
+sec.body = blkBody(n);
 return { memory: joinSections(list), kept };
 }
 
@@ -2738,7 +2721,7 @@ return list.filter((x, i) => i < cut || keep.has(x) || !isChat(x));
 }
 const parkedOf = async chatId => { try { const p = JSON.parse(String(await getValue('parked:' + chatId, '')) || 'null'); return p?.memory ? { ...p, carrierId: '', parked: true } : null; } catch (_) { return null; } };
 const park = (chatId, memory, upto, turns, at) => setValue('parked:' + chatId, JSON.stringify({ memory, upto, turns, at: at || new Date().toISOString() }));
-const MAX_PAGES = 400;
+const noteWrite = async (chatId, n, memory, turns, keepSel = false) => { if (n.parked) await park(chatId, memory, n.upto, turns, n.at); else { const msg = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(memory, n.upto, turns, n.at || undefined, n.by || '', keepSel)); } };const MAX_PAGES = 400;
 async function readSinceLastNote(chatId, maxPages = MAX_PAGES) {
 const newestFirst = [], pk = await parkedOf(chatId);
 let cursor = '', note = null, reachedStart = false, hitUpto = false, first = null;
@@ -2758,7 +2741,7 @@ if (note && !note.parked) {
 const more = newestFirst.map(parseMore).find(x => x && x.of === note.carrierId && (!x.at || !note.at || x.at === note.at));
 if (more?.memory) note = { ...note, memory: note.memory + '\n' + more.memory };
 else if (note.more) {
-let f = null; try { f = JSON.parse(String(await getValue('full:' + chatId, '') || 'null')); } catch (_) {}
+let f = await getJ('full:' + chatId);
 note = f?.upto === note.upto && f.memory ? { ...note, memory: stripProof(f.memory), moreLost: true } : { ...note, partial: true };
 }
 if (note.grp) note = { ...note, memory: fxGrpBack(note.memory, note.grp) };
@@ -2826,7 +2809,7 @@ const pick = role => norm(freshMessages.filter(m => msgRole(m) === role).map(m =
 const userText = pick('user'), aiText = pick('assistant');
 let inQuotes = false, dropNext = false;
 return String(memory).split('\n').filter(l => {
-const h = l.match(/^(?:##(?!#)|■)\s*(.+?)\s*$/);
+const h = l.match(SEC_HEAD);
 if (h) { inQuotes = h[1] === '명대사'; dropNext = false; return true; }
 if (!inQuotes) return true;
 if (/^\s*-?\s*(?:번역|장면)\s*[:：]/.test(l)) return !dropNext;
@@ -3073,7 +3056,7 @@ async function recSync(model, recs, note) { const c = chatIdFromPath();
 try { const o = await askAny(model, '너는 RP 정리 글에서 아래 안내대로 적을 줄만 뽑는 기록 담당이다. 그 줄 말고는 아무것도 쓰지 않는다.', '[새 대화]\n' + note + recs, false, 'low'); if (chatIdFromPath() === c) pregTake(loveTake(o.text)); return o; }
 catch (e) { logErr('정리', '정리는 됐는데 임신·연애 기록은 못 받음 · ' + e.message, c); } }
 async function summarize(prevMemory, freshMessages, fixed = '', edited = [], from = 1, delta = false, inputOverride = '', tail = '') {
-const model = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;
+const model = await modelNow();
 let cut = delta ? trimLogForSummary(prevMemory, freshMessages) : { memory: prevMemory, hidden: new Set() };
 const fixHint = (freshMessages || []).some(m => msgRole(m) === 'user' && /OOC|[(][(]|정정|틀렸|잘못 (적|기록|정리)|사실은|그게 아니라|고쳐 ?줘|바로잡/.test(msgText(m).replace(/["“][^"”\n]*["”]/g, '')))
 ? '\n\n[정정] 새 대화에 유저가 예전 기록을 바로잡은 말(OOC·"사실은 ~였다"·"그게 아니라"·"틀렸다")이 있다. 그 말이 가리키는 기존 사건·항목을 찾아 고친 내용으로 다시 쓴다. 그 사실이 들어 있는 모든 칸(인물·날짜로그·이정표·소지품·인지·비밀 등)을 같이 고친다. 제목은 되도록 그대로 두고(제목에 틀린 말이 있으면 같은 날짜로 고친 제목), 새 사건으로 따로 만들지 않는다. 정정은 「바뀐 것만」 규칙의 예외다: 틀린 말이 들어 있는 옛 날짜로그 사건도 고친 글로 그 사건 전체를 다시 써서 출력한다. 가리키는 항목이 확실하지 않으면 고치지 않는다.' : '';
@@ -3110,7 +3093,7 @@ const dropLogProof = t => { const list = splitSections(t), sec = list.find(x => 
 return delta ? answer : dropLogProof(dropPeopleProof(answer));
 }
 async function firstBlocked(msgs, users) {
-const model = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;
+const model = await modelNow();
 const probe = async k => { try { await askAny(model, '아래 글을 읽고 "ok"라고만 답한다.', buildInput('', msgs.slice(0, k < users.length ? users[k] : msgs.length)).split('[새 RP 로그]\n').pop(), false, 'low'); return false; } catch (e) { if (e.blocked) return true; throw e; } };
 try { if (!await probe(users.length)) return -1; let lo = 0, hi = users.length; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (await probe(mid)) hi = mid; else lo = mid; } return lo; } catch (_) { return -1; }
 }
@@ -3125,7 +3108,7 @@ try { return await askModel1(system, input, label, json, true); } finally { free
 const noCredit = m => /insufficient_quota|prepa(?:y|id)|credit balance|credits? (?:are|is|have|has)? ?(?:been )?(?:deplet|exhaust|too low)|spend(?:ing)? (?:cap|limit)|billing (?:is |account )?(?:not|disabled|has not)|requires billing/i.test(m) || /exceeded your current quota/i.test(m) && !/retry in|per[ _-]?minute/i.test(m);
 async function askModel1(system, input, label, json, bg) {
 const etc = !!etcModel && [...etcSys].some(s => system.startsWith(s));
-const model = (etc && etcModel) || String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;
+const model = (etc && etcModel) || await modelNow();
 let out; const waits = bg ? [15, 40] : [4, 10];
 for (let k = 0; ; k++) {
 try { out = await askAny(model, system, input, json, /🧬외형|🗣말투/.test(label || '') ? 'low' : thinkLevel, true).catch(e => /thinking|effort/i.test(e.message) ? askAny(model, system, input, json, '', true) : Promise.reject(e)); break; }
@@ -3186,7 +3169,7 @@ const raw = await requestRaw('POST', pv === 'vertex'
 { headers: pv === 'firebase' ? await fbHeaders(key, proj) : { 'x-goog-api-key': key }, timeout: tk ? 3600000 : 600000, idle0: tk, onProgress: raw => updateProg(raw),
 body: { systemInstruction: { parts: [{ text: system }] },
 contents: [{ role: 'user', parts: [{ text: input }] }],
-safetySettings: ['HARASSMENT', 'HATE_SPEECH', 'SEXUALLY_EXPLICIT', 'DANGEROUS_CONTENT', 'CIVIC_INTEGRITY'].map(c => ({ category: 'HARM_CATEGORY_' + c, threshold: 'OFF' })),
+safetySettings: GEM_SAFE,
 generationConfig: { maxOutputTokens: 65536, ...(json ? { responseMimeType: 'application/json' } : {}), ...(tc => Object.keys(tc).length ? { thinkingConfig: tc } : {})({ ...(tk ? { includeThoughts: true } : {}), ...(think && /^gemini-(3|4)/.test(id) ? { thinkingLevel: think } : {}) }) } } })
 .catch(async e => {
 if (pv === 'firebase' && /HTTP 40[13]\b/.test(e.message) && !(String(await getValue('firebaseAppId', '')).trim() && String(await getValue('firebaseDebugToken', '')).trim()))
@@ -3266,7 +3249,7 @@ onload: r => { let j = null; try { j = JSON.parse(r.responseText); } catch (_) {
 if (r.status >= 200 && r.status < 300) return resolve(j || {});
 const code = typeof j?.error === 'string' ? j.error : j?.error?.code || '';
 reject(Object.assign(new Error(`ChatGPT 로그인 서버 오류 · HTTP ${r.status}${code ? ' · ' + code : ''}`), { code })); },
-ontimeout: () => reject(new Error('응답 시간이 초과됐어요.')), onerror: () => reject(new Error('네트워크 요청에 실패했어요.')), onabort: () => reject(new Error('요청이 끊겼어요.')) });
+...gmFail(reject) });
 });
 }
 async function gptVerifyId(idToken, clientId, nonce) {
@@ -3471,7 +3454,7 @@ if (!gmRequest) { reject(new Error('확장 프로그램이 외부 요청을 허�
 gmRequest({ method: 'PATCH', url, timeout: 30000, data: utf16Blob(json),
 headers: { 'Content-Type': 'application/json; charset=utf-16le', Accept: 'application/json', Authorization: 'Bearer ' + tk, platform: 'web' },
 onload: r => r.status >= 200 && r.status < 300 ? resolve() : reject(httpWhy(r.status, r.responseText)),
-ontimeout: () => reject(new Error('응답 시간이 초과됐어요.')), onerror: () => reject(new Error('네트워크 요청에 실패했어요.')), onabort: () => reject(new Error('요청이 끊겼어요.')) });
+...gmFail(reject) });
 });
 }
 async function patchUtf16Fetch(url, json) {
@@ -3994,7 +3977,7 @@ const del = [...m.querySelectorAll('[role=menuitem]')].find(i => i !== it && /�
 async function cpCopy(id) { const c = chatIdFromPath();
 let t = cpText.get(id); if (t == null) { const m = (snapshot?.all || []).find(x => msgId(x) === id); if (m) t = stripBlocks(msgText(m)).trim(); }
 if (t == null) { try { t = stripBlocks(msgText(await readMessage(c, id))).trim(); if (cpText.size > 50) cpText.clear(); cpText.set(id, t); } catch (_) { pageToast('글을 못 읽었어요 · 다시 눌러 주세요'); return; } }
-try { await navigator.clipboard.writeText(t); pageToast('복사했어요'); } catch (_) { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.documentElement.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); pageToast(ok ? '복사했어요' : '한 번 더 눌러 주세요'); } }
+pageToast(await copyText(t) ? '복사했어요' : '한 번 더 눌러 주세요'); }
 function paintBadges() {
 document.querySelectorAll('.memo-turn-badge').forEach(b => { const id = b.dataset.for; if (!turnMap.has(id)) b.remove(); });
 const unknown = [], known = [];
@@ -4158,17 +4141,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .tl-old[open]{background:var(--mist);padding:8px 12px 10px}
 .tl-old .thr{opacity:.72}
 .tl-old .thr+.thr{border-top:1px dashed var(--rule)}
-.tl-old>summary{display:inline-flex!important;justify-content:flex-start!important;align-items:center;gap:6px;padding:5px 12px!important;margin:0!important;border-radius:999px;background:var(--mist);font-size:12px;font-weight:700;color:var(--ink2)}
+.tl-old>summary{display:inline-flex!important;justify-content:flex-start!important;align-items:center;gap:6px;padding:5px 12px!important;margin:0!important;border-radius:999px;background:var(--mist);font-size:12px;line-height:normal;font-weight:700;color:var(--ink2)}
 .tl-old>summary::after{content:'›';transition:transform .15s}
 .tl-old[open]>summary::after{transform:rotate(90deg)}
 .tl-old[open]>summary{background:var(--paper)!important;margin-bottom:6px!important}
 .tl-span{display:flex;align-items:center;gap:6px;margin:8px 0 2px;font-size:12px;font-weight:600;color:var(--graphite)}
 .rel-form{display:flex;flex-direction:column;gap:14px}
+.nsum{margin:0 0 10px;font-size:12.5px;color:var(--graphite)}
+.nsum b{color:var(--ink);font-size:14px}
+.nseg{margin-bottom:6px}
 .nh{display:flex;align-items:center;gap:6px;margin:22px 4px 8px;padding:0;font:600 13px/1.3 var(--j-font);color:var(--graphite);cursor:pointer}
 .nh em{font-style:normal;color:var(--graphite);transition:transform .15s}
 .nh.on em{transform:rotate(90deg)}
 .nh small{font-weight:600;color:var(--graphite)}
-.nh-add{margin-left:auto;border:0;background:none;padding:0;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.nh-add{margin-left:auto;border:0;background:none;padding:0;font:inherit;font-size:12px;font-weight:700;color:var(--ink2);cursor:pointer}
 .nc{background:var(--paper);overflow:hidden}
 .nc.editing{box-shadow:inset 0 0 0 2px var(--rule)}
 .nc-h{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;cursor:pointer;min-height:40px;box-sizing:border-box}
@@ -4223,9 +4209,9 @@ textarea.neta:focus{background:#eef0f7}
 .actions{flex-shrink:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;padding:10px 22px calc(env(safe-area-inset-bottom) + 12px);border-top:1px solid var(--rule)}
 .btn:disabled{opacity:.35;cursor:default}
 .btn svg,.linkbtn svg,.jump .ic,.bigmap svg,.hidebox svg,.quote svg{display:none}
-.thread{position:relative;height:56px}
-.thread i{position:absolute}
-.th-done{left:0}
+.thread{position:relative;height:56px;margin:22px 8px 6px}
+.thread i{position:absolute;top:20px;height:3px;border-radius:3px}
+.th-done{left:0;background:var(--ink)}
 .th-wait{height:0!important;border-top:3px dotted var(--pencil);top:20px}
 .knot{position:absolute;top:13px;width:17px;height:17px;margin-left:-8.5px;border-radius:50%;background:var(--paper);border:3px solid var(--ink)}
 .knot.small{top:15px;width:13px;height:13px;margin-left:-6.5px;background:var(--ink)}
@@ -4233,9 +4219,9 @@ textarea.neta:focus{background:#eef0f7}
 .knot.now span{color:var(--graphite);font-weight:600}
 .knot.start span{left:0;transform:none}
 .knot.end span{left:auto;right:-6px;transform:none}
-.cast-row{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;user-select:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y;margin:0 -22px}
+.cast-row{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;user-select:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y;margin:0 -22px;padding:8px 22px 6px}
 .cast-row::-webkit-scrollbar{display:none}
-.cast-row .av{width:52px;height:52px;font-size:19px}
+.cast-row .av{width:52px;height:52px;border-radius:26px;font-size:19px}
 .cast-row button{flex:0 0 auto;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;width:66px}
 .cast-row span{font-size:13px;font-weight:700;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cast-row button[aria-pressed="true"] .av{box-shadow:0 0 0 3px var(--paper),0 0 0 5px currentColor}
@@ -4340,9 +4326,9 @@ textarea.neta:focus{background:#eef0f7}
 .aicard[open]>summary{border-bottom:1px solid var(--rule)}
 .aicard{margin:6px 0 0;padding:2px 14px;background:var(--paper);border:1px solid var(--rule);border-radius:20px}
 .aicard>.srow:last-of-type{border-bottom:0}
-.seg button{white-space:nowrap}
+.seg button{flex:0 0 auto;height:32px;margin:3px 0;padding:0 13px;border:0;border-radius:999px;background:#f2f4f6;color:#4e5968;font-size:13.5px;font-weight:600;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:#191f28;color:#fff;font-weight:700}
-.sechead,.meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.sechead,.meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:12.5px;color:var(--graphite)}
 .blk ul{margin:0;padding:0;list-style:none}
 .blk li b{color:var(--ink)}
 .li{font-size:14px;line-height:1.7;color:var(--ink2);padding:8px 0 0}
@@ -4393,7 +4379,7 @@ textarea.neta:focus{background:#eef0f7}
 .item h4{margin:0;font-size:14.5px;font-weight:600;color:var(--ink2);line-height:1.45}
 .item h4 .arr{font-style:normal;color:var(--pencil);font-weight:400;margin:0 2px}
 .item .wear{margin-top:8px}
-.pill{display:inline-block}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:1px}
 .item .quote{margin-top:6px}
 details.evd{display:block;margin:6px 0 0}
 .nv details.evd{display:block}
@@ -4404,8 +4390,8 @@ details.evd[open]>summary::after{content:"▴"}
 details.evd.bad>summary{color:var(--bad);border-color:#EBC3CC}
 details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .ncard .nv details.evd{margin-top:8px}
-.wear{display:flex;flex-wrap:wrap;gap:6px}
-.wear span{font-size:13.5px;line-height:1.5;border-radius:8px;padding:3px 10px}
+.wear{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.wear span{font-size:13.5px;line-height:1.5;color:var(--ink2);background:var(--mist);border-radius:8px;padding:3px 10px}
 .outfit{margin:0;font-size:14.5px;line-height:1.7;color:var(--ink2)}
 .row .quote{margin-top:8px}
 .blk li.hist{display:flex;gap:8px;align-items:baseline}
@@ -4432,7 +4418,7 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .pg-hw.pcw{float:right;margin:2px 7px 4px 8px}
 .phero .pcw .pg-hb p{margin:0;font-size:12px;line-height:1.55;color:var(--graphite)}
 .phero .pcw .pg-hb b{font-size:12.5px}
-.phero .pchips span{line-height:1.45}
+.phero .pchips span{padding:3px 9px;border-radius:999px;background:var(--chip,#F1F0F7);font-size:12.5px;line-height:1.45}
 .pcat:last-child{border-bottom:0}
 .prow{display:grid;grid-template-columns:minmax(64px,max-content) minmax(0,1fr);gap:12px;align-items:baseline;padding:4px 0}
 .pgrp .fold-t{flex-wrap:nowrap;min-width:0;display:flex;align-items:center;gap:10px}
@@ -4471,6 +4457,7 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .pdim{color:var(--graphite);font-size:13px}
 .pline{margin:2px 0;font-size:14px;line-height:1.6;color:var(--ink)}
 .iphone{position:relative;width:min(400px,100%);height:auto;aspect-ratio:9/19.5;margin:6px auto 0;border-radius:48px;border:10px solid #16161a;background:#000;box-shadow:0 18px 40px rgba(0,0,0,.18),inset 0 0 0 2px #2c2c30}
+.seg.devseg{position:static}
 .pc{width:100%;height:min(560px,72vh);margin:6px auto 0;border-radius:16px;border:10px solid #1d1d22;border-bottom-width:22px;background:#1d1d22;box-shadow:0 18px 40px rgba(0,0,0,.18)}
 .pc-stand{display:block;width:90px;height:16px;margin:0 auto;background:linear-gradient(#2a2a30,#3a3a42);clip-path:polygon(12% 0,88% 0,100% 100%,0 100%)}
 .pc-screen{position:relative;height:100%;border-radius:6px;overflow:hidden;display:flex;flex-direction:column;background:#22252c;font-family:-apple-system,'Segoe UI','Apple SD Gothic Neo',system-ui,sans-serif;--emoji:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
@@ -4936,7 +4923,7 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .lv-tools{display:flex;justify-content:space-between;gap:10px;margin:10px 0 0;font-size:12px}
 .lv-tools .linkbtn{font-size:12px;color:var(--graphite)}
 .lv-undo{color:#C2416B!important}
-.lv-note{text-align:center}
+.lv-note{font-size:12px;color:var(--graphite);text-align:center;margin:4px 0 0}
 .lv-help{display:inline-block;margin-left:4px;vertical-align:1px;font-weight:400}
 .lv-help>.nf-more{right:auto;left:-10px;font-weight:400}
 .lv-help>.nf-more::before{right:auto;left:13px}
@@ -4958,11 +4945,12 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .pg-chips .pg-dad>.pg-hb>b{margin:0}
 .pg-card .pg-big{margin-top:12px}
 .pg-tri .pg-now{color:var(--acc,#4a5aa8);font-weight:700}
-.pg-kit{position:relative;width:260px;max-width:100%;height:96px;margin:8px auto 2px}
+.pg-kit{position:relative;width:260px;max-width:100%;height:96px;margin:8px auto 2px;border-radius:16px;overflow:hidden;background:#fff;border:1px solid var(--rule)}
 .pg-kit[data-kw="fantasy"]{height:140px}
 .pg-scr{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
 .pg-stick{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.pg-win{display:flex;gap:20px}
+.pg-win{display:flex;gap:20px;padding:10px 24px;background:#F7F5FA;border-radius:10px;border:1px solid var(--rule)}
+.pg-win i{width:4px;height:34px;border-radius:2px}
 .pg-win i.c,.pg-win i.t.on{background:#D9466F}
 .rp-in{font:inherit;font-size:12.5px;border:1px solid var(--rule);border-radius:99px;padding:4px 12px;width:150px;min-width:0;outline:none}
 .rp-in:focus{border-color:#7c8ac5}
@@ -5028,15 +5016,15 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .pg-book1{margin:6px 0 0 4px}
 .pg-book1 summary{font-size:12.5px;cursor:pointer}
 .pg-link{border:0;background:none;padding:0;color:var(--acc,#4a5aa8);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-.pg-card{padding:16px;margin:0 0 12px}
+.pg-card{background:var(--paper);padding:16px;margin:0 0 12px}
 .pg-s{font-size:12.5px;color:var(--graphite);line-height:1.55;margin:6px 0}
 .pg-big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:4px}
 .pg-big b{font-size:32px}
 .pg-big span{color:var(--graphite);font-size:13px}
 .pg-bar{height:8px;border-radius:9px;background:var(--chip,#F1F0F7);margin:10px 0 6px;position:relative;overflow:hidden}
 .pg-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc,#4a5aa8);border-radius:9px}
-.pg-chips{align-items:center;-webkit-text-size-adjust:100%;text-size-adjust:100%;display:flex;flex-wrap:wrap;gap:6px}
-.pg-chips span{padding:4px 10px;border-radius:999px;background:var(--chip,#F1F0F7)}
+.pg-chips{align-items:center;-webkit-text-size-adjust:100%;text-size-adjust:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pg-chips span{padding:4px 10px;border-radius:999px;background:var(--chip,#F1F0F7);font-size:12.5px}
 .pg-cap{font-size:13px;font-weight:700;color:var(--graphite);margin:4px 4px 8px}
 .pg-hid{display:flex;gap:10px;align-items:center;background:var(--acc-soft,#edeff6);border-radius:14px;padding:12px;font-size:13px}
 .pg-hid>b{font-size:20px}
@@ -5283,6 +5271,7 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .lt-iv input{border:1px solid var(--rule);border-radius:10px;padding:7px 9px;font:inherit;font-weight:500}
 .fx .fx-seg button{display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;height:32px;padding:0 13px;border:0;background:#f2f4f6;color:#4e5968;font-size:13px;font-weight:600}
 .fx .fx-seg button[aria-pressed="true"]{background:#191f28;color:#fff;font-weight:700}
+.fx .fx-box{border-radius:16px}
 .fx .fx-rows summary{box-sizing:border-box;min-height:60px;padding:12px 14px 12px 16px;gap:12px}
 .fx .fx-list summary .fx-t b{font-size:14.5px;font-weight:700;line-height:1.3}
 .fx .fx-list summary .fx-t small{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;font-weight:400;line-height:1.3;color:#8e8e93}
@@ -5296,7 +5285,7 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .fx .fx-grp-n small{font-size:12px;font-weight:400;color:#8e8e93}
 .fx .fx-sw.lg i,.fx .fx-sw.lg[aria-pressed="false"] i{width:17px;height:17px}
 .fx .fx-sw.lg[aria-pressed="true"] i{left:18px}
-.fx .fx-btm .btn{font-size:14px}
+.fx .fx-btm .btn{height:46px;font-size:14px}
 :host{--hstar:radial-gradient(1px 1px at 7% 22%,rgba(255,255,255,0.55) 55%,transparent 60%),radial-gradient(1.2px 1.2px at 18% 68%,rgba(255,255,255,0.4) 55%,transparent 60%),radial-gradient(1px 1px at 29% 34%,rgba(255,255,255,0.35) 55%,transparent 60%),radial-gradient(1.4px 1.4px at 41% 14%,rgba(255,255,255,0.6) 55%,transparent 60%),radial-gradient(1px 1px at 52% 72%,rgba(255,255,255,0.35) 55%,transparent 60%),radial-gradient(1.2px 1.2px at 63% 40%,rgba(255,255,255,0.5) 55%,transparent 60%),radial-gradient(1px 1px at 71% 18%,rgba(255,255,255,0.4) 55%,transparent 60%),radial-gradient(1.5px 1.5px at 79% 62%,rgba(255,255,255,0.55) 55%,transparent 60%),radial-gradient(1px 1px at 88% 30%,rgba(255,255,255,0.45) 55%,transparent 60%),radial-gradient(1.2px 1.2px at 94% 78%,rgba(255,255,255,0.35) 55%,transparent 60%),radial-gradient(1px 1px at 35% 84%,rgba(255,255,255,0.3) 55%,transparent 60%),radial-gradient(1px 1px at 58% 8%,rgba(255,255,255,0.3) 55%,transparent 60%)}
 .hl{padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;background:linear-gradient(transparent 52%,color-mix(in srgb,var(--gold) 50%,#fff) 52%)}
 .lt-rub{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:800 14px system-ui;color:#6a77ab;text-shadow:0 1px 0 #fff}
@@ -5389,7 +5378,8 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .bd-snap{margin:0;padding:10px 16px 14px;text-align:center;font-size:12px;border-top:1px solid var(--rule)}
 .bd-snap .linkbtn{font-size:12px;color:var(--graphite)}
 .rsheet>.rbox{margin:auto}
-.rbox{width:min(360px,100%);display:flex;flex-direction:column;gap:6px}
+.rbox{background:var(--paper);border-radius:18px;padding:20px 18px 16px;width:min(360px,100%);display:flex;flex-direction:column;gap:6px;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.25)}
+.rbox b{font-size:16px}
 .devask{background:var(--paper);border:1px solid var(--rule);border-radius:18px;padding:14px 14px 12px;margin:0 0 16px;box-shadow:0 6px 22px rgba(35,38,50,.07);font-size:13px;color:var(--ink)}
 .devask>b{display:flex;align-items:center;gap:7px;margin:0 0 10px;font-size:14.5px;font-weight:800;letter-spacing:-.2px}
 .devask>b::before{content:"";width:8px;height:8px;border-radius:50%;background:#8e9bd0;box-shadow:0 0 0 4px #edeff6}
@@ -5414,10 +5404,12 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .devask.pk.gen-prog~.gen-prog,.devask.pk.gen-prog~* .gen-prog{display:none}
 .devask.pk .gp-info{margin:8px 0 0}
 .devask-btns .btn{height:40px;border-radius:999px;font-weight:700;flex:1;min-width:140px}
-.setbox{gap:0;width:min(400px,100%)}
+.setbox{text-align:left;gap:0;padding:20px;width:min(400px,100%)}
 .setbox>*{margin:0}
-.setbox .sb-h{line-height:28px}
+.setbox .sb-h{display:flex;align-items:center;justify-content:space-between;margin:0 -4px 14px 0;line-height:28px}
+.sb-h .hbtn{min-width:28px;height:28px;padding:0}
 .setbox>.btn,.setbox>.gsrow,.setbox>.gsf{margin-top:12px}
+.setbox>.btn+.srow,.setbox>.gsrow+.srow,.setbox .btn+.gshow{margin-top:14px}
 .setbox .sb-h .pg-hq{margin:0;line-height:1.5}
 .setbox .sb-h .pg-hq>summary{margin:0}
 .setbox .srow,.setbox .gshow{border:0;border-top:1px solid var(--rule)}
@@ -5436,27 +5428,28 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .sb-tabs>[inert]{display:none}
 .sb-tabs>div>.btn{margin-top:12px}
 .sb-tabs>div>.srow:first-child{border-top:0}
-.sb-st{display:flex;align-items:center;gap:8px;font-weight:600}
-.sb-st i{flex:none;width:8px;height:8px;border-radius:50%}
+.sb-st{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px;border-radius:14px;background:var(--mist);font-size:13.5px;font-weight:600;color:var(--ink2)}
+.sb-st i{flex:none;width:8px;height:8px;border-radius:50%;background:#FF3B30}
 .sb-st.on i{background:#34C759}
-.sb-st span{min-width:0}
+.sb-st span{flex:1;min-width:0}
 .setbox .gshow .gsf{margin-top:8px}
 .setbox .gshow .btn.pri{width:100%;height:40px;margin-top:10px;font-size:14px}
 .gshow b{font-size:inherit}
-.gsf{display:flex;flex-direction:column;gap:4px}
-.gsf>input{width:100%;box-sizing:border-box}
-.gsf .keybox{gap:6px;width:100%;max-width:none;box-sizing:border-box}
-.gsf .keybox input{border:0;outline:0;background:transparent;height:100%}
+.gsf{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--graphite)}
+.gsf>input{height:38px;border:1.5px solid var(--rule);border-radius:10px;padding:0 10px;font-size:13px;background:var(--paper);color:var(--ink);width:100%;box-sizing:border-box}
+.gsf .keybox{display:flex;gap:6px;width:100%;max-width:none;box-sizing:border-box}
+.gsf .keybox input{flex:1;min-width:0;border:0;outline:0;background:transparent;height:100%;padding:0 8px 0 10px;font-size:13px;color:var(--ink)}
 .gsf .keybox button{flex:none}
 .gsrow{display:flex;gap:8px}
 .gsrow .btn{flex:1}
-.gshow{font-size:12.5px;color:var(--ink2)}
-.gshow summary{cursor:pointer;display:flex;justify-content:space-between;list-style:none}
+.gshow{font-size:12.5px;color:var(--ink2);border-top:1px solid var(--rule);padding-top:8px}
+.gshow summary{cursor:pointer;display:flex;justify-content:space-between;list-style:none;font-weight:600;color:var(--ink2)}
 .gshow summary::-webkit-details-marker{display:none}
 .gshow summary::after{content:"›";color:var(--graphite)}
 .gshow[open] summary::after{content:"⌄"}
 .gshow ol{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:7px;line-height:1.55}
-.gshow .btn{padding:0 10px}
+.gshow .btn{height:28px;padding:0 10px;font-size:12px}
+.rbox small{font-size:12px;color:var(--graphite)}
 .imgsheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px)}
 .imgsheet .img-x{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:14px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:16px;cursor:pointer;padding:0}
 .imgsheet .img-close{border:0;border-radius:999px;background:#fff;color:#1a1a1a;font-size:14px;font-weight:700;padding:9px 26px;cursor:pointer}
@@ -5581,8 +5574,8 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .mk-row{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .mk-row small{flex:1;min-width:0;font-size:12px;line-height:1.4;color:var(--graphite)}
 .screen main .mk-go{display:flex;flex:none;align-items:center;gap:4px;width:fit-content;min-height:0;margin:0;padding:7px 14px;border:0;border-radius:99px;background:var(--paper)!important;font:inherit;font-size:13px;font-weight:600;color:var(--ink2)!important;box-shadow:none;cursor:pointer}
-.pseg{gap:6px;padding:2px 0 12px}
-.pseg button{min-width:0;border:0;font:inherit;font-size:12.5px;white-space:nowrap;cursor:pointer}
+.pseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:2px 0 12px}
+.pseg button{min-width:0;height:34px;padding:0 4px;border:0;border-radius:999px;background:var(--mist);color:var(--ink2);font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer}
 .pseg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .srow small .linkbtn{display:inline!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;border:0;border-radius:0;background:none!important;box-shadow:none;font:inherit!important;font-weight:600!important;color:var(--ink2)!important;text-decoration:underline!important;text-underline-offset:2px}
 .fbta{display:block;width:100%;height:150px!important;min-height:0!important;max-height:40vh;box-sizing:border-box;padding:12px 14px;border:0;border-radius:16px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px;line-height:1.5;resize:vertical}
@@ -5634,6 +5627,7 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .al-grid button{aspect-ratio:1;border:0;padding:0;overflow:hidden;background:linear-gradient(135deg,var(--pb),#fff)}
 .mk-th{width:76px;height:76px;flex-shrink:0;border-radius:10px;background:#f2f2f7;display:flex;align-items:center;justify-content:center;font-size:36px;overflow:hidden}
 .mk-item>div{min-width:0;flex:1}
+.ph-anon{width:32px;height:32px;font-size:13px;background:#d1d1d6;color:#fff}
 .ph-navr{border:0;background:transparent;font-size:20px;position:relative;justify-self:end;padding:0 6px;color:#1c1c1e}
 .ig-hl{display:flex;gap:14px;overflow-x:auto;padding:2px 16px 12px;scrollbar-width:none}
 .ig-hl span{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0}
@@ -5696,6 +5690,7 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .mk-b.them{align-self:flex-start;background:#f2f2f7}
 .mk-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;padding:10px 14px 18px;background:#fff;border-top:.5px solid #e5e5ea}
 .mk-bar b{flex:1;font-size:16px}
+.mk-go{background:#FF6F0F;color:#fff;font-weight:700;border-radius:8px;padding:8px 14px;font-size:14px}
 .nt-big{margin:4px 16px 6px;font-size:28px;font-weight:800}
 .nt-sec{margin:12px 16px 4px;font-size:13px;font-weight:700;color:#8e8e93}
 .nt-list{margin:0 12px;border-radius:12px;background:#f2f2f7;overflow:hidden}
@@ -5709,8 +5704,9 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .nt-chk i{width:20px;height:20px;border-radius:50%;border:1.5px solid #c7c7cc;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:#fff;flex-shrink:0}
 .nt-chk.on i{background:#E0A800;border-color:#E0A800}
 .nt-chk.on{color:#8e8e93}
-.tl-fold summary{align-items:center;justify-content:space-between;list-style:none;cursor:pointer}
+.tl-fold summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer}
 .tl-fold summary::-webkit-details-marker{display:none}
+.tl-fold summary b{margin:0}
 .tl-fold summary .linkbtn{padding:0}
 .tl-fold[open]>summary{margin-bottom:6px}
 .tl-fold .fold>summary{padding:8px 0;margin:0}
@@ -5720,9 +5716,11 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .tl-q{padding:6px 22px 6px 0;border-top:1px dashed var(--rule);position:relative}
 .tl-qx{position:absolute;right:0;top:6px;border:0;background:transparent;color:var(--graphite);font-size:15px;line-height:1;padding:2px 4px;cursor:pointer}
 .tl-q:first-of-type{border-top:0}
-.tl-qt{font-weight:700;word-break:keep-all}
+.tl-qt{margin:0;font-size:15px;font-weight:700;line-height:1.6;color:var(--ink);word-break:keep-all}
+.tl-qs{margin:2px 0 0;font-size:12.5px;line-height:1.5;color:var(--graphite)}
 .tl-fold .qmake{margin-top:10px}
-.qplus{margin-right:8px;width:26px;height:26px;border-radius:50%;border:1px solid var(--rule);background:var(--paper);color:var(--ink2);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.tl-quotes{margin-top:16px}
+.qplus{margin-left:auto;margin-right:8px;width:26px;height:26px;border-radius:50%;border:1px solid var(--rule);background:var(--paper);color:var(--ink2);display:inline-flex;align-items:center;justify-content:center;padding:0}
 .qplus svg{width:12px;height:12px;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .ic-bank{background:linear-gradient(#3182F6,#1B64DA)}
 .bk-m{font-size:12px!important;margin:4px 0 0!important;opacity:.8}
@@ -5737,7 +5735,7 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .bk-h{margin:14px 16px 4px;font-size:15px;font-weight:700}
 .bk-tx em.in{color:#3182F6}
 .bk-tx em.miss{color:#FF3B30}
-.bk-tx span{flex-direction:column;flex:1 1 0;min-width:55%}
+.bk-tx span{display:flex;flex-direction:column;flex:1 1 0;min-width:55%}
 .bk-tx em{font-style:normal;font-size:14.5px;font-weight:600;color:#191f28;flex:0 1 auto;max-width:42%;text-align:right;overflow-wrap:anywhere;line-height:1.35}
 .ph-screen .bk-tx{flex-direction:row;align-items:center;gap:10px}
 .ph-screen .bk-tx small{white-space:normal;overflow:visible}
@@ -5781,11 +5779,12 @@ emo-mk{display:inline-block;width:0;height:0;vertical-align:baseline}
 .im-b.emo,.dm-b.emo{background:transparent!important;font-size:38px;line-height:1.15;display:flex;align-items:center;padding:2px 0}
 .ig-grid button,.al-grid button{display:flex;align-items:center;justify-content:center}
 .tl-who::-webkit-scrollbar,.cast-row::-webkit-scrollbar{display:none}
-.tl-all{color:var(--ink2)}
+.tl-all{background:var(--mist);color:var(--ink2)}
+.tl-up,.tl-mem,.tl-story{border:1px solid var(--rule);border-radius:16px;padding:10px 14px;margin:0 0 10px}
 .tl-story .story{margin-top:8px}
-.tl-up b,.tl-mem b{display:block}
+.tl-up b,.tl-mem b{display:block;font-size:13px;margin-bottom:4px}
 .tl-up .tl-side b,.tl-up b.tn{display:inline;font-size:inherit;margin:0}
-.tl-fold .tl-ev-fold summary{display:block;list-style:none;cursor:pointer;position:relative;padding-right:22px}
+.tl-fold .tl-ev-fold summary{display:block;list-style:none;cursor:pointer;position:relative;padding-right:22px;margin:0}
 .tl-fold .tl-ev-fold summary b::after,.tl-fold .tl-ev-fold summary::before{content:none}
 .tl-ev-fold summary::-webkit-details-marker{display:none}
 .tl-ev-fold summary::after{content:"›";position:absolute;right:4px;top:0;font-size:18px;color:var(--pencil);transform:rotate(90deg);transition:transform .15s}
@@ -5818,12 +5817,13 @@ mark.tq{color:inherit;border-radius:4px;padding:0 2px;-webkit-box-decoration-bre
 .tl-pin::before{content:"";position:absolute;inset:0;background:#b0b8c1;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z'/%3E%3C/svg%3E") center/contain no-repeat}
 .tl-pin.on::before{background:#191f28}
 .tl-pin::after{content:"";position:absolute;inset:-16px}
+.tline p{margin:1px 0;font-size:14px;line-height:1.65;color:var(--ink2)}
 .tl-up .thr{padding:8px 0}
 .tl-up .thr+.thr{border-top:1px dashed var(--rule)}
 .tl-up .thr b{display:flex;align-items:center;gap:6px;margin:0 0 2px;font-size:14px;line-height:1.45}
 .thk.st{background:var(--mist);color:var(--ink2);margin-right:4px}
-.tl-up .pnt,.tline .pnt{margin:2px 0 0}
-.tl-meta,.tline .tl-meta{margin:0 0 2px;color:var(--graphite)}
+.tl-up .pnt,.tline .pnt{margin:2px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink2)}
+.tl-meta,.tline .tl-meta{margin:0 0 2px;font-size:12.5px;line-height:1.5;color:var(--graphite)}
 .tl-ppl{display:flex;margin-top:6px}
 .tl-ppl .av{width:24px;height:24px;font-size:12px;margin-right:-6px;box-shadow:0 0 0 2px var(--paper)}
 .scene{padding:14px 16px;margin:4px 0 12px}
@@ -5848,7 +5848,8 @@ i.nar{font-style:normal;margin:0 3px;color:var(--pencil)}
 .ncard-h::after{content:"›";color:var(--pencil);font-size:18px}
 .fold>summary::after{content:"›";color:var(--pencil);font-size:18px;transition:transform .15s;flex-shrink:0}
 .fold[open]>summary::after{transform:rotate(90deg)}
-.fold>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;font-size:inherit;color:var(--ink)}
+.fold{margin:0;border-bottom:1px solid var(--rule)}
+.fold>summary{display:flex;align-items:center;gap:10px;padding:13px 0;list-style:none;cursor:pointer;font-size:inherit;color:var(--ink)}
 .fold-flat{display:flex;align-items:center;padding:13px 0}
 .pill-st[data-st="on"]{color:#1F7A4D;background:#DDF3E6}
 .rg-wait{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
@@ -5858,9 +5859,11 @@ i.nar{font-style:normal;margin:0 3px;color:var(--pencil)}
 .ppills .pill-st{margin:0 6px 0 0}
 .fold>summary::-webkit-details-marker{display:none}
 .fold-t{flex:1;min-width:0}
+.fold-t b{font-size:15px;font-weight:600}
 .fold-t small{display:block;font-size:12.5px;color:var(--graphite);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .fold[open] .fold-t small{display:none}
 .fkeep .fold[open] .fold-t small{display:block}
+.fold-b{padding:0 0 14px}
 .fold-ul{margin:0;padding:0;list-style:none}
 .fold-ul li{padding:2px 0;font-size:14.5px;line-height:1.7;color:var(--ink2);overflow-wrap:anywhere}
 .fold-ul li b{color:var(--ink)}
@@ -5923,11 +5926,11 @@ details.spgrp[open]>summary::after{transform:rotate(90deg)}
 .centers::-webkit-scrollbar{display:none}
 .centers button{flex:0 0 auto;border:0;border-radius:999px;background:#f2f4f6;padding:4px 12px;font-size:13.5px;font-weight:600;color:#4e5968}
 .centers button[aria-pressed="true"]{background:#191f28;color:#fff;font-weight:700}
-.av{position:relative;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0}
+.av{position:relative;width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0}
 .av .av-e{display:block;height:1em;text-align:center;font-size:.87em;line-height:1}
 .av[data-g="f"]::after{content:"♀";background:#E58FB0}
 .av[data-g="m"]::after{content:"♂";background:#7FA8DE}
-.bigmap{border:0;color:var(--ink);text-underline-offset:3px}
+.bigmap{border:0;background:transparent;padding:4px 0;margin:0 0 12px;font-size:13.5px;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .rcenter{display:flex;align-items:center;gap:12px;padding:4px 0 10px}
 .rcenter .av{width:52px;height:52px;border-radius:26px;font-size:20px}
 .rcenter b{display:block;font-size:18px}
@@ -5942,7 +5945,7 @@ details.spgrp[open]>summary::after{transform:rotate(90deg)}
 .rline i{font-style:normal;font-weight:700;color:var(--ink);margin-right:6px;font-size:12.5px}
 .rsub{margin:8px 0 0 50px;display:flex;flex-direction:column;gap:4px}
 .rsub button{border:0;background:transparent;padding:2px 0;text-align:left;font-size:13px;color:var(--ink2);line-height:1.5}
-.tree{overflow:hidden}
+.tree{overflow:hidden;padding:8px 0 4px}
 .tnode{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;margin:0 auto;max-width:100%;min-width:0}
 .tnode b{font-size:14px}
 .tnode.root .av{width:60px;height:60px;border-radius:30px;font-size:22px;box-shadow:0 0 0 3px var(--paper),0 0 0 4.5px var(--ink)}
@@ -5973,10 +5976,12 @@ details.spgrp[open]>summary::after{transform:rotate(90deg)}
 .kw-h:empty{display:none}
 .kw-h .pill{line-height:20px;vertical-align:0;margin:0 0 0 4px}
 .kw-h small{font-size:12px;font-weight:600;color:var(--graphite)}
-.pcard{gap:12px}
+.pcard{width:100%;border:0;border-bottom:1px solid var(--rule);background:transparent;text-align:left;padding:12px 0;display:flex;align-items:center;gap:12px}
 .pcard svg{display:none}
+.pcard::after{content:"›";color:var(--pencil);font-size:18px}
 .pcard span.t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
-.pcard small{overflow-wrap:anywhere}
+.pcard b{font-size:15.5px}
+.pcard small{font-size:12.5px;color:var(--graphite);line-height:1.5;overflow-wrap:anywhere}
 .gwrap{position:relative;height:100%;margin:0;background:radial-gradient(color-mix(in srgb,var(--j-sub,#8a8792) 28%,transparent) 1.2px,transparent 1.2px) 0 0/20px 20px,var(--j-bg,#FBFAFE);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .gwrap svg{display:block}
 .ge path{fill:none;stroke:color-mix(in srgb,var(--j-tog,#9D8CEB) 30%,#fff);stroke-width:3;stroke-linecap:round}
@@ -6004,6 +6009,7 @@ details.spgrp[open]>summary::after{transform:rotate(90deg)}
 .pvrow small{font-size:12px;color:var(--graphite)}
 .sw{width:6px;height:22px;border-radius:3px;flex-shrink:0}
 .chg{display:flex;gap:4px}
+.add{background:var(--sage);color:var(--ok)}
 .del{background:var(--blush);color:var(--bad)}
 .same{color:var(--graphite)}
 textarea{width:100%;min-height:360px;border:1.5px solid var(--rule);border-radius:16px;background:var(--paper);padding:14px 16px;font-size:14.5px;line-height:1.75;color:var(--ink);resize:vertical;outline:none}
@@ -6015,9 +6021,9 @@ summary{font-size:12.5px;color:var(--graphite);cursor:pointer}
 pre{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.6;background:var(--mist);border-radius:12px;padding:12px;max-height:260px;overflow:auto;margin:8px 0 0;font-family:var(--sans)}
 .jump button>svg{display:none}
 .jump button:last-child{border-bottom:0}
-.jump b{flex:1;color:var(--ink);white-space:nowrap}
+.jump b{flex:1;font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap}
 .jump button::after{content:"›";color:var(--pencil);font-size:18px;order:2}
-.jump span.v{order:3;flex-basis:100%}
+.jump span.v{font-size:12.5px;color:var(--graphite);order:3;flex-basis:100%}
 .fixrow{display:flex;align-items:center;gap:8px;margin-top:10px}
 .fixrow input{width:84px;height:38px;border:1.5px solid var(--rule);border-radius:12px;padding:0 10px;font-size:15px;font-weight:700;background:var(--paper);outline:none}
 .fixrow span{font-size:13px;color:var(--graphite);flex:1}
@@ -6033,7 +6039,7 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.6;ba
 label.btn{cursor:pointer}
 main>.sg:first-child{margin-top:2px}
 .srow{display:flex;align-items:center;cursor:default}
-.throw{width:100%;background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.throw{width:100%;background:none;border:0;border-bottom:1px solid var(--rule);text-align:left;font:inherit;color:inherit;cursor:pointer}
 .thmini{display:flex;align-items:center;gap:4px;color:var(--graphite);font-size:15px}
 .thmini i{width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.1)}
 .thhd{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
@@ -6067,18 +6073,20 @@ main>.sg:first-child{margin-top:2px}
 .srow-col>div{flex:none}
 textarea[data-out=fbpaste]{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12px;border:1.5px solid var(--rule);border-radius:12px;padding:10px;resize:vertical;background:var(--paper);color:var(--ink);outline:none;margin:4px 0 10px}
 .srow.col{flex-direction:column;align-items:stretch;gap:8px}
-.srow select,.srow input[type=text],.srow input[type=password]{flex:0 0 auto;width:52%;max-width:240px;padding:0 34px 0 12px;font-weight:600;outline:none;-webkit-appearance:none;appearance:none}
+.srow select,.srow input[type=text],.srow input[type=password]{flex:0 0 auto;width:52%;max-width:240px;height:40px;border:1.5px solid var(--rule);border-radius:12px;padding:0 34px 0 12px;font-size:14px;font-weight:600;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231F1D24' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 12px center}
 .srow select:focus,.srow input:focus{border-color:var(--ink)}
-.backrow{align-items:baseline;gap:6px;width:100%;background:transparent;cursor:pointer}
+.backrow{display:flex;align-items:baseline;gap:6px;width:100%;margin:0 0 12px;padding:4px 0 10px;border:0;border-bottom:1px solid var(--rule);background:transparent;text-align:left;color:var(--ink);font-size:15px;cursor:pointer}
+.backrow b{font-size:15px;font-weight:700}
+.backrow span{font-size:12px;color:var(--graphite);margin-left:4px}
 .keys{margin:0 0 6px}
 .keys>summary{display:flex;justify-content:space-between;gap:10px;padding:12px 0;cursor:pointer;list-style:none;border-bottom:1px solid var(--rule)}
 .keys>summary::-webkit-details-marker{display:none}
 .keys>summary b{font-size:14px;font-weight:700;color:var(--ink)}
 .keys>summary span{font-size:12.5px;color:var(--graphite)}
-.keybox{max-width:240px}
+.keybox{flex:0 0 auto;width:52%;max-width:240px;height:40px;display:flex;align-items:center;border:1.5px solid var(--rule);border-radius:12px;background:var(--paper);padding:0 4px 0 0}
 .keybox:focus-within{border-color:var(--ink)}
-.srow .keybox input[type=password],.srow .keybox input[type=text]{flex:1;min-width:0;height:100%}
-.keybox button{flex:none;border-radius:8px;padding:5px 9px}
+.srow .keybox input[type=password],.srow .keybox input[type=text]{flex:1;min-width:0;width:auto;max-width:none;height:100%;border:0;padding:0 8px 0 12px;background:transparent}
+.keybox button{flex:none;border:0;border-radius:8px;background:var(--mist);color:var(--ink2);font-size:12px;font-weight:600;padding:5px 9px}
 .srow .rg-t{display:flex;align-items:center}
 .srow .rg-t>.pg-hq.qi{top:-5px}
 :is(.srow,.opt) input[type=number]{flex:none;box-sizing:border-box;height:42px;border:0;border-radius:14px;background:var(--mist);padding:0 8px 1px;font:inherit;font-size:16px;font-weight:700;text-align:center;color:var(--ink);outline:0;appearance:textfield;-moz-appearance:textfield}
@@ -6087,8 +6095,8 @@ textarea[data-out=fbpaste]{width:100%;font-family:ui-monospace,Consolas,monospac
 :is(.srow,.opt) input[type=number]:focus{box-shadow:inset 0 0 0 1.5px var(--acc)}
 .opt input[type=number]{height:30px;border-radius:10px}
 @media (hover:hover) and (pointer:fine){:is(.srow,.opt) input[type=number]{font-size:14px}}
-.srow input[type=text],.srow input[type=password]{border-radius:12px;padding:0 12px;outline:none}
-.switch{-webkit-appearance:none;appearance:none;margin:0;position:relative;flex-shrink:0;cursor:pointer;transition:background .15s}
+.srow input[type=text],.srow input[type=password]{height:40px;border:1.5px solid var(--rule);border-radius:12px;padding:0 12px;font-size:14px;background:var(--paper);color:var(--ink);outline:none}
+.switch{-webkit-appearance:none;appearance:none;width:48px;height:28px;margin:0;border-radius:14px;background:var(--rule);position:relative;flex-shrink:0;cursor:pointer;transition:background .15s}
 @media (prefers-reduced-motion:reduce){.switch,.switch::after{transition:none}}
 .actions.one{grid-template-columns:1fr}
 .cycles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
@@ -6100,7 +6108,7 @@ label.f input:focus,label.f select:focus{border-color:var(--ink)}
 label.f select{display:block;width:100%;height:46px;border:1.5px solid var(--rule);border-radius:14px;padding:0 40px 0 14px;font-size:15px;margin-top:6px;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231F1D24' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 16px center}
 .chk{display:flex;align-items:center;gap:10px;font-size:13.5px;margin-top:12px;color:var(--ink2)}
 .chk input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
-.toastbox{flex:none;z-index:3}
+.toastbox{position:relative;flex:none;z-index:3}
 .toast.on{display:block}
 .t-ok{background:#DCEAF8;color:#294A72}
 .t-err{background:#5E2333}
@@ -6117,14 +6125,14 @@ label.f select{display:block;width:100%;height:46px;border:1.5px solid var(--rul
 @media(min-width:900px){:host(.open) .under{background:rgba(31,29,36,.38)}.screen{top:50%!important;left:50%;right:auto;transform:translate(-50%,-50%);box-shadow:0 30px 80px rgba(31,29,36,.22)}.actions{padding:12px 36px 18px}.toast{left:auto;right:24px;width:380px}}
 :host{--paper:#FFFFFF}
 .btn:active{transform:scale(.98)}
-.ncomp,.tl-up,.tl-mem,.tl-story,.inj-card{background:var(--paper);border:1px solid var(--rule)}
+.ncomp,.tl-up,.tl-mem,.tl-story,.inj-card{background:var(--paper);border:1px solid var(--rule);border-radius:20px;padding:14px 16px}
 .nc-g{height:10px;border-radius:5px;overflow:hidden;position:relative;margin-top:8px;background:var(--acc-soft)}
 .nc-all{display:flex;gap:2px;background:none}
 .nc-all i{min-width:3px;border-radius:3px}
 .nc-line>i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 .notice,.hidebox{background:var(--butter);border:1px solid #F1E2B6;border-radius:16px}
-.tl-vw{flex:none}
-.tl-vw button{border:0;font:inherit;cursor:pointer}
+.tl-vw{flex:none;display:inline-flex}
+.tl-vw button{border:0;background:transparent;font:inherit;cursor:pointer}
 .cal{background:var(--paper);border:1px solid var(--rule);border-radius:22px;padding:16px 12px 14px;margin:0;box-shadow:0 8px 24px rgba(34,36,42,.05)}
 .cal-h{display:flex;align-items:center;justify-content:space-between;padding:0 6px 10px}
 .cal-h>button{width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--mist);color:var(--ink2);font:inherit;font-size:17px;line-height:1;cursor:pointer}
@@ -6210,7 +6218,7 @@ label.f select{display:block;width:100%;height:46px;border:1.5px solid var(--rul
 .cal-wks input{flex:none;width:96px;height:28px;box-sizing:border-box;border:0;border-radius:10px;background:var(--mist);padding:0 10px;font:inherit;font-size:16px;color:var(--ink);outline:0}
 .cal-wks .linkbtn{margin-left:auto}
 @media (hover:hover) and (pointer:fine){.cal-wks input{font-size:12.5px}}
-.cal-ht{border:0;background:transparent;font:inherit;font-size:17px;line-height:1;color:var(--graphite);cursor:pointer}
+.cal-ht{flex:none;border:0;background:transparent;padding:4px;font:inherit;font-size:17px;line-height:1;color:var(--graphite);cursor:pointer}
 .cal-pop{position:absolute;right:0;bottom:calc(100% + 6px);z-index:3;width:min(300px,86%);max-height:260px;overflow-y:auto;padding:8px;border-radius:18px;background:var(--paper);border:1px solid var(--rule);box-shadow:0 10px 30px rgba(34,36,42,.16)}
 .cal-pop>button{display:block;width:100%;padding:9px 8px;border:0;border-radius:12px;background:transparent;font:inherit;font-size:13px;line-height:1.4;text-align:left;color:var(--ink);cursor:pointer}
 .cal-pop .cal-ed input{box-sizing:border-box;height:34px}
@@ -6236,7 +6244,7 @@ label.f select{display:block;width:100%;height:46px;border:1.5px solid var(--rul
 .tl-cal .tl-calev .tl-ev-fold>details>summary{margin:0;padding-top:0}
 .tl-cal .tl-calev>li.side{opacity:1;background:var(--paper);border-style:solid;padding-bottom:12px}
 .tl-cal .tl-ppl .av{background:none!important;box-shadow:none;margin-right:1px;font-size:16px}
-.wd{flex-direction:column;gap:10px}
+.wd{display:flex;flex-direction:column;gap:10px;margin:6px 0 0}
 .wd-status span{margin-left:auto;font-weight:500;color:var(--graphite)}
 .nf{background:var(--paper);border:1px solid var(--rule);border-radius:20px;padding:14px 16px;margin:0 0 12px;color:var(--ink)}
 .nf-help>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
@@ -6251,9 +6259,10 @@ label.f select{display:block;width:100%;height:46px;border:1.5px solid var(--rul
 .pg-hq{position:absolute;right:-7px;top:-7px}
 .pg-hq>summary::-webkit-details-marker{display:none}
 .pg-hq[open]>summary{background:var(--acc,#4a5aa8);border-color:transparent;color:#fff}
-.pg-hb{position:absolute;z-index:5;width:232px;padding:10px 12px;border-radius:14px;background:var(--mist);border:1px solid var(--rule);font-size:12px;line-height:1.55;color:var(--graphite);box-shadow:0 6px 18px rgba(31,35,49,.08)}
-.pg-hb::before{content:'';position:absolute;top:-6px;width:10px;height:10px;background:var(--mist);border-left:1px solid var(--rule);border-top:1px solid var(--rule);transform:rotate(45deg)}
-.pg-hb b{display:block;color:var(--ink);margin-bottom:3px}
+.pg-hb{position:absolute;right:-6px;top:24px;z-index:5;width:232px;padding:10px 12px;border-radius:14px;background:var(--mist);border:1px solid var(--rule);font-size:12px;line-height:1.55;color:var(--graphite);box-shadow:0 6px 18px rgba(31,35,49,.08)}
+.pg-hb::before{content:'';position:absolute;right:9px;top:-6px;width:10px;height:10px;background:var(--mist);border-left:1px solid var(--rule);border-top:1px solid var(--rule);transform:rotate(45deg)}
+.pg-hb b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:3px}
+.pg-hb p{margin:0}
 .nf-sub{margin:6px 0 12px;font-size:12.5px;color:var(--graphite)}
 .nf-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .nf-opt{border:1px solid var(--rule);border-radius:16px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0}
@@ -6367,30 +6376,32 @@ li:has(>.tl-rv),.thr:has(>.tl-rv){position:relative;padding-right:40px}
 .cr-bar{display:flex;justify-content:space-between;align-items:center;position:absolute;left:16px;right:16px;bottom:16px;background:var(--ink);color:var(--paper);border-radius:14px;box-shadow:0 8px 22px rgba(31,35,49,.2);padding:4px 6px 4px 16px;font-size:13px}
 .cr-bar button{border:0;background:none;padding:10px;font:inherit;font-weight:600;color:#cad2f2;cursor:pointer}
 .hic.hweb::after{display:none}
-.wd-bar{overflow:hidden}
+.wd-bar{height:8px;border-radius:4px;background:var(--acc-soft);overflow:hidden}
 .wd .inj-card{margin:0}
 .wd .inj-card summary b{font-size:15px;color:var(--ink)}
 .ncomp .h3,.ncomp .comp-h{margin-top:0}
+.ncomp,.tl-up,.tl-mem,.tl-story,.inj-card,.tline li:not(.side){box-shadow:0 1px 2px rgba(34,36,42,.04),0 8px 24px rgba(34,36,42,.05)}
 .btn,.inj-card{transition:background-color .18s,color .18s,box-shadow .18s,transform .12s}
 .wd-live{margin-left:2px;color:var(--ink2);font-weight:800}
 .wd.picking .wd-num{animation:wd-blink 1s ease-in-out infinite}
 @keyframes wd-blink{50%{opacity:.35}}
-.wd-bar i{display:block;height:100%;transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.wd-bar i{display:block;height:100%;background:var(--acc);border-radius:4px;transition:width .5s cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){.wd.picking .wd-num{animation:none}.wd-bar i{transition:none}}
 .wd-status .wd-live{margin-left:2px}
 .bk{display:flex;flex-direction:column;gap:12px;margin:6px 0 0}
 .bk-card{margin:0 14px 6px;background:var(--paper);border:1px solid var(--rule);border-radius:20px;padding:16px;box-shadow:0 1px 2px rgba(34,36,42,.04),0 8px 24px rgba(34,36,42,.05)}
 .bk-h b{display:block;font-size:15.5px;margin-bottom:4px}
 .bk-h small{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--graphite)}
-.bk-tx{display:flex;gap:1px;text-align:left}
-.bk-tx b{color:var(--ink)}
+.bk-list>*+*{border-top:1px solid var(--rule)}
+.bk-tx{padding:10px 16px;flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left}
+.bk-tx b{font-size:14px;font-weight:700;color:var(--ink)}
 button.bk-it,label.bk-it{cursor:pointer}
 .bk-it:disabled{opacity:.45}
-.bk-list .bk-tx{flex-direction:row;align-items:center}
+.bk-list .bk-tx{padding:0;flex-direction:row;align-items:center}
 .bk-list .bk-tx b{display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap}
 .bk-list .bk-tx .pg-hq{margin:0}
 .bk-list .bk-tx .pg-hq summary{margin:0;vertical-align:top}
-.bk-chev{font-style:normal;font-size:18px}
+.bk-chev{font-style:normal;color:var(--pencil);font-size:18px}
 .bk-act>:hover,.bk-act>:active{color:var(--ink2)}
 .bk-act>:disabled{color:var(--pencil)}
 .bk-list>.bk-it+.bk-it{border-top:1px solid var(--rule)}
@@ -6400,7 +6411,7 @@ button.bk-it,label.bk-it{cursor:pointer}
 .inj-list:first-of-type>li:first-child{border-top:0}
 .inj-q>summary{font-weight:700}
 .inj-q>.pg-hb{line-height:1.55}
-.inj-tabs button{border:0;font:inherit;cursor:pointer}
+.inj-tabs button{border:0;background:none;padding:4px 1px 9px;margin-bottom:-1px;font:inherit;font-size:13.5px;font-weight:700;color:var(--graphite);cursor:pointer}
 .inj-tabs button[aria-pressed="true"]{color:var(--ink);box-shadow:inset 0 -2px var(--acc)}
 .inj-tabs b{color:var(--ink2)}
 .inj-no{margin:10px 0 2px;font-size:13px}
@@ -6412,8 +6423,8 @@ button.bk-it,label.bk-it{cursor:pointer}
 .ia[data-act="pin"]:not(.on):hover{filter:none;opacity:1}
 .ia.on{background:var(--acc-soft);border-color:var(--acc)}
 .gwrap .ginfo{bottom:calc(env(safe-area-inset-bottom) + 84px);max-height:calc(45% - 40px)}
-.hic{position:relative;flex:none;padding:0;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer}
-.hic svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.hic{position:relative;flex:none;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--graphite);display:grid;place-items:center;cursor:pointer}
+.hic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .hic.on{color:var(--acc)}
 .hic:active{background:var(--mist)}
 .screen:has([data-out="bottom"] > *) nav.top{display:none}
@@ -6452,13 +6463,14 @@ button.bk-it,label.bk-it{cursor:pointer}
 .il-more summary{cursor:pointer;font-size:12.5px;color:var(--graphite)}
 .fx-seg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .fx-seg::-webkit-scrollbar{display:none}
-.fx-seg button{all:unset;cursor:pointer;flex:0 0 auto;border-radius:999px;white-space:nowrap}
+.fx-seg button{all:unset;cursor:pointer;flex:0 0 auto;padding:7px 12px;border-radius:999px;border:1px solid var(--rule);font-size:13px;font-weight:700;color:var(--graphite);white-space:nowrap}
 .fx-seg button small{font-weight:600;opacity:.6;margin-left:2px}
 .fx-seg button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
-.fx-list details{overflow:hidden}
-.fx-list summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-width:0}
+.fx-list details{border:1px solid var(--rule);border-radius:14px;background:var(--paper,#fff);overflow:hidden}
+.fx-list summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 14px;min-width:0}
 .fx-list summary::-webkit-details-marker{display:none}
-.fx-list summary small{white-space:nowrap}
+.fx-list summary b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-list summary small{font-size:12px;color:var(--graphite);white-space:nowrap}
 .fx-list summary::after{content:"›";color:var(--graphite)}
 .fx-list details[open] summary::after{transform:rotate(90deg)}
 .fx-tag[data-c="지침"]{background:#E4F1FF;color:#1F4F86}
@@ -6474,17 +6486,18 @@ button.bk-it,label.bk-it{cursor:pointer}
 .wd-st{font-weight:800;color:var(--ink2)}
 .wd-st.off{color:#9A99A6}
 .wd-st .wd-live{margin:0;color:inherit}
-.seg{gap:6px;scrollbar-width:none;top:-18px;z-index:1}
-.fx-box{overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.seg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -22px 16px;padding:0 22px 2px;position:sticky;top:-18px;z-index:1;background:var(--canvas)}
+.fx-box{background:var(--paper,#fff);border:1px solid var(--rule);border-radius:20px;overflow:hidden;transition:border-color .2s,box-shadow .2s}
 .fx-grp[data-st="on"]{border-color:color-mix(in srgb,var(--acc) 35%,var(--rule));box-shadow:0 6px 18px -12px color-mix(in srgb,var(--acc) 70%,transparent)}
 .fx-rows{list-style:none;margin:0;padding:0}
 .fx-grp>.fx-rows{border-top:1px solid var(--rule)}
 .fx-rows details{border:0;border-radius:0;background:none;margin:0}
 .fx .fx-btm{border:0;padding:0;grid-template-columns:1fr 1.4fr}
 .fx-t{flex:1;min-width:0}
-.fx-list summary .fx-t b{display:block;letter-spacing:-.01em}
+.fx-list summary .fx-t b{display:block;font-size:14.5px;font-weight:700;letter-spacing:-.01em}
+.fx-list summary .fx-t small{display:block;margin-top:2px}
 .fx-off .fx-t{opacity:.5}
-.fx-sw{all:unset;box-sizing:border-box;flex:0 0 auto;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;position:relative;transition:background-color .2s}
+.fx-sw{all:unset;box-sizing:border-box;flex:0 0 auto;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:38px;height:23px;border-radius:999px;background:#d9dae1;position:relative;transition:background-color .2s}
 .fx-sw::before{content:"";position:absolute;inset:-10px -6px}
 .fx-sw i,.fx-sw[aria-pressed="false"] i{position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s}
 .fx-sw[aria-pressed="true"]{background:var(--acc)}
@@ -6501,10 +6514,10 @@ button.bk-it,label.bk-it{cursor:pointer}
 .fx-sw.lg i,.fx-sw.lg[aria-pressed="false"] i{width:22px;height:22px}
 .fx-sw.lg[aria-pressed="true"] i{left:21px}
 .fx-sw:focus-visible,.fx-grp-n:focus-visible,.fx-grp-m:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.fx-grp-h{display:flex;align-items:center;gap:6px}
-.fx-grp-n{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;gap:8px;border-radius:10px}
-.fx-grp-n b{font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fx-grp-n small{white-space:nowrap}
+.fx-grp-h{display:flex;align-items:center;gap:6px;padding:10px 12px 10px 10px}
+.fx-grp-n{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px;border-radius:10px}
+.fx-grp-n b{font-size:16px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-grp-n small{font-size:12.5px;font-weight:600;color:var(--graphite);white-space:nowrap}
 .fx-grp[data-st="off"] .fx-grp-n b{color:var(--graphite)}
 .fx-grp-m{all:unset;box-sizing:border-box;position:relative;order:2;cursor:pointer;flex:0 0 24px;width:24px;height:24px;display:grid;place-items:center;color:#8e8e93;font-size:18px;line-height:1}
 @media (prefers-reduced-motion:reduce){.fx-sw,.fx-sw i,.fx-box{transition:none}}
@@ -6548,7 +6561,7 @@ button.bk-it,label.bk-it{cursor:pointer}
 @keyframes wd-spin{to{transform:rotate(360deg)}}
 @keyframes fx-pop{from{opacity:0;transform:scale(.95)}}
 .screen.fx-open nav.top{display:none!important}
-.pg-hq.qi{position:relative;right:auto;top:auto;display:inline-block;vertical-align:1px}
+.pg-hq.qi{position:relative;right:auto;top:auto;display:inline-block;vertical-align:1px;margin-left:6px}
 .pg-hq.qi>.pg-hb{left:-9px;right:auto;top:24px;display:block;font-weight:400;white-space:normal;text-align:left}
 .pg-hq.qi>.pg-hb::before{left:12px;right:auto}
 .pg-hq.qi>.pg-hb>span{display:block}
@@ -6611,7 +6624,8 @@ header .hic:is(.hpal,.hweb,.hbell)::after{display:none}
 header :is(.hbtn,.hic):active,header .hbtn[aria-pressed="true"]{background:var(--hact)}
 .tp,.jh{position:relative;flex:0 0 100%;min-width:0;display:block;margin:-40px 0 0;padding:0 10px 12px 0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--hfg);text-align:left}
 @media(min-width:900px){.tp,.jh{padding-right:10px}}
-.cst path{stroke:var(--hline);stroke-width:.9;opacity:.75}
+.cst path{fill:none;stroke:var(--hline);stroke-width:.9;opacity:.75}
+.cst circle{fill:var(--hdot)}
 .cst .y{fill:var(--star)}
 .cst .bg{fill:var(--hbase);stroke:var(--hline);stroke-width:.9;opacity:.9}
 .cst text{font-size:13px}
@@ -6633,33 +6647,38 @@ header :is(.hbtn,.hic):active,header .hbtn[aria-pressed="true"]{background:var(-
 .palpop [aria-pressed="true"] i{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--acc)}
 .screen[data-mode="edit"] nav.top{display:none}
 @media(min-width:900px){nav.top{padding:10px 20% 14px}}
-.hc{position:relative;margin:12px 0 0;padding:14px 16px 12px;border:0}
+.hc{position:relative;margin:12px 0 0;padding:14px 16px 12px;border:0;border-radius:20px;background:var(--paper);box-shadow:var(--csh)}
 .hc .cast-row{display:flex;gap:14px;margin:6px 0 4px;padding:0;border:0;background:none;box-shadow:none;overflow-x:auto;scrollbar-width:none}
 .hc .cast-row button{flex:none;display:grid;justify-items:center;gap:5px;min-width:50px;padding:0;border:0;background:none;font-size:12.5px;font-weight:400;color:var(--ink)}
 .hc .cast-row .av{width:50px;height:50px;font-size:24px}
 .hc .nrules{margin:0;padding:0;border:0;background:none;box-shadow:none;list-style:none}
-.h3{font-weight:700;margin:26px 0 10px;color:var(--ink);letter-spacing:-.03em}
+.ncomp,.tl-up,.tl-mem,.tl-story,.inj-card,.st-card,.ltm-row{box-shadow:var(--csh)}
+.h3{font-weight:700;margin:26px 0 10px;color:var(--ink);font-size:16px;letter-spacing:-.03em}
 .fx .fx-top{gap:8px;padding:0}
 .fx-top .fx-seg{flex:1;min-width:0}
 @keyframes jup{from{opacity:0;transform:translateY(14px)}}
 @media(prefers-reduced-motion:no-preference){.palpop{animation:jup .2s ease-out 1}}
 @media(prefers-reduced-motion:reduce){.cst circle{animation:none!important}}
+.tl-who .tl-all{display:none}
 .tl-who button[aria-pressed="true"] .av{box-shadow:none}
-.tl-vwr{border-bottom:1px solid var(--rule)}
+.tl-vwr{margin:0;padding:12px 0;border-bottom:1px solid var(--rule);font-size:14.5px}
 .tl-vwr>span:first-child{font-weight:700;color:var(--ink)}
-.tl-story .tl-up-h b{font-weight:700}
+.tl-story .tl-up-h b{font-size:14.5px;font-weight:700}
 .tl-up>details>summary,.tl-up.tl-fold>summary,.tl-up>.tl-up-h{display:flex;align-items:center;justify-content:space-between;min-height:46px;margin:0;padding:0;font-size:14.5px}
-.tl-up summary>b,.tl-up>.tl-up-h>b,.tl-mem>b{margin:0;font-weight:600}
+.tl-up summary>b,.tl-up>.tl-up-h>b,.tl-mem>b{margin:0;font-size:14.5px;font-weight:600}
 .tl-fold summary b::after,.tl-fold[open] summary b::after{content:none}
-.fc{margin-left:auto;font-size:14.5px}
+.fc{margin-left:auto;font-size:14.5px;font-weight:500;color:var(--graphite)}
 .tl-up[open]{padding-bottom:10px}
-.tl-evs .tl-up{border-bottom:0}
-.tl-title{display:block;color:var(--ink);word-break:keep-all;margin:0;font-weight:700}
-.tline p,.tline .pnt,.tline .tl-meta{line-height:1.55;color:var(--graphite)}
-.pl-card .pcard{display:grid;gap:12px;align-items:center;width:100%;min-height:70px;padding:12px 0;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;box-shadow:none;text-align:left}
+.tl-evs{margin-top:14px;padding-bottom:4px}
+.tl-evs>.sechead{margin:0 0 12px;font-size:16px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.tl-evs .tl-up{border-bottom:0;margin-bottom:8px;padding:0 12px;border-radius:12px;background:var(--mist)}
+.tl-date{display:block;padding:0;border-radius:0;background:none;font-size:12.5px;font-weight:400;color:var(--graphite)}
+.tl-title{display:block;color:var(--ink);word-break:keep-all;margin:0;font-size:15px;font-weight:700}
+.tline p,.tline .pnt,.tline .tl-meta{font-size:13.5px;line-height:1.55;color:var(--graphite)}
+.pl-card .pcard{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;width:100%;min-height:70px;padding:12px 0;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;box-shadow:none;text-align:left}
 .pl-card .pcard .av{width:46px;height:46px;font-size:23px}
-.pl-card .pcard b{font-weight:700}
-.pl-card .pcard small{display:block;line-height:1.4;color:var(--graphite)}
+.pl-card .pcard b{font-size:14.5px;font-weight:700}
+.pl-card .pcard small{display:block;font-size:13px;line-height:1.4;color:var(--graphite)}
 .pl-card .pcard>svg{display:none}
 :host{--r-in:14px;--r-pop:20px;--pad:16px;--fs-h:16px;--fs-b:14.5px;--fs-s:13px;--fs-xs:12px;--tap:44px;--ease:.2s ease-out}
 @media(prefers-reduced-motion:reduce){.tabin>*,.rbox{animation:none!important}}
@@ -6668,15 +6687,17 @@ header :is(.hbtn,.hic):active,header .hbtn[aria-pressed="true"]{background:var(-
 .ph-status{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;height:46px;padding:14px 26px 0 30px;font-size:13px;position:relative;z-index:2;color:#1c1c1e}
 .fx .fx-grp-n b::before{content:"";display:inline-block;width:18px;height:18px;margin-right:7px;vertical-align:-3px;background:currentColor;opacity:.7;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.2A1.7 1.7 0 0 1 5.2 5.5h4l2 2.3h7.6a1.7 1.7 0 0 1 1.7 1.7v8.3a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.2A1.7 1.7 0 0 1 5.2 5.5h4l2 2.3h7.6a1.7 1.7 0 0 1 1.7 1.7v8.3a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7Z'/%3E%3C/svg%3E") center/contain no-repeat}
 .bk-act>:last-child{padding-right:12px}
+.bk-act>*+*{background:var(--acc-soft)}
 /* 정식판 모양 그대로 */
-.pg.md-wrap{box-shadow:none}
+.pg.md-wrap{background:none;box-shadow:none;padding:0}
 .htitle .linkbtn{font-size:12px;padding:2px 0}
 .tl-up[open],.tl-up.tl-fold[open],.tl-fold:not(.tl-cal):not(.tl-evs)[open]{padding-bottom:14px}
-.tl-story{padding:15px 16px 16px;border:0;border-radius:18px}
+.tl-story{padding:15px 16px 16px;border:0;border-radius:18px;margin:0 0 10px}
 .hc.tl-evs{background:none;box-shadow:none;border:0;padding:0;border-radius:0;overflow:visible}
+.hc.tl-evs>.sechead{margin:0 4px 12px}
 .tl-mem{margin:0 0 10px;padding:12px 16px;border-radius:var(--r-card);background:var(--paper);box-shadow:var(--csh)}
 .tline{list-style:none;border-left:1px solid #e5e8eb;margin-left:10px;padding-left:20px}
-.tline li{background:var(--paper);border:0;border-radius:14px;padding:12px 14px 12px;margin:0 0 12px}
+.tline li{position:relative;background:var(--paper);border:0;border-radius:14px;padding:12px 14px 12px;margin:0 0 12px}
 .tline li::before{content:"";position:absolute;box-sizing:border-box;border-radius:50%;left:-24.5px;top:19px;width:8px;height:8px;border:0;background:#b0b8c1}
 .tl-evs>.tline:last-child li:last-child::before{background:#191f28}
 .tline li.side{opacity:.7;padding-bottom:12px;background:transparent;box-shadow:inset 0 0 0 1px var(--rule)}
@@ -6686,58 +6707,61 @@ header :is(.hbtn,.hic):active,header .hbtn[aria-pressed="true"]{background:var(-
 .tl-story>.story li:last-child{color:var(--ink);font-weight:600}
 .tl-story>.story li:last-child::before{background:#191f28}
 .pdir{margin:8px 0 10px;padding:2px 0 2px 12px;border-left:3px solid var(--dc);background:none;border-radius:0}
+.st-card>.srow{border-bottom:0}
 :is(button,label.btn,summary,[role=button]):active{opacity:.72}
 button:disabled{opacity:.4}
 @media(pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select{font-size:16px!important}.btn.sm{min-height:40px}.linkbtn{min-height:36px}}
 .pg-card,.st-card,.bk-list,.ncomp,.inj-card,.ltm-row,.jump,.nf,.fx-box.fx-grp{border:0;border-radius:var(--r-card);background:var(--paper);box-shadow:var(--csh)}
-.st-card{margin:0 0 12px;padding:6px var(--pad) 4px}
+.st-card{background:var(--paper);margin:0 0 12px;padding:6px var(--pad) 4px}
 .st-h{margin:8px 0 2px;padding:0;background:none;border-radius:0;font-size:15px;font-weight:700;color:var(--ink)}
 .srow{min-height:52px;padding:9px 0;gap:12px}
 .srow b{display:block;font-size:15px;font-weight:500;color:var(--ink)}
-.srow small{display:block;margin-top:1px;line-height:1.45;font-weight:400;color:var(--graphite)}
+.srow small{display:block;margin-top:1px;font-size:var(--fs-s);line-height:1.45;font-weight:400;color:var(--graphite)}
 .switch,.fx-sw{width:40px;height:24px;border-radius:99px;background:var(--rule)}
 .switch::after{content:"";position:absolute;border-radius:50%;background:#fff;transition:left .15s;top:3px;left:3px;width:18px;height:18px;box-shadow:none}
 .switch:checked{background:var(--acc)}
 .switch:checked::after{left:19px}
 .fx-sw.lg{width:40px;height:24px}
+.bk-g{margin:18px 4px 8px;font-size:var(--fs-s);font-weight:600;color:var(--graphite)}
 .bk-g:first-child{margin-top:4px}
 .bk-list{overflow:hidden}
-.bk-it b{font-weight:500}
+.bk-it b{font-size:15px;font-weight:500}
 .jump{display:flex;flex-direction:column;padding:2px var(--pad)}
 .jump button{width:100%;border:0;border-bottom:1px solid var(--rule);background:transparent;display:flex;align-items:center;gap:12px;padding:14px 0;text-align:left;flex-wrap:wrap;row-gap:3px;min-height:54px}
 .jump button b{font-size:15px;font-weight:500}
 .jump button .v{font-size:var(--fs-s);color:var(--graphite)}
-.ncomp{display:block;width:100%;padding:14px var(--pad)}
+.ncomp{display:block;width:100%;margin-top:14px;margin:0 0 12px;padding:14px var(--pad)}
 .ltm-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:1px solid var(--rule);background:var(--paper);font:inherit;font-size:13px;color:var(--ink2);text-align:left;cursor:pointer;border-radius:20px;margin:0 0 12px}
-.secdesc{word-break:keep-all}
-.meta,.sechead{color:var(--graphite)}
+.secdesc{word-break:keep-all;margin:0 0 12px;padding:0;background:none;border-radius:0;font-size:var(--fs-s);line-height:1.5;color:var(--graphite)}
+.meta,.sechead{font-size:var(--fs-s);color:var(--graphite)}
 .notice{line-height:1.6;color:var(--ink2);background:var(--butter);padding:10px 14px;margin-bottom:16px;border-radius:var(--r-in);font-size:var(--fs-s)}
 .item-sub{margin:3px 0 0;line-height:1.6;color:var(--graphite);font-size:var(--fs-s)}
-.muted{line-height:1.6;color:var(--graphite)}
-.btn{padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border:1px solid var(--rule);background:var(--paper);color:var(--ink);height:var(--tap);border-radius:var(--r-in);font-weight:700}
-.btn.sm{padding:0 14px;height:36px;border-radius:99px;font-weight:600}
+.muted{line-height:1.6;font-size:var(--fs-s);color:var(--graphite)}
+.btn{padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border:1px solid var(--rule);background:var(--paper);color:var(--ink);height:var(--tap);border-radius:var(--r-in);font-size:var(--fs-b);font-weight:700}
+.btn.sm{padding:0 14px;height:36px;border-radius:99px;font-size:var(--fs-s);font-weight:600}
 .btn.pri,.btn.pri:hover{background:var(--acc);border-color:var(--acc);color:#fff}
-.linkbtn{border:0;background:transparent;padding:6px 2px;text-underline-offset:3px;font-weight:600}
+.linkbtn{border:0;background:transparent;padding:6px 2px;text-underline-offset:3px;font-size:var(--fs-s);font-weight:600;color:var(--ink2);text-decoration:none}
 .hbtn{padding:0 10px;border:0;border-radius:20px;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--ink2);font-size:13.5px;font-weight:600;flex-shrink:0;min-width:40px;height:40px}
-.rsheet{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;overflow-y:auto;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);padding:20px}
-.rbox,.setbox{max-height:calc(100% - 8px);overflow-y:auto}
-.sb-h b{gap:6px}
-.toast{pointer-events:none;line-height:1.55;display:none}
-.md-wrap{border-radius:var(--r-card)}
+.rsheet{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;overflow-y:auto;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);background:rgba(10,12,24,.45);padding:20px}
+.rbox,.setbox{border-radius:var(--r-pop);padding:20px;box-shadow:0 12px 36px rgba(10,12,24,.24);max-height:calc(100% - 8px);overflow-y:auto}
+.sb-h b{display:flex;align-items:center;gap:6px;font-size:var(--fs-h);font-weight:700;letter-spacing:-.03em}
+.toast{position:absolute;left:16px;right:16px;top:8px;pointer-events:none;padding:12px 16px;line-height:1.55;display:none;background:var(--ink);color:#fff;border-radius:var(--r-in);font-size:var(--fs-s)}
+.md-wrap{margin-top:14px;padding:6px var(--pad) var(--pad);border-radius:var(--r-card);background:var(--paper);box-shadow:var(--csh)}
+.md-wrap>.pg-card{margin:10px 0 0;padding:15px 16px 16px}
 .md-wrap .pg-mode{align-items:flex-start}
-.pg-ic{display:flex;align-items:center;justify-content:center;width:50px;height:50px;flex:0 0 50px;border-radius:16px;background:var(--mist)}
+.pg-ic{display:flex;align-items:center;justify-content:center;width:50px;height:50px;flex:0 0 50px;border-radius:16px;background:var(--mist);font-size:25px}
 .md-wrap .pg-mode b{font-size:17px;font-weight:700}
 .md-wrap .pg-mode small{display:block;font-size:var(--fs-s);color:var(--graphite)}
 .md-wrap .pg-chips{margin:-18px 0 0 62px}
-.md-go{font-style:normal;font-size:22px;color:var(--graphite,#8A8792);margin-left:6px}
-.pg-wchip{font:inherit;border:0;cursor:pointer;font-weight:700;color:var(--ink2)}
+.md-go{font-style:normal;font-size:22px;color:var(--graphite,#8A8792);margin-left:6px;display:none}
+.pg-wchip{font:inherit;border-radius:999px;border:0;cursor:pointer;padding:2px 10px 3px;font-size:var(--fs-xs);font-weight:700;background:var(--lilac);color:var(--ink2)}
 .md-back{margin:0 0 6px}
-.md-back .linkbtn{min-height:36px;padding:0 12px;border-radius:99px;background:var(--mist)}
+.md-back .linkbtn{min-height:36px;padding:0 12px;border-radius:99px;background:var(--mist);color:var(--ink2)}
 .fx-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
-.fx-box:not(.fx-grp){border:0;overflow:visible}
+.fx-box:not(.fx-grp){border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
 .fx-rows>li{border-bottom:1px solid var(--rule)}
 .fx-rows>li:last-child{border-bottom:0}
-.fx-rows summary{color:var(--ink);gap:10px}
+.fx-rows summary{color:var(--ink);padding:12px 12px 12px 16px;gap:10px;min-height:62px}
 .fx-btm{margin-top:16px}
 .pl-card .pcard::after,.pl-card .pcard::before{content:none}
 .st-card>.st-h,.st-card .st-h{display:block;margin:8px 0 2px;padding:0;background:none;border:0;border-radius:0;font-size:15px;font-weight:700;color:var(--ink)}
@@ -6747,10 +6771,10 @@ button:disabled{opacity:.4}
 .fc+.qplus{margin-left:10px}
 @media(max-width:360px){.jh .big{font-size:32px}.cst{right:-6px;top:14px;transform:scale(.72);transform-origin:100% 0}.tp-t{font-size:24px}}
 .phero{display:flex;position:relative;gap:14px;align-items:center;margin:12px 0 0;padding:16px;border:0;border-radius:var(--r-card);background:var(--paper);box-shadow:var(--csh)}
-.phero b{color:var(--ink);font-weight:700;letter-spacing:-.02em}
+.phero b{color:var(--ink);font-size:var(--fs-h);font-weight:700;letter-spacing:-.02em}
 .phero .pchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
-.phero .pchips span,.pchips>span{padding:2px 10px 3px;border-radius:99px;background:var(--lilac);color:var(--ink2);font-weight:700}
-.phero p{line-height:1.55;word-break:keep-all;color:var(--graphite)}
+.phero .pchips span,.pchips>span{padding:2px 10px 3px;border-radius:99px;background:var(--lilac);color:var(--ink2);font-size:var(--fs-xs);font-weight:700}
+.phero p{line-height:1.55;word-break:keep-all;margin:4px 0 0;font-size:var(--fs-s);color:var(--graphite)}
 .pcchk[aria-pressed="true"]{border-color:transparent;box-shadow:0 2px 6px rgba(121,135,193,.28);background:var(--acc);color:#fff}
 .pcat{border-bottom:1px solid var(--rule);padding:0;border:0;margin:12px 0 0}
 .pcat h5{margin:0 4px 8px;font-size:var(--fs-h);font-weight:700;letter-spacing:-.02em;color:var(--ink)}
@@ -6761,17 +6785,17 @@ button:disabled{opacity:.4}
 .pgrp .fold-t b{white-space:nowrap;font-size:var(--fs-b);font-weight:700}
 .pgrp .fold-t small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline;margin:0;font-size:var(--fs-s)}
 .pk{white-space:nowrap;font-size:var(--fs-xs);font-weight:600;color:var(--graphite)}
-.pnt{margin:3px 0 0;line-height:1.55;overflow-wrap:anywhere;color:var(--graphite)}
-.pill,.rpill,.pill-st{padding:2px 10px 3px;border-radius:99px;background:var(--lilac)!important;color:var(--ink2)!important;font-weight:700}
+.pnt{margin:3px 0 0;line-height:1.55;overflow-wrap:anywhere;font-size:var(--fs-s);color:var(--graphite)}
+.pill,.rpill,.pill-st{padding:2px 10px 3px;border-radius:99px;background:var(--lilac)!important;color:var(--ink2)!important;font-size:var(--fs-xs);font-weight:700;line-height:1.4}
 .sp .addr,.pv .addr{background:none;padding:0;font-size:var(--fs-b);font-weight:700;color:var(--ink)}
 .chg-l,.chg-old,.chg-who{font-size:var(--fs-s)}
 .phero .pcw{float:right;margin:2px 0 4px 8px}
 .phero .pcw .pcchk{display:inline-block}
 .blk{border-left:4px solid var(--mark);margin:0 0 12px;padding:14px var(--pad);border:0;border-radius:var(--r-card);background:var(--paper);box-shadow:var(--csh)}
-.quote{display:block;margin-top:8px;padding:2px 0 2px 12px;border-left:2px solid var(--rule);line-height:1.6;color:var(--graphite)}
-.bk-ic{flex:none;width:28px;height:28px;margin-right:2px;border-radius:0;background:none!important;color:var(--ink2);display:grid;place-items:center}
+.quote{display:block;margin-top:8px;padding:2px 0 2px 12px;border-left:2px solid var(--rule);line-height:1.6;color:var(--graphite);font-size:var(--fs-s)}
+.bk-ic{flex:none;width:28px;height:28px;margin-right:2px;border-radius:0;background:none!important;color:var(--ink2);display:grid;place-items:center;font-size:0}
 .bk-ic svg{display:block}
-.comp-mng,.bk-act button,.bk-act label{display:inline-flex;align-items:center;gap:4px;height:30px;min-height:30px;border:0;border-radius:99px;background:var(--acc-soft);color:var(--ink2);font-weight:700;line-height:1;white-space:nowrap}
+.comp-mng,.bk-act button,.bk-act label{display:inline-flex;align-items:center;gap:4px;height:30px;min-height:30px;padding:0 12px;border:0;border-radius:99px;background:var(--acc-soft);color:var(--ink2);font-size:var(--fs-xs);font-weight:700;line-height:1;white-space:nowrap}
 .comp-mng{padding:3px 9px;border:1px solid var(--rule);border-radius:999px;background:var(--paper);font:inherit;font-size:12px;font-weight:600;color:var(--ink2);cursor:pointer;margin-left:6px}
 .bk-act button+button,.bk-act label+label,.bk-act button+label,.bk-act label+button{margin-left:0;border-left:0}
 .pill-st,.pill-st[data-st]{background:var(--acc-soft)!important;color:var(--ink2)!important}
@@ -6784,22 +6808,24 @@ input[type=checkbox]:not(.switch):not(.fx-sw):checked,input[type=radio]:checked{
 input[type=checkbox]:not(.switch):not(.fx-sw):checked::after{content:"";width:9px;height:5px;margin-top:-2px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg)}
 input[type=radio]:checked::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
 input[type=checkbox]:not(.switch):not(.fx-sw):disabled,input[type=radio]:disabled{opacity:.4}
-.rbox,.setbox,.setbox.cr-box{align-items:stretch;gap:0;padding:20px;border-radius:var(--r-pop);text-align:left;box-shadow:0 12px 36px rgba(10,12,24,.24)}
-.rbox .sb-h,.setbox .sb-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.rbox .sb-h b,.setbox .sb-h b{display:flex;align-items:center;gap:6px}
-.rbox .sb-h .hbtn,.setbox .sb-h .hbtn,.fx-sheet-h .hbtn{display:grid;place-items:center;flex:none;padding:0;border:0;background:none}
-.rbox>small,.rbox>p{display:block}
+.rbox,.setbox,.setbox.cr-box{align-items:stretch;gap:0;padding:20px;border-radius:var(--r-pop);text-align:left;background:var(--paper);box-shadow:0 12px 36px rgba(10,12,24,.24)}
+.rbox .sb-h,.setbox .sb-h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;margin:0 -10px 10px 0}
+.rbox .sb-h b,.setbox .sb-h b{display:flex;align-items:center;gap:6px;font-size:var(--fs-h);font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.rbox .sb-h .hbtn,.setbox .sb-h .hbtn,.fx-sheet-h .hbtn{display:grid;place-items:center;flex:none;width:40px;min-width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink2)}
+.rbox>small,.rbox>p{display:block;margin:0 0 12px;font-size:var(--fs-s);line-height:1.5;color:var(--graphite)}
 .fx-sheet-h{margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;margin:0 -10px 10px 0}
 .fx-sheet-h b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-h);font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.rbox>.btn,.rbox .actions .btn,.setbox>.btn,.setbox .actions .btn,.fx-sheet-in .actions .btn,.fx-sheet-in .fx-btm .btn,.fx-sheet-in>.btn{height:var(--tap);min-height:var(--tap);border-radius:14px;font-size:var(--fs-b);font-weight:700}
 .cd.sel,.cm.sel{background:var(--acc);box-shadow:none}
 .cd.sel>span,.cm.sel>span{color:#fff;font-weight:700}
 .cd.now>span{background:var(--acc);font-weight:800;color:#fff}
 .cd.sel.now>span{background:#fff;color:var(--ink2)}
-.cal-d>b{flex:none;color:var(--ink);white-space:nowrap;font-weight:700}
-.cal-d>small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--graphite)}
-.phero .av{width:34px;height:34px}
+.cal-d>b{flex:none;color:var(--ink);white-space:nowrap;font-size:var(--fs-h);font-weight:700}
+.cal-d>small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;font-size:var(--fs-s);color:var(--graphite)}
+.phero .av{width:34px;height:34px;font-size:17px}
 .tl-who button[aria-pressed="true"] .tl-star{box-shadow:0 0 0 1px rgba(255,255,255,.4)}
-.secdesc,.sechead{line-height:1.5;background:none;padding:0}
+.secdesc,.sechead{margin:12px 2px 6px;font-size:var(--fs-s);line-height:1.5;color:var(--graphite);background:none;padding:0}
+.sechead{margin-top:0}
 .pl-set>.fold>summary{min-height:52px;padding:0}
 .pl-set .fold-t b{font-size:15px;font-weight:600}
 .pl-set .fold-t small{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all;font-size:var(--fs-s);color:var(--graphite)}
@@ -6809,17 +6835,17 @@ input[type=checkbox]:not(.switch):not(.fx-sw):disabled,input[type=radio]:disable
 .blk li{padding:2px 0;line-height:1.7;color:var(--ink2);word-break:keep-all;overflow-wrap:anywhere;font-size:var(--fs-b)}
 .sfx-row small{font-size:12px;color:var(--graphite)}
 .sfx-note{font-size:12px;color:var(--graphite)}
-.verfoot{letter-spacing:.2px}
+.verfoot{text-align:center;font-size:12px;color:var(--graphite);margin:22px 0 8px;letter-spacing:.2px}
 .verfoot .vup{border:0;cursor:pointer;background:#FF6F91;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:4px}
 .verfoot small{font-size:12px;margin-left:2px}
 .tl-old>summary small,.tl-span small{font-size:12px;font-weight:500;color:var(--graphite);font-variant-numeric:tabular-nums}
 .nc-h time{flex-shrink:0;font-size:12px;font-weight:700;color:var(--graphite);background:var(--mist);border-radius:999px;padding:2px 7px;font-variant-numeric:tabular-nums}
-.nc-inj{flex-shrink:0;border:0;border-radius:999px;padding:3px 9px;font:inherit;font-weight:700;background:var(--mist);color:var(--ink);cursor:pointer}
+.nc-inj{flex-shrink:0;border:0;border-radius:999px;padding:3px 9px;font:inherit;font-size:12px;font-weight:700;background:var(--mist);color:var(--ink);cursor:pointer}
 .nc-inj.off,.nc-inj.nc-out{background:none;color:var(--graphite);box-shadow:inset 0 0 0 1px var(--rule)}
 .nc-note{margin:0;padding:10px 12px;font-size:12px;color:var(--graphite)}
 .shelf-pill{margin-left:8px;vertical-align:2px;border:0;border-radius:999px;padding:3px 9px;font:inherit;font-size:12px;font-weight:700;background:#eef0f7;color:#4e577b;cursor:pointer}
 .rf small{font-size:12px;color:var(--graphite)}
-.knot span{position:absolute;left:50%;transform:translateX(-50%);font-weight:700;color:var(--ink2);white-space:nowrap}
+.knot span{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap}
 .cast-row small{font-size:12px;color:var(--graphite);max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-4px}
 .pf dd .pill{margin:0 0 0 4px;font-size:12px}
 .upbar small{display:block;opacity:.75;font-size:12px;margin-top:1px}
@@ -6827,16 +6853,16 @@ input[type=checkbox]:not(.switch):not(.fx-sw):disabled,input[type=radio]:disable
 .ltm-grp time{flex-shrink:0;font-size:12px;font-weight:600;color:var(--graphite);background:var(--mist);border-radius:999px;padding:3px 8px}
 .ltm-card .ltm-date{display:inline-block;font-size:12px;color:var(--graphite);background:var(--mist);border-radius:999px;padding:2px 8px;margin-bottom:8px}
 .ltm-card .ltm-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:var(--graphite)}
-.nc-more{margin-left:6px;color:var(--ink);text-decoration:underline}
+.nc-more{margin-left:6px;color:var(--ink);text-decoration:underline;font-size:12px}
 .packed{display:inline-block;font-size:12px;font-weight:700;color:var(--ink2);background:var(--mist);border-radius:6px;padding:2px 7px;margin-left:6px}
 .quote .evm{display:block;font-size:12px;font-weight:600;color:var(--pencil);margin-bottom:2px}
 .kq figcaption .av{width:24px;height:24px;font-size:12px}
-.feel .fa{display:inline-block;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--mist);color:var(--graphite);vertical-align:1px}
-.feel .ft{font-style:normal;font-weight:800;color:var(--fc);margin-right:6px}
-details.evd>summary::after{content:"▾"}
+.feel .fa{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--mist);color:var(--graphite);vertical-align:1px}
+.feel .ft{font-style:normal;font-size:12px;font-weight:800;color:var(--fc);margin-right:6px}
+details.evd>summary::after{content:"▾";font-size:12px}
 .rpill{display:inline-block;flex:none;font-size:12px;font-weight:800;line-height:1.3;padding:3px 10px;border-radius:99px;white-space:nowrap}
 .avb{position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--paper);border:2px solid var(--rule);font-size:12px;line-height:1;display:grid;place-items:center;font-style:normal}
-.gtg{flex:none;font:inherit;font-weight:700;line-height:1;white-space:nowrap;color:var(--graphite);background:var(--paper);border:1px solid var(--rule);border-radius:99px;padding:5px 9px;cursor:pointer}
+.gtg{flex:none;font:inherit;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;color:var(--graphite);background:var(--paper);border:1px solid var(--rule);border-radius:99px;padding:5px 9px;cursor:pointer}
 .ge .gp text{stroke:none;font-size:12px;font-weight:800}
 .pcchk{font-family:inherit;font-weight:700;font-size:12px;line-height:1;padding:4px 10px;border-radius:999px;border:1px solid var(--rule);background:var(--mist);color:var(--pencil);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
 .pnt i.pba{display:inline-block;font-size:12px;line-height:1.6;padding:0 8px;border-radius:99px;background:#FBF0C9;color:var(--ink);vertical-align:1px}
@@ -6898,11 +6924,12 @@ details.evd>summary::after{content:"▾"}
 .rc-c,.rc-x{text-align:center;font-size:12px;color:#666;margin-bottom:8px!important}
 .cy-bgm{background:#FFF0F7;border:1px solid #FFB3D9;border-radius:3px;font-size:12px;padding:4px 8px;color:#666;text-align:left}
 .pg-kit[data-kw="modern"] .pg-stick small{font-size:12px;color:#b2b5c0;letter-spacing:19px;margin-left:19px}
+.pg-stick small{font-size:12px;color:var(--graphite);letter-spacing:14px;margin-left:14px}
 .pg-label{font-size:12px;font-weight:700;color:var(--acc,#4a5aa8);background:#fff;border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:3px}
 .pg-sec h3 em{font-style:normal;font-size:12px;color:var(--graphite);font-weight:600;margin-left:auto;text-align:right}
 .pg-scan i{margin-left:auto;font-style:normal;font-size:12px;font-weight:600;color:var(--acc,#4a5aa8);background:#f3f4f9;border-radius:6px;padding:1px 7px}
 .pg-odds{display:inline-block;font-size:12px;font-weight:700;color:#C9648E;background:#FDEEF3;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
-.pg-free{display:inline-block;font-weight:700;background:#E8F5EE;border-radius:999px;padding:1px 7px;margin-left:2px}
+.pg-free{display:inline-block;font-size:12px;font-weight:700;color:#4E9A6E;background:#E8F5EE;border-radius:999px;padding:1px 7px;margin-left:2px}
 .pg-book1 small{color:var(--graphite);font-size:12px;margin-left:4px}
 .pg-tri{display:flex;justify-content:space-between;font-size:12px;color:var(--graphite)}
 .pg-tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;margin-left:4px;background:#E5F4EA;color:#2F7A47}
@@ -6939,7 +6966,7 @@ details.evd>summary::after{content:"▾"}
 .lt-pick small{font-size:12px;color:#999fb6}
 .lt-rune i{font-style:normal;font-size:12px;opacity:.85}
 .fx .fx-t small .fx-md{font-size:12px;padding:1px 6px 1px 5px}
-.fx .fx-grp-n em{padding:0;background:none;font-weight:400;color:#8e8e93}
+.fx .fx-grp-n em{font-size:12px;padding:0;background:none;font-weight:400;color:#8e8e93}
 .fx .fx-grp-n .fx-md{font-size:12px;padding:1px 6px 1px 5px;background:var(--paper,#fff)}
 .lt-tk small{font-size:12px;color:#999fb6}
 .bt-pick{font-style:normal;font-size:12px;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--mist);color:var(--graphite)}
@@ -6958,8 +6985,8 @@ details.evd>summary::after{content:"▾"}
 .dcol em{font-style:normal;font-size:12px;font-weight:800;color:#fff;background:#7f8ec8;border-radius:999px;padding:2px 7px}
 .pk-s{font-size:12px;font-weight:700;color:var(--acc,#4a5aa8);background:var(--mist);border-radius:999px;padding:3px 10px}
 .bd-by{border:0;border-radius:999px;background:var(--mist);color:var(--ink2);font-size:12px;font-weight:600;padding:1px 8px;margin-left:4px;cursor:pointer}
-.ph-status span{letter-spacing:1px}
-.ph-lock small{color:#3c3c43;opacity:.7;line-height:1.5}
+.ph-status span{font-size:12px;letter-spacing:1px}
+.ph-lock small{font-size:12px;color:#3c3c43;opacity:.7;line-height:1.5}
 .ph-widget small{font-size:12px;color:#636366}
 .pv-ph small{position:absolute;left:0;right:0;bottom:0;padding:10px 5px 4px;font-size:12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.45));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pv-map b small{position:absolute;top:32px;font-weight:600;font-size:12px;line-height:1.2;font-family:-apple-system,'SF Pro Text','Apple SD Gothic Neo',system-ui,sans-serif;max-width:76px;overflow:hidden;text-overflow:ellipsis;color:#3c3c43;white-space:nowrap;background:rgba(255,255,255,.85);border-radius:6px;padding:1px 4px}
@@ -6999,9 +7026,9 @@ details.evd>summary::after{content:"▾"}
 .ph-screen .ph-grid .ph-app span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 .ph-app span{font-size:12px;font-weight:500;color:#1c1c1e}
 .thk{font-style:normal;flex:none;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:#FBEAEE;color:#A23C50}
-.scl-era{all:unset;cursor:pointer;font-weight:600;color:var(--graphite);border:1px solid var(--rule);border-radius:999px;padding:1px 8px;white-space:nowrap}
-.scl span{font-weight:700;color:var(--graphite)}
-.rk{flex:none;font-style:normal;font-weight:700;border-radius:999px;padding:1px 8px;margin-right:7px;background:var(--mist);color:var(--ink2)}
+.scl-era{all:unset;cursor:pointer;font-size:12px;font-weight:600;color:var(--graphite);border:1px solid var(--rule);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.scl span{font-size:12px;font-weight:700;color:var(--graphite)}
+.rk{flex:none;font-style:normal;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;margin-right:7px;background:var(--mist);color:var(--ink2)}
 .wk{font-size:12px;font-weight:700;color:var(--graphite);padding-top:5px}
 .pill-st{display:inline-block;font-weight:700;font-size:12px;line-height:1;padding:4px 8px;border-radius:999px;margin-left:7px;vertical-align:2px;white-space:nowrap}
 .nf-it small{display:block;font-size:12px;color:var(--graphite)}
@@ -7009,27 +7036,27 @@ details.evd>summary::after{content:"▾"}
 .chg-ev.none{font-size:12px;color:var(--graphite);opacity:.8}
 .addr-new{position:absolute;right:-4px;top:-8px;pointer-events:none;font-style:normal;font-size:12px;font-weight:800;letter-spacing:.3px;color:#FF6F91;line-height:1;white-space:nowrap}
 .av[data-g]::after{position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;border:2px solid var(--paper);font-size:12px;font-weight:800;line-height:12px;text-align:center;color:#fff}
-.tnode small{color:var(--graphite);max-width:100%;text-align:center;line-height:1.4;overflow-wrap:anywhere;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.subs button{border:0;background:transparent;padding:2px 0;text-align:center;color:var(--ink2);line-height:1.45;overflow-wrap:anywhere}
+.tnode small{font-size:12px;color:var(--graphite);max-width:100%;text-align:center;line-height:1.4;overflow-wrap:anywhere;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.subs button{border:0;background:transparent;padding:2px 0;text-align:center;font-size:12px;color:var(--ink2);line-height:1.45;overflow-wrap:anywhere}
 .ge text{font-size:12px;font-weight:600;fill:var(--ink2);paint-order:stroke;stroke:var(--j-bg,#FBFAFE);stroke-width:5px;stroke-linejoin:round}
 .chg span{font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px}
 .bl{font-size:12px;font-weight:700;color:var(--ink2)}
 .bd{border:1px solid var(--rule);border-radius:16px;overflow:hidden;background:var(--paper);font-size:12px;color:var(--graphite)}
-.mchk small{color:var(--graphite)}
+.mchk small{color:var(--graphite);font-size:12px}
 .mchip button{all:unset;cursor:pointer;width:20px;height:20px;border-radius:50%;text-align:center;line-height:20px;font-size:12px;color:var(--graphite)}
 .cal-t small{display:block;margin-top:1px;font-size:12px;line-height:1.3;font-weight:500;color:var(--graphite)}
-.cal-g .cw{line-height:1.3;color:var(--graphite);text-align:center;padding:2px 0 5px}
+.cal-g .cw{font-size:12px;line-height:1.3;color:var(--graphite);text-align:center;padding:2px 0 5px}
 .cd .egg{position:absolute;left:calc(50% + 9px);top:1px;width:16px;font-size:12px;line-height:16px;font-weight:400}
 .cal-eg button{border:0;background:transparent;width:28px;height:28px;font:inherit;font-size:12px;color:var(--graphite);cursor:pointer}
-.cal-tm small{font-weight:500;color:var(--graphite)}
-.cal-now{flex:none;border:0;border-radius:99px;padding:3px 7px;background:var(--acc-soft);color:var(--ink2);font:inherit;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
-.tl-fold .cal-q>summary{display:grid;place-items:center;justify-content:center;text-align:center;padding:0;width:18px;height:18px}
+.cal-tm small{font-size:12px;font-weight:500;color:var(--graphite)}
+.cal-now{flex:none;border:0;border-radius:99px;padding:3px 7px;background:var(--acc-soft);color:var(--ink2);font:inherit;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
+.tl-fold .cal-q>summary{display:grid;place-items:center;justify-content:center;text-align:center;padding:0;width:18px;height:18px;font-size:12px}
 .cal-pop p{margin:9px 4px 4px;font-size:12px;color:var(--graphite)}
 .cal-pop .cal-ed input::placeholder{font-size:12px;color:var(--graphite)}
 .cal-pop em{font-style:normal;font-size:12px;font-weight:700;color:var(--ink2);background:var(--acc-soft);border-radius:99px;padding:2px 8px;margin-right:7px}
 .cal-ft small{font-size:12px;color:var(--pencil)}
-.cal-ft .linkbtn{font-weight:500;padding:7px 0}
-.pg-hq>summary{list-style:none;width:15px;height:15px;cursor:pointer}
+.cal-ft .linkbtn{font-size:12px;font-weight:500;color:var(--graphite);text-decoration:none;padding:7px 0}
+.pg-hq>summary{list-style:none;width:15px;height:15px;font-size:12px;cursor:pointer}
 .nf-tag{font-style:normal;font-size:12px;font-weight:800;margin-left:5px;padding:2px 6px;border-radius:999px;background:var(--mist);color:var(--acc-ink,#5a679b);vertical-align:2px}
 .nf-pi small{font-size:12px;color:var(--graphite)}
 .thw{display:block;margin:2px 0 2px;font-size:12px;font-weight:600;color:var(--graphite)}
@@ -7050,13 +7077,13 @@ details.evd>summary::after{content:"▾"}
 .il-t{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--graphite);font-variant-numeric:tabular-nums;padding-top:1px}
 .fx-tag{flex:0 0 auto;font-size:12px;font-weight:800;padding:3px 7px;border-radius:6px;background:#eef0f7;color:#4e577b}
 .fx-md{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--graphite);padding:2px 7px 2px 5px;border:1px solid var(--rule);border-radius:999px;white-space:nowrap}
-.fx-grp-n em{font-style:normal;border-radius:999px;white-space:nowrap}
+.fx-grp-n em{font-style:normal;font-size:12px;font-weight:800;color:var(--ink2);background:color-mix(in srgb,var(--acc) 12%,var(--paper,#fff));padding:3px 8px;border-radius:999px;white-space:nowrap}
 .fx-lab{font-size:12px;font-weight:800;color:var(--graphite);padding:0 18px 6px}
 .fx-lib .fx-lt small{font-size:12px;color:var(--graphite)}
 .fx-lib .fx-n{font-style:normal;font-size:12px;color:var(--graphite);opacity:.7;flex:0 0 auto}
-.fx-pin{font-style:normal;margin-right:1px}
+.fx-pin{font-style:normal;font-size:12px;margin-right:1px}
 .nocall{display:inline-block;font-size:12px;font-weight:700;color:#8A6A12;background:#FFF1BF;border-radius:999px;padding:2px 9px;line-height:1.5;white-space:nowrap}
-.bk-tx b .nf-q{width:16px;height:16px}
+.bk-tx b .nf-q{width:16px;height:16px;font-size:12px;margin:0}
 :host{--canvas:#f5f5fa;--ink:#1b1d2a;--ink2:#4b4e60;--graphite:#5c5f70;--pencil:#b9bbc6;--mist:#eeeff4;--rule:#e9e9ef;--acc:#4a5aa8;--acc-ink:#36448a;--acc-soft:#ebedf7;--lilac:#e6e9f5;--sky:#e0e7f0;--blush:#f0e4e8;--sage:#e2ebe5;--butter:#f6ecd0;--mark:var(--lilac);--gold:#e6c36a;--star:var(--gold);--hbase:#161d3d;--hfg:#fff;--hsub:#aab0cc;--hon:#161d3d;--hact:rgba(255,255,255,.12);--hline:#aebbf5;--hdot:#fff;--hbar:rgba(255,255,255,.14);--hbg:var(--hstar),linear-gradient(118deg,transparent 30%,rgba(138,147,201,.2) 50%,transparent 72%),radial-gradient(60% 120% at 82% 0%,rgba(96,108,170,.3),transparent 70%),var(--hbase);letter-spacing:-.02em}
 .lv-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#22b35e;box-shadow:none}
 .hc .nrules li{gap:10px;align-items:baseline;display:block;padding:11px 0;border:0;border-top:1px solid var(--rule);font-size:14.5px}
@@ -7074,7 +7101,7 @@ details.evd>summary::after{content:"▾"}
 .bk-g+.bk-list{margin-top:0}
 .setbox .bk-list,.rbox .bk-list{box-shadow:none}
 .bk-act{align-items:center;display:flex;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;margin-left:auto;gap:8px;padding-left:4px}
-.bk-act>*{font-family:inherit;letter-spacing:-.2px;vertical-align:middle;margin:0;cursor:pointer;flex:none}
+.bk-act>*{height:36px;padding:0 9px;border:0;background:none;color:var(--ink2);font-family:inherit;font-size:12px;font-weight:500;letter-spacing:-.2px;line-height:36px;vertical-align:middle;white-space:nowrap;margin:0;display:block;cursor:pointer;flex:none}
 .pl-card{margin:0;border:0;padding:2px 16px;border-radius:var(--r-card);background:var(--paper);box-shadow:var(--csh)}
 .pl-card .pcard:last-child{border-bottom:0}
 .tl-up,.tl-fold:not(.tl-cal):not(.tl-evs){margin:0 0 10px;padding:0 16px;border-radius:var(--r-card);background:var(--paper);box-shadow:var(--csh)}
@@ -7082,27 +7109,32 @@ details.evd>summary::after{content:"▾"}
 .bk-chev,.nar{color:var(--graphite)}
 header button{min-width:44px;min-height:44px}
 .opt{border:1.5px solid var(--rule);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;text-align:left;background:var(--paper)}
+.sg{font-family:var(--serif);font-size:16.5px;font-weight:700;margin:30px 0 2px;color:var(--ink);margin-bottom:8px}
 .cd{position:relative;display:block;box-sizing:border-box;width:100%;height:56px;margin:0;border:0;background:transparent;border-radius:14px;padding:0;font:inherit;font-size:13px;line-height:1;text-align:center;cursor:pointer;color:var(--graphite)}
+.nar,.rw .nar,.nrules .rw .nar{color:var(--graphite)}
 .sechead.tl-vwr{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin:0 0 10px;padding:0 4px 0 16px;border-radius:18px;background:var(--paper);box-shadow:var(--csh);color:var(--ink);padding-right:12px}
-.fx-seg small{font-size:12px;color:inherit}
+.fx-seg small{font-size:12px;color:inherit;opacity:1}
 .lv-note,.pg-free{color:var(--ink2)}
 .opt.on{border-color:#9faad8;background:var(--acc-soft)}
+.pg>.lv-note,.pg>.muted,.injbox{margin:0 0 10px;padding:12px 16px;border-radius:16px;background:var(--paper);box-shadow:var(--csh);color:var(--ink2)}
 .cal-g .cw:first-child{color:#bf3f58}
-.inj-tabs{gap:20px}
+.inj-tabs{display:flex;gap:20px;margin:10px 0 2px;border-bottom:1px solid var(--rule);padding:0 16px}
 .linkbtn,.nh-add{color:var(--ink2)}
 .fx-n{color:var(--ink2)}
+.verfoot a{display:inline-block;padding:12px 6px}
 small{font-size:max(12px,.8333em)}
 :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=hidden]),select){min-height:44px}
 :host{--j-head:#161d3d;--j-acc:#4a5aa8;--j-acc-soft:#eceef8;--j-bg:#f5f5fa;--j-card:#fff;--j-ink:#1b1e2e;--j-ink2:#4b5063;--j-sub:#666b7d;--j-line:#e8e9f0;--j-fill:#f1f2f7;--j-off:#c9ccd8;--j-gold:#e6c36a;--j-head-sub:#b9c0e0;--j-danger:#b23a48;--j-f-l:16px;--j-f-m:14.5px;--j-f-s:13px;--j-f-xs:12px;--j-font:'Pretendard Variable',Pretendard,'Malgun Gothic',sans-serif;--j-r-card:20px;--j-r-btn:14px;--j-r-in:12px;--j-sh:0 1px 2px rgba(22,29,61,.04),0 6px 20px rgba(22,29,61,.05);--j-nav:#fff}
 .rsheet,.fx-sheet{background:rgba(10,12,24,.45);--ink:var(--j-ink);--ink2:var(--j-ink2);--graphite:var(--j-sub);--paper:var(--j-card);--rule:var(--j-line);--mist:var(--j-fill);--acc:var(--j-acc);--acc-soft:var(--j-acc-soft);--pencil:var(--j-off);--star:var(--j-gold);--lilac:var(--j-acc-soft)}
 .rbox .sb-h,.fx-sheet-h{min-height:44px;margin:0 -10px 4px 0}
-.rbox .sb-h b,.fx-sheet-h b{font-weight:700;letter-spacing:-.02em;color:var(--j-ink)}
+.rbox .sb-h b,.fx-sheet-h b{font-size:var(--j-f-l);font-weight:700;letter-spacing:-.02em;color:var(--j-ink)}
 .rbox .sb-h .hbtn,.rbox .sb-h .hbtn svg{color:var(--j-ink2)}
 .rbox .sb-h .hbtn,.setbox .sb-h .hbtn,.fx-sheet-h .hbtn,.fx-sheet-h .ia{width:44px;min-width:44px;height:44px;border-radius:50%}
-.rbox .btn,.fx-sheet-in .btn{height:48px;min-height:48px;border:0;border-radius:var(--j-r-btn);background:var(--j-fill);color:var(--j-ink);font-weight:700;box-shadow:none}
+.rbox>small,.rbox>p,.rbox .muted{font-size:var(--j-f-s);color:var(--j-sub)}
+.rbox .btn,.fx-sheet-in .btn{height:48px;min-height:48px;border:0;border-radius:var(--j-r-btn);background:var(--j-fill);color:var(--j-ink);font-size:var(--j-f-m);font-weight:700;box-shadow:none}
 .rbox .btn.pri,.fx-sheet-in .btn.pri{background:var(--j-btn,var(--j-press,var(--j-head)));color:#fff}
-.rbox .linkbtn{font-weight:600}
-.rbox .sb-st{color:var(--j-ink);font-size:var(--j-f-m)}
+.rbox .linkbtn{color:var(--ink2);font-weight:600}
+.rbox .sb-st{border-radius:var(--j-r-in);background:var(--j-fill);color:var(--j-ink);font-size:var(--j-f-m);padding:12px 14px;margin-bottom:12px}
 .rbox .sb-st i{background:var(--j-off)}
 .rbox .sb-st.on i{background:var(--j-acc)}
 .rbox .gsf{gap:6px;margin-top:12px;font-size:var(--j-f-s);font-weight:600;color:var(--j-ink2)}
@@ -7116,7 +7148,7 @@ small{font-size:max(12px,.8333em)}
 .rbox .inj-tabs button[aria-pressed="true"]{background:none;color:var(--j-ink);font-weight:700;box-shadow:none}
 .rbox .inj-tabs button[aria-pressed="true"]::after,.screen .tl-vw button[aria-pressed="true"]::after{content:"";position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:3px;background:var(--j-acc)}
 .rbox .srow b,.rbox .bk-it b,.rbox .gshow>summary{font-size:var(--j-f-m);font-weight:600;color:var(--j-ink)}
-.rbox .srow small{color:var(--j-sub)}
+.rbox .srow small{font-size:var(--j-f-s);color:var(--j-sub)}
 .rbox .gshow{border-color:var(--j-line)}
 .rbox .bk-it{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 0;border:0;border-top:1px solid var(--j-line);background:none;color:var(--j-ink);text-align:left}
 .rbox .bk-list .bk-it:first-child{border-top:0}
@@ -7132,7 +7164,7 @@ header .hic.on,header .hbtn,header .hic.hpal,header .hic.hbell{color:var(--hfg)}
 header .hsave{background:var(--j-hbtn);color:var(--j-hbtn-ink);border-radius:99px;font-weight:700}
 nav.top [aria-current="page"] svg{fill:var(--j-gold)}
 :host([data-pal=dawn]) nav.top [aria-current="page"] svg,:host([data-pal=ocean]) nav.top [aria-current="page"] svg,:host([data-pal=sakura]) nav.top [aria-current="page"] svg,:host([data-pal=lavender]) nav.top [aria-current="page"] svg{fill:var(--j-gold);stroke:currentColor}
-.seg.ul{display:flex;border-bottom:1px solid var(--rule);overflow-x:auto;scrollbar-width:none;margin:12px 0;padding:0 8px;gap:0;border:0;border-radius:var(--j-r-card);background:var(--j-card);box-shadow:var(--j-sh)}
+.seg.ul{display:flex;border-bottom:1px solid var(--rule);overflow-x:auto;scrollbar-width:none;margin:12px 0;padding:0 8px;gap:0;justify-content:space-between;border:0;border-radius:var(--j-r-card);background:var(--j-card);box-shadow:var(--j-sh)}
 header+.seg.ul{margin-top:12px;padding-top:0}
 .seg.ul button[aria-pressed="true"]{background:none;border-bottom-color:var(--ink);color:var(--j-ink);font-weight:700}
 .seg.ul button[aria-pressed="true"]::after{top:auto;width:auto;transform:none;margin:0;content:"";position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:3px;background:var(--j-acc)}
@@ -7141,10 +7173,10 @@ main>.inj-card,main>.hc,main>.notice,main>.nf,main>.st-card,main>.ncomp,main>.lt
 .hc>h2,.inj-card>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;font-weight:700;font-size:var(--j-f-l);letter-spacing:-.02em;color:var(--j-ink)}
 .hc>h2 .linkbtn{font-weight:600;text-decoration:none;font-size:var(--j-f-s);color:var(--ink2)}
 .inj-card .inj-log{margin-right:0}
-.seg.ul button{flex:none;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;position:relative;padding:0 8px;height:44px;min-height:44px;margin:0;border:0;color:var(--j-sub);font-weight:600;min-width:44px}
+.seg.ul button{flex:none;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;position:relative;padding:0 8px;height:44px;min-height:44px;margin:0;border:0;color:var(--j-sub);font-size:var(--j-f-m);font-weight:600;min-width:44px}
 .seg:not(.ul),.centers,.cast-row{margin-left:calc(var(--mx)*-1);margin-right:calc(var(--mx)*-1);padding-left:var(--mx);padding-right:var(--mx)}
 .rbox,.setbox,.fx-sheet-in{background:var(--j-card);color:var(--j-ink);font-family:var(--j-font);letter-spacing:-.01em}
-.cst{position:absolute;pointer-events:none;width:112px;height:80px}
+.cst{position:absolute;overflow:visible;pointer-events:none;top:44px;right:12px;width:112px;height:80px}
 .inj-card>summary{padding-right:76px}
 :host{--j-hink:#fff;--j-hfill:var(--j-gold);--j-hbtn:#fff;--j-hbtn-ink:var(--j-head);--j-hbar:rgba(255,255,255,.14);--j-dot:#fff;--j-hbg:var(--j-head);--j-brand:#5f6a8c}
 header{flex-shrink:0;display:flex;align-items:center;gap:2px;position:relative;z-index:3;flex-wrap:wrap;padding:calc(env(safe-area-inset-top) + 10px) 10px 8px 20px;color:var(--hfg);border-radius:0 0 26px 26px;box-shadow:0 10px 30px rgba(22,29,61,.16);background:var(--j-hbg);overflow:hidden}
@@ -7162,9 +7194,10 @@ header:has(.palpop){overflow:visible;z-index:20}
 .tl-who button{flex:0 0 auto;border:0;display:flex;align-items:center;flex-direction:column;justify-content:flex-start;gap:6px;width:52px;min-width:44px;min-height:58px;padding:0;border-radius:12px;background:none}
 .tl-who button:first-child{padding-left:0}
 .tl-who button[aria-pressed="true"]{background:none}
-.tl-who .av{width:36px;height:36px;background:var(--j-fill)}
-.tl-who .tl-star{display:grid;place-items:center;width:36px;height:36px}
-.tl-who small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2;max-width:50px;color:var(--j-sub);font-weight:600}
+.tl-who .av{width:36px;height:36px;font-size:16px;border-radius:50%;background:var(--j-fill)}
+.tl-who .tl-star{display:grid;place-items:center;border-radius:50%;background:var(--hbase);width:36px;height:36px}
+.tl-who .tl-star svg{fill:var(--star);width:16px;height:16px}
+.tl-who small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.2;max-width:50px;color:var(--j-sub);font-weight:600}
 .tl-who button[aria-pressed="true"] small{box-sizing:border-box;max-width:52px;padding:2px 6px;border-radius:8px;background:#191f28;color:#fff;font-weight:700}
 :host([data-pal=dawn]){--j-head:#f6f7fc;--j-hbg:linear-gradient(180deg,#f7f8fd,#eceff8);--j-hink:#232a4a;--j-head-sub:#5a6287;--j-acc:#8592cf;--j-acc-soft:#f0f2fa;--j-bg:#f3f5fb;--j-card:#fff;--j-ink:#232a4a;--j-ink2:#4a5170;--j-sub:#6a7090;--j-line:#e6e9f4;--j-fill:#f0f2fa;--j-off:#cdd2e6;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#e5e9f6;--j-hbtn-ink:#3e4a85;--j-hbar:rgba(133,146,207,.2);--j-dot:#929ed4;--j-hfill:#9ca7d8;--j-brand:#6a7090;--hbase:#f7f8fd;--hline:#aab3dc;--hdot:#8592cf;--hfg:#232a4a;--hsub:#5a6287;--star:#d9a441;--gold:#d9a441}
 :host([data-pal=ocean]){--j-head:#f6faf7;--j-hbg:linear-gradient(180deg,#f7fbf8,#e8f2eb);--j-hink:#1f3a2c;--j-head-sub:#557564;--j-acc:#8cc4a6;--j-acc-soft:#edf5f0;--j-bg:#f6faf7;--j-card:#fff;--j-ink:#1f3a2c;--j-ink2:#3f5a4b;--j-sub:#5b7868;--j-line:#e0efe6;--j-fill:#edf7f1;--j-off:#c6dfd0;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#e2f0e7;--j-hbtn-ink:#3f6b52;--j-hbar:rgba(140,196,166,.22);--j-dot:#99cbb0;--j-hfill:#a6d2b9;--j-brand:#5b7868;--hbase:#f7fbf8;--hline:#b0d6c0;--hdot:#8cc4a6;--hfg:#1f3a2c;--hsub:#557564;--star:#d9a441;--gold:#d9a441}
@@ -7192,6 +7225,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 .screen .chg-who{font-size:13px}
 .screen .chg-old{font-size:13px}
 .screen .rc-x{font-size:13px}
+.screen .tline p{font-size:14px}
 .screen .tline .tl-meta{font-size:12.5px}
 .screen .st-card .st-h{font-size:12.5px}
 .screen .cal-t small{font-size:13px}
@@ -7201,6 +7235,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 .screen .cal-d>small{font-size:12px}
 .screen .h3{font-size:12.5px}
 .screen .tl-who .av{font-size:18px}
+.screen .tl-date{font-size:11.5px}
 .screen .tl-title{font-size:15.5px}
 .screen .srow small{font-size:12.5px}
 .screen .secdesc{font-size:12.5px}
@@ -7229,6 +7264,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 .screen .blk li{font-size:14.5px}
 .screen .sfx-row small{font-size:11px}
 .screen .sfx-note{font-size:11.5px}
+.screen .verfoot{font-size:11px}
 .screen .verfoot .vup{font-size:10px}
 .screen .verfoot small{font-size:10px}
 .screen .tl-old>summary small{font-size:11px}
@@ -7318,6 +7354,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 .screen .rc-c{font-size:11px}
 .screen .cy-bgm{font-size:11.5px}
 .screen ] .pg-stick small{font-size:10px}
+.screen .pg-stick small{font-size:10px}
 .screen .pg-label{font-size:11px}
 .screen .pg-sec h3 em{font-size:11px}
 .screen .pg-scan i{font-size:11px}
@@ -7467,6 +7504,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 .screen .fx-lib .fx-n{font-size:11px}
 .screen .fx-pin{font-size:10px}
 .screen .nocall{font-size:11.5px}
+.screen .nf-q{font-size:10px}
 .screen .bk-tx b .nf-q{font-size:10px}
 .screen #joa-news h3{font-size:17px}
 .screen #joa-news li b{font-size:14px}
@@ -7525,7 +7563,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 .hero2{display:flex;flex-direction:column;align-items:center;background:var(--paper);border:1px solid var(--rule);border-radius:24px;padding:22px 16px 16px;margin:6px 0 0}
 .inj-card summary b{color:var(--ink2)}
 .hlogo{width:24px;height:25px;margin-left:6px;vertical-align:-4px;transform:rotate(-12deg)}
-.cast-row.hcard,.nrules.hcard{background:var(--paper)}
+.cast-row.hcard,.nrules.hcard{background:var(--paper);border:1px solid var(--rule);border-radius:20px}
 .cast-row.hcard{padding:14px 12px;margin-left:0;margin-right:0}
 .nrules.hcard{padding:4px 16px;margin-bottom:6px}
 .nrules.hcard>li:last-child{border-bottom:0}
@@ -7533,11 +7571,11 @@ header:has(.palpop){overflow:visible;z-index:20}
 .hero2,.ncomp,.tl-up,.tl-mem,.tl-story,.inj-card,.tline li:not(.side){box-shadow:0 1px 2px rgba(34,30,46,.04),0 8px 24px rgba(34,30,46,.05)}
 .comp-n b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
 .btn,.inj-card,nav.top button{transition:background-color .18s,color .18s,box-shadow .18s,transform .12s}
-.wd-status{gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wd-status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink2);padding:2px 2px 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inj-sw input{display:none!important}
 .screen:not([data-mode="home"]) header:not(.solo)>.htitle,.screen header:not(.solo)>.htitle{left:20px;right:auto;top:calc(env(safe-area-inset-top) + 10px);bottom:auto;height:40px;max-width:calc(100% - 230px);overflow:hidden}
 header:not(.solo)>.htitle span{margin-left:8px}
-main>.verfoot{margin:12px 0 10px}
+main>.verfoot{padding:12px 16px;border-radius:16px;background:var(--paper);color:var(--ink2);margin:12px 0 10px}
 .hero-reset{border:0;background:none;padding:0;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:var(--graphite)}
 .hero-dot{color:var(--graphite)}
 nav.top button[data-arg="mode"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.7%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%2716%27%20height%3D%2716%27%20rx%3D%274%27%2F%3E%3Ccircle%20cx%3D%279%27%20cy%3D%279%27%20r%3D%271.1%27%20fill%3D%27black%27%2F%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%279%27%20r%3D%271.1%27%20fill%3D%27black%27%2F%3E%3Ccircle%20cx%3D%279%27%20cy%3D%2715%27%20r%3D%271.1%27%20fill%3D%27black%27%2F%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%2715%27%20r%3D%271.1%27%20fill%3D%27black%27%2F%3E%3C%2Fsvg%3E")}
@@ -7552,10 +7590,10 @@ nav.top button[data-arg="inj"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D'ht
 nav.top button[data-arg="fixed"]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.8'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M9%204h6l-1%206%203%203H7l3-3z'%2F%3E%3Cpath%20d%3D'M12%2013v7'%2F%3E%3C%2Fsvg%3E")}
 nav.top button::before{display:none!important;content:none!important}
 .fx-mvrow{margin:10px 0 0;text-align:center}
-.fx-mvrow .linkbtn{font-size:12px;padding:6px 10px}
+.fx-mvrow .linkbtn{font-size:12px;color:var(--graphite);padding:6px 10px}
 .wdx:empty{display:none}
 .wdx{background:none;border:0;box-shadow:none;padding:0;margin:0}
-.fx-top{align-items:flex-end;gap:10px;display:none}
+.fx-top{align-items:flex-end;gap:10px;padding:2px 2px 0;display:none}
 /* /v2 맞춤 */
 /* 모드 목록 요약 */
 .md-sum{margin-top:10px}
@@ -7576,7 +7614,7 @@ main>.muted,main>.nsum,main>.lv-note,main>.secdesc,.pg>.lv-note,.pg>.muted{backg
 .screen .inj-card>summary .inj-q{margin:0}
 /* 알림·풍선·창 크기 */
 /* fix_b: 알림 · ? 말풍선 · 고정 옮기기 시트 */
-.screen .toast,.screen .toast.t-ok,.screen .toast.t-info{background:var(--j-ink,var(--ink));color:#fff;border:1px solid rgba(255,255,255,.14)}
+.screen .toast,.screen .toast.t-ok,.screen .toast.t-info{background:var(--j-ink,var(--ink));color:#fff;border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(10,12,24,.34)}
 .screen .toast.t-err{color:#fff;border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(10,12,24,.34)}
 .pg-hw>.pg-hq>.pg-hb{right:-4px;top:26px;width:min(204px,calc(100vw - 72px));box-sizing:border-box;padding:10px 12px;background:var(--j-card,#fff);border:1px solid var(--j-line,var(--rule));box-shadow:0 10px 28px rgba(10,12,24,.2);z-index:30}
 .pg-hw>.pg-hq>.pg-hb::before{background:var(--j-card,#fff);border-color:var(--j-line,var(--rule));right:11px}
@@ -7675,7 +7713,7 @@ nav.top button:active svg{background:var(--j-fill)}
 .screen:not([data-mode="home"]) header .hic,.screen:not([data-mode="home"]) header .hbtn{color:var(--j-ink2)}
 .screen :is(.ph-make,.mpill,.tl-star,.tline li){box-shadow:none}
 .screen summary.nf-q{background:var(--mist);color:var(--graphite)}
-.empty,.screen .empty{border:0;border-radius:0;background:none;padding:18px 4px;margin:0;color:var(--graphite);font-size:13px;line-height:1.55}
+.empty,.screen .empty{border:0;border-radius:0;background:none;padding:18px 4px;margin:0;color:var(--graphite);font-size:13px;line-height:1.55;text-align:center}
 .screen .stdc .empty{padding:18px 0}
 .screen main>.nc{margin:0 0 6px;border:0;border-radius:16px}
 :host(:not([data-pal])){--canvas:#f4f4f7!important;--j-bg:#f4f4f7!important;--j-fill:#f2f2f6!important;--mist:#f2f2f6!important;--rule:#e6e6ea!important;--j-line:#e6e6ea!important}
@@ -7699,7 +7737,7 @@ nav.top button:active svg{background:var(--j-fill)}
 .screen :is(.bk-act button,.bk-act label,.comp-mng,.linkbtn:not(.md-back *)),.setbox :is(.linkbtn,.keybox button,.gsrow .btn:not(.pri),.gshow .btn:not(.pri),.gsf .keybox button){position:relative;display:inline-flex;align-items:center;justify-content:center;height:32px;min-height:32px;padding:0 12px;border:0;border-radius:8px;background:#f2f2f7;box-shadow:none;color:var(--ink);font:600 12px/1 var(--j-font);text-decoration:none}
 .screen :is(.bk-act button,.bk-act label,.comp-mng,.linkbtn:not(.md-back *)):after,.setbox :is(.linkbtn,.keybox button):after{content:"";position:absolute;inset:-6px 0}
 .setbox :is(.sb-st .linkbtn,.srow .keybox button,.gsf .keybox button){height:32px!important;min-height:32px!important;padding:0 0 0 10px!important;background:none!important;color:var(--acc-ink,var(--ink2))!important;font-size:12px!important}
-.setbox .keybox{gap:6px}
+.setbox .keybox{align-items:center;gap:6px}
 .setbox .gshow .gsf .keybox button{background:none!important}
 .screen :is(.btn.pri,.jh .go .btn.wd-now),.setbox .btn.pri{border-radius:12px}
 .screen .tl-who .tl-star svg{width:18px;height:18px;fill:none;stroke:var(--ink2);stroke-width:1.7;stroke-linecap:round}
@@ -7728,7 +7766,7 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{display:none}
 header .hic.hweb.on{color:#22b35e!important}
 .errl>.stdc,.screen main>.phero+.empty{margin-top:12px}
 .fx-grp-x{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 4px}
-.gctl{position:absolute;right:12px;display:flex;flex-direction:column;gap:0;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);overflow:hidden}
+.gctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:0;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);overflow:hidden}
 .gctl button{width:40px;height:40px;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center;border:0;border-radius:0;background:none;color:var(--ink)}
 .gctl button+button{border-top:1px solid var(--rule)}
 .screen[data-mode="home"] header{border-radius:0 0 20px 20px;box-shadow:none!important}
@@ -7832,7 +7870,7 @@ header .hic.hweb.on{color:#22b35e!important}
 .setbox:has([data-act=aitab]) .srow:not(.go),.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not(.go){padding-top:10px;padding-bottom:10px}
 .setbox:has([data-act=aitab]) .srow select{text-align:right;text-align-last:right;padding-right:0;width:auto;max-width:66%;margin-left:auto}
 /* 1220 고침 · 통일 */
-.nf-q{flex:none;border-radius:50%;border:1px solid var(--rule);display:grid;place-items:center;font-style:normal;font-weight:800;line-height:1;padding:0;position:relative}
+.nf-q{flex:none;border-radius:50%;border:1px solid var(--rule);display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--graphite);background:var(--mist);line-height:1;padding:0;width:16px;height:16px;font-size:12px;position:relative}
 .nf-q::before{content:"";position:absolute;inset:-16px}
 .rsheet:has([data-act=aitab],[data-act=gskeep]){align-items:flex-start;padding-top:72px}
 .rsheet:has([data-act=aitab],[data-act=gskeep])>.rbox{margin:0 auto}
@@ -7958,7 +7996,7 @@ const c = chatIdFromPath() || '', now = Date.now(), env = [], ask = [];
 let run = null, hold = null; try { run = JSON.parse(String(await getValue('autoRun:' + c, '') || 'null')); } catch (_) {} try { hold = JSON.parse(String(await getValue('autoHold:' + c, '') || 'null')); } catch (_) {}
 if (hold && !(hold.upto === (snapshot?.note?.upto || '') && freshTurns() < (Number(hold.fresh) || 0) + cycle)) hold = null;
 if (!errLog) { try { errLog = JSON.parse(String(await getValue('errlog', '[]')) || '[]'); } catch (_) { errLog = []; } }
-const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL, pv = provOf(m), key = pv === 'chatgpt' ? '' : String(await getValue(keyOf(m), '')).trim();
+const m = await modelNow(), pv = provOf(m), key = pv === 'chatgpt' ? '' : String(await getValue(keyOf(m), '')).trim();
 const n = snapshot?.note, all = snapshot?.all || [], ids = new Set(all.map(msgId)), dup = document.querySelectorAll('#memo-note-host').length;
 const d = { v: MY_VER, lv: latestVer || '', h: HANDLER || '', stay: IS_STAY ? 1 : 0, mob: /Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? 1 : 0, dup, web: sceneOn ? 1 : 0, auto: autoSumOn ? 1 : 0, inj: injectOn ? 1 : 0, lw: ltmWipeOn ? 1 : 0, sw: sumWipeOn ? 1 : 0, pv, key: pv === 'chatgpt' ? 'login' : key ? 1 : 0, room: c.slice(-6),
   note: n ? { t: n.turns || 0, sel: n.sel ? 1 : 0, full: fullNote && fullNote.upto === n.upto ? 1 : 0, up: n.upto ? (ids.has(n.upto) ? 1 : 0) : -1 } : 0, msgs: all.length, fresh: snapshot ? freshTurns() : -1, cyc: cycle,
@@ -8426,7 +8464,6 @@ const joaNews = (() => {
   const URL = 'https://raw.githubusercontent.com/foru5g-cmyk/joamemory_home/main/data/news.txt';
   const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
   const parse = (txt, name) => { let on = false; const o = { e: [], items: [] }; for (const l of String(txt || '').split(/\r?\n/)) { const t = l.trim(); if (!t || t[0] === '#') continue; const h = t.match(/^\[(.+)\]$/); if (h) { on = h[1].trim() === name; continue; } if (!on) continue; const e = t.match(/^이모지\s*[:：]\s*(.+)$/); if (e) { o.e = e[1].split(/\s+/).filter(Boolean).slice(0, 5); continue; } const hh = t.match(/^제목\s*[:：]\s*(.+)$/); if (hh) { o.h = hh[1].trim().slice(0, 40); continue; } const p = t.split('|').map(x => x.trim()); if (p.length >= 3 && /^\d+(?:\.\d+)+$/.test(p[0]) && p[1]) { const k = o.items.filter(x => x.v === p[0]).length; o.items.push({ id: p[0] + '#' + k, v: p[0], t: p[1], b: p.slice(2).join(' | ').replace(/\\n/g, '\n') }); } } return o; };
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const CSS = '#joa-news{position:fixed;left:50%;top:50%;z-index:2147483646;box-sizing:border-box;width:min(290px,calc(100vw - 40px));padding:32px 20px 16px;border-radius:20px;background:#fff;color:#1b1d2a;transform:translate(-50%,-50%);box-shadow:0 0 0 100vmax rgba(10,12,24,.45),0 12px 36px rgba(10,12,24,.24);font:13px/1.55 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;text-align:left;animation:joa-news .2s ease-out}@keyframes joa-news{from{opacity:0;transform:translate(-50%,-46%)}}#joa-news .e{position:absolute;left:16px;top:-20px;display:flex;gap:2px;padding:5px 8px;border-radius:99px;background:#fff;box-shadow:0 4px 12px rgba(34,30,46,.14),0 0 0 1px rgba(34,30,46,.06)}#joa-news .e i{display:grid;place-items:center;width:30px;height:30px;font-style:normal;font-size:18px}#joa-news h3{margin:0 0 13px;padding:0;font-size:17px;font-weight:700;letter-spacing:-.03em;color:#1b1d2a}#joa-news ul{margin:0;padding:0;list-style:none;display:grid;gap:11px;max-height:58vh;overflow:auto;scrollbar-width:none}#joa-news li{color:#7b7d88;margin:0;padding:0;white-space:pre-line}#joa-news li b{display:block;font-size:14px;font-weight:700;color:#1b1d2a}#joa-news button{all:unset;box-sizing:border-box;display:grid;place-items:center;width:100%;height:44px;margin:16px 0 0;border-radius:14px;background:#4a5aa8;color:#fff;font-size:14.5px;font-weight:700;cursor:pointer}#joa-news button:focus-visible{outline:2px solid #4a5aa8;outline-offset:2px}@media (prefers-reduced-motion:reduce){#joa-news{animation:none}}';
   let txt = null, txtAt = 0;
   const load = async () => { if (txt != null && Date.now() - txtAt < 6e5) return txt; try { const r = await fetch(URL + '?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }); txt = r.ok ? await r.text() : ''; } catch (_) { txt = ''; } txtAt = Date.now(); return txt; };
@@ -8619,8 +8656,7 @@ document.addEventListener('joadoc:rename', async e => {
   try {
     for (const s of hit) s.body = swap(s.body);
     const memory = joinSections(list);
-    if (n.parked) await park(chatId, memory, n.upto, n.turns, n.at);
-    else { const msg = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(memory, n.upto, n.turns, n.at || undefined, n.by || '', false)); }
+    await noteWrite(chatId, n, memory, n.turns, false);
     await saveFull(chatId, n.upto, memory, n.turns, n.at);
     const ed = await editedKeys(chatId), add = hit.map(s => s.key).filter(k => !ed.includes(k)); if (add.length) await setValue('edited:' + chatId, JSON.stringify([...ed, ...add]));
     reply({ ok: true, n: cnt }); toast(`조아닥이 확인한 이름으로 고쳤어요 · 「${from}」 → 「${to}」 ${cnt}곳`, 'ok', 4000);
@@ -8635,7 +8671,7 @@ document.addEventListener('joadoc:habit', async e => {
   if (!n || loading || busyNow) return reply({ ok: false, wait: true });
   if (n.sel && !(fullNote && fullNote.upto === n.upto)) return reply({ ok: false, part: true });
   const tk = t => new Set((String(t).match(/[가-힣A-Za-z]{2,}/g) || []).map(w => w.slice(0, 2)).filter(w => w !== who.slice(0, 2)));
-  const want = tk(what), like = seg => { const b = tk(seg); let c = 0; for (const w of want) if (b.has(w)) c++; return c > 0 && c >= Math.ceil(Math.min(want.size, b.size) * 0.6); };
+  const want = tk(what), like = seg => { const b = tk(seg); const c = gHit(want, b); return c > 0 && c >= Math.ceil(Math.min(want.size, b.size) * 0.6); };
   const list = splitSections(noteMemory()), s = list.find(x => x.key === '인물'); if (!s || !want.size) return reply({ ok: true, n: 0 });
   const gone = [], cards = String(s.body).split('【');
   for (let i = 1; i < cards.length; i++) { const j = cards[i].indexOf('】'); if (j < 0 || !cards[i].slice(0, j).includes(who)) continue;
@@ -8646,8 +8682,7 @@ document.addEventListener('joadoc:habit', async e => {
   try {
     s.body = cards.join('【');
     const memory = joinSections(list);
-    if (n.parked) await park(chatId, memory, n.upto, n.turns, n.at);
-    else { const msg = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(memory, n.upto, n.turns, n.at || undefined, n.by || '', false)); }
+    await noteWrite(chatId, n, memory, n.turns, false);
     await saveFull(chatId, n.upto, memory, n.turns, n.at);
     const ed = await editedKeys(chatId); if (!ed.includes('인물')) await setValue('edited:' + chatId, JSON.stringify([...ed, '인물']));
     reply({ ok: true, n: gone.length }); toast(`조아닥이 확인한 버릇을 조아 노트에서 뺐어요 · ${gone.length}곳`, 'ok', 4000);
@@ -8692,8 +8727,7 @@ const memory = joinSections(list), fxWas = FX_AT.get(chatId) || 0, kWas = FX_KEE
 if (partOnly) snapshot.note = { ...n, memory }; else await saveFull(chatId, n.upto, memory, n.turns, n.at);
 keepY();
 try {
-if (n.parked) await park(chatId, memory, n.upto, n.turns, n.at);
-else { const cur = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(cur)).trimEnd() + buildBlock(memory, n.upto, n.turns, n.at || undefined, n.by || '', partOnly)); }
+await noteWrite(chatId, n, memory, n.turns, partOnly);
 const ed = await editedKeys(chatId); if (!ed.includes(FIXED)) { ed.push(FIXED); await setValue('edited:' + chatId, JSON.stringify(ed)); }
 if (msg) toast(msg, 'ok', 2000);
 if (nav.gsOn) gsSave(true);
@@ -8912,11 +8946,9 @@ finally { busyOff(); render(); }
 
 
 
-function downloadText(name, text, type = 'text/plain') {
-const a = document.createElement('a');
-a.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
-a.download = name; document.body.appendChild(a); a.click(); a.remove();
-}
+const aSave = (url, name, revokeMs) => { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); if (revokeMs) setTimeout(() => URL.revokeObjectURL(url), revokeMs); };
+function downloadText(name, text, type = 'text/plain') { aSave(URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' })), name); }
+const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (_) { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.documentElement.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); return ok; } };
 const BACKUP_KEYS = ['hist', 'orig', 'edited', 'quotes', 'etcnames', 'phone', 'pc', 'board', 'news', 'wiki', 'live', 'bet', 'if', 'talk', 'rv', 'gc', 'usage', 'ltmorig', 'ltmdone', 'pins', 'noinj', 'fixkeep', 'fxmodel', 'preg', 'love', 'styfix', 'pack', 'caldue', 'lineage'];
 const MOD_API = 1, MOD_URL = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/mods/', MODS = {}, modErr = {};
 let modList = null, modListAt = 0, modBusy = '';
@@ -9203,7 +9235,7 @@ return joinSections(res.filter(x => x.body.trim()));
 }
 const heirOf = c => ({ ...c.h, preg: c.etc?.store?.preg });
 let lineage = { c: '', v: [] };
-const lineageLoad = async c => { let v = []; try { v = JSON.parse(String(await getValue('lineage:' + c, '') || '[]')); } catch (_) {} lineage = { c, v: Array.isArray(v) ? v : [] }; };
+const lineageLoad = async c => { let v = await getJ('lineage:' + c, '[]', []); lineage = { c, v: Array.isArray(v) ? v : [] }; };
 function heirGen(c) { const h = heirOf(c), k = heirCalc(c.base, h), L = splitSections(c.base), body = key => L.find(x => x.key === key)?.body || '';
 let prev = []; try { prev = JSON.parse(String(c.etc?.store?.lineage || '[]')); } catch (_) {} const since = heirDay((Array.isArray(prev) ? prev[prev.length - 1] : null)?.start), mine = x => x != null && (since == null || (P_GAP(since, x) ?? 0) >= 0);
 const ppl = personsIn(body('인물')), users = ppl.filter(p => p.isUser).map(p => p.name), who = [...new Set(k.book ? [k.book.who, k.book.father] : users)].filter(Boolean).slice(0, 2);
@@ -9303,26 +9335,28 @@ crsLoad().then(async () => { if (!crs?.ok || nav.sheet !== 'cr') return; const o
 function carryNote(memory, mode, who = [], now = '', h = null) {
 if (mode === 'same' || mode === 'back') return memory;
 if (mode === 'heir') return heirNote(memory, h || {});
+const tagN = n => (it, kind = '') => [it.lines[0].replace(/^(\s*▸\s*)\[?(.*?)\]?\s*$/, `$1[${n}회차 · ${kind ? kind + ' · ' : ''}$2]`), ...it.lines.slice(1)];
+const factOf = users => `▸ 회귀 전 일: 지금은 회귀 뒤다. '${PAST}' 칸의 일은 이번 생에서 아직 안 일어났고, 알고 있는 사람만 그 일을 기억한다.\n${[...who.map(x => `- ${x}: 알고 있음`), ...users.filter(x => !who.includes(x)).map(x => `- ${x}: 모름`), '- 그 밖의 사람: 모름'].join('\n')}`;
+const headOf = n => `- 지금은 ${n + 1}회차 · 아래 ${n > 1 ? '1~' + n : '1'}회차 일은 이번 생에서는 아직 안 일어남 · 기억하는 사람: ${who.length ? who.join(', ') : '없음'} · 날짜가 같아도 지금 일과 다른 일`;
 const L = splitSections(memory), body = k => L.find(x => x.key === k)?.body || '';
 if (mode === 'rback') {
 const N = splitSections(now), nb = k => N.find(x => x.key === k)?.body || '', n = pastRound(now) + 1;
-const tag = (it, kind = '') => [it.lines[0].replace(/^(\s*▸\s*)\[?(.*?)\]?\s*$/, `$1[${n}회차 · ${kind ? kind + ' · ' : ''}$2]`), ...it.lines.slice(1)];
+const tag = tagN(n);
 const had = k => new Set(itemBlocks(body(k)).items.map(it => itemKey(it.key)));
 const rb = pastRound(memory), nk = k => itemKey(String(k).replace(/^\[|\]$/g, '')), inBase = new Set(['날짜로그', '이정표', '소지품', '인지·비밀'].flatMap(k => itemBlocks(body(k)).items.map(it => nk(it.key))));
 const out = itemBlocks(nb(PAST)).items.filter(it => { const m = String(it.key).match(/^\[(\d+)회차 · (?:(?:물건|아는 것|장소) · )?(.*)\]$/); return !m || +m[1] <= rb || !inBase.has(nk(m[2])); }).map(it => it.lines), hadLog = new Set([...had('날짜로그'), ...had('이정표')]);
 const g2 = t => grams(String(t).replace(/^\[|\]$/g, '').replace(/^[^-]*\d\s*-\s*/, ''));
-const dice = (A, B) => A.size && B.size ? 2 * [...A].filter(x => B.has(x)).length / (A.size + B.size) : 0;
+
 const baseEv = ['날짜로그', '이정표'].flatMap(k => itemBlocks(body(k)).items).map(it => ({ d: dayOf(it.key), g: g2(it.key), b: g2(it.lines.slice(1).join(' ')) }));
-const near = it => { const d = dayOf(it.key), g = g2(it.key), b = g2(it.lines.slice(1).join(' ')); return !!d && baseEv.some(e => e.d === d && dice(g, e.g) >= 0.5 && dice(b, e.b) >= 0.3); };
+const near = it => { const d = dayOf(it.key), g = g2(it.key), b = g2(it.lines.slice(1).join(' ')); return !!d && baseEv.some(e => e.d === d && gDice(g, e.g) >= 0.5 && gDice(b, e.b) >= 0.3); };
 for (const k of ['이정표', '날짜로그']) for (const it of itemBlocks(nb(k)).items) if (!it.del && !hadLog.has(itemKey(it.key)) && !near(it)) { hadLog.add(itemKey(it.key)); out.push(tag(it)); }
 for (const k of ['소지품', '인지·비밀']) { const h = had(k); for (const it of itemBlocks(nb(k)).items) if (!h.has(itemKey(it.key)) && !/^회귀 전 일/.test(it.key)) out.push(tag(it, k === '소지품' ? '물건' : '아는 것')); }
 { const h = new Set(personsIn(body('인물')).map(x => x.name)); for (const it of itemBlocks(nb('인물')).items) { const nm = (it.lines[0].match(/【([^】]+)】/) || [])[1]; if (nm && !h.has(nm.trim())) out.push([`▸ [${n}회차 · 그때 있던 사람 ${nm.trim()}]`, ...[it.lines[0].replace(/^\s*【[^】]+】\s*/, '').trim()].filter(Boolean).map(x => '- ' + x), ...it.lines.slice(1)]); } }
 { const h = new Set(body('서사 고리').split('\n').map(l => l.trim())), t = nb('서사 고리').split('\n').filter(l => /^\s*-\s*\[(열림|닫힘)\]/.test(l) && !h.has(l.trim())); if (t.length) out.push([`▸ [${n}회차 · 서사 고리]`, ...t]); }
 const users = personsIn(body('인물') || nb('인물')).filter(p => p.isUser).map(p => p.name);
-const knowL = [...who.map(x => `- ${x}: 알고 있음`), ...users.filter(x => !who.includes(x)).map(x => `- ${x}: 모름`), '- 그 밖의 사람: 모름'].join('\n');
-const fact = `▸ 회귀 전 일: 지금은 회귀 뒤다. '${PAST}' 칸의 일은 이번 생에서 아직 안 일어났고, 알고 있는 사람만 그 일을 기억한다.\n${knowL}`;
+const fact = factOf(users);
 const top = Math.max(0, ...out.map(l => +((String(l[0]).match(/^\s*▸\s*\[(\d+)회차 ·/) || [])[1] || 0)));
-const head = `- 지금은 ${top + 1}회차 · 아래 ${top > 1 ? '1~' + top : '1'}회차 일은 이번 생에서는 아직 안 일어남 · 기억하는 사람: ${who.length ? who.join(', ') : '없음'} · 날짜가 같아도 지금 일과 다른 일`;
+const head = headOf(top);
 const facts = itemBlocks(body('인지·비밀')), keepF = [...facts.head, ...facts.items.filter(it => !/^회귀 전 일/.test(it.key)).flatMap(it => it.lines), fact];
 return joinSections([...L.filter(x => x.key !== PAST && x.key !== '인지·비밀'), { key: '인지·비밀', body: keepF.join('\n') }, { key: PAST, body: [head, ...out.flat()].join('\n') }].filter(x => x.body.trim()));
 }
@@ -9333,7 +9367,7 @@ const nick = parts.filter(x => /^별명\s*[:：]/.test(x)), was = parts.filter(x
 out.push(m && was.length ? [m[1], ...nick].join(' ') : it.lines[0], ...(m && was.length ? ['- 사연: (예전) ' + was.join(' · ')] : []), ...it.lines.slice(1)); }
 return joinSections(L.filter(x => x.key !== '현재상태').map(x => x.key === '인물' ? { key: x.key, body: out.join('\n') } : x)); }
 const n = pastRound(memory) + 1, oldPast = itemBlocks(body(PAST)).items.map(it => it.lines);
-const tag = (it, kind = '') => [it.lines[0].replace(/^(\s*▸\s*)\[?(.*?)\]?\s*$/, `$1[${n}회차 · ${kind ? kind + ' · ' : ''}$2]`), ...it.lines.slice(1)];
+const tag = tagN(n);
 const titleOf = k => String(k).replace(/^\[|\]$/g, '').replace(/^[^-]*\d\s*-\s*/, '').replace(/\s/g, '');
 const log = itemBlocks(body('날짜로그')).items.filter(it => !it.del), logT = new Set(log.map(it => titleOf(it.key)));
 const out = [...oldPast];
@@ -9348,9 +9382,8 @@ const moved = [...(gone.length ? ['- ' + gone.join(' · ')] : []), ...it.lines.s
 for (const k of ['인지·비밀', '소지품', '장소·조직']) for (const it of itemBlocks(body(k)).items) if (!/^회귀 전 일/.test(it.key)) out.push(tag(it, { '인지·비밀': '아는 것', '소지품': '물건', '장소·조직': '장소' }[k]));
 for (const k of ['서사 고리', '관계·감정선', '호칭·말투']) block(k, body(k));
 const users = personsIn(body('인물')).filter(p => p.isUser).map(p => p.name);
-const knowL = [...who.map(x => `- ${x}: 알고 있음`), ...users.filter(x => !who.includes(x)).map(x => `- ${x}: 모름`), '- 그 밖의 사람: 모름'].join('\n');
-const fact = `▸ 회귀 전 일: 지금은 회귀 뒤다. '${PAST}' 칸의 일은 이번 생에서 아직 안 일어났고, 알고 있는 사람만 그 일을 기억한다.\n${knowL}`;
-const head = `- 지금은 ${n + 1}회차 · 아래 ${n > 1 ? '1~' + n : '1'}회차 일은 이번 생에서는 아직 안 일어남 · 기억하는 사람: ${who.length ? who.join(', ') : '없음'} · 날짜가 같아도 지금 일과 다른 일`;
+const fact = factOf(users);
+const head = headOf(n);
 const stay = L.filter(x => [FIXED, '세계관', '명대사', '감정선', SHELF].includes(x.key));
 return joinSections([...stay, { key: '인물', body: keep.join('\n') }, { key: '인지·비밀', body: fact }, { key: PAST, body: [head, ...out.flat()].join('\n') }].filter(x => x.body.trim()));
 }
@@ -9945,7 +9978,7 @@ finally { busyOff(); render(); }
 
 
 const PHONE_PROMPT = unveil('gevphu/5TyApDd6Kot3Mwozp1YHy6lnBp7Teq96C7t1Fgen/lbC2EN6R7oPG8Ynf95nmkRLajI6BxtFNjt7bnu6BEtyRioHl9U2I4cNSlZCq3bemhtfBTYnz/pjJrdm7lhhKNIvV1YH5x1nGt4jfvNIyjfD9TYPw1cG5lPCBhuvQh9fErcWSiqLdupqo2IvZ5Yfc9rua2ICi2sr6jenFr9ie8rHekKLa/f9BhsLzg8TJARLclbaGz/SA8PFPnuSV2ZyOFof6/U2Ox+qe5LUS3b2GSoTj2Yn3xp7kqRLblbqB/MGG7slBUpWmltySqkqD/NWJ58uf+q3wh96j7oP82Y7E+57ysd6XsvTdhOrUj9rTsM7Gm6TZnMJPjfjUgfL2WcahlN6hxoTqyY7e25nzuRLagLWG3fmG+tFPnvqw3rOv2//3i9/pQ2UplYqy3bCaSoXT7jhnQlKbtbcQ3oP2g/vdienPWpKmltuXjkqEy8WO/s9SkoGK3KyTgdzVhu7JT5nRkd6Qsh9QT43xxYHP8pW0shDZtPKE6eVFhuPylLSm27iiSoPB5Y7h71KSir7boZKGyOFNifjlmfO52buWGEqD/c2Jze+e4K3eraoWgcb1ge7xg9X5xoKZ8IEuIordzK/Yn/+Y36mmFoDX0YbE8IPv+Q3epbba8udBhsLhhOHdwZWwEtr/5YvexUFPnuWN3pCy3NrvQYH22U+Z9b7YiLL03YTI+Ynm857erfCHdnuB4OVNjsrjmeqJ3peyFob664bv+YT53QMS27meh+nAhtXEg+XpxrikEtr2z43N5YbKzlnGtpPekepPjfjvhuXmkqaWHhLa99tBgfjVhN7Fwa+EEtr2z43N5YH44lnGvrDfo95PjPXZgfHiWcGSsd6r6k+KxPGGxdqSr6oQfGYphODRjsvDUpWxktyStoHK3U2O/P+Yyo0S3aeugeX1TY7K/5n2qR4Q2bPSguvVifD3UpWvntqDgqjYiuHlge3elbqiENiB0oTt7Y7M81KVs7rbuKJKg/zRjsrjUpW+htu5kkRlTE2J78Oe8okS2oGWhs/0V0WB8sqSgY7cr65KhdLpj9XmsM7BlbHYjuOt1oHC7IPD/O+F27CuhvLVr9KByPOVurfyhdrs443r6K/YmM2t2IO29N2C+dWJ1MKe5K0Sa9iO2oP32EWG6sqUp4pt3qH6T43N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wOhBh9XxR57ZsdmamxaG+OeB+NlPn+yxEtyWskZPjfXBgOzyWceFiNm66oTA8UxBT5jFkdiMjtv/80GB4dyFwNDBr4TZn95PjOLRhuLmUUtdXFZTGEaKzPlNhPDhxrq02IXKT4vV3Yfd/lcN2IiK2vfbiuLhTYLn5Q3elLbazfOKy8mG2fKUqYIQ2I7eT4vV5YfW/pWKshDesvSE6/mO5stcWcaYmNmlyk+KxPGGxdqVuqIQ3qvyhM7Vj93vUpWzutyvskqC9OmJ9/uZ87kS3KWwgeTFV0WB7d6Vq77dp66A3MFNif7XmdOF3qe03eD7QYfd3YTT5Ma9tBLa7vGN8NGH3NJVDd62v93N543w6a/YmcCp2YCy9N2E98yO3cqe5JkS3LG+hvnVTY7v957hhRLbm6KBxcmG7/lPmM6V3pSjFoHF5k2P3fOZ3qEa24uygd/hgfjZhPDhDd6Xo9raxo369YbI/lnGmIDekepPjfjvhuXmkqaWGRwWh/rBTYnw01KSh5vbk6uo2I3zwIbcxpOVgtuVukqD/+WO5/tSkoSm25iehvHEgfjtT57yid+8mt3hy09NjubLmdyVEtyvjoHD3YH49U+Z0LnZmpra8+9BgcfohNfh74XckqqBxciB+NlPmMuU3omq3cPbQYHw5U+Z6bHZu5YYYE9BgfjtguTwFxLbt46H5dmB+PVPnvKN2Ya29N2D/8GOzcqwzsGxrd+v9oP2/UWGyOyTn74Y3qjGhNPhifDbmdCZEtykg0qE6sWJ8eteWcCnqd6194P82Y7E21KVq77bgqOH+vmH1+FDUpKiuhDYhvaE5P1Fgfj0kqemEN6r0oTN0Ynw25nQmRLckqOByc1NifjnUpK9rhDZtN6D9sBMQ0+YyJ3ZrqoWge3VgfLAg+/5Dd6kstr+743w0YH44pWprhDZtPKD+cWO5stSm62mEN6g3oT1+Yn6/1KVvoLbuKKGyOFFiOPXnuS13pCiFob63YHu8K3Fkoe33aC+qNiN3OCv2J7xjd6Xo/Tdg+XNjsHTsM7HioDZgOqt1obq6YTC7M+ylhsaSoP30Y7K55n7tRLcrKaGzN1BRYfX+pW4kxDft8aF2d1JTYXDycasqN6E8k+N8NGGyfa7mtmZpt3Ax0GB9t2E+O0N2YK23czoi9TpgcjyWcGvhBLa99eKwdmG5MeTn74eEtrNz4ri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');
-const phones = async chatId => { try { return JSON.parse(String(await getValue('phone:' + chatId, '{}')) || '{}'); } catch (_) { return {}; } };
+const phones = chatId => getJ('phone:' + chatId, '{}', {});
 let phoneData = {};
 const errMsg = e => {
 const m = String(e?.message || e);
@@ -9962,6 +9995,8 @@ const t = String(text).replace(/^```\w*\n?|\n?```$/g, ''), a = t.indexOf('{'), b
 try { return dropNulls(JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t)); }
 catch (e) { if (a < 0) throw e; try { return dropNulls(repairJson(t.slice(a))); } catch (_) { throw e; } }
 }
+const aiJson = (raw, fix = x => x) => { try { return fix(parseJsonLoose(raw)); } catch (_) { throw new Error('AI 답을 읽지 못했어요. 한 번 더 눌러 주세요.'); } };
+const aiList = raw => { try { const t = String(raw).replace(/^```\w*\n?|\n?```$/g, ''), a = t.indexOf('['), b = t.lastIndexOf(']'); return JSON.parse(t.slice(a, b + 1)); } catch (_) { throw new Error('답을 읽지 못했어요'); } };
 const REC_TAIL = new Set(['thread', 'talk', 'comments', 'rows', 'members']), REC_ID = ['title', 'caption', 'name', 'subject', 'q', 'item', 'photo', 'text', 'from', 'me', 'date', 'amount', 'kind', 'dur'];
 const recId = x => { if (!x || typeof x !== 'object') return JSON.stringify(x); const id = x.with || x.title || x.caption || x.name || x.subject;
 return id && Object.values(x).some(Array.isArray) ? 'g' + JSON.stringify(id) : JSON.stringify([...REC_ID.map(k => x[k] ?? ''), x.text != null ? x.time ?? '' : '']); };
@@ -10011,9 +10046,9 @@ const upd = update && phoneData[name] ? phoneData[name] : null; if (upd) { from 
 busyOn(true); startGen('phone'); render(); toast(`${josa(name, '이', '가')} 폰을 꾸미는 중이에요… (30초~1분)`);
 try {
 const others = Object.entries(phoneData).filter(([n]) => n !== name).map(([n, r]) => `${n}: 팔로워 ${r.data?.insta?.followers || '-'} · 잔고 ${r.data?.bank?.balance || '-'} · 씀씀이 ${r.data?.bank?.spend || '-'} · 거래처 ${(r.data?.bank?.tx || []).map(t => t.title).slice(0, 6).join('/') || '-'} · 메모 ${(r.data?.memo || []).map(t => t.title).slice(0, 8).join('/') || '-'} · 아이디 ${r.data?.insta?.id || '-'}`).join('\n');
-const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
+const users = userList();
 const raw = await askModelRetry(withRules(PHONE_PROMPT, etcRoll(true) + phoneRoll()), `[인물] ${name}\n${phoneWho(name, users)}\n${others ? `[이미 만든 다른 인물의 폰 — 이것과 겹치지 않게, 이 인물답게 다르게]\n${others}\n\n` : ''}${await etcLog(chatId, from, to, '이 장면들에서 이 인물이 겪고 느낀 일을 폰 속(메시지·메모·검색·사진·통화 등)에 특히 많이 반영할 것. 유저가 보낸 말은 지어내지 말 것')}${upd ? updateAsk(upd, '폰') : ''}`, `📱${name}${upd ? ' 갱신' : ''}`);
-let data; try { data = fixNoteBody(parseJsonLoose(raw)); } catch (_) { throw new Error('AI 답을 읽지 못했어요. 한 번 더 눌러 주세요.'); }
+let data = aiJson(raw, fixNoteBody);
 const baseFilled = d => ['messages', 'calls', 'search', 'calendar', 'music', 'album', 'memo', 'secret'].filter(k => (d?.[k] || []).length).length;
 const broken = d => baseFilled(d) < 4 || !(d?.memo || []).length || (d?.secret || []).some(x => !String(x?.body || '').trim());
 if (!upd && broken(data)) {
@@ -10084,7 +10119,7 @@ const seen = new Set(['인스타', '인스타그램', 'instagram', '당근', '�
 return ([x]) => { const k = n(x?.name); if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; }; };
 const sysBtn = s => `<button class="ph-app" data-act="phgo" data-arg="sys:${s.key}"><i class="ic-x" style="background:${s.color}">${s.emoji}</i><span>${s.label}</span></button>`;
 function scrubUser(d0) {
-const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
+const users = userList();
 if (!users.length || !d0) return d0;
 const lc = x => String(x || '').trim().toLowerCase(), keys = new Set();
 users.forEach(u => { [u, canon(u), ...personAlias(u), d0.ids?.[u]].forEach(x => { if (lc(x)) keys.add(lc(x)); }); });
@@ -10113,7 +10148,7 @@ if (!snapshot?.note && !freshTurns()) return devSeg() + emptyBox('아직 대화�
 const names = etcPeople(), who = names.includes(nav.phWho) ? nav.phWho : names[0];
 if (!who) return devSeg() + `<div class="bd"><div class="bd-empty"><b>이 세계 사람들의 폰</b><small>고른 대화에 나온 인물들을 한 번에 · AI를 1번 불러요 · 기억 노트엔 안 들어가요</small><button class="ph-make" data-act="npcrange">📱 폰 열어 보기</button></div></div>${npcSheet()}`;
 nav.phWho = who;
-const picker = `<div class="tl-who">${names.map(n => `<button data-act="phwho" data-arg="${esc(n)}" aria-pressed="${n === who}">${avatar(n)}<small>${esc(n)}</small></button>`).join('')}${addBtn()}</div>${nameAdder()}`;
+const picker = etcPicker(names, who);
 const rec = phoneData[who], d = scrubUser(rec?.data || {}), [bg, fg] = avColor(who), face = PROF.get(who)?.emoji || ANIM.get(who) || animalOf(who);
 const idOf = d.ids || {}, byId = new Map(Object.entries(idOf).map(([n, id]) => [String(id), canon(n)]));
 const faceOf = idOrName => { const n = byId.get(String(idOrName)) || (people().has(canon(idOrName)) ? canon(idOrName) : '');
@@ -10264,6 +10299,7 @@ let etcNames = [];
 const etcPeople = () => [...new Set([...(snapshot?.note ? people().keys() : []), ...etcNames, ...Object.keys(phoneData), ...Object.keys(pcData)])];
 const nameAdder = () => '';
 const addBtn = () => `<button data-act="npcrange" aria-pressed="false" title="고른 턴의 대화에서 인물 불러오기"${busyNow ? ' disabled' : ''}><span class="av ph-anon">+</span><small>더 찾기</small></button>`;
+const etcPicker = (names, who) => `<div class="tl-who">${names.map(n => `<button data-act="phwho" data-arg="${esc(n)}" aria-pressed="${n === who}">${avatar(n)}<small>${esc(n)}</small></button>`).join('')}${addBtn()}</div>${nameAdder()}`;
 const npcSheet = () => nav.bdRange && nav.rgKind === 'npc' ? rangeSheet('인물 찾기') : '';
 const NPC_PROMPT = 'RP 로그를 읽고 등장하는 NPC(AI가 연기하는 인물)의 이름만 고른다. [USER] 메시지를 쓰는 유저 캐릭터는 뺀다. 로그에 이름이 실제로 나온 인물만, 지어내지 않는다. 대사·행동이 있는 비중 큰 순서로 최대 8명. 출력은 JSON 배열 하나만: ["이름", ...]';
 async function findNpc(from, to) {
@@ -10273,7 +10309,7 @@ try {
 const log = (await rangeLogText(chatId, from, to, `${from}~${to}턴 대화`, 120000)).trim();
 if (!log) throw new Error('그 범위에 대화가 없어요.');
 const raw = await askModel(NPC_PROMPT, log, '👥인물 찾기');
-let list; try { const t = String(raw), a = t.indexOf('['), b = t.lastIndexOf(']'); list = JSON.parse(t.slice(a, b + 1)); } catch (_) { throw new Error('답을 읽지 못했어요'); }
+let list = aiList(raw);
 list = [...new Set((Array.isArray(list) ? list : []).map(x => String(x || '').trim().slice(0, 20)).filter(Boolean))].slice(0, 8);
 if (!list.length) throw new Error('인물을 찾지 못했어요');
 const have = etcPeople(), add = list.filter(n => !have.some(h => sameName(h, n)));
@@ -10292,7 +10328,7 @@ const etcLog = async (chatId, from, to, hint) => snapshot?.note
 const devSeg = () => `<div class="seg ul devseg">${DEVICES.map(([k, l]) => `<button data-act="dev" data-arg="${k}" aria-pressed="${(nav.dev || 'phone') === k}">${l.replace(/^\S+\s/, "")}</button>`).join('')}</div>`;
 
 const PC_PROMPT = unveil('gevphu/5TyApDd6Kot3Mwozp1YHy6lnBiYTfpcKC5d1Fgen/lbC2EN6R7oPG8Ynf95nmkRLajI6BxtFNjt7bnu6BEtyRioHl9U2I4cNSlZCq3bemhtfBTYnz/pjJrdm7lhhKNIvV1YH5x1nGt4jfvNIyjfD9TYPw1cG5lPCBhuvQh9fErcWSiqLdupqo2IvZ5Yfc9rua2ICi2sr6jenFr9ie8rHekKLa/f9BhsLzg8TJARLclbaGz/SA8PFPnuSV2ZyOFof6/U2Ox+qe5LUS3ImCh/zJgOHdR5n8ld+6it3c7qPajuDfnvOJ37Ge2+zeSE2J+Oee5KkS25W6gfzBhu7JQVKSr5rcr65Kg9rZiP7Hn/2d2ZWOFoHF0Yb79U+exbHetK4Wgd/1gOb4guvtxpuE8IGB1+2G+NGD6MnBkrDwgYHG9YH40a3FlKKG27+igcrdTYn6257vmRLbgYKB5fVNj9/snsu12a+OFobs/IHm8ILn4ceAvBw8MYPG7Yjvw1KTn7FtOBtKjfnoRYHa7pW3gty2llBPjfHFgc/ylbSyENm08oTp5UWG4/KUtKbbuKJKhMbhjv7Lnt6tEtynvIHl9YbuyUFSlbGS3JK2hvbhgfj1T5nQud67ktrK74rdzEFPnuWN3pCy3NrvQYbW2YTwwQ3Zmaba99Oj2o7E+57ysd6Xst3g+0GGwuGE4d3BlbAS2v/liufxhuTWVw3erJLayu+N+vVNhcb5wKesEt3o2433zEWD780N3q2K3cbTjfDRTYLqxcGsoBLa+dtBhsnVg/bl74Xbm6KBxclBRYfd8pWuuxwS3eHLisjdTYPvwcaejNiF1k+N8cWBz/JZwaSo2I7aRo3w5U2E98HAuIjeofpPjebBgc/ukoyuEN6o4oP25Y7g91KVsI7blbpEZUxNie/DnvKJEtqBlobP9FdFgfLKkoGO3K+uSoXS6Y/V5rDOwZWx2I7jrdaBwuyDw/zvhduwroby1a/Sgcjzlbq38oXa7OON6+iv2JjNrdiDtvTdgvnVidTCnuStEmvYjtqD99hFhurKlKeKbd6h+k+NzeSA8f5Zx4WI2brqhMDxRYH8xpKmlhjeruJVQYbp7YPu/caXjBLazv6N78mGzu5VDdiDjtr0yo3w4U2E/vnGlJzZl/ZPit3xh9HKlYqyEN6j4ITr+Y7my1tXDdm1itvg14369U2D5f/GuKQS3Nnri9Xsr9ie3qzYiLv03YPG7Ij4x57krRLcsb6Bzv1Nicrvnu+ZEtuEr4by1YHC7U+Z3r3Yg5IaSoXdwEWA+vaVt6bdp66BxtVNifDbmd+p2Ze+Fob80YfU3YTw4Q0V3LaWhvHlSqfaSJ76rNiEshGG3fmG+tFPmdOF36iK2//3i9/pTYPhzca5lBwWgeTFhsDVT577gdmuvtr320GB+NlPnuSV2ZyO2vfrQYbT7YTXzca4pBLb8teN1MiG4PZZwa+EEtzZ64vV7K/Ynt6s2Ii72v3/QYbC84PE4ca5lBw8R0+N8NFNg8nNwKGY37LahOv5RYH31pWKsxDeq95PjfDdhsPOlbCqENiE6YP82Y7my1xZwZKl2ZDGT43n0Ifb8lHGgqTftf+C+PmOxNue5JkS2ouege72gPDxg9X5Dd+8vtr304zlyYHrw5WwhtyvjobI4UFFgOP+lbCOEN6r3oTH6Ynw61KVu4bbpI2A3e1Nicr8mfO53peyH0ZPjf7VhuXmWcCmtNmX9oXW1Y7zx15Zx4Cw3rXjrdaB7vGDwNQN3oea2/zKTU2OxPue5JES25Wmh+fNh9XtT5nThdmhohaG69CH18StxZWKs9yls6jYiu/9gfLGu5reu67d5u+N+vWB6+5ZxrCo3q7ChOrJS02FzsXHjozfo/KEyNlFgODGkqCm2oK2SoTR9Y7+wJ/stdiDkhaG8tWGw+mD5ekN2bKS2s3zi93lTYTE4MeBkB4WgeL9hsXshP75xpuEEhSG7OlNiOLbmfS5GgMbFEZPQ4HC6YPV5cGHrN6U7zCN5f2Bz+dLA1pHQhRKhdH0ifDvUpWwhtuUsoby1U2I8Mae75nekIoWhvHphu7JQXhUDdm1itvg14305U2D5M3HirvZtPKE6/lFge3elaaW3K+Cge35TYnu51KUrIIQ3rTGhdDZTYfc0pKdg/KF2vfbit7hr9ie2pDerb703YPB+Inf21KTnofagqqo2I3u7U2FxvnHgbQb2vfrQYbC4YTh3cGVsBLa/+WK5/GG5NZXDd62vtrs44z4+U2D78XBsbHwgYby3a/SgdjakoKK8oXc2v+NzfCB8upZx4CA3qvqT43p1Ifd25OejhDevfaDwf2J+v9Skoqs2oC6SoTG5Ynw45jCohLcsbeG7OCA8PGE+d0DOB0S3Nr/jc3wgevSlbC2EN603oTH3Y7my0hZwbqY2I7eT4rK7YHy/pWwshDZtMKD/NlFhtzOWcabpN6r1oP2+UWA5MJZwae4Et3o94vexUFPn+GR3q6i3c3jQYbW2YT47Q3fpLbdy/OL2t2G8dq7mt+shtrN74zr0K/YnueN2IiGFofg1Ybo+YPl6cG2rBLa6eeN+9FNhPDhwaqU2ITmR4ro3Yfc2pWNs9yvjkqD5dyJze5SkoGq3LCageX1TYn+357erRLcp7yG8u1ES2dCUpOaihDeq9KEzdGJ8NtSkoea25eCgeX1TYnN+pnKmRrcr46GyOGv0obW9pKdstyvrkpIisfNhsn2XgTZuqYWge35gf3Jg9X5Dd6luN3g+4rmwUNlX1nGlaDfvsZVQYbM+YPvxe+F27ePhvLtr9KB/MZZx4qwEt3Ax4r89U2E98HAuIjeq/JPisr1gOfeu5rfqIra08Kj2onM25n1vtmXohmB3/mGwv1PmM6V2byy3cvzT02J+uqZ1ZkS25uihvLdgfjtT5jOlRLcr46Bw92B+NlPmMuE3ruvFobfyYbD2U+Z7KHeraoWgcjxgO3BhNPlAzgdEtrh843N9VdPmfyV37qKFof35YH7wYPx+MCxrN6r8k+L1dWBy/JZwbms3pb6hdjhicrvmd6hHBDZtMqDxvGO5/tSkqiK3biOSoLw8Y/V31KSnZvcuatEZUxNidbbn+qF37SC3NrvQYHy64T47Q3eu67d5u+j2onp15jKqRrcsJqA2Niv0oDj4pSustyVtkqE8txMhsbGWca5lNmT0k+N1N2B8vJZxou03qzahdLNRU8BHRdIENylpkqD/NmJ8c9SlLiuEN6S7oTG4UWB/MaSppYeOBtKg9DpiOHqsM7Gt4jfvNJPjevoTYP2yMeAmdiF1k+N7viA9u6VsLYQ2YXehdLNSU2D780N3q2K3cbTjfDRTYP53cGSrNmX9k+N/t1NhNX1wLOM2ZHmT43+0Ybk1lcN3q662v3niuD9TYPvxcGvsBLc3deK4eWGzu5VDd6ntN3n90GA5N1PnuSR3q2yFoHI7Yb2yYPV+Q3epbjd4PuK5sFDT57spRLcoY5Kg9jVifDvUiJwEtuqpoHl9U0LGAMeVycfENmgy4TRyInw91KUsKbckrdQTzqH3d2D5MwN2bWK2+DXPIH49U+e7pnZloIWhuv9gefBT5jKjdmWnh6G+tyB4+CtxZOett2ou6jYivvEht/XUMGrsBLa99tBgfjVhN7Fwa+oEtv8yoz24U2Fwf3AqL3wgYDcwYbK0YPvzQ3errra9tOKxNFBT57Cmd+jmtvu34369U2E8NHHiogS3dj6jPj5TYLv7cGSsd6r7k+N8NGG3fqVuqIQ2bLJg/zpRYHWylnBpITZovKF0e2J+v9SlLiq27CuSoTlzo7n+5nyiRwQ2IHST43w3YbDzpWwhhDeo+6E6/lFh93xkoq+HBLa7t6L38yG4/KSjK4eEtzY34rK9a/YnvKJ36a7Fob4zYbT7YT47Q3fqafayvqM+P2ByPJZwae62bz+hOrJTYfdwpKKotyvtko9MYfV7U+e2bjfpZofRGVMTYnzw5nWldiAshaBx92Bxe2E+d0XEtuwnoby+U2J6+Ke5KkS25iGgfH5TY7+y57ugdm7lt3Z24rmwU2D6frBr7zeq95PjOnVgcjyk5yC27CuSoPR+Y7Lw5nzuRLagLWByO1NjubbmfO52buWGEqD+u6J8OOe5K0S3K+CSoP81Y7B057ktRLctoeA3ciH1tFPnsyx2IeOFoDdy4H47U+e5JHep6La7vNBhuf1g+rRxrmUHBaB5+WH0MFPnsKZ36Oa2+7fjfr1hu3qWcGsuN6r7k+KwdGG7e6UuK4Q2ITpQ0GB4cmE2PzAp6jZvP5Pisr1QU+YzL3fq7oaSoXR/Y7i9p7ZrN6tihaByOmGydmE1NXGuKQS2vnfjcrlTYPn88a4pNm9zkFBh9X0g+/5Dd6tjvTdhdH0ifDvUpKrv9u5goby5U2O/P9SlZSK3KWmSoTx9Yj/757kmd+lqtrN70GB8OeE+O3GuZQcPEdPjfHFgc/yk52yEN+j9k+KyvWv2J/vpNm/q9r370GG4NWC+MHBpaAS2vTniuD9TYPvxcaVvBLa+d+L3sVBT57ljd6Qstr390GB4+CE1fHBr7zeq+pPjfDRTYPvwcaejN6r8k+NyvWB8eOVsY7bk6qByO1Nif7bmfKJHDofFoDf4YfX4a3Fk5++3KyyqNiM+eGGzu6TmorbrJ5Kg/zZjsvrnuStEtqCtobs4ENFgfLGWcG5rNm66oP2/UWB+PSSp6YQ2ITpg/ztRYfYylnBuazZuuqD/PVFhtb2laeF3aeqSoXT7onx05nYsRLbgqKA0d2G7slBeCLBhKzZls8yQSc2IiFSlLiq27CugcjtQ0WB69aSh7fyhdrX+4r++YbX5pKMrxDYjuKDxu1LTYPn/casqBLc0t+K3t1Ng8vBx4GMHhaByMlNjuzyUiLBr4TZhOKD9v1FhuvRlbC2EN6P0jKN+vVNg9L4wKy8EtrT14rK6U2D4c3GuZQa2srujPPtgcjyWcGnut6r6k+N1N2B8vJZxpW82aXOg8btRYH6+JKnptu5kkNBaxZHAwAcHA8IEhAaSAAST19PAhMaUUVZXBRGTQ0CAgQBUEMP2ZGu3N3XjfDdTYPvzcaUtBAaSBgAAQkdDgIcXxAKEN3a+4zu8ID25pKEhhDetMaDxulNXF+e570S3Ke+h+PvREdBTQENRFFbSxRQNEOG1fmC8ezAq6TZn95PjOLJgeXWlKeK3KyxSoL08UWBy/ZRHUwD2Ib2RkMwSU8LFwpGRl9CFFA0Gk8LDAIXWxcQ3b66hvLdr9KA4MaSoKYQ3qvehMfpS4D255Wzl9yspkhDQwYMAwtQQw9UX15SDx0dCQoOExsUSk5KW0YWDhEdR0FNEBZJSxIIFIb41YbM2U+ZypnerYbd4PtBhufZg+jQDx4SVlceCkNXR4bt0pWKrhJPa0ZHjfDRht36lbqiENmyyYP86UWB1spQUA==');
-const pcs = async chatId => { try { return JSON.parse(String(await getValue('pc:' + chatId, '{}')) || '{}'); } catch (_) { return {}; } };
+const pcs = chatId => getJ('pc:' + chatId, '{}', {});
 let pcData = {};
 const PC_FUN = {
 bot: ['몰래 물어본 것', '🤖', 'chat', '남에게 못 물을 것을 묻고 우기고 말 돌리기. 답하는 쪽은 눈치 없이 정확하거나 무덤덤함'],
@@ -10407,12 +10443,12 @@ const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
 const upd = update && pcData[name] ? pcData[name] : null; if (upd) { from = recUpto(upd) + 1; to = turnEnd(); if (from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; } }
 busyOn(true); startGen('pc'); render(); toast(`${josa(name, '이', '가')} 컴퓨터를 켜는 중이에요… (30초~1분)`);
 try {
-const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
+const users = userList();
 const ph = phoneData[name]?.data, phone = ph ? `[이 인물의 폰 — 같은 사람답게 이어지게] 씀씀이 ${ph.bank?.spend || '-'} · 메모 ${(ph.memo || []).map(t => t.title).slice(0, 8).join('/') || '-'} · 검색 ${(ph.search || []).map(t => t.q).slice(0, 6).join('/') || '-'}\n` : '';
 const others = Object.entries(pcData).filter(([n]) => n !== name).map(([n, r]) => `${n}: ${r.data?.os || '-'} · 바탕화면 ${(r.data?.desktop || []).map(x => x.name).slice(0, 6).join('/') || '-'} · 메일 ${(r.data?.mail || []).map(x => x.subject).slice(0, 4).join('/') || '-'} · 재밌는 것 ${pcTitles(r.data).slice(0, 8).join('/') || '-'}`).join('\n');
 const was = pcData[name], past = [...new Set([...(was?.past || []), ...pcTitles(was?.data)])].slice(-40), roll = pcRoll(past, was?.apps, Object.entries(pcData).filter(([n]) => n !== name).flatMap(([, r]) => r.apps || [])), fs = foreignSaid(name);
 const raw = await askModelRetry(withRules(PC_PROMPT, ETC_LANG + etcRoll(true)) + roll.text, `[인물] ${name}\n${fs.length ? `[이 인물이 실제로 한 말 — 컴퓨터 속 글도 이 언어로 쓰고 한국어 번역을 괄호로]\n${fs.join('\n')}\n` : ''}${users.length ? `[유저] ${users.join(', ')} — 이 사람과의 일은 노트에 있던 일만, 이 사람이 보낸 메일·메시지를 지어내지 말 것\n` : '[유저] 노트에 표시 없음 — RP 상대로 보이는 주인공과의 일은 노트에 있던 일만\n'}${phone}\n${others ? `[이미 만든 다른 인물의 컴퓨터 — 이것과 겹치지 않게]\n${others}\n\n` : ''}${await etcLog(chatId, from, to, '이 장면들에서 이 인물이 겪고 느낀 일을 컴퓨터 속 칸들에 특히 많이 반영할 것. 유저가 보낸 메일·메시지는 지어내지 말 것')}${upd ? updateAsk(upd, '컴퓨터') : ''}`, `💻${name}${upd ? ' 갱신' : ''}`);
-let data; try { data = parseJsonLoose(raw); } catch (_) { throw new Error('AI 답을 읽지 못했어요. 한 번 더 눌러 주세요.'); }
+let data = aiJson(raw);
 pcData = await pcs(chatId); pcData[name] = { at: Date.now(), turns: snapshot.note?.turns || 0, from: upd ? upd.from : from, to, upto: to || turnEnd(), data: upd ? addRec(upd.data, data) : data, apps: roll.apps, ...(past.length ? { past } : {}) };
 await setValue('pc:' + chatId, JSON.stringify(pcData));
 nav.pcScreen = 'home'; toast(`${name}의 컴퓨터가 켜졌어요 💻`, 'ok', 2500);
@@ -10420,9 +10456,9 @@ nav.pcScreen = 'home'; toast(`${name}의 컴퓨터가 켜졌어요 💻`, 'ok', 
 finally { busyOff(); render(); }
 }
 function scrubPcUser(d0) {
-const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
+const users = userList();
 if (!users.length || !d0) return d0;
-const isU = x => { const k = String(x || '').trim(); return !!k && users.some(u => k === u || canon(k) === u || personAlias(u).includes(k)); };
+const isU = userHit(users);
 return { ...d0, chat: (d0.chat || []).filter(c => !isU(c.with)).map(c => ({ ...c, thread: (c.thread || []).filter(x => x.me || !isU(x.from)) })),
 mail: (d0.mail || []).filter(m => !isU(m.from)) };
 }
@@ -10441,7 +10477,7 @@ if (!snapshot?.note && !freshTurns()) return devSeg() + emptyBox('아직 대화�
 const names = etcPeople(), who = names.includes(nav.phWho) ? nav.phWho : names[0];
 if (!who) return devSeg() + `<div class="bd"><div class="bd-empty"><b>이 세계 사람들의 컴퓨터</b><small>고른 대화에 나온 인물들을 한 번에 · AI를 1번 불러요 · 기억 노트엔 안 들어가요</small><button class="ph-make" data-act="npcrange">💻 컴퓨터 켜 보기</button></div></div>${npcSheet()}`;
 nav.phWho = who;
-const picker = `<div class="tl-who">${names.map(n => `<button data-act="phwho" data-arg="${esc(n)}" aria-pressed="${n === who}">${avatar(n)}<small>${esc(n)}</small></button>`).join('')}${addBtn()}</div>${nameAdder()}`;
+const picker = etcPicker(names, who);
 const rec = pcData[who], d = scrubPcUser(rec?.data || {}), [bg, fg] = avColor(who), clk = phClock();
 const bar = `<div class="pc-bar"><b>${d.os === 'win' ? '⊞' : ''} ${esc(d.login || who)}</b><span>${esc(clk.date)} ${clk.t}</span></div>`;
 const txt = t => String(t || '').split('\n').map(l => `<p>${esc(l) || '&nbsp;'}</p>`).join('');
@@ -10569,26 +10605,25 @@ function scrubBoardUser(bd) {
 const d = bd?.data; if (!d) return 0;
 for (const p of d.posts || []) { const hit = fitBoard(d.boards, p.board); if (hit) p.board = hit.name;
 p.title = dropIp(p, p.title); p.body = dropIp(p, p.body); for (const c of p.comments || []) c.text = dropIp(c, c.text); }
-const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n); if (!users.length) return 0;
-const isU = x => { const k = String(x || '').trim(); return !!k && users.some(u => k === u || canon(k) === u || personAlias(u).includes(k)); };
+const users = userList(); if (!users.length) return 0;
+const isU = userHit(users);
 const bad = x => !x?.mine && (isU(x?.by) || isU(x?.nick)); let n = 0;
 d.posts = (d.posts || []).filter(p => { if (bad(p)) { n++; return false; } p.comments = (p.comments || []).filter(c => { if (bad(c)) { n++; return false; } return true; }); return true; });
 return n;
 }
-const boardOf = async chatId => { try { return JSON.parse(String(await getValue('board:' + chatId, 'null')) || 'null'); } catch (_) { return null; } };
+const boardOf = chatId => getJ('board:' + chatId);
 let boardData = null;
 const etcMemory = async (chatId, from = boardData?.from, to = boardData?.to) => { if (snapshot?.note) return dropProofLines(noteMemory()); const end = freshTurns(); if (!(from && to)) { from = Math.max(1, end - 29); to = end; } return end ? (await rangeLogText(chatId, from, to, '기억 노트가 없어 대화 원문으로 대신함. 인물·관계는 여기서 읽을 것', 120000)).trim() : ''; };
 async function makeBoard(from = 0, to = 0) {
 const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
 busyOn(true); startGen('board', 12); render(); toast('커뮤니티를 여는 중이에요… (30초~1분)');
 try {
-const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
+const users = userList();
 const who = users.length ? `[유저] ${users.join(', ')} — 이 사람이 쓴 글·댓글은 만들지 말 것` : '[유저] 노트에 표시 없음 — RP 상대로 보이는 주인공이 쓴 글은 만들지 말 것';
 let log = '';
-if (from && to) { let t = 0; const pick = (await readAll(chatId)).filter(m => { if (msgRole(m) === 'user') t++; return t >= from && t <= to; });
-log = pick.map(m => `[${msgRole(m) === 'user' ? 'USER' : 'AI'}]\n${cleanLog(msgText(m), msgRole(m) !== 'user')}`).join('\n\n').slice(-24000); }
+if (from && to) log = await rangeLog(chatId, from, to);
 const raw = await askModel(withRules(BOARD_PROMPT, ETC_KO + etcRoll()), [who, '', ...(!snapshot?.note ? [await etcMemory(chatId, from, to)] : ['[기억 노트]', dropProofLines(noteMemory()), ...(log ? ['', `[참고할 대화 ${from}~${to}턴 — 이 장면들을 커뮤니티 화제로 특히 많이 쓸 것]`, log] : [])])].join('\n'), '🗨커뮤니티');
-let data; try { data = parseJsonLoose(raw); } catch (_) { throw new Error('AI 답을 읽지 못했어요. 한 번 더 눌러 주세요.'); }
+let data = aiJson(raw);
 boardData = { at: Date.now(), turns: snapshot.note?.turns || 0, from, to, upto: (snapshot.note?.turns || 0) + freshTurns(), data }; scrubBoardUser(boardData);
 await setValue('board:' + chatId, JSON.stringify(boardData));
 nav.bdPost = null; nav.bdBoard = ''; toast('커뮤니티가 열렸어요 🗨', 'ok', 2500);
@@ -10617,7 +10652,7 @@ const d = boardData.data, posts = d.posts || [];
 const names = (d.boards || []).map(b => typeof b === 'string' ? b : b.name).filter(Boolean);
 if (!names.length) names.push(...new Set(posts.map(p => p.board).filter(Boolean)));
 if (!names.length) throw new Error('게시판이 없어요. 다시 만들어 주세요.');
-const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
+const users = userList();
 const who = users.length ? `[유저] ${users.join(', ')} — 이 사람이 쓴 글·댓글은 만들지 말 것` : '[유저] 노트에 표시 없음 — RP 상대로 보이는 주인공이 쓴 글은 만들지 말 것';
 const vibeOne = only ? ((d.boards || []).find(b => (typeof b === 'string' ? b : b.name) === only)?.vibe || '') : '';
 const titles = only ? posts.filter(p => p.board === only).slice(0, 120).map(p => p.title).join('\n')
@@ -10626,9 +10661,9 @@ const crossHot = only ? posts.filter(p => p.board !== only).sort((a, b) => (b.ho
 const base = boardData.upto || boardData.to || boardData.turns || 0, end = (snapshot.note?.turns || 0) + freshTurns(), last = only ? (boardData.uptoBy?.[only] ?? base) : base;
 const newLog = end > last ? await rangeLogText(chatId, last + 1, end, '지난번 뒤 새로 나온 대화 — 이번 새 글은 이 일들을 주로 화제로 삼을 것', 60000) : '';
 const raw = await askModelRetry(withRules(BOARD_PROMPT, ETC_KO + etcRoll()) + (only ? boardOne(only, vibeOne) : BOARD_MORE), [who, '', `[사이트] ${d.name || ''} — ${d.about || ''}`, only ? `[새로고침할 게시판] ${only}` : `[이미 있는 게시판] ${names.join(', ')}`, only ? '[이 게시판에 이미 있는 글]' : '[이미 올라온 글 제목]', titles, ...(crossHot ? ['', '[다른 게시판 인기글]', crossHot] : []), '', '[기억 노트]', dropProofLines(await etcMemory(chatId)), newLog].join('\n'), '🗨커뮤니티 새로고침');
-let data; try { data = parseJsonLoose(raw); } catch (_) { throw new Error('AI 답을 읽지 못했어요. 한 번 더 눌러 주세요.'); }
+let data = aiJson(raw);
 const norm = t => String(t || '').replace(/[\s\p{P}\p{S}]/gu, '');
-const like = (a, b) => { if (!a.size || !b.size) return false; let n = 0; for (const x of a) if (b.has(x)) n++; return n / Math.min(a.size, b.size) > 0.5; };
+const like = (a, b) => { if (!a.size || !b.size) return false; return gHit(a, b) / Math.min(a.size, b.size) > 0.5; };
 const pool = posts.filter(p => !only || p.board === only).map(p => grams(p.title));
 const have = { has: t => { const g = grams(t); return pool.some(x => like(g, x)); } };
 const batch = (boardData.refreshed || 0) + 1, fresh = (data.posts || []).filter(p => p && p.title && !have.has(p.title) && (pool.push(grams(p.title)), true)).slice(0, 8).map((p, i) => ({ ...p, batch, board: only || (fitBoard(d.boards || names, p.board)?.name ?? names[i % names.length]) }));
@@ -10661,24 +10696,30 @@ const css = [...root.querySelectorAll('style')].map(x => x.textContent).join('\n
 const body = new XMLSerializer().serializeToString(clone);
 const scale = Math.min(2, Math.sqrt(16e6 / (w * h)), 32000 / h), W2 = Math.floor(w * scale), H2 = Math.floor(h * scale);
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W2}" height="${H2}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" class="snap" style="zoom:${scale};width:${w}px;background:#fff"><style>${css.replace(/</g, '\\3c ')}</style>${body}</div></foreignObject></svg>`;
+const name = card.querySelector('.lv-wed') ? '청첩장.png' : card.querySelector('.if-c') ? '속마음.png' : `커뮤니티-${(boardData?.data?.name || '글').replace(/[\\/:*?"<>|]/g, '')}.png`;
+await saveSvgPng(svg, W2, H2, name);
+}
+async function saveSvgPng(svg, W, H, name) {
 const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 try { await img.decode(); } catch (_) { toast('이미지를 만들지 못했어요.', 'err'); return; }
-const cv = document.createElement('canvas'); cv.width = W2; cv.height = H2;
-const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W2, H2); x.drawImage(img, 0, 0, W2, H2);
-const name = card.querySelector('.lv-wed') ? '청첩장.png' : card.querySelector('.if-c') ? '속마음.png' : `커뮤니티-${(boardData?.data?.name || '글').replace(/[\\/:*?"<>|]/g, '')}.png`;
+const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(img, 0, 0, W, H);
 let blob; try { blob = await new Promise(r => cv.toBlob(r, 'image/png')); } catch (_) { blob = null; }
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if (!blob) { nav.bdImg = img.src; render(); return; }
 const url = URL.createObjectURL(blob);
-if (!ios) { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); toast('이미지를 저장했어요', 'ok', 2200); return; }
+if (!ios) { aSave(url, name, 4000); toast('이미지를 저장했어요', 'ok', 2200); return; }
 const file = new File([blob], name, { type: 'image/png' });
 try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
 nav.bdImg = url; render();
 }
+async function rangeLog(chatId, from, to, max = 24000) {
+let t = 0; const pick = (await readAll(chatId)).filter(m => { if (msgRole(m) === 'user') t++; return t >= from && t <= to; });
+return pick.map(m => `[${msgRole(m) === 'user' ? 'USER' : 'AI'}]\n${cleanLog(msgText(m), msgRole(m) !== 'user')}`).join('\n\n').slice(-max);
+}
 async function rangeLogText(chatId, from, to, hint, max = 24000) {
 if (!(from && to)) return '';
-let t = 0; const pick = (await readAll(chatId)).filter(m => { if (msgRole(m) === 'user') t++; return t >= from && t <= to; });
-const log = pick.map(m => `[${msgRole(m) === 'user' ? 'USER' : 'AI'}]\n${cleanLog(msgText(m), msgRole(m) !== 'user')}`).join('\n\n').slice(-max);
+const log = await rangeLog(chatId, from, to, max);
 return log ? `\n\n[참고할 대화 ${from}~${to}턴 — ${hint}]\n${log}` : '';
 }
 async function snapDevice(kind) {
@@ -10693,19 +10734,8 @@ if (!n.classList.contains('pc-stand')) { c.style.width = n.offsetWidth + 'px'; i
 return ser.serializeToString(c); }).join('');
 const css = [...root.querySelectorAll('style')].map(x => x.textContent).join('\n').replace(/:host/g, '.snap') + '\n.snap .bd,.snap .bd *,.snap .iphone,.snap .pc{box-shadow:none!important}.snap .pg-btns,.snap .pg-link,.snap .pg-book>.pg-card:last-child{display:none!important}';
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 2}" height="${h * 2}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" class="snap" style="zoom:2;width:${w}px;height:${h}px;box-sizing:border-box;padding:${pad}px;background:#fff"><style>${css.replace(/</g, '\\3c ')}</style>${body}</div></foreignObject></svg>`;
-const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-try { await img.decode(); } catch (_) { toast('이미지를 만들지 못했어요.', 'err'); return; }
-const scale = 2, cv = document.createElement('canvas'); cv.width = w * scale; cv.height = h * scale;
-const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(img, 0, 0, cv.width, cv.height);
 const name = `${kind === 'pc' ? '컴퓨터' : kind === 'preg' ? '산모수첩' : '폰'}-${String(kind === 'preg' ? preg?.who || '' : nav.phWho || '').replace(/[\\/:*?"<>|]/g, '')}.png`;
-let blob; try { blob = await new Promise(r => cv.toBlob(r, 'image/png')); } catch (_) { blob = null; }
-const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-if (!blob) { nav.bdImg = img.src; render(); return; }
-const url = URL.createObjectURL(blob);
-if (!ios) { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); toast('이미지를 저장했어요', 'ok', 2200); return; }
-const file = new File([blob], name, { type: 'image/png' });
-try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
-nav.bdImg = url; render();
+await saveSvgPng(svg, w * 2, h * 2, name);
 }
 const devImgSheet = () => nav.bdImg ? `<div class="imgsheet" data-act="imgclose"><button class="img-x" data-act="imgclose" aria-label="닫기">✕</button><img src="${nav.bdImg}" alt="이미지" data-act="noop"><p>이미지를 길게 눌러 '사진에 저장'을 고르세요</p><button class="img-close" data-act="imgclose">닫기</button></div>` : '';
 const rangeEnd = () => (snapshot?.note?.turns || 0) + freshTurns(), rangeStart = end => Math.max(1, end - (nav.rgKind === 'live' ? 1 : 24));
@@ -10825,10 +10855,10 @@ const ctx = [`[게시판] ${p.board || ''} (분위기: ${vibe || '자유'})`, `[
 ? ['대부분 속지만 한 명이 아이피가 다르다고 의심', '아이피 보고 바로 사칭 의심, 몇 명은 그래도 믿음', '원래 주인이 등판해 부정하고 누가 진짜냐로 싸움', '분탕이 사칭에 사칭을 얹어 난장판', '반반: 속는 쪽과 의심하는 쪽이 싸움']
 : ['아무도 눈치 못 채고 원래 주인 말로 받아들임', '대부분 속고 한 명만 갸웃', '원래 주인이 등판해 부정하고 누가 진짜냐로 싸움', '분탕이 사칭에 사칭을 얹어 난장판', '반반: 속는 쪽과 의심하는 쪽이 싸움'])}. 속은 사람은 원래 주인이 한 말로 받아들인다)`] : []),'(대댓글의 to에는 위에 나온 작성자 표시(닉네임(아이피))를 그대로 쓴다. 댓글 내용을 to에 쓰지 않는다)', hide ? '(새 댓글 쓴 사람은 익명이다. 댓글러들은 이 사람이 누군지 전혀 모르고, 유저나 노트 속 인물과 엮어 짐작하거나 이름을 부르거나 "본인 등판"처럼 반응하지 않는다. 그냥 지나가던 아무나 단 댓글로 대한다. 말투·글솜씨로 정체를 짐작하는 말은 쓰지 않는다. 단 댓글 안에서 본인이 스스로 누구(유저 본인·노트 속 특정 인물)라고 밝히면, 정체보다 댓글 내용 자체에 반응한다(음지면 내용 갖고 시비·조롱·드립도 그대로). 믿고 신기해하는 쪽, 반신반의하며 떠보는 쪽이 섞이고, 사칭 의심은 많아야 한 명. 정병·망상병·주작 몰이는 아주 가끔만.)' : real ? `(새 댓글은 ${me}이(가) 실명으로 썼다. 댓글러들은 그게 누군지 알아보고 "본인 등판"처럼 반응한다. 단, ${me}의 말을 대신 더 쓰지는 않는다)` : `(새 댓글은 '${myNick}'이라는 닉네임으로 달렸다. 댓글러들은 누군지 전혀 모른다. 말투·글솜씨로 의심하거나 유저·노트 속 인물과 엮어 부르지 않고, 그냥 그 닉네임을 쓰는 낯선 사람으로 대한다. 단 댓글 안에서 본인이 스스로 누구(유저 본인·노트 속 특정 인물)라고 밝히면, 정체보다 댓글 내용 자체에 반응한다(음지면 내용 갖고 시비·조롱·드립도 그대로). 믿고 신기해하는 쪽, 반신반의하며 떠보는 쪽이 섞이고, 사칭 의심은 많아야 한 명. 정병·망상병·주작 몰이는 아주 가끔만. 그 사람 말을 대신 더 쓰지 않는다)`, '', '[기억 노트]', hide || !real ? noUserNote(await etcMemory(chatIdFromPath())) : await etcMemory(chatIdFromPath())].join('\n');
 const raw = await askModelRetry(withRules(REPLY_PROMPT, ETC_KO + etcRoll(true)), ctx, '💬대댓글');
-let list; try { const t = String(raw).replace(/^```\w*\n?|\n?```$/g, ''), a = t.indexOf('['), b = t.lastIndexOf(']'); list = JSON.parse(t.slice(a, b + 1)); } catch (_) { throw new Error('답을 읽지 못했어요'); }
+let list = aiList(raw);
 const known = new Set([tagOf(p), ...p.comments.map(tagOf)]), myTag = tagOf(mine);
 const replies = [];
-const near = (a, b) => { if (a.size < 6 || b.size < 6) return false; let n = 0; for (const x of a) if (b.has(x)) n++; return n / Math.min(a.size, b.size) > 0.7; };
+const near = (a, b) => { if (a.size < 6 || b.size < 6) return false; const n = gHit(a, b); return n / Math.min(a.size, b.size) > 0.7; };
 const seenG = [grams(text)];
 for (const r of (Array.isArray(list) ? list : []).slice(0, 12)) {
 { const g = grams(r.text); if (seenG.some(x => near(g, x))) continue; seenG.push(g); }
@@ -10916,7 +10946,7 @@ return head + genCard() + `<div class="bd">${bar}${inner}</div><p class="muted" 
 }
 const NEWS_PROMPT = "너는 RP 세계 안의 음지 찌라시 포털 뉴스 화면을 만든다. 기자들은 사실상 음지 커뮤 출신이라 기사체 흉내만 낼 뿐 속은 막장이다. [기억 노트]나 [대화 원문]의 사건·인물로 쓴다.\n- 이 지침에는 일부러 예시 문장을 하나도 넣지 않았다. 제목·검색어·본문·댓글은 전부 이 이야기의 디테일로 처음부터 새로 짓는다. 상투 표현, 같은 말머리, 같은 말버릇을 되풀이하지 않는다. 다시 만들 때마다 전혀 다른 결과가 나와야 한다.\n- 짧고 세게: 기사는 길게 늘어놓지 않는다. 한 기사 = 한 방. 읽자마자 웃기거나 어이없어야 한다.\n- 구라는 화끈하게: 진짜·반반 기사는 노트·원문에 실제로 있는 씨앗(장면·지문·대사·물건·옷·장소·시간대·관계)에서 출발해 막장으로 부풀린다. 구라 기사는 씨앗 없이 아예 처음부터 지어낸 개웃긴 가짜뉴스도 된다: 인물들의 성격·관계·말버릇을 아는 사람이면 빵 터질 만큼 그럴듯하게 황당한 창작 사건. 사소한 일일수록 터무니없는 스케일로(나라가 뒤집히는 수준), 반전에 반전, 쌍방 폭로전, 엉뚱한 배후설, 음모론. 정색한 기사체로 쓸수록 더 웃기게.\n- 수위는 마라맛: 성인 인물의 연애·스킨십·성인 스캔들, 돈, 폭력 시비, 유출설, 갑질, 과거사를 의혹·소문으로 끝까지 키운다. 성인 인물에 대한 야한 유출설·성인 루머도 소문·헤드라인 수준으로는 된다. 노골적인 성행위 묘사는 쓰지 않는다.\n- 유저(사용자 캐릭터)는 기사에서 실명을 쓰지 않는다. 진짜 기사처럼 성에 모 씨를 붙이거나, 역할에 A씨처럼 가린다(검색어·댓글도 마찬가지로 실명 대신 가린 이름이나 별명). 유저의 대사·속마음은 지어내지 않고, 유저는 댓글을 쓰지 않는다. NPC는 실명으로 써도 된다.\n- 진짜와 구라를 섞는다: 기사마다 fact를 진짜|반반|구라 중 하나로. 진짜 1~2개·반반 1~2개·나머지 구라. 진짜·반반은 proof에 근거를 (N턴) \"원문 15~60자 그대로\" 형식으로(대사든 지문이든 원문 그대로). 구라는 proof 빈칸. 겉으로는 구분되지 않게.\n- 포털 이름 하나(지어낸 것, 실제 포털·언론사 이름 금지).\n- 실시간 검색어 10개: 사생활을 파고드는 악랄한 연관검색어와, 인물 이름에 원문 속 사소한 물건·행동을 붙여 대단한 사건처럼 이름 붙인 병맛 밈 조어를 반반. 열 개가 모두 다른 형태. state는 new|up|down|same.\n- 검색어마다 검색 결과: related(연관검색어 3~4개, 더 악랄하게), hits(조각 2개: src는 카페·블로그·지식인·SNS·동영상 중 서로 다르게, title과 한 줄 text, 출처마다 말투가 확 다르게).\n- 기사 5개. 다섯 개가 전부 다른 종류여야 한다: 스캔들 종류(연애·성인 루머·돈·폭력·유출·과거사·갑질·황당 사건 등)도, 매체 성격도, 제목 짜는 방식도, 진짜/반반/구라도 겹치지 않게 고루. cat은 속보·단독·연예·찌라시 중에서. 제목은 악랄한 낚시, 기사마다 제목 짜는 방식이 달라야 한다.\n- 본문 2~4문단, 문단마다 한두 문장. 익명 관계자 증언, 확인 안 된 정황, 어이없는 결론. 찌라시는 받은글 메신저 말투. 기사마다 사진 1장을 [사진: 이모지 2~6개 짧은 캡션] 한 줄로(이모지로 장면을 천박하고 웃기게, 기사마다 다른 조합).\n- 언론사·기자 이름은 지어낸 것.\n- 기사마다 댓글 8~12개. 댓글러마다 디시(갤러리마다 다름)·일베·메갈·워마드·더쿠·여시·인스티즈·네이트판·에펨·루리웹·엠팍·블라인드·에타·카페·맘카페·트위터(X)·오타쿠 커뮤 중 서로 다른 커뮤 말투로 부딪치게, 유행어·밈도 매번 다르게. 음지 커뮤 말투: 반말·초성체·비속어·병맛 드립·밈·말장난·받아치기, 일베식 어미와 메갈식 미러링 말투도 섞어 서로 싸우게(말투만, 현실 성별·지역·집단 멸칭은 금지). 진지한 댓글은 조롱당한다. 악플·조리돌림·음모론·편 가르기 싸움·기자 욕·쉴드 치다 역풍. 공감 1위는 제일 독하거나 제일 웃긴 댓글. 댓글끼리 말투와 드립이 하나도 겹치지 않게. 닉은 아이디 앞 네 글자에 별표 네 개로 가린 꼴.\n- 클린봇: 댓글 중 욕설·인신공격·성적 농담이 센 것에는 clean을 true로 둔다(화면에서 가려 두고, 눌러야 보이게 함). 수위를 낮추지 말고 그대로 쓰되 표시만 한다. 기사마다 2~4개쯤.\n- 댓글 이모지는 어울리는 댓글에만(조롱·비꼼·과몰입용으로, 사람마다 버릇이 다르게). 쓰는 양은 아래 주사위 줄을 따른다. 모든 댓글에 이모지가 붙으면 실패다. 기사 사진 캡션의 이모지 2~6개는 그대로 둔다.\n- 노트 인물(NPC)이 몰래 댓글을 다는 일은 아주 가끔(전체에서 0~1개): 그 인물 성격·말투 그대로, by에 그 인물 정본명. 그 인물이 모르는 정보는 쓰지 않는다.\n- 이 세계 안의 황색 보도일 뿐 RP 본편 설정은 아니다. 실제 원문 사건의 결과를 뒤집어 단정하지는 않는다.\n- 쓰지 않는 것: 미성년자(또는 나이가 확실하지 않은 인물)에 대한 성적인 내용, 현실의 특정 집단 혐오, 실존 인물·실존 언론사 이름.\n[출력] JSON 하나만. 설명·코드블록 금지.\n{\"portal\":\"\",\"trends\":[{\"word\":\"\",\"state\":\"new\",\"related\":[\"\"],\"hits\":[{\"src\":\"\",\"title\":\"\",\"text\":\"\"}]}],\"articles\":[{\"cat\":\"\",\"title\":\"\",\"press\":\"\",\"reporter\":\"\",\"ago\":\"\",\"views\":0,\"fact\":\"\",\"proof\":\"\",\"body\":\"\",\"comments\":[{\"nick\":\"\",\"text\":\"\",\"likes\":0,\"dislikes\":0,\"ago\":\"\",\"by\":\"\",\"clean\":false}]}]}";
 const NEWS_MORE = '\n\n[이번엔 \'새 이야기 반영\']\n- 이미 있는 포털에 방금 올라온 새 기사만 3~4개 쓴다. 기존 기사와 제목 짜는 방식·말머리·댓글 드립이 겹치지 않게. 포털 이름은 다시 만들지 않는다. JSON은 {"trends":[...],"articles":[...]} 하나만(기사 모양은 위와 같다).\n- 새 기사는 맨 아래 [새로 나온 대화]의 일을 주로 다룬다. ago는 방금·몇 분 전. 실시간 검색어 10개도 지금 기준으로 다시 낸다.\n- [이미 있는 기사 제목]과 겹치지 않게, 이어지는 후속 보도·반박 기사는 좋다.';
-const newsOf = async chatId => { try { return JSON.parse(String(await getValue('news:' + chatId, 'null')) || 'null'); } catch (_) { return null; } };
+const newsOf = chatId => getJ('news:' + chatId);
 let newsData = null;
 async function makeNews(from = 0, to = 0, update = false) {
 const chatId = chatIdFromPath(); if (!chatId || busyNow || !snapshot) return;
@@ -10924,13 +10954,13 @@ const upd = update && newsData?.data ? newsData : null;
 if (upd) { from = recUpto(upd) + 1; to = turnEnd(); if (from > to) { toast('지난번 뒤로 새 대화가 없어요.', 'info', 2500); return; } }
 busyOn(true); startGen('news'); render(); toast(upd ? '새 기사를 불러오는 중이에요… (10~30초)' : '뉴스를 여는 중이에요… (30초~1분)');
 try {
-const users = [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
+const users = userList();
 const who = users.length ? `[유저] ${users.join(', ')} — 이 사람의 댓글·대사는 만들지 말 것` : '[유저] 노트에 표시 없음 — RP 상대로 보이는 주인공의 댓글·대사는 만들지 말 것';
 const base = snapshot.note ? ['[기억 노트]', dropProofLines(noteMemory())] : [await etcMemory(chatId, upd ? upd.from : from, upd ? upd.to : to)];
 const more = upd ? ['', `[포털] ${upd.data.portal || ''}`, '[이미 있는 기사 제목]', (upd.data.articles || []).slice(0, 40).map(a => a.title).join('\n'), await rangeLogText(chatId, from, to, '새로 나온 대화 — 새 기사는 이 일들을 주로 다룰 것', 60000)]
 : snapshot.note ? [await rangeLogText(chatId, from, to, '이 장면들을 기사 화제로 특히 많이 쓸 것')] : [];
 const raw = await askModelRetry(withRules(NEWS_PROMPT, ETC_KO + etcRoll()) + (upd ? NEWS_MORE : ''), [who, wikiData?.data?.site ? '[같은 세계의 위키 이름] ' + wikiData.data.site + ' — 포털 이름도 같은 브랜드로 맞춘다' : '', '', ...base, ...more].join('\n'), upd ? '📰뉴스 새 기사' : '📰뉴스');
-let data; try { data = parseJsonLoose(raw); } catch (_) { throw new Error('AI 답을 읽지 못했어요. 한 번 더 눌러 주세요.'); }
+let data = aiJson(raw);
 const strip = a => ({ ...a, comments: (a.comments || []).filter(c => !users.some(u => c.by === u || c.nick === u)) });
 if (upd) {
 const norm = t => String(t || '').replace(/[\s\p{P}\p{S}]/gu, ''), have = new Set((upd.data.articles || []).map(a => norm(a.title)));
@@ -11012,7 +11042,7 @@ const WIKI_PROMPT = "너는 RP 세계 안의 위키 사이트(나무위키 같�
 const WIKI_MORE = "\n\n[이번엔 '새 이야기 반영']\n- 이미 있는 위키에 [새로 나온 대화]의 일을 반영한다. 기존 문서 중 바뀐 문서는 같은 title로 sections를 덧붙이거나 고친 전체 문서로, 새로 생길 만한 문서는 새로 쓴다(바뀐 문서·새 문서만 2~4개). history에는 이번 편집이 맨 위에 보이게.\n- JSON은 {\"docs\":[...]} 하나만(문서 모양은 위와 같다).";
 const LIVE_PROMPT = "너는 RP를 드라마로 보고 실시간으로 떠드는 시청자 채팅방을 만든다. [대화 원문]/[기억 노트]의 이번 회차 장면을 시청자들이 지금 막 보고 있다.\n- 이 지침에는 일부러 예시 문장을 넣지 않았다. 채팅·드라마 제목·클립 제목은 전부 이 이야기 디테일로 새로 짓는다. 상투 표현·같은 드립을 되풀이하지 않는다.\n- 드라마 제목 하나(이 이야기에 어울리게 지어낸 것), 이번 화 부제 하나, 시청률(rating, 소수점 한 자리 %). [이어서 방송]이면 제목·부제는 빈 칸으로 두고 앞 채팅 흐름을 이어 간다. [바로 앞 채팅] 끝에 검열된 자막(▒▒ 검열됨)이 있으면, 첫 반응 몇 줄은 검열·모자이크에 대한 불만, 모자이크 너머 상상, 방송 심의 드립으로 시작한다(노골적인 묘사는 쓰지 않는다).\n- chat은 이번에 보내는 턴 범위를 처음부터 끝까지 순서대로, 개난장판으로. 채팅은 원문을 따라간다: 원문의 턴마다 반응 포인트가 될 줄을 1~3줄씩(빠뜨리는 턴 없이 · 이번에 보내는 범위 전체로 자막이 최소 4줄은 되게, 턴이 적으면 턴마다 더 골라) 순서대로 골라 자막 줄로 넣는다. 자막의 절반 이상은 지문이다: 인물이 어떻게 행동하는지(표정·눈빛·몸짓·손동작·거리·숨·침묵·분위기) 보이는 줄을 대사보다 많이 고르고, 대사는 꼭 터질 줄만. 지문 자막 뒤엔 그 행동을 하나하나 실황 중계하고 해석하고 놀리는 반응이 붙는다. 자막 줄 {\"line\":\"원문 그대로 15~80자\",\"kind\":\"대사|지문\",\"turn\":원문 턴 번호,\"rate\":그 순간 분당 시청률(소수점 한 자리 %)}로 넣고(시청률은 터지는 줄에서 확 오르고 지루한 줄에서 떨어진다), 그 바로 뒤에 시청자들이 꼭 5~10줄씩 그 대사·행동에 반응한다(자막 하나에 반응 두세 줄로 끝내지 않는다 · 모자라면 자막 수를 줄여서라도 반응을 채운다): 방금 나온 대사를 그대로 따라 치며 조롱하기, 말투 비틀어 패러디, 밈으로 만들기, 오글거린다고 비명, 지문 속 행동 하나하나 실황 중계, 짤 박제 선언, 성대모사 도배. 이야기가 어떻게 흘러가는지 시청자 반응만 봐도 보이게. 자막은 원문을 고치지 말고 그대로. 단 원문에 수위 높은 성적인 장면이 있으면 노골적인 부분은 옮기지 않고 그 행동을 에둘러 한 줄로 요약한 자막(앞에 🔞)으로 쓰고, 시청자는 비명·드립·암시로 반응한다(노골적인 묘사 금지). 터지는 줄엔 채팅·후원이 몰리고, 밋밋한 줄은 조용하게(줄마다 반응 크기가 확 달라야 한다). 나머지는 시청자 채팅 한 줄씩: 고자극 음지 말투(디시·일베·메갈·더쿠·여시·에펨·인스티즈·트위터(X)·오타쿠 커뮤 등 서로 다른 말투), 과몰입·비명·커플 이름 짓기·작가 욕·배우 외모 품평·다음 전개 예측·악플·싸움·병맛 드립·밈. 시청자 유형을 섞는다: 인물한테 훈수 두는 사람, 남 말 안 듣고 지 말만 하는 사람, 같은 말 도배하는 도배충, 뒷북, 스포 하는 척, 정주행 중이라는 사람, 화면 밖 TMI. 말 짧게, 같은 사람도 여러 번 나온다.\n- 후원 줄은 아주 가끔(이번에 보내는 턴 범위 전체에서 0~1개, 진짜 터지는 장면에만): {\"donate\":금액,\"nick\":\"\",\"text\":\"\"} 꼴로 별풍선·후원이 터지며 짧은 요구나 드립(장면 다시 보여 줘, 키스신 가자, 작가 정신 차려 등을 이 장면에 맞게 새 말로). 금액은 1천~10만 사이 제각각, 큰 후원엔 채팅이 들썩인다. 현실 성별·지역·집단 멸칭은 금지, 노골적인 성행위 묘사 금지.\n- 닉네임은 거의 겹치지 않게: 줄 수만큼 다양하게, 커뮤 닉 스타일(영문 아이디·초성·드립 닉·고닉·숫자 붙은 닉·팬 닉·안티 닉 등)을 섞는다. 같은 사람이 여러 번 나올 땐 같은 닉으로.\n- 시청자 중엔 야한 단어만 도배하는 음담패설러(단어 도배·드립 수준, 노골적인 묘사는 쓰지 않음)와 일부러 반대로 말하고 커플 까고 싸움 붙이고 뜬금 홍보하는 분탕러도 섞여 있다. 이들에 대한 다른 시청자 반응은 틀 없이 제각각이다: 동조·옹호·맞장구·받아치기·무시, 또는 각자 할 말만.\n- 채팅에 이모지를 자주 섞고, 가끔(5턴에 2~4번) 큰 스티커 이모티콘 줄 {\"sticker\":\"이모지 1~3개\"}도 날린다. 장면 감정에 맞게 매번 다른 조합.\n- 원문 장면에 딱 붙어 반응한다: 대사 한 줄, 지문 속 행동·물건·표정에 바로 반응해 \"그 장면\"을 알아보게.\n- 노트 인물(NPC)을 연기하는 배우나 그 인물 본인이 몰래 채팅에 끼는 일도 가끔(0~2줄): by에 인물 정본명.\n- 자막에는 [USER] 쪽 대사·지문(유저 캐릭터의 말과 행동)도 원문 그대로 들어간다. 유저 대사에도 오글거린다·설렌다·답답하다·사이다다·찌질하다·명대사다 등 반응을 매번 다르게 단다.\n- 꼭 들어갈 것: 맥락 없는 뜬금 드립, 밈·유행어, 터지는 장면에서 다 같이 비명 지르고 같은 말 연달아 치는 집단 흥분, 비속어, 커뮤 특유의 과몰입. 조용한 장면에선 딴소리가 늘어난다.\n- 반응의 결: 대놓고 조롱, 비꼼, 은근한 놀림과 돌려 까기, 과몰입 응원이 한 줄 안에서도 부딪친다. 말투는 디시·일베·메갈·워마드·더쿠·여시·에펨·인스티즈·트위터(X)·오타쿠 커뮤 등 서로 다른 커뮤 말투와 음지 말투를 섞는다(현실 성별·지역·집단 멸칭은 금지).\n- 유저(사용자 캐릭터)도 드라마 주인공으로 응원·비난·조롱·훈수·악플·편 가르기의 대상이 되는 것까지 다 열려 있다. 다만 채팅을 쓰지 않는다. 유저의 속마음·대사를 지어내지 않는다.\n- 쓰지 않는 것: 미성년자(또는 나이가 확실하지 않은 인물)에 대한 성적인 내용, 현실 집단 혐오, 실존 인물·방송사 이름.\n[출력] JSON 하나만. 설명·코드블록 금지.\n{\"drama\":\"\",\"sub\":\"\",\"rating\":0,\"chat\":[{\"line\":\"\",\"kind\":\"대사\",\"turn\":0,\"rate\":0},{\"nick\":\"\",\"text\":\"\",\"by\":\"\"},{\"donate\":0,\"nick\":\"\",\"text\":\"\"},{\"sticker\":\"\"}],\"clips\":[{\"title\":\"\",\"views\":0}]}";
 const LIVE_REPLY = "너는 RP 드라마 실시간 채팅방의 시청자들이다. [채팅]의 흐름과 방금 [내 채팅]을 보고 바로 받아치는 채팅을 쓴다.\n- 이 지침에는 예시 문장이 없다. 이 채팅 내용에 딱 붙는 새 말로. [채팅]에 나온 말·드립을 되풀이하지 않는다.\n- 6~12줄(여러 사람이 우르르 받고, 그중 몇은 서로 받아친다). 고자극 음지 말투(서로 다른 커뮤 말투 · 트위터(X)·오타쿠 커뮤 말투도): 맞장구·시비·놀림·드립 받기·과몰입·싸움·훈수·지 말만 하기·도배. 아주 드물게(대부분 0줄) 후원 줄 {\"donate\":금액,\"nick\":\"\",\"text\":\"\"}도. 현실 성별·지역·집단 멸칭 금지, 노골적인 성행위 묘사 금지.\n- 내 채팅을 쓴 사람은 익명 시청자다. 그 사람 말을 대신 더 쓰지 않는다. 유저(사용자 캐릭터)의 대사·속마음을 지어내지 않는다.\n- 아주 가끔(0~1줄) 노트 인물이 몰래 끼면 by에 정본명.\n[출력] JSON 배열 하나만: [{\"nick\":\"\",\"text\":\"\",\"by\":\"\"}] (후원은 {\"donate\":0,\"nick\":\"\",\"text\":\"\"})";
-const jsonOf = key => async chatId => { try { return JSON.parse(String(await getValue(key + chatId, 'null')) || 'null'); } catch (_) { return null; } };
+const jsonOf = key => chatId => getJ(key + chatId);
 const wikiOf = jsonOf('wiki:'), liveOf = jsonOf('live:');
 let wikiData = null, liveData = null;
 const BET_PROMPT = "너는 RP 세계 안의 익명 커뮤니티에 붙은 '떡밥 베팅판'을 만든다. [열린 서사 고리]마다 그 세계 사람들이 \"이거 어떻게 될까\" 하고 돈을 거는 베팅 하나씩. 예시 문장 없이 전부 이 이야기 디테일로 새로 짓는다.\n[지킬 것]\n- 고리 하나 = 베팅 하나. hook은 [열린 서사 고리]의 제목을 글자 그대로 쓴다. 고리가 없으면 markets는 빈 배열.\n- question은 그 고리가 어떻게 끝날지 묻는 한 줄(낚시 제목처럼). options는 2~3개: kind는 지킴(약속이 지켜짐·목표 달성·위험 해소)·깨짐(깨짐·실패·배신)·취소(흐지부지·없던 일)·기타 중에서, 같은 kind를 두 번 쓰지 않는다. label은 그 세계 말로 구체적으로. pct는 사람들이 건 비율(합 100), odds는 배당(인기 적을수록 큼, 1.1~9.9).\n- comments는 베팅한 사람들의 댓글 4~6개: 익명 닉네임 + ip 앞 두 마디, pick은 자기가 건 option의 label 그대로. 말투는 음지 커뮤(디시 야갤·정병갤·루리웹식): 반말 한 줄, 비속어·초성체·조롱·과격한 드립·성적 농담을 적극적으로, 천박하게. 근거 없는 확신·음모론·목격담·훈수·돈 잃은 분노·배당 훈수. 존댓말·점잖은 어휘가 한 줄이라도 있으면 다시 쓴다. 글쓴이들은 그 세계의 평범한 사람들이라 비밀(인지·비밀의 '모름')은 모른다. 추측은 추측처럼.\n- 사실 고정: 인물의 계급·직급·나이·직업·관계·호칭은 [기억 노트]대로. 노트와 어긋나는 사실이나 새 사건을 만들지 않는다.\n- 유저(사용자 캐릭터)가 쓴 댓글은 만들지 않는다. 유저는 남들이 겉으로 본 만큼만 화제에 오른다.\n- 쓰지 않는 것: 미성년자에 대한 성적인 말, 현실의 특정 집단을 향한 혐오 표현.\n[출력] JSON 하나만. 설명·코드블록 금지.\n{\"site\":\"베팅판 이름(커뮤니티 이름이 있으면 그 브랜드로)\",\"markets\":[{\"hook\":\"고리 제목 그대로\",\"question\":\"질문\",\"options\":[{\"label\":\"보기\",\"kind\":\"지킴|깨짐|취소|기타\",\"pct\":62,\"odds\":1.6}],\"comments\":[{\"nick\":\"닉\",\"ip\":\"123.45\",\"pick\":\"보기 label\",\"text\":\"댓글\",\"ago\":\"2시간 전\"}]}]}";
@@ -11032,7 +11062,7 @@ try {
 const hooks = todo.map(t => `- ${hookName(t.title)}: ${t.text}`).join('\n');
 const base = snapshot.note ? ['[기억 노트]', dropProofLines(noteMemory())] : [await etcMemory(chatId, from, to)];
 const raw = await askModelRetry(withRules(BET_PROMPT, ETC_KO + etcRoll(true)), [etcWho('댓글'), boardData?.data?.name ? `[커뮤니티 이름] ${boardData.data.name}` : '', '', '[열린 서사 고리]', hooks, '', ...base].join('\n'), upd ? '🎲베팅 새 떡밥' : '🎲베팅');
-let data; try { data = parseJsonLoose(raw); } catch (_) { throw new Error('AI 답을 읽지 못했어요. 한 번 더 눌러 주세요.'); }
+let data = aiJson(raw);
 const users = etcUsers();
 const clean = (data.markets || []).filter(m => m?.hook && todo.some(t => sqT(hookName(t.title)) === sqT(m.hook))).map(m => ({
 ...m, hook: hookName(todo.find(t => sqT(hookName(t.title)) === sqT(m.hook)).title), options: (m.options || []).slice(0, 3), my: null, result: null,
@@ -11059,7 +11089,7 @@ const ctx = ['[게시판] 떡밥 베팅판 (분위기: 음지)', `[글] ${m.ques
 `[새 댓글] ${tagOf(mine)}${mine.pick ? ' [' + mine.pick + '에 걸음]' : ''}: ${text}`, `[이번 판 온도] ${dice(['조금 시끌', '시끄러워짐', '시끄러워짐', '판이 크게 터짐'])}`,
 `[유저] ${me} — 이 사람의 댓글은 만들지 말 것. 음지 말투(반말·비속어·초성체·조롱)로만.`].join('\n');
 const raw = await askModelRetry(withRules(REPLY_PROMPT, ETC_KO + etcRoll(true)), ctx, '🎲베팅 대댓글');
-let list; try { const t = String(raw).replace(/^```\w*\n?|\n?```$/g, ''), a = t.indexOf('['), b = t.lastIndexOf(']'); list = JSON.parse(t.slice(a, b + 1)); } catch (_) { throw new Error('답을 읽지 못했어요'); }
+let list = aiList(raw);
 const known = new Set(m.comments.map(tagOf));
 for (const r of (Array.isArray(list) ? list : []).slice(0, 6)) { if (!r?.text) continue; const to = String(r.to || '').replace(/^@/, '').trim();
 m.comments.push({ nick: r.nick || 'ㅇㅇ', ip: r.ip || '', text: r.text, ago: '방금', reply: true, to: known.has(to) ? to : tagOf(mine) }); }
@@ -11115,7 +11145,7 @@ busyOn(true); startGen('rv'); render(); toast(upd ? '새 리뷰 모으는 중…
 try {
 const base = [await etcMemory(chatId, Math.max(1, to - 29), to), ...(upd && snapshot.note ? ['', await rangeLogText(chatId, from, to, '이번에 새로 생긴 장면 — 여기서 같이 간 곳을 찾을 것', 60000)] : [])];
 const raw = await askModelRetry(withRules(RV_PROMPT, ETC_KO + etcRoll(true)) + (upd ? RV_MORE : ''), [etcWho('리뷰·대사·속마음'), '[이번 진상] ' + (Math.random() < 0.35 ? '한 곳에만 1개' : '이번엔 없음'), '', ...base, ...(upd ? ['', '[이미 있는 곳] ' + upd.places.map(x => x.name).join(' / ')] : [])].join('\n'), upd ? '🔥리뷰 새 이야기' : '🔥리뷰');
-let data; try { data = parseJsonLoose(raw); } catch (_) { throw new Error('AI 답을 읽지 못했어요. 한 번 더 눌러 주세요.'); }
+let data = aiJson(raw);
 const users = etcUsers(), isUser = n => users.some(u => canon(n) === canon(u));
 const places = (Array.isArray(data.places) ? data.places : []).map(x => ({ name: String(x?.name || '').trim(), kind: String(x?.kind || ''), date: String(x?.date || ''), with: String(x?.with || ''), score: rvNum(x?.score, 1, 5, 3),
 sub: (Array.isArray(x?.sub) ? x.sub : []).filter(t => t?.k).slice(0, 4).map(t => ({ k: String(t.k), s: rvNum(t.s, 0, 5, 3) })),
@@ -11161,7 +11191,7 @@ const lv = () => dice([0, 0, 1, 2, 3, 5, 7, 8, 9, 10, 10]), lvLow = () => dice([
 const te = turnEnd(), dream = kind[0] === '꿈';
 const base = snapshot.note ? ['[기억 노트]', dropProofLines(noteMemory()), await rangeLogText(chatId, Math.max(1, te - (dream ? 10 : 7)), dream ? Math.max(1, te - 5) : te, dream ? '인물의 말투·지문 속 버릇과 지금 품은 감정만 여기서 읽을 것 — 꿈은 이 최근 대화의 일을 다시 꾸지 않는다(소재는 [이번에 섞여 드는 것]과 노트의 지난 일·인물에서)' : '인물의 말투·지문 속 버릇·최근 있었던 일을 여기서 읽을 것', dream ? 5000 : 12000)] : [await etcMemory(chatId, 0, 0)];
 const raw = await askModelRetry(withRules(IF_PROMPT, ETC_KO), [etcWho('대사·속마음'), '[상황] ' + (dream && typed ? '어젯밤 꿈 — 이런 꿈: ' + typed : typed || kind[1]), '[반응할 인물] ' + names.join(', '), dream ? '' : ('[이번 결] 정해 주지 않음 — 인물마다 그 성격과 지금 상황에서 제일 그 사람다운 결을 스스로 고른다(귀여움·유치함·질투·설렘·허당·웃김·짠함·야함·섬뜩함·독설 등은 예일 뿐, 가벼운 결도 무거운 결과 똑같은 후보이고 목록에 없는 결도 된다).' + ' 고른 결 하나를 끝까지 확실하게 밀고 어중간하게 섞지 않는다. 인물마다 결이 달라도 된다.'), `[씨앗] ${Math.random().toString(36).slice(2, 8)} — 씨앗이 다르면 소재·전개·말맛이 달라야 한다. 지난번에 썼을 법한 것은 피한다.`, ...(old => old.length ? ['[지난번에 나온 것 — 이것들과 소재·전개·결·말맛이 겹치면 안 된다 · 행동도 속마음도 같은 장면·같은 낱말·같은 끝맺음을 되풀이하면 실패 · 이번엔 이 인물의 다른 면을 꺼낸다]', ...old] : [])((ifData?.rounds || []).slice(0, 4).flatMap(r => (r.cards || []).filter(c => names.some(n => canon(n) === canon(c.who))).map(c => `- ${c.who} · ${r.kind}${r.tone ? ' · ' + r.tone : ''}: ${String(c.act || '').slice(0, 120)} / ${String(c.inner || '').slice(0, 140)}`))), mats.length && !(dream && Math.random() < .5) ? `[이번에 섞여 드는 것] ${(dream ? mats.slice(0, dice([1, 2])) : mats).join(' · ')} — ${dream ? '한두 사람 꿈에만 뒤틀린 모습으로 나와도 된다' : '어울리면 장면에 끼워 넣는다'}(어떻게 쓰일지는 정해진 것이 없다)` : '', dream ? `[이번 꿈 판 — 인물마다 따로]\n${names.map(n => `- ${n}: 꿈 소재 ${dice(['자기 일·직장', '가족', '친구', '어릴 적', '좋아하는 것·취미', '먹을 것', '엉뚱한 상상', '동물', '유저와의 일'])} · 유저 ${dice(['안 나옴', '안 나옴', '잠깐 스침', '나옴'])} · 요즘 마음 ${dice(['안 섞임', '안 섞임', '섞임'])} · 분위기 ${dice(['유쾌함', '엉뚱함', '어이없음', '귀여움', '신남', '평화로움', '황당한 모험', '유치함', '설렘', '살짝 짠함', '야함(성인만 · 상대는 유저가 아니어도 됨)'])}`).join('\n')}\n[이번 꿈의 눈금 — 0은 전혀 없음, 10은 끝까지] 터무니없음 ${lvHi()} · 귀여움 ${lv()} · 유쾌함 ${lvHi()} · 웃김 ${lvHi()} · 설렘 ${lvLow()} · 서글픔 ${lvLow()} · 무서움 ${lvLow()} · 야함 ${dice([0, 0, 0, 0, 1, 2, 4, 7])} · 장면이 바뀌는 횟수 ${dice([0, 0, 1, 2])} — 눈금대로 섞어 꿈을 처음부터 지어낸다. 높은 눈금이 이번 꿈의 맛이고, 눈금에 없는 맛을 더해도 된다(야함은 성인 인물만).` : `[이번 눈금 — 0은 전혀 없음, 10은 끝까지] 자극 ${lv()} · 천박함 ${lvLow()} · 야함 ${lvLow()} · 웃김 ${lv()} · 귀여움 ${lv()} · 무서움 ${lv()} · 짠함 ${lv()} · 질투 ${lv()} · 유치함 ${lv()} · 설렘 ${lv()} — 높은 눈금이 이번 질문과 반응의 맛이다. 눈금에 없는 맛을 더해도 된다(야함은 성인인 사람 인물만 · 천박함은 캐릭터 설정상 그런 인물만 · 어린아이에겐 천박함도 쓰지 않음).`, '', !typed && !dream ? `[이번 판 — 이대로 짓는다(이야기에 도저히 안 맞는 것만 바꾼다)] 때: ${dice(['지금', '지금', '노트에 있는 지난 어느 날', '몇 년 뒤'])} · 자리: ${dice(['둘뿐인 곳', '사람 많은 곳', '일하는 곳', '집', '낯선 곳', '얼굴을 안 보고 연락으로'])} · 유저: ${dice(['그 자리에 없음', '바로 곁에 있음', '멀리서 보고 있음', '나중에 알게 됨'])} · 흐름: ${dice(['짧게 끝남', '오래 이어짐', '일이 꼬여 뜻밖의 쪽으로 번짐'])} · 속마음이 향하는 곳: ${dice(['눈앞의 상대', '유저', '자기 자신', '지나간 옛일', '앞으로 벌일 일', '지금 몸에 느껴지는 것'])} · 먼저 ideas에 이 판으로 지을 수 있는, 뼈대가 서로 전혀 다른 가정 5개를 한 줄씩 적는다(처음 떠오르는 뻔한 것은 1번에 적어 버리고, 뒤로 갈수록 더 뜻밖으로) · 그중 ${dice([3, 4, 5])}번을 situation으로 삼아 cards를 쓴다` : '', (q => q.length ? '[지난 질문 — 누가 무엇을 하는지 뼈대가 이것들과 같으면 실패 · 사람도 자리도 벌어지는 일도 다른 질문을 짓는다] ' + q.join(' / ') : '')((ifData?.rounds || []).slice(0, 8).map(r => String(r.sit || '')).filter(x => x && x !== '어젯밤 꿈')), '', ...base].join('\n'), '💭만약에');
-let data; try { data = parseJsonLoose(raw); } catch (_) { throw new Error('AI 답을 읽지 못했어요. 한 번 더 눌러 주세요.'); }
+let data = aiJson(raw);
 const cards = (data.cards || []).filter(c => c?.who && (c.inner || c.say || c.act) && !users.some(u => canon(c.who) === canon(u)));
 if (!cards.length) throw new Error('반응이 오지 않았어요. 한 번 더 눌러 주세요.');
 ifData = { rounds: [{ at: Date.now(), turns: snapshot.note?.turns || 0, kind: dream ? '꿈' : typed ? '직접' : kind[0], tone: String(data.tone || '').slice(0, 12), sit: dream ? (typed ? '꿈 · ' + typed : '어젯밤 꿈') : String(data.situation || typed || kind[0]), cards }, ...(ifData?.rounds || [])].slice(0, 20) };
@@ -11228,7 +11258,7 @@ return head + genCard() + pick + list;
 }
 async function etcRoomLoad(chatId) { phoneData = await phones(chatId); pcData = await pcs(chatId); boardData = await boardOf(chatId); scrubBoardUser(boardData); newsData = await newsOf(chatId); wikiData = await wikiOf(chatId); liveData = await liveOf(chatId); betData = await betOf(chatId); ifData = await ifOf(chatId); rvData = await rvOf(chatId); }
 async function etcNamesLoad(chatId) { try { etcNames = JSON.parse(String(await getValue('etcnames:' + chatId, '[]')) || '[]'); } catch (_) { etcNames = []; } quoteStore = String(await getValue('quotes:' + chatId, '') || ''); }
-const etcUsers = () => [...PROF.entries()].filter(([, v]) => v.isUser).map(([n]) => n);
+const etcUsers = () => userList();
 
 const LTM_T = 20, LTM_S = 300, LTM_BATCH = 12, ltmUrl = chatId => API_A + chatId + '/summaries';
 const ltmFit = (t, n) => { const a = [...String(t || '').trim()]; return (a.length > n ? a.slice(0, n).join('') : a.join('')).trim(); };
@@ -11238,6 +11268,7 @@ const head = ltmFit(t, LTM_S), cut = Math.max(head.lastIndexOf(' / '), head.last
 return (cut > LTM_S * 0.6 ? head.slice(0, cut + 1) : head).trim(); };
 let ltmData = null, ltmQ = null, ltmDone = [], ltmOrig = [], ltmLoading = 0;
 async function ltmRoomLoad(chatId) { if (ltmData?.chatId !== chatId) { try { ltmData = JSON.parse(String(await getValue('ltmcache:' + chatId, '') || 'null')); } catch (_) { ltmData = null; } } try { ltmQ = JSON.parse(String(await getValue('ltmq:' + chatId, '') || 'null')); } catch (_) { ltmQ = null; } try { ltmDone = JSON.parse(String(await getValue('ltmdone:' + chatId, '[]')) || '[]'); } catch (_) { ltmDone = []; } try { ltmOrig = JSON.parse(String(await getValue('ltmorig:' + chatId, '[]')) || '[]'); } catch (_) { ltmOrig = []; } }
+const ltmEnter = () => { nav.view = 'ltm'; nav.key = null; if (!ltmData || ltmData.chatId !== chatIdFromPath() || Date.now() - ltmData.at > 30000) { if (ltmData?.chatId !== chatIdFromPath()) ltmData = null; ltmLoad(); } };
 async function ltmLoad() {
 const chatId = chatIdFromPath(); if (!chatId) return;
 ltmLoading++; render();
@@ -11283,7 +11314,7 @@ const ltmInput = batch => { const users = etcUsers(); return (users.length ? '[�
 async function ltmCopy() {
 if (!ltmQ?.cands?.length) return; const batch = ltmQ.cands.slice(0, LTM_BATCH), rest = ltmQ.cands.length - batch.length;
 const text = LTM_PROMPT + '\n\n[입력]\n' + ltmInput(batch);
-try { await navigator.clipboard.writeText(text); } catch (_) { const ta = document.createElement('textarea'); ta.value = text; document.documentElement.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+await copyText(text);
 toast('복사했어요 · ChatGPT 새 대화에 붙여 넣고 보내요(사건 ' + batch.length + '개' + (rest ? ' · 넣고 나면 남은 ' + rest + '개를 이어서' : '') + ')', 'ok', 5000);
 }
 const ltmGo = async () => { if ((ltmBy || (nav.ltmHasKey === false ? 'file' : 'api')) !== 'file') return ltmAdd(); await setValue('ltmq:' + chatIdFromPath(), JSON.stringify(ltmQ)); render(); out('main').scrollTop = 0; toast('위 ① 요청 복사부터 해 주세요', 'info', 3500); };
@@ -11354,10 +11385,9 @@ const removed = b.items.filter(it => keys.includes(itemKey(it.key)));
 b.items = b.items.filter(it => !keys.includes(itemKey(it.key)));
 if (b.items.length === before) return 0;
 ltmDropFromNote.removed = removed;
-sec.body = [...b.head, ...b.items.flatMap(x => x.lines)].join('\n').trim();
+sec.body = blkBody(b);
 const memory = joinSections(list.filter(x => x.body.trim()));
-if (n.parked) await park(chatId, memory, n.upto, n.turns, n.at);
-else { const msg = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(memory, n.upto, n.turns, n.at || undefined, n.by || '')); }
+await noteWrite(chatId, n, memory, n.turns);
 await saveFull(chatId, n.upto, memory, n.turns, n.at);
 return before - b.items.length;
 }
@@ -11367,8 +11397,7 @@ const list = splitSections(noteMemory()); let sec = list.find(x => x.key === '�
 const have = itemBlocks(sec.body).items.map(x => itemKey(x.key));
 sec.body = [sec.body.trim(), ...items.filter(x => !have.includes(x.key)).map(x => x.lines.join('\n'))].filter(Boolean).join('\n');
 const memory = joinSections(list);
-if (n.parked) await park(chatId, memory, n.upto, n.turns, n.at);
-else { const msg = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(memory, n.upto, n.turns, n.at || undefined, n.by || '')); }
+await noteWrite(chatId, n, memory, n.turns);
 await saveFull(chatId, n.upto, memory, n.turns, n.at);
 }
 async function ltmSave(id) {
@@ -11394,7 +11423,7 @@ for (const it of list) { await crack('DELETE', ltmUrl(chatId) + '/' + encodeURIC
 } catch (e) { toast('지우기 실패 · ' + errMsg(e) + (gone.length ? ' (' + gone.length + '장은 지워짐)' : ''), 'err'); }
 try {
 const done = gone.map(origOf).filter(Boolean), items = done.flatMap(o => o.items);
-if (back && items.length) { await ltmRestore(chatId, items); ltmDone = ltmDone.filter(k => !items.some(x => x.key === k)); await setValue('ltmdone:' + chatId, JSON.stringify(ltmDone)); }
+if (back && items.length) { await ltmRestore(chatId, items); await ltmUndone(chatId, items); }
 if (done.length) { ltmOrig = ltmOrig.filter(x => !done.includes(x)); await setValue('ltmorig:' + chatId, JSON.stringify(ltmOrig)); }
 if (gone.length) toast(back ? gone.length + '장 지우고 사건 ' + items.length + '개를 노트에 되살렸어요.' : gone.length + '장 지웠어요.', 'ok', 3000);
 ltmData.items = ltmData.items.filter(x => !gone.includes(x)); nav.ltmBack = null; ltmGroups = null;
@@ -11402,9 +11431,11 @@ if (back && items.length) { await refresh(); if (nav.gsOn) gsSave(true); }
 } catch (e) { toast('되살리기 실패 · ' + errMsg(e), 'err'); }
 finally { busyOff(); render(); ltmLoad(); }
 }
+const ltmUndone = async (chatId, items) => { ltmDone = ltmDone.filter(k => !items.some(x => x.key === k)); await setValue('ltmdone:' + chatId, JSON.stringify(ltmDone)); };
+const ltmDelAll = async (chatId, ids) => { for (let k = 0; k < ids.length; k += 5) await Promise.all(ids.slice(k, k + 5).map(id => crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(id)))); };
 async function ltmSweep(chatId) { let n = 0;
 for (let i = 0; i < 25; i++) { const list = ((await crack('GET', ltmUrl(chatId) + '?limit=20&type=longTerm&orderBy=newest&filter=all'))?.data?.summaries || []).map(x => String(x.id || x._id || '')).filter(Boolean); if (!list.length) break;
-for (let k = 0; k < list.length; k += 5) await Promise.all(list.slice(k, k + 5).map(id => crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(id)))); n += list.length; }
+await ltmDelAll(chatId, list); n += list.length; }
 return n; }
 function sumWipe(say, newOnly) { return sumWipe.p = (sumWipe.p || Promise.resolve()).then(() => sumWipe0(say, newOnly)).catch(() => {}); }
 async function sumWipe0(say = false, newOnly = false) {
@@ -11424,7 +11455,7 @@ const chatId = chatIdFromPath(); if (!ltmWipeOn || !sceneOn || !chatId || ltmWip
 ltmWipe.busy = true;
 try { let orig = []; try { orig = JSON.parse(String(await getValue('ltmorig:' + chatId, '') || '[]')) || []; } catch (_) {}
 const keep = new Set(orig.filter(o => o.items?.length).map(o => o.title)), st = await k3Get(chatId, 'keep3'); let u = 0; const del = (await k3List(chatId, 'longTerm')).reverse().filter(x => !keep.has(x.title) && !k3Mine(st, x) && (x.by !== 'user' || ++u > 3));
-for (let k = 0; k < del.length; k += 5) await Promise.all(del.slice(k, k + 5).map(x => crack('DELETE', ltmUrl(chatId) + '/' + encodeURIComponent(x.id))));
+await ltmDelAll(chatId, del.map(x => x.id));
 } catch (e) { logErr('장기기억', '자동 지우기 실패 · ' + e.message, chatId); } finally { ltmWipe.busy = false; }
 }
 async function ltmWipeAll() {
@@ -11433,7 +11464,7 @@ const items = ltmOrig.flatMap(o => o.items || []), ok = confirm('이 방의 크�
 backAt = Date.now(); if (!ok) return;
 ltmWipe.busy = true; toast('장기기억 카드를 지우는 중이에요…');
 try { const n = await ltmSweep(chatId);
-if (items.length) { await ltmRestore(chatId, items); ltmDone = ltmDone.filter(k => !items.some(x => x.key === k)); await setValue('ltmdone:' + chatId, JSON.stringify(ltmDone)); }
+if (items.length) { await ltmRestore(chatId, items); await ltmUndone(chatId, items); }
 if (ltmOrig.length) { ltmOrig = []; await setValue('ltmorig:' + chatId, '[]'); } ltmData = null; ltmGroups = null;
 toast(n ? n + '장 지웠어요' + (items.length ? ' · 사건 ' + items.length + '개를 노트에 되살렸어요' : '') : '지울 카드가 없어요', n ? 'ok' : 'info', 3500);
 if (items.length) { await refresh(); if (nav.gsOn) gsSave(true); }
@@ -11477,7 +11508,7 @@ cards = (Array.isArray(o?.cards) ? o.cards : []).map(x => k3Year({ title: ltmFit
 if (cards.length < plan.length) cards = null; } catch (e) { logErr('남길 장면', 'AI로 못 줄임 · ' + errMsg(e) + ' · 노트 글을 그대로 잘라 넣어요', st.chat); }
 if (!cards) cards = k3Plan(ev, st.picks, slots).cards.slice(0, slots);
 st.made = { sig, cards }; return cards; }
-const k3Get = async (chatId, kind) => { let o = null; try { o = JSON.parse(String(await getValue(kind + ':' + chatId, '') || 'null')); } catch (_) {} return { on: false, picks: {}, ids: [], ...(o || {}), kind, chat: chatId }; };
+const k3Get = async (chatId, kind) => { let o = await getJ(kind + ':' + chatId); return { on: false, picks: {}, ids: [], ...(o || {}), kind, chat: chatId }; };
 const k3Set = st => setValue(st.kind + ':' + st.chat, JSON.stringify({ on: st.on, picks: st.picks, ids: st.ids, made: st.made, put: st.put }));
 async function k3List(chatId, type) { const list = []; let cursor = '';
 for (let i = 0; i < 10; i++) { const d = (await crack('GET', ltmUrl(chatId) + '?limit=20&type=' + type + '&orderBy=newest&filter=all' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '')))?.data || {}; list.push(...(d.summaries || []).map(x => ({ id: String(x.id || x._id || ''), title: String(x.title || ''), summary: String(x.summary || ''), by: String(x.createdBy || '') })).filter(x => x.id)); cursor = d.nextCursor || ''; if (!cursor || !(d.summaries || []).length) break; }
@@ -11575,7 +11606,7 @@ const s0 = list.find(x => x.key === '인물'), b = s0 && itemBlocks(s0.body), it
 const mine = edits.filter(e => e.sec === '인물' && e.k === k && /^[ARGO]\d+$/.test(e.f) && num(e.f) >= it.lines.length), js = [...new Set(mine.map(e => num(e.f)))].sort((a, c) => a - c); if (!js.length) continue;
 for (const j of js) { const es = mine.filter(e => num(e.f) === j); if (!es.some(e => e.v)) { es.forEach(e => { e.f = 'X'; }); continue; }
 it.lines.push('- ' + k + REL_TPL); es.forEach(e => { e.f = e.f[0] + (it.lines.length - 1); }); }
-s0.body = [...b.head, ...b.items.flatMap(x => x.lines)].join('\n').trim(); touched.add('인물');
+s0.body = blkBody(b); touched.add('인물');
 }
 edits.sort((x, y) => num(y.f) - num(x.f)); const ren = new Map(), pw = new Set();
 for (const { sec, k, f, v } of edits) {
@@ -11625,7 +11656,7 @@ for (const it of items) { const [d, t] = nSplitTitle(headOf(it));
 if (!d && lastD) it.lines[0] = '▸ [' + lastD + '-' + t.replace(/^\[|\]$/g, '') + ']';
 const key = itemKey(itemBlocks(it.lines[0]).items[0]?.key || ''); if (!key || have.has(key)) continue; have.add(key); b.items.push({ key, lines: it.lines }); put++; }
 if (!put) return toast('이미 이 방에 있는 사건이에요', 'info', 3000);
-s0.body = [...b.head, ...b.items.flatMap(x => x.lines)].join('\n').trim(); nav.evPick = null;
+s0.body = blkBody(b); nav.evPick = null;
 return nWriteMem(joinSections(list.filter(x => x.body.trim())), ['날짜로그'], '사건 ' + put + '개를 넣었어요');
 }
 const N_ARROW = /(?:-{1,2}|=|ㅡ|—)>/g;
@@ -11714,8 +11745,8 @@ for (const it of its.slice(0, Math.floor(its.length * 2 / 3))) { const k = itemK
 if (/\(요약\)/.test(it.lines[0]) || injPins.has(k) || len < 300 || packSig[k]) continue; out.push(it); }
 return all ? out : packCut(out); }
 const packBits = (ls, ml) => ls.flatMap((l, i) => { if (l === ml) return []; const t = bullet(l), m = t.replace(/["“][^"“”\n]*["”]|「[^」\n]*」/g, q => '\u0001'.repeat(q.length)), cut = []; let at = 0; for (const x of m.matchAll(/(?:[.!?。…]+["”』」]?\s+|\s*→\s*)/g)) { if (x.index + x[0].length - at < 12) continue; cut.push(t.slice(at, x.index + x[0].length)); at = x.index + x[0].length; } if (at < t.length) { if (cut.length && t.length - at < 12) cut[cut.length - 1] += t.slice(at); else cut.push(t.slice(at)); } return cut.map(x => ({ i, t: x.replace(/\s*→?\s*$/, '').trim() })).filter(x => x.t); });
-function packMend(A, B, ml, why) { const body = B.filter(l => l !== ml).map(l => ({ l })), src = packBits(A, ml), gram = t => { const x = String(t).replace(/[^가-힣A-Za-z0-9]/g, ''); return new Set(Array.from({ length: Math.max(0, x.length - 1) }, (_, i) => x.slice(i, i + 2))); }, G = src.map(x => gram(x.t));
-for (const b of body) { const g = gram(b.l); let best = 0; b.i = 0; G.forEach((q, j) => { let n = 0; for (const x of q) if (g.has(x)) n++; const v = n / Math.max(1, q.size); if (v > best || v === best && v > 0.5) { best = v; b.i = src[j].i; } }); }
+function packMend(A, B, ml, why) { const body = B.filter(l => l !== ml).map(l => ({ l })), src = packBits(A, ml), gram = gramA, G = src.map(x => gram(x.t));
+for (const b of body) { const g = gram(b.l); let best = 0; b.i = 0; G.forEach((q, j) => { const n = gHit(q, g); const v = n / Math.max(1, q.size); if (v > best || v === best && v > 0.5) { best = v; b.i = src[j].i; } }); }
 const txt = L => L.map(x => x.l).join('\n'), a = A.filter(l => l !== ml).join('\n'), used = new Set(); let w = why(a, txt(body));
 for (let n = 0; w && n < 12; n++) { if (!/빠짐|하나도 안 남음/.test(w)) return null;
 const c = src.filter(x => !used.has(x)).sort((x, y) => x.t.length - y.t.length).find(x => { const v = why(a, txt(body) + '\n- ' + x.t); return v !== w && (!v || /빠짐|하나도 안 남음/.test(v)); }); if (!c) return null;
@@ -11756,7 +11787,7 @@ const b = itemBlocks(sec.body); let n = 0;
 for (const it of b.items) { const r = by.get(itemKey(it.key)); if (!r || it.del || packBody(it).join('\n') !== r.before) continue;
 const orig = it.lines.join('\n'); if (!origMap[r.k] || origMap[r.k].length < orig.length) origMap[r.k] = orig; it.lines = r.lines; packSig[r.k] = (p.level === 2 ? '2:' : '') + fxH(r.lines.join('\n')); n++; }
 if (!n) { toast('그 사이 노트가 바뀌어서 적용하지 않았어요.', 'info', 3000); return render(); }
-sec.body = [...b.head, ...b.items.flatMap(x => x.lines)].join('\n').trim(); const memory = joinSections(list.filter(x => x.body.trim()));
+sec.body = blkBody(b); const memory = joinSections(list.filter(x => x.body.trim()));
 logErr('간추리기', `적용 · ${p.level === 2 ? '2차' : '1차'} · 사건 ${n}개 · 노트 1~${snapshot.note.turns}턴`, cid);
 nav.packWork = '적용하는 중'; busyOn(); render();
 try { await setValue('orig:' + cid, JSON.stringify(origMap)); await setValue('pack:' + cid, JSON.stringify(packSig));
@@ -11767,7 +11798,7 @@ async function packUndo() { const cid = chatIdFromPath(); if (!cid || !snapshot?
 const list = splitSections(noteMemory()), sec = list.find(x => x.key === '날짜로그'); if (!sec) return; const b = itemBlocks(sec.body); let n = 0;
 for (const it of b.items) { const k = itemKey(it.key); if (it.del || !origMap[k] || !packIs(k, it.lines)) continue; it.lines = origMap[k].split('\n'); delete packSig[k]; n++; }
 if (!n) return toast('되돌릴 간추린 사건이 없어요.', 'info', 3000);
-sec.body = [...b.head, ...b.items.flatMap(x => x.lines)].join('\n').trim(); const memory = joinSections(list.filter(x => x.body.trim()));
+sec.body = blkBody(b); const memory = joinSections(list.filter(x => x.body.trim()));
 logErr('간추리기', `되돌리기 · 사건 ${n}개 · 노트 1~${snapshot.note.turns}턴`, cid);
 nav.packWork = '되돌리는 중'; busyOn(); render();
 try { await rewriteNote(cid, memory); await setValue('pack:' + cid, JSON.stringify(packSig)); toast(`사건 ${n}개를 원문으로 되돌렸어요`, 'ok', 3000); await refresh(); if (nav.gsOn) gsSave(true); }
@@ -11884,8 +11915,7 @@ try { await rewriteNote(cid, joinSections(secs)); } catch (e) { logErr('시대',
 async function rewriteNote(cid, memory) {
 const n = snapshot?.note; if (!n) return;
 if (fullNote && fullNote.upto === n.upto && fxKeepApply(cid, memory) !== fullNote.memory) await memTouch(cid);
-if (n.parked) await park(cid, memory, n.upto, n.turns, n.at);
-else { const msg = await readMessage(cid, n.carrierId); await writeMessage(cid, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(memory, n.upto, n.turns, n.at || undefined, n.by || '')); }
+await noteWrite(cid, n, memory, n.turns);
 await saveFull(cid, n.upto, memory, n.turns, n.at);
 }
 function ltmHtml() {
@@ -12021,7 +12051,7 @@ try {
 const recent = ep.chat.slice(-35).map(c => c.line ? '[자막] ' + c.line : c.scene ? '[장면] ' + c.scene : (c.donate ? '[후원 ' + c.donate + '원] ' : '') + (c.nick || '시청자') + ': ' + c.text).join('\n');
 const scenes = ep.chat.filter(c => c.scene || c.line).map(c => c.line || c.scene).join(' / ');
 const raw = await askModel(LIVE_MORE, [ep.ended ? '[방송 끝남] 방금 이번 화가 끝났다 — 이번엔 20~30줄 말고 딱 5줄만: 엔딩 직후 여운·총평·명장면·다음 화 예측·아쉬움' : '', '[드라마] ' + liveData.drama + ' ' + ep.no + '화 ' + ep.sub, '[이번 화 장면] ' + scenes, '[최근 채팅]', recent, '', snapshot?.note ? '[기억 노트]\n' + dropProofLines(noteMemory()) : ''].join('\n'), '📺채팅 이어짐');
-let list; try { const t = String(raw), a = t.indexOf('['), b = t.lastIndexOf(']'); list = JSON.parse(t.slice(a, b + 1)); } catch (_) { list = []; }
+let list; try { list = aiList(raw); } catch (_) { list = []; }
 ep.chat.push(...(Array.isArray(list) ? list : []).slice(0, ep.ended ? 5 : 35).filter(r => r && (r.text || r.sticker)).map(r => r.sticker ? { sticker: r.sticker } : ({ nick: r.nick || '시청자', text: r.text, by: r.by || '', donate: Number(r.donate) || 0 })));
 await setValue('live:' + chatId, JSON.stringify(liveData));
 } catch (e) { nav.lvPause = true; toast('채팅 이어 받기 멈춤 · ' + e.message, 'err'); }
@@ -12062,7 +12092,7 @@ keepView(); setValue('live:' + chatId, JSON.stringify(liveData)).catch(() => {})
 try {
 const recent = ep.chat.slice(Math.max(0, at - 29), at + 1).map(c => c.line ? '[자막] ' + c.line : c.scene ? '[장면] ' + c.scene : (c.nick || '시청자') + ': ' + c.text).join('\n');
 const raw = await askModel(LIVE_REPLY, ['[드라마] ' + liveData.drama + ' ' + ep.no + '화 ' + ep.sub, '[채팅]', recent, '[내 채팅] ' + text, '', snapshot?.note ? '[기억 노트]\n' + dropProofLines(noteMemory()) : ''].join('\n'), '📺채팅');
-let list; try { const t = String(raw), a = t.indexOf('['), b = t.lastIndexOf(']'); list = JSON.parse(t.slice(a, b + 1)); } catch (_) { throw new Error('답을 읽지 못했어요'); }
+let list = aiList(raw);
 const mineAt = ep.chat.findIndex(c => c.mine && c.text === text), put = (mineAt >= 0 ? mineAt : at) + 1;
 const replies = (Array.isArray(list) ? list : []).slice(0, 14).map(r => ({ nick: r.nick || '시청자', text: r.text || '', by: r.by || '', donate: Number(r.donate) || 0 }));
 let p = put; for (const r of replies) {
@@ -12206,13 +12236,13 @@ const tlDup = (d, h, id) => { const x = tlDn.get(d)?.get(h); return x != null &&
 const duFix = v => ({ o: v?.o && typeof v.o === 'object' && !Array.isArray(v.o) ? Object.fromEntries(Object.entries(v.o).slice(-300)) : {}, m: Array.isArray(v?.m) ? v.m.filter(x => x && typeof x.t === 'string' && typeof x.k === 'string').slice(-300) : [], ...(Array.isArray(v?.w) && Number.isInteger(v.w[0]) && v.w[1] >= 0 && v.w[1] < 7 ? { w: v.w.slice(0, 3) } : {}) });
 function duOf(c) { if (tlDu.c !== c) { const h = tlDu = { c, v: { o: {}, m: [] } }; if (c) getValue('caldue:' + c, '').then(v => { if (tlDu !== h || !v) return; h.v = duFix(JSON.parse(String(v))); tlCalPaint(); }).catch(() => {}); } return tlDu.v; }
 function duSave(fn) { const cid = chatIdFromPath(), h = (duOf(cid || ''), tlDu); if (!cid) return;
-return duSave.q = (duSave.q || Promise.resolve()).then(async () => { let v = null; try { v = JSON.parse(String(await getValue('caldue:' + cid, '') || 'null')); } catch (_) {}
+return duSave.q = (duSave.q || Promise.resolve()).then(async () => { let v = await getJ('caldue:' + cid);
 v = duFix(v); fn(v); for (const k of Object.keys(v.o)) if (!Object.keys(v.o[k] || {}).length) delete v.o[k]; v = duFix(v);
 await setValue('caldue:' + cid, Object.keys(v.o).length || v.m.length || v.w ? JSON.stringify(v) : ''); if (tlDu === h) { h.v = v; tlCalPaint(); } }).catch(e => logErr('달력', '약속 저장 실패 · ' + (e?.message || e))); }
 const tlFolds = () => [...root.querySelectorAll('.tl-cal details[data-k]')];
 function tlCalPaint() { const box = root.querySelector('[data-tlcal]'); if (!box || !tlCalDraw) return; const mn = out('main'), y = mn.scrollTop, was = new Map(tlFolds().map(d => [d.dataset.k, d.open])); box.innerHTML = tlCalDraw(); const ol = root.querySelector('details[data-lazy="tlold"][open]>ol'); if (ol && tlOld) ol.innerHTML = tlOld();
 for (const d of tlFolds()) if (was.has(d.dataset.k)) d.open = was.get(d.dataset.k); mn.scrollTop = y; }
-const dTxt = d => tlYr.has(new Date(d * 864e5).getUTCFullYear()) || new Date(d * 864e5).getUTCFullYear() < P_NOYEAR ? P_STR(d) : (x => x.getUTCFullYear() + '.' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.' + String(x.getUTCDate()).padStart(2, '0'))(new Date(d * 864e5));
+const dTxt = d => tlYr.has(new Date(d * 864e5).getUTCFullYear()) || new Date(d * 864e5).getUTCFullYear() < P_NOYEAR ? P_STR(d) : P_GREG(d);
 const TL_NTH = ['', '첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 function tlCalHtml(evs, { li, today, who, round = 1, rounds = 0, split = [], dues = [], eggs = [], has = null, wk = null }) {
 const by = new Map(), ymN = new Map(); let last = null; tlYr = new Set();
@@ -12265,7 +12295,7 @@ function evMove(mem, key, dir) {
 const list = splitSections(mem), s0 = list.find(x => x.key === '날짜로그'); if (!s0) return null;
 const b = itemBlocks(s0.body), dOf = x => tlDayOf(nSplitTitle(x.lines[0].trim().replace(/^▸\s*/, ''))[0]), i = b.items.findIndex(x => itemKey(x.key) === key); if (i < 0) return null;
 const d = dOf(b.items[i]); let j = i + dir; while (b.items[j] && (b.items[j].del || dOf(b.items[j]) !== d)) j += dir; if (d == null || !b.items[j]) return null;
-[b.items[i], b.items[j]] = [b.items[j], b.items[i]]; s0.body = [...b.head, ...b.items.flatMap(x => x.lines)].join('\n').trim();
+[b.items[i], b.items[j]] = [b.items[j], b.items[i]]; s0.body = blkBody(b);
 return joinSections(list.filter(x => x.body.trim())); }
 async function evKeyMove(cid, a, b, old, now) {
 if (injPins.delete(a)) { injPins.add(b); await setValue('pins:' + cid, JSON.stringify([...injPins])); }
@@ -13040,7 +13070,7 @@ if (nav.part === 'new') return text.trim() ? (String(full).trim() ? String(full)
 if (!Number.isInteger(nav.part)) return text;
 const b = itemBlocks(full); if (!b.items[nav.part]) return full;
 if (text.trim()) b.items[nav.part].lines = text.trim().split('\n'); else b.items.splice(nav.part, 1);
-return [...b.head, ...b.items.flatMap(x => x.lines)].join('\n').trim();
+return blkBody(b);
 }
 
 const historyOf = async chatId => { try { const l = JSON.parse(String(await getValue('hist:' + chatId, '[]')) || '[]'); for (let i = 0; i < l.length; i++) if (l[i].aN) { if (l[i + 1]) l[i].after = l[i + 1].before; delete l[i].aN; } return l; } catch (_) { return []; } };
@@ -13338,10 +13368,10 @@ hy.busy = `${++n}/${list.length}`; hyPaint(); } } };
 await Promise.all([1, 2, 3, 4].map(work));
 hy.busy = ''; return { done, miss, cut: chatIdFromPath() !== c }; }
 async function hyGo() { const c = hy.chat; if (hy.busy || chatIdFromPath() !== c) return; const list = hyPlan().filter(x => x.line && !x.skip && x.newLine !== x.line).map(x => [x.id, x.line, x.newLine]); if (!list.length) return;
-let bak = []; try { bak = JSON.parse(String(await getValue('hudbak:' + c, '') || '[]')); } catch (_) {}
+let bak = await getJ('hudbak:' + c, '[]', []);
 const r = await hyWrite(list, false); await setValue('hudbak:' + c, JSON.stringify(bak.concat(r.done))); hy.bak = bak.length + r.done.length; hy.msgs = null;
 toast(`${r.done.length}개 바꿨어요${r.miss ? ` · ${r.miss}개는 그사이 글이 바뀌어서 건너뜀` : ''}${r.cut ? ' · 방을 옮겨서 멈췄어요' : ''}`, r.done.length ? 'ok' : 'info', 4500); hyPaint(true); }
-async function hyUndo() { const c = hy.chat; if (hy.busy || chatIdFromPath() !== c) return; let bak = []; try { bak = JSON.parse(String(await getValue('hudbak:' + c, '') || '[]')); } catch (_) {} if (!bak.length) return;
+async function hyUndo() { const c = hy.chat; if (hy.busy || chatIdFromPath() !== c) return; let bak = await getJ('hudbak:' + c, '[]', []); if (!bak.length) return;
 const r = await hyWrite(bak.slice().reverse().map(([id, from, to]) => [id, to, from]), true), left = bak.filter(b => !r.done.some(d => d[0] === b[0] && d[1] === b[1] && d[2] === b[2]));
 await setValue('hudbak:' + c, left.length ? JSON.stringify(left) : ''); hy.bak = left.length; hy.msgs = null;
 toast(`${r.done.length}개 되돌렸어요${r.miss ? ` · ${r.miss}개는 그사이 글이 바뀌어서 그대로 둠` : ''}`, 'ok', 4500); hyPaint(true); }
@@ -13409,15 +13439,11 @@ if (ink && fs && mid) { const dy = mid - (base - (Number.parseFloat(sp.style.tra
 sp.style.transform = Math.abs(dy) <= fs * 0.25 ? `translateY(${dy.toFixed(1)}px)` : ''; } });
 if (list.length && reads.every(r => !r[0]) && tries < 40) setTimeout(() => centerEmoji(box, tries + 1), 250);
 }
-const DECO_RE = /^\s*(?:[\u{1F300}-\u{1FAFF}\u{2B50}\u{2702}\u{2728}\u{270F}\u{2764}\u{2699}\u{2B06}\u{2B07}\u{26A1}\u{2600}\u{2601}\u{23EA}\u{23F1}]\uFE0F?\u200D?)+\s*/u;
-const DECO_SEL = 'h2,h3,h4,h5,summary,summary>b,.st-h,.jump b,.bk-g,.sechead,.h3,.tl-up-h b,.ltm-row b,.fx-sheet-h b,.sb-h b,.comp-mng,.linkbtn,.btn,.rbox b,.fx-sheet-in b,.inj-card b,.hc>h2,.pg-sec h3,.actions button,.fx-seg button,.seg button';
 function deco(box) {
 if (!box) return;
 for (const bx of box.querySelectorAll('.rsheet>.rbox:not(.cr-box)')) { if (bx.querySelector(':scope>.sb-h')) continue; const t = bx.querySelector(':scope>b'); if (!t) continue;
 const h = document.createElement('div'); h.className = 'sb-h'; t.replaceWith(h); h.append(t); const x = document.createElement('button'); x.className = 'hbtn'; x.dataset.act = bx.parentElement.dataset.act || 'shclose'; x.setAttribute('aria-label', '닫기'); x.innerHTML = icon('close', 'currentColor', 18); h.append(x); }
 for (const x of box.querySelectorAll('.fx-sheet-h .ia')) if (x.textContent.trim() === '✕') { x.className = 'hbtn'; x.innerHTML = icon('close', 'currentColor', 18); }
-if (nav.tab === 'phone' || nav.tab === 'mode') return;
-for (const el of box.querySelectorAll(DECO_SEL)) { if (el.closest('.av,.cast-row,.pg-ic,.avatar')) continue; const t = el.firstChild; if (!t || t.nodeType !== 3 || !DECO_RE.test(t.data)) continue; const r = t.data.replace(DECO_RE, ''); if (r.trim() || el.children.length) t.data = r; }
 }
 function render() {
 queueMicrotask(dockKeep);
@@ -13607,7 +13633,7 @@ async function autoSum1(force) {
 const open = force === 'open'; if (open) force = false;
 const chatId = chatIdFromPath();
 if (!sceneOn || autoBusy || busyNow || hy.busy || !chatId || !snapshot || snapshot.note?.parked || nav.view === 'preview') return;
-let aw = null; try { aw = JSON.parse(String(await getValue('away:' + chatId, '') || 'null')); } catch (_) {}
+let aw = await getJ('away:' + chatId);
 if (aw && (chatIdFromPath() !== chatId || !snapshot)) return; if (aw && aw.noteUpto !== (snapshot.note?.upto || '')) { aw = null; await setValue('away:' + chatId, ''); }
 if (!aw && freshTurns() < cycle) return;
 if (!force && !aw && !ansOk()) return;
@@ -13615,9 +13641,9 @@ if (brRun.has(chatId)) return;
 const upto = snapshot.note?.upto || '', miss = (t, x) => { if (autoMiss?.c !== chatId || autoMiss.upto !== upto || autoMiss.t !== t) { const k = chatId + '|' + upto + '|' + t; let first = true; try { first = sessionStorage.getItem('jm_miss') !== k; if (first) sessionStorage.setItem('jm_miss', k); } catch (_) {} autoMiss = { c: chatId, upto, t, x: x && !first }; } repaintInline(); };
 const turns0 = freshTurns(), rest = async (n, t) => { await setValue('autoHold:' + chatId, JSON.stringify({ upto, fresh: turns0 + n - cycle, t })); autoMiss = null; miss(t); };
 autoSumOn =String(await getValue('autoSum', 'on')) !== 'off'; if ((!autoSumOn || !injectOn) && !force && !aw) return;
-if (!force && !aw) { let hold = null; try { hold = JSON.parse(String(await getValue('autoHold:' + chatId, '') || 'null')); } catch (_) {} if (hold && hold.upto === upto && freshTurns() < hold.fresh + cycle) { if (hold.t) miss(hold.t, true); return; } }
+if (!force && !aw) { let hold = await getJ('autoHold:' + chatId); if (hold && hold.upto === upto && freshTurns() < hold.fresh + cycle) { if (hold.t) miss(hold.t, true); return; } }
 const once = k => { if (autoSum[k] === chatId) return; autoSum[k] = chatId; return true; };
-let r = null; try { r = JSON.parse(String(await getValue('autoRun:' + chatId, '') || 'null')); } catch (_) {}
+let r = await getJ('autoRun:' + chatId);
 const cut = !force && !aw && !!r && Date.now() - r.at < 3600000 && r.upto === upto;
 if (cut && (IS_STAY || !navigator.locks || r.n)) { logErr('자동 정리', '앞선 자동 정리가 끝나기 전에 페이지가 새로 열려서 다시 안 부름', chatId);
 await rest(cycle, '자동 정리가 끊겼어요'); return setValue('autoRun:' + chatId, ''); }
@@ -13625,7 +13651,7 @@ if (!aw && open && IS_STAY) return miss('정리할 때예요', true);
 if (!force && !aw && !cut && !sentHere(chatId)) { if (once('sentmiss')) logErr('자동 정리', '이 기기에서 보낸 방으로 안 보여 안 돌림 · ' + (sendSeen.c === chatId ? '마지막 내 말이 보낸 말과 다름' : '마지막으로 보낸 방이 다름'), chatId); return miss('정리할 때예요', true); }
 if (!force && !aw && !snapshot.note?.turns && freshTurns() >= Math.max(30, cycle + 10)) return miss('첫 정리를 기다려요', true);
 if (snapshot.note?.sel && !(fullNote && fullNote.upto === snapshot.note.upto)) { miss('이 기기엔 전체 기억이 없어요', true); if (once('nofull')) pageToast('이 기기엔 전체 기억이 없어 자동 정리를 건너뛰어요 · 조아메모리 홈에서 "처음부터 다시 만들기"를 눌러 주세요'); return; }
-const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;
+const m = await modelNow();
 if (!aw && !String(await getValue(keyOf(m), '')).trim()) { miss('자동 정리 키가 없어요', true); if (once('nokey')) pageToast(provOf(m) === 'chatgpt' ? '자동 정리엔 ChatGPT 로그인이 필요해요 · 조아메모리 위 열쇠에서 로그인해 주세요' : `웹 모드 자동 정리엔 키가 필요해요 · 조아메모리 위 열쇠에서 ${KEYS[provOf(m)]?.[1] || '키'}를 넣어 주세요`); return; }
 { const chat = snapshot.all.filter(isChat); if (msgRole(chat[chat.length - 1]) === 'user') { if (force) pageToast('답이 다 온 뒤에 눌러 주세요'); return; }  }
 if (chatIdFromPath() !== chatId) return; autoBusy = true; busyRoom = chatId; autoMiss = null; repaintInline(); if (isOpen() && !nav.view && !nav.fxEdit) render();
@@ -13639,7 +13665,7 @@ if (draft && nav.view === 'preview') {
 for (const x of draft.dropped || []) { if (x.done) continue;
 const s = draft.sections.find(z => z.key === x.sec); if (!s) continue; const b = itemBlocks(s.body);
 const it = b.items.find(y => itemKey(y.key) === itemKey(x.key) || (x.sec === '인물' && sameName(y.key, x.key))); if (!it) continue;
-putBack(it, x.lines, x.was); s.body = [...b.head, ...b.items.flatMap(y => y.lines)].join('\n').trim(); x.done = true; }
+putBack(it, x.lines, x.was); s.body = blkBody(b); x.done = true; }
 const w = [(draft.lost || []).length && '빠진 인물 ' + draft.lost.slice(0, 3).join('·'), (draft.dropped || []).length && '빠진 줄 ' + draft.dropped.length + '개' + (draft.dropped.every(x => x.done) ? '는 되살림' : ''), (draft.gone || []).length && '빠진 소지품·고리 ' + draft.gone.length + '개', (draft.askNames || []).length && '같은 사람인지 헷갈리는 이름 ' + draft.askNames.length + '쌍'].filter(Boolean);
 apply.auto = true; try { await apply(); } finally { apply.auto = false; }
 if (draft && nav.view === 'preview') { logErr('자동 정리', '정리는 됐는데 채팅에 못 넣어서 확인 화면에 남김 · 열어서 [채팅에 넣기]나 [버리기]를 눌러 주세요', chatId); await rest(3, '정리한 걸 채팅에 못 넣었어요'); }
@@ -13832,14 +13858,14 @@ if (old()) return;
 let full0 = null, g0 = -1; const readFull = async () => { if (fullGen !== g0) { g0 = fullGen; full0 = null; try { full0 = JSON.parse(String(await getValue('full:' + chatId, '') || 'null')); } catch (_) {} } return full0; };
 crumbOn(ck, '방 읽기 · 전체 기억 꺼내기'); await readFull(); if (old()) return;
 {
-let rs = null; try { rs = JSON.parse(String(await getValue('scene:' + chatId, '') || 'null')); } catch (_) {}
+let rs = await getJ('scene:' + chatId);
 const nn = snap.note, other = !!nn && !nn.parked && String(nn.by || '') !== DEVICE && (!rs || String(nn.at || '') > String(rs.at || ''));
 const want = other ? !!nn.web : rs ? !!rs.on : nn ? !!nn.web : false;
 if (gen0 === sceneGen && (want !== sceneOn || (want && NOTE_LIMIT !== NO_LIMIT))) { const flip = want !== sceneOn; if (flip && snapshot) logErr('웹 모드', (want ? '켜짐' : '꺼짐') + '으로 바뀜 · 이유: ' + (other ? '다른 기기 노트(' + (nn.by || '?') + ')' : rs ? '이 방 선택(' + (rs.on ? '켬' : '끔') + ' ' + String(rs.at || '').slice(0, 16) + ')' : nn ? '노트 표시(web=' + (nn.web ? 1 : 0) + ')' : '새 방') + ' · 이 기기 ' + DEVICE); await applyScene(want, chatId, false); if (flip && other && String(await getValue('wmT:' + chatId, '')) !== String(nn.at || '')) { await setValue('wmT:' + chatId, String(nn.at || '')); pageToast(want ? '다른 기기에서 웹 모드로 쓰던 방이라 웹 모드로 열었어요' : '다른 기기에서 앱 방식으로 쓰던 방이라 웹 모드를 껐어요'); } }
 }
 const behind = behindOf(snap);
 for (const [, k] of OPTIONAL) String(await getValue(k, 'on')) === 'off' ? secOff.add(k) : secOff.delete(k);
-injectOn = String(await getValue('inject', 'on')) !== 'off'; autoSumOn = String(await getValue('autoSum', 'on')) !== 'off'; ltmWipeOn = String(await getValue('ltmWipe', 'off')) === 'on'; sumWipeOn = String(await getValue('sumWipe', 'off')) === 'on'; relPillOn = String(await getValue('relPill', 'on')) !== 'off'; pregDef = String(await getValue('pregMode', 'on')) !== 'off'; pregMode = pregHeartV ?? pregDef; { const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL; pregHasKey = !!String(await getValue(keyOf(m), '')).trim(); } ltmBy = String(await getValue('ltmBy', '')); { const m = String(await getValue('model', DEFAULT_MODEL)); nav.ltmHasKey = !!String(await getValue(keyOf(m), '')).trim(); }
+injectOn = String(await getValue('inject', 'on')) !== 'off'; autoSumOn = String(await getValue('autoSum', 'on')) !== 'off'; ltmWipeOn = String(await getValue('ltmWipe', 'off')) === 'on'; sumWipeOn = String(await getValue('sumWipe', 'off')) === 'on'; relPillOn = String(await getValue('relPill', 'on')) !== 'off'; pregDef = String(await getValue('pregMode', 'on')) !== 'off'; pregMode = pregHeartV ?? pregDef; { const m = await modelNow(); pregHasKey = !!String(await getValue(keyOf(m), '')).trim(); } ltmBy = String(await getValue('ltmBy', '')); { const m = String(await getValue('model', DEFAULT_MODEL)); nav.ltmHasKey = !!String(await getValue(keyOf(m), '')).trim(); }
 crumbOn(ck, '방 읽기 · 보낼 기억 고르기'); if (injectOn && snap.note && !snap.note.parked && behind !== 0) { const t = Date.now(); await updateInjCtx(chatId, snap, wholeFrom(await readFull(), snap.note) || snap.note.memory, stripBlocks(msgText([...snap.all].reverse().find(m => msgRole(m) === 'user') || {}))); rPick = Date.now() - t; }
 if (injectOn && !moving && !noteBusy() && snap.note && !snap.note.parked && !(snap.note.web && !sceneOn) && behind !== 0) {
 moving = true;
@@ -13862,7 +13888,7 @@ await etcRoomLoad(chatId); await lineageLoad(chatId); await pregLoad(chatId); aw
 await etcNamesLoad(chatId); nav.bdNick = String(await getValue('bdNick', '') || ''); if (histList.length || ['changes', 'pick'].includes(nav.view)) await histFull(chatId); else await histLight(chatId);
 if (relMemoChat !== chatId) { try { relMemo = JSON.parse(String(await getValue('relkind:' + chatId, '')) || '{}') || {}; } catch (_) { relMemo = {}; } relMemoChat = chatId; }
 if (old()) return;
-try { NO_INJ = new Set(JSON.parse(String(await getValue('noinj:' + chatId, '[]')) || '[]')); } catch (_) { NO_INJ = new Set(); } try { FX_MDL = JSON.parse(String(await getValue('fxmodel:' + chatId, '{}')) || '{}') || {}; } catch (_) { FX_MDL = {}; } FX_MDL_CID = chatId; FX_AT.set(chatId, Number(await getValue('fxat:' + chatId, '0')) || 0); MEM_AT.set(chatId, Number(await getValue('memat:' + chatId, '0')) || 0); { let v = null; try { v = JSON.parse(String(await getValue('fixkeep:' + chatId, '') || 'null')); } catch (_) {} if (v && typeof v.b === 'string') FX_KEEP.set(chatId, v.b); else FX_KEEP.delete(chatId); }
+try { NO_INJ = new Set(JSON.parse(String(await getValue('noinj:' + chatId, '[]')) || '[]')); } catch (_) { NO_INJ = new Set(); } try { FX_MDL = JSON.parse(String(await getValue('fxmodel:' + chatId, '{}')) || '{}') || {}; } catch (_) { FX_MDL = {}; } FX_MDL_CID = chatId; FX_AT.set(chatId, Number(await getValue('fxat:' + chatId, '0')) || 0); MEM_AT.set(chatId, Number(await getValue('memat:' + chatId, '0')) || 0); { let v = await getJ('fixkeep:' + chatId); if (v && typeof v.b === 'string') FX_KEEP.set(chatId, v.b); else FX_KEEP.delete(chatId); }
 crumbOn(ck, '방 읽기 · 고정 설정 맞추기'); for (const [c, f] of [...fxPend, ...fxOps]) if (c === chatId) f();
 { const c = snap.note;
 if (c?.sel && !c.parked && fullNote?.memory && fullNote.upto === c.upto) { const fx = m => (splitSections(m).find(x => x.key === FIXED)?.body || '').trim(), a = fx(c.memory), b = fx(fullNote.memory);
@@ -13883,7 +13909,7 @@ crumbOn(ck, '방 읽기 · 분기한 방 전체 기억 찾기'); { const c = sna
 if (c?.sel && !c.parked && c.at && !(fullNote && fullNote.upto === c.upto) && !(refresh.brSeen ||= new Set()).has(chatId + '|' + c.at)) { refresh.brSeen.add(chatId + '|' + c.at); try {
 const keys = await listKeys();
 for (const k of keys) { if (!String(k).startsWith('full:') || k === 'full:' + chatId) continue;
-let o = null; try { o = JSON.parse(String(await getValue(k, '') || 'null')); } catch (_) {}
+let o = await getJ(k);
 if (o?.memory && o.at === c.at && (!c.turns || o.turns === c.turns) && chatIdFromPath() === chatId && !(refresh.brNo ||= new Set()).has(chatId + '|' + k.slice(5) + '|' + c.at) && branchMatch(await readAllB(k.slice(5)), await readAllB(chatId), o.upto)) {  const src = k.slice(5), late = memLater(c, Number(await getValue('memat:' + src, '0')) || 0, src), mem = late ? await branchPoint(src, c) : o.memory; if (!mem) { refresh.brNo.add(chatId + '|' + src + '|' + c.at); continue; }
 await fxInheritOff(chatId, src); if (!late) await packInherit(chatId, src);  await saveFull(chatId, c.upto, await withChatFixed(mem, c, chatId), c.turns || o.turns, c.at); await memTouch(chatId, c.me); pageToast(late ? '분기하기 전 방 기억이 그 뒤에 바뀌어서, 분기할 때의 정리본을 찾아 이 방에 이어 붙였어요' : '분기하기 전 방의 전체 기억을 찾아서 이 방에 이어 붙였어요'); logErr('연동', '분기한 방 · ' + src.slice(0, 8) + '… 방의 ' + (late ? '분기 때 정리본' : '전체 기억') + '(1~' + (o.turns || '?') + '턴)을 가져옴'); break; } }
 } catch (e) { logErr('연동', '분기 전 방 기억 찾기 실패 · ' + e.message); } } }
@@ -13921,7 +13947,7 @@ const early = talked && !gsTried.has('sync|' + chatId) && String(await getValue(
 crumbOn(ck, '방 읽기 · 드라이브에서 전체 기억 받기'); { const c = snap.note, stale = memStale(c, fullNote, MEM_AT.get(chatId));
 if (c?.sel && !c.parked && (stale || !(fullNote && fullNote.upto === c.upto)) && !gsTried.has(chatId + '|' + c.upto + '|' + (c.me || 0)) && String(await getValue('gsUrl', '')).trim()) {
 const k = chatId + '|' + c.upto + '|' + (c.me || 0), nth = gsRe.get(k) || 0; gsTried.add(k); gsRe.set(k, nth + 1);
-let held = false; { let tr = null; try { tr = JSON.parse(String(await getValue('gsfullTry:' + chatId, '') || 'null')); } catch (_) {} const cur = tr && tr.k === k && Date.now() - tr.at < 6e5 ? tr : { k, at: Date.now(), n: 0 }; held = cur.n >= (IS_STAY ? 2 : 4);
+let held = false; { let tr = await getJ('gsfullTry:' + chatId); const cur = tr && tr.k === k && Date.now() - tr.at < 6e5 ? tr : { k, at: Date.now(), n: 0 }; held = cur.n >= (IS_STAY ? 2 : 4);
 if (!held) await setValue('gsfullTry:' + chatId, JSON.stringify({ ...cur, n: cur.n + 1 })); else if (!nth) logErr('연동', '드라이브 전체 기억 받기를 잠깐 쉼 · 10분 안에 ' + cur.n + '번 받아 봤어요'); }
 const pull = async () => {
 let g = null, why = '', have = null; try { const r = await gsCall({ action: 'load', chat: chatId, prev: await getValue('gsAsked:' + chatId, '') ? 0 : 1 }), d = JSON.parse(r.data); if (d?.app === 'memo-note' && d.chat === chatId && d.memory) g = { memory: d.memory, upto: d.upto, turns: d.turns, at: d.noteAt || d.at, me: Number(d.me) || 0, hist: d.store?.hist || '', orig: d.store?.orig || '', pack: d.store?.pack || '', r }; } catch (e) { why = e.message || String(e); if (/백업이 아직 없어요/.test(why)) gsNone.add(chatId); }
@@ -14059,7 +14085,7 @@ if (!T.length) { toast('고른 기억을 노트에서 못 찾았어요 · 창을
 const nameWords = new Set(namesIn(prev).flatMap(nm => personAlias(nm)).map(a => a.toLowerCase()));
 const words = t => [...new Set((String(t).match(/[가-힣A-Za-z0-9]{2,}/g) || []).map(w => w.length > 2 && /[가-힣]$/.test(w) ? w.slice(0, -1) : w).filter(w => w.length >= 2 && !nameWords.has(w.toLowerCase())))];
 const sq = t => String(t).replace(/\s+/g, '');
-const dice = (a, b) => { const A = grams(a), B = grams(b); let c = 0; for (const x of A) if (B.has(x)) c++; return A.size + B.size ? 2 * c / (A.size + B.size) : 0; };
+const dice = (a, b) => gDice(grams(a), grams(b));
 const allowed = new Map(), sent = new Map();
 const take = (sec, it) => { const arr = sent.get(sec) || sent.set(sec, []).get(sec); if (arr.includes(it)) return false; arr.push(it); (allowed.get(sec) || allowed.set(sec, new Set()).get(sec)).add(keyOf(sec, it)); return true; };
 for (const t of T) take(t.sec, t.it);
@@ -14477,8 +14503,7 @@ try {
 const isFx = nav.key === FIXED; if (isFx) { await fxTouch(chatId); await fxKeepSet(chatId, body, true); }
 const list = splitSections(noteMemory()), s = list.find(x => x.key === nav.key);
 if (s) s.body = body; else list.push({ key: nav.key, body });
-if (n.parked) await park(chatId, joinSections(list), n.upto, n.turns, n.at);
-else { const msg = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(joinSections(list), n.upto, n.turns, n.at || undefined, n.by || '', partOnly)); }
+await noteWrite(chatId, n, joinSections(list), n.turns, partOnly);
 if (!partOnly) await saveFull(chatId, n.upto, joinSections(list), n.turns, n.at);
 const ed = await editedKeys(chatId); if (!ed.includes(nav.key)) { ed.push(nav.key); await setValue('edited:' + chatId, JSON.stringify(ed)); }
 if (part) { nav.part = null; if (nav.inlineRel != null) { nav.inlineRel = null; nav.lines = false; } } else { nav.view = nav.prevView || null; nav.key = nav.prevKey || null; }
@@ -14496,8 +14521,7 @@ if (!chatId || !n || busyNow) return;
 if (!(v >= 1 && v <= 100000)) { toast('1 이상의 숫자를 넣어 주세요.', 'err', 2500); return; }
 busyOn(); toast('턴 번호를 고치는 중…');
 try {
-if (n.parked) await park(chatId, n.memory, n.upto, v, n.at);
-else { const msg = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(n.memory, n.upto, v, n.at || undefined, n.by || '')); }
+await noteWrite(chatId, n, n.memory, v);
 turnMapAt = 0;
 await refresh();
 toast(`1~${v}턴으로 고쳤어요. 말풍선 위 번호도 같이 바뀌어요.`, 'ok', 3000);
@@ -14716,7 +14740,7 @@ if (!seen.has(m[1])) { seen.set(m[1], lines.length); lines.push(l); continue; } 
 lines[q] = lines[q].replace(/[:：].*$/, ': ' + (m[1] === '함께한 일' ? [...new Set([...was.split(/\s+·\s+/), ...m[2].split(/\s+·\s+/)].map(x => x.trim()).filter(Boolean))].join(' · ') : m[2])); }
 const descOf = l => (String(l || '').match(/^\s*【[^】]*】\s*(.*)$/) || [])[1]?.trim() || '';
 let back = false; if (!descOf(lines[0])) for (const mem of mems) { const d = descOf(manIn(mem, k)?.lines[0]); if (d) { lines[0] = lines[0].replace(/】.*$/, '】 ' + d); back = true; break; } }
-it.lines = lines; const rb = sec === '인물' ? relBack(it, mems, namesIn(noteMemory()), t => relCut(steps, k, t, snapshot?.note?.turns)) : []; s0.body = [...bb.head, ...bb.items.flatMap(x => x.lines)].join('\n').trim();
+it.lines = lines; const rb = sec === '인물' ? relBack(it, mems, namesIn(noteMemory()), t => relCut(steps, k, t, snapshot?.note?.turns)) : []; s0.body = blkBody(bb);
 return nWriteMem(joinSections(list.filter(x => x.body.trim())), [sec], (rb.length ? '관계를 되살렸어요 · ' + rb.join('·') + '. ' : '') + (back ? '바로잡았어요 · 설명은 예전 정리 기록에서 되살렸어요.' : '바로잡았어요.') + (back || descOf(lines[0]) ? '' : ' 설명은 정리 기록에 없어서 수정에서 직접 써 주세요.')); }
 case 'nghost': { if (busyNow || !confirm(`「${arg}」이(가) 들어간 관계 줄을 다 지울까요?`)) return; const list = splitSections(noteMemory()), s0 = list.find(x => x.key === '인물'); if (!s0) return; const keep = []; let skip = false, n = 0, inP = false;
 for (const raw of s0.body.split('\n')) { const l = raw.trim().replace(/^[-•]\s+(?!【)/, ''), hd = l.match(/^【(.+?)】/); if (hd) { inP = sameName(cleanName(hd[1].trim()), arg); skip = false; keep.push(raw); continue; }
@@ -14724,7 +14748,7 @@ if (skip && /^(근거|번역|전환)\s*[:：]/.test(l)) continue; skip = false; 
 if (m && (canon(to) === arg || sameName(to, arg) || (m[1] && sameName(m[1].trim(), arg)))) { skip = true; n++; continue; } keep.push(raw); }
 if (!n) { if (preg && (preg.books || []).some(b => b.kind === '출산' && arg.startsWith(b.title.replace(/\s*산모수첩$/, '')))) { preg.kidHide = [...new Set([...(preg.kidHide || []), arg])]; pregSave(); toast(`「${arg}」은(는) 출산 수첩에서 만든 아이라 노트엔 줄이 없어요 · 인물 메뉴에서 숨겼어요`); render(); return; } toast('지울 줄이 없어요'); return; } s0.body = keep.join('\n').trim(); nav.nopen = null; return nWriteMem(joinSections(list.filter(x => x.body.trim())), ['인물'], `「${arg}」 관계 줄 ${n}개를 지웠어요.`); }
 case 'ndel': { if (!confirm('이 항목을 지울까요?')) return; const [sec, k] = arg.split('¦'), list = splitSections(noteMemory()), s0 = list.find(x => x.key === sec); if (!s0) return;
-const bb = itemBlocks(s0.body), i = bb.items.findIndex(x => itemKey(x.key) === k); if (i < 0) return; bb.items.splice(i, 1); s0.body = [...bb.head, ...bb.items.flatMap(x => x.lines)].join('\n').trim(); nav.nopen = null;
+const bb = itemBlocks(s0.body), i = bb.items.findIndex(x => itemKey(x.key) === k); if (i < 0) return; bb.items.splice(i, 1); s0.body = blkBody(bb); nav.nopen = null;
 return nWriteMem(joinSections(list.filter(x => x.body.trim())), [sec], '지웠어요.'); }
 case 'ninj': { const cid = chatIdFromPath(), n = snapshot?.note; if (!cid || !n || busyNow) return;
 const out_ = NO_INJ.has(arg); if (out_) NO_INJ.delete(arg); else NO_INJ.add(arg); await setValue('noinj:' + cid, JSON.stringify([...NO_INJ]));
@@ -14734,7 +14758,7 @@ catch (err) { toast('반영 실패 · ' + errMsg(err), 'err'); } finally { busyO
 case 'unshelf': { const cid = chatIdFromPath(); if (!cid || !snapshot?.note || busyNow) return;
 const list = splitSections(noteMemory()), sh = list.find(x => x.key === SHELF); if (!sh) return;
 const b = itemBlocks(sh.body), i = b.items.findIndex(x => itemKey(x.key) === arg); if (i < 0) return toast('그 물건을 못 찾았어요. 새로고침 후 다시 해 주세요.', 'err');
-const [it] = b.items.splice(i, 1); sh.body = [...b.head, ...b.items.flatMap(x => x.lines)].join('\n').trim();
+const [it] = b.items.splice(i, 1); sh.body = blkBody(b);
 let inv = list.find(x => x.key === '소지품'); if (!inv) { inv = { key: '소지품', body: '' }; list.push(inv); }
 inv.body = [inv.body.trim(), ...it.lines.filter(l => !/치운 때/.test(l))].filter(Boolean).join('\n');
 busyOn(); render();
@@ -14765,7 +14789,7 @@ case 'k3on': { const st = keepSt; if (!st || st.chat !== chatIdFromPath()) retur
 case 'k3t': case 'k3pin': { const st = keepSt; if (!st || st.chat !== chatIdFromPath()) return; if (act === 'k3pin') st.picks[arg] = st.picks[arg] === 2 ? 1 : 2; else if (el.checked) st.picks[arg] = 1; else delete st.picks[arg]; await k3Set(st); return keepScroll(render); }
 case 'k3rec': case 'k3none': { const st = keepSt; if (!st || st.chat !== chatIdFromPath()) return; st.picks = act === 'k3none' ? {} : Object.fromEntries(k3Events().filter(c => c.rec).map(c => [c.key, 1])); await k3Set(st); return keepScroll(render); }
 case 'k3put': return k3Sync('keep3', true);
-case 'ltmopen': nav.view = 'ltm'; nav.key = null; if (!ltmData || ltmData.chatId !== chatIdFromPath() || Date.now() - ltmData.at > 30000) { if (ltmData?.chatId !== chatIdFromPath()) ltmData = null; ltmLoad(); } ltmBy = String(await getValue('ltmBy', '')); { const m = String(await getValue('model', DEFAULT_MODEL)); nav.ltmHasKey = !!String(await getValue(keyOf(m), '')).trim(); } render(); out('main').scrollTop = 0; return;
+case 'ltmopen': ltmEnter(); ltmBy = String(await getValue('ltmBy', '')); { const m = String(await getValue('model', DEFAULT_MODEL)); nav.ltmHasKey = !!String(await getValue(keyOf(m), '')).trim(); } render(); out('main').scrollTop = 0; return;
 case 'ltmload': if (ltmData?.err) ltmData = null; return ltmLoad();
 case 'ltmadd': return (ltmBy || (nav.ltmHasKey === false ? 'file' : 'api')) === 'file' ? ltmCopy() : ltmAdd();
 case 'ltmby': ltmBy = arg; await setValue('ltmBy', arg); return keepScroll(render);
@@ -14774,7 +14798,7 @@ case 'ltmpaste': { const t = String(ui('[data-out="ltmpaste"]')?.value || '').tr
 case 'ltmfull': { const cid = chatIdFromPath(), cands = ltmOldest(noteMemory(), ltmDone); if (!cid) return;
 if (!cands.length) return toast('옮길 수 있는 오래된 사건이 없어요(최근 사건 10개는 노트에 둬요).', 'info', 3500);
 ltmQ = { turns: snapshot?.note?.turns || 0, cands, kind: 'full' }; await setValue('ltmq:' + cid, JSON.stringify(ltmQ));
-nav.view = 'ltm'; nav.key = null; if (!ltmData || ltmData.chatId !== chatIdFromPath() || Date.now() - ltmData.at > 30000) { if (ltmData?.chatId !== chatIdFromPath()) ltmData = null; ltmLoad(); } render(); out('main').scrollTop = 0; return; }
+ltmEnter(); render(); out('main').scrollTop = 0; return; }
 case 'injai': { const cid = chatIdFromPath(); if (!cid) return; injSet = { ...injSet, ai: arg }; await setValue('injset:' + cid, JSON.stringify(injSet));
 toast(arg === 'on' ? '보낼 때마다 AI가 한 번 더 골라요' : 'AI 다시 고르기를 껐어요(낱말로만 골라요)', 'ok', 2200); keepScroll(render); return; }
 case 'injsec': { const cid = chatIdFromPath(); if (!cid) return; const [k, v] = String(arg).split('|');
@@ -14798,7 +14822,7 @@ if (cid && n?.sel && !n.parked && fullNote?.memory && fullNote.upto === n.upto) 
 try { const msg = await readMessage(cid, n.carrierId); await writeMessage(cid, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(fullNote.memory, n.upto, n.turns, n.at || undefined, n.by || '')); await refresh(); toast('웹 모드를 껐어요 · 채팅에 전체 기억을 다시 넣었어요', 'ok', 3000); }
 catch (e) { logErr('웹 모드 끄기', '전체 기억을 채팅에 다시 넣지 못함 · ' + e.message); toast('전체 기억을 채팅에 다시 넣지 못했어요 · 다음 정리 때 전체로 바뀌어요', 'info', 4500); } }
 else if (n?.sel) toast('이 기기엔 전체 기억이 없어서, 다음 정리 때 채팅 노트가 전체로 바뀌어요', 'info', 4500); }
-if (on) { const m = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;
+if (on) { const m = await modelNow();
 if (!String(await getValue(keyOf(m), '')).trim()) { nav.sheet = 'ai'; nav.aiSt = ''; await aiKeysLoad(); render(); return toast('웹 모드는 AI 키가 있어야 돌아가요 · 여기에 넣어 주세요', 'info', 6000); } }
 return render(); }
 case 'rvpick': nav.rvPick = arg !== 'off'; nav.rvSel = new Set(); if (arg === 'timeline' || arg === 'people') Object.assign(nav, { tab: arg, view: null }); return render();
@@ -14866,7 +14890,7 @@ const items = lost.flatMap(o => o.items); if (!cid || !items.length || busyNow) 
 if (!confirm('크랙 장기기억에 카드가 없는 사건 ' + items.length + '개를 노트(날짜로그)에 되살릴까요?')) return;
 busyOn(); render();
 try { await ltmRestore(cid, items); ltmOrig = ltmOrig.filter(o => !lost.includes(o)); await setValue('ltmorig:' + cid, JSON.stringify(ltmOrig));
-ltmDone = ltmDone.filter(k => !items.some(x => x.key === k)); await setValue('ltmdone:' + cid, JSON.stringify(ltmDone)); ltmGroups = null;
+await ltmUndone(cid, items); ltmGroups = null;
 toast('사건 ' + items.length + '개를 노트에 되살렸어요.', 'ok', 3500); await refresh(); if (nav.gsOn) gsSave(true); }
 catch (e) { toast('되살리기 실패 · ' + errMsg(e), 'err'); } finally { busyOff(); render(); } return; }
 case 'jump': { const k = arg.split('|').pop(); nav.tab = tabFor(k); nav.view = null;
@@ -14881,8 +14905,7 @@ const partOnly = n.sel && !(fullNote && fullNote.upto === n.upto), on = !PROF.ge
 if (!mem) return toast('인물 칸에서 이 사람을 못 찾았어요.', 'err');
 for (const [k, v] of PROF) v.isUser = on && k === arg; keepScroll(render);
 busyOn();
-try { if (n.parked) await park(chatId, mem, n.upto, n.turns, n.at);
-else { const msg = await readMessage(chatId, n.carrierId); await writeMessage(chatId, n.carrierId, stripBlocks(msgText(msg)).trimEnd() + buildBlock(mem, n.upto, n.turns, n.at || undefined, n.by || '', partOnly)); }
+try { await noteWrite(chatId, n, mem, n.turns, partOnly);
 if (!partOnly) await saveFull(chatId, n.upto, mem, n.turns, n.at);
 await refresh();
 } catch (e) { toast('저장 실패 · ' + e.message, 'err'); await refresh(); } finally { busyOff(); keepScroll(render); }
@@ -14934,7 +14957,7 @@ case 'tldate': e.preventDefault(); nav.tlEd = arg; tlCalPaint(); root.querySelec
 case 'tldsave': { e.preventDefault(); const cid = chatIdFromPath(), it = logItems(noteMemory()).find(x => itemKey(x.key) === arg), v = (root.querySelector('[data-tldate]')?.value || '').trim(); if (!cid || busyNow) return;
 if (it && v === nSplitTitle(it.lines[0].trim().replace(/^▸\s*/, '').replace(/\s*\(요약\)\s*$/, ''))[0]) { nav.tlEd = ''; return tlCalPaint(); }
 const d = !/년차|\d{4}/.test(yy4(v)) ? null : tlDayOf(v); if (d == null) return toast('날짜를 못 읽었어요 · 1996.02.24나 5년차 02.24처럼 적어 주세요', 'err', 3500);
-const hm = v.match(/\d{1,2}:\d{2}/), r = evDateSet(noteMemory(), arg, (/년차/.test(v) ? P_STR(d) : (x => String(x.getUTCFullYear()).padStart(4, '0') + '.' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.' + String(x.getUTCDate()).padStart(2, '0'))(new Date(d * 864e5))) + (hm ? ' ' + hm[0] : '')); if (!r) return toast(r === '' ? '그 날짜에 같은 제목의 사건이 이미 있어요' : '그 사건을 못 찾았어요', 'err', 3000);
+const hm = v.match(/\d{1,2}:\d{2}/), r = evDateSet(noteMemory(), arg, (/년차/.test(v) ? P_STR(d) : P_GREG(d)) + (hm ? ' ' + hm[0] : '')); if (!r) return toast(r === '' ? '그 날짜에 같은 제목의 사건이 이미 있어요' : '그 사건을 못 찾았어요', 'err', 3000);
 await nWriteMem(r.memory, ['날짜로그'], '날짜를 고쳤어요');
 if (chatIdFromPath() !== cid || !logItems(noteMemory()).some(x => itemKey(x.key) === r.nk)) return;
 await evKeyMove(cid, arg, r.nk, r.old, r.now); nav.tlEd = ''; nav.tlOpen = r.nk; nav.tlYm = tlYmOf(d); nav.tlDay = d; return keepScroll(render); }
@@ -15152,7 +15175,7 @@ case 'dropback': {
 for (const [i, x] of (draft?.dropped || []).entries()) { if (x.done || (arg !== '' && i !== Number(arg))) continue;
 const s = draft.sections.find(z => z.key === x.sec); if (!s) continue; const b = itemBlocks(s.body);
 const it = b.items.find(y => itemKey(y.key) === itemKey(x.key) || (x.sec === '인물' && sameName(y.key, x.key))); if (!it) continue;
-putBack(it, x.lines, x.was); s.body = [...b.head, ...b.items.flatMap(y => y.lines)].join('\n').trim(); x.done = true; }
+putBack(it, x.lines, x.was); s.body = blkBody(b); x.done = true; }
 return keepScroll(render); }
 case 'sfxundo': { const x = draft?.strongChanges?.[Number(arg)]; if (x && !x.undone) { const s = draft.sections.find(z => z.key === x.key); if (s && s.body.includes(x.after)) { s.body = s.body.replace(x.after, () => x.before); x.undone = true; } } return keepScroll(render); }
 case 'newsagain': joaNews.run({ name: '조아메모리', head: '조아메모리가 새로워졌어요', ver: MY_VER, force: true, getSeen: async () => null, setSeen: () => {} }); return;
@@ -15759,7 +15782,7 @@ return files;
 const capIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 async function capSave(files) {
 if (capIOS() && navigator.canShare?.({ files })) { try { await navigator.share({ files }); } catch (er) { if (er?.name === 'AbortError') return; cap.ready = files; capPaint(); toast('한 번 더 눌러 주세요', 'info', 2500); } return; }
-for (const f of files) { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+for (const f of files) aSave(URL.createObjectURL(f), f.name, 60000);
 toast(`📸 저장했어요${files.length > 1 ? ` · ${files.length}장` : ''}`, 'ok', 2500);
 }
 function capEdit(job, files) {
@@ -15843,7 +15866,7 @@ document.documentElement.appendChild(pv); paint();
 sceneOn = false;
 if (String(await getValue('sceneMode', 'off')) === 'on') { await setValue('sceneMode', 'off'); await setValue('cycle', '20'); return; }
 const c = Number(await getValue('cycle', '20')); if (CYCLES.includes(c)) cycle = c;
-curModel = String(await getValue('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;
+curModel = await modelNow();
 etcModel = String(await getValue('etcModel', '')).trim();
 { let t = String(await getValue('thinkLevel', 'low'));
 if (String(await getValue('thinkMig1', '')) !== '1') { if (t === 'medium') { t = 'low'; await setValue('thinkLevel', 'low'); } await setValue('thinkMig1', '1'); }
