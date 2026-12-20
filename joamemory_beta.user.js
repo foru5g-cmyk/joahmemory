@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.45
+// @version      6.2.46
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -8215,8 +8215,9 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .screen .rbox .srow .keybox input,.rbox .srow .keybox input{text-align:left!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;}
 
 .jh .go .go-btns{display:flex;align-items:center;gap:8px;flex:none}
-.jh .go .wd-inj{flex:none;margin:0;background:var(--j-hbtn)!important;color:var(--j-hbtn-ink)!important;opacity:.55}
-.jh .go .wd-inj.on{opacity:1}
+.jh .wd-status{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:4px 10px 4px 9px;margin:0 0 2px -2px;border:0;border-radius:999px;background:color-mix(in srgb,var(--j-hbar) 70%,transparent);font:inherit;color:inherit;cursor:pointer;text-align:left}
+.jh .wd-status .wd-st{font-size:13.5px!important;font-weight:600!important}
+.jh .wd-status .wd-go{font-style:normal;font-size:14px;line-height:1;color:var(--hsub);opacity:.8}
 /* 모드 하트: 「?」·닫힌 도움말 상자가 하트를 덮어 마우스로 안 눌리던 것 */
 .pg-hw>button{position:relative;z-index:3}
 .pg-hw>.pg-hq{transform:translate(9px,-5px)}
@@ -9206,11 +9207,11 @@ const runBtn = `<button class="btn hero-first${due ? ' pri' : ''}" data-act="run
 const cst = homeStar(), live = spin || autoHere();
 const head = `<section class="wd jh${injPicking ? ' picking' : ''}">${cst}
       <p class="jh-mk">조아메모리</p>
-      <div class="wd-status"><i class="lv-dot${!injectOn ? ' off' : ''}"></i><b class="wd-st ${injectOn ? 'on' : 'off'}">${!injectOn ? '주입 꺼짐' : injPicking ? '<span class="wd-live">기억 고르는 중…</span>' : autoHere() ? '<span class="wd-live">자동 정리 중…</span>' : n ? '실시간 기억' : '아직 정리 전'}</b></div>
+      <button type="button" class="wd-status" data-act="inject" aria-pressed="${injectOn}" title="눌러서 채팅에 넣기 켜기·끄기"${busyNow ? ' disabled' : ''}><i class="lv-dot${!injectOn ? ' off' : ''}"></i><b class="wd-st ${injectOn ? 'on' : 'off'}">${!injectOn ? '채팅에 주입 꺼짐' : injPicking ? '<span class="wd-live">기억 고르는 중…</span>' : autoHere() ? '<span class="wd-live">자동 정리 중…</span>' : n ? '채팅에 주입 중' : '아직 정리 전'}</b><em class="wd-go">›</em></button>
       <p class="big">${live ? `<b class="wd-tm">${genProg ? genView().tm : '…'}</b><em>${genProg ? '지남' : '정리 중'}</em>` : due ? `<b>지금</b><em>정리할 때예요</em>` : `<b>${left}</b><em>턴 뒤 ${n ? '' : '첫 '}정리</em>`}</p>
       <p class="ts">${live ? `지난 ${turns}턴에서 중요한 내용을 찾는 중이에요` : n ? `1~${n.turns}턴을 기억하고 있어요${over ? ' · ' + over + '턴 밀림' : ''}` : due ? '지금까지 나눈 이야기를 기억으로 만들어요' : sceneOn && autoSumOn ? cycle + '턴이 쌓이면 알아서 기억을 만들어요' : cycle + '턴이 쌓이면 정리할 때를 알려 드려요'}</p>
       <div class="wd-bar${live ? ' ind' : ''}"><i style="width:${Math.min(100, Math.round(turns / cycle * 100))}%"></i></div>
-      <div class="go"><span class="go-btns"><button class="btn wd-now" data-act="runsheet"${busyNow ? ' disabled' : ''}>${live ? '정리하는 중…' : '지금 바로 정리'}</button>${sceneOn ? '' : `<button class="btn wd-inj${injectOn ? ' on' : ''}" data-act="inject" aria-pressed="${injectOn}"${busyNow ? ' disabled' : ''}>${injectOn ? '✓ 채팅에 넣기' : '채팅에 넣기'}</button>`}</span>${n ? `<p>${sceneOn || lastInj ? `채팅에 넣는 기억<b><span class="wd-num">${fmt(lastInj?.chars || 0)}</span>자</b>${lastInj?.total && lastInj.total !== injected ? '원문 포함' : '전체'} ${fmt(lastInj?.total || injected)}자 중` : `기억 노트<b>${fmt(injected)}자</b>${NOTE_LIMIT === NO_LIMIT ? '제한 없음' : fmt(NOTE_LIMIT) + '자 중'}`}</p>` : ''}</div>
+      <div class="go"><span class="go-btns"><button class="btn wd-now" data-act="runsheet"${busyNow ? ' disabled' : ''}>${live ? '정리하는 중…' : '지금 바로 정리'}</button></span>${n ? `<p>${sceneOn || lastInj ? `채팅에 넣는 기억<b><span class="wd-num">${fmt(lastInj?.chars || 0)}</span>자</b>${lastInj?.total && lastInj.total !== injected ? '원문 포함' : '전체'} ${fmt(lastInj?.total || injected)}자 중` : `기억 노트<b>${fmt(injected)}자</b>${NOTE_LIMIT === NO_LIMIT ? '제한 없음' : fmt(NOTE_LIMIT) + '자 중'}`}</p>` : ''}</div>
     </section>`;
 if (!n) return upHtml() + head + chunkLine() + `${sceneOn ? '' : `<div class="st-card"><label class="srow"><div><b>채팅에 넣기</b><small>${injectOn ? '기억 노트를 채팅에 넣고 있어요' : '꺼짐 · 기억 노트를 채팅에 안 넣어요'}</small></div><input type="checkbox" class="switch" data-act="inject"${injectOn ? ' checked' : ''}${busyNow ? ' disabled' : ''}></label>${n && n.at ? `<div class="srow"><div><b>마지막 정리</b><small>${esc(new Date(n.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${n.by ? ` · ${esc(n.by)}${n.by === DEVICE ? ' (이 기기)' : ''}` : ''} · ${turns} / ${cycle}턴</small></div></div>` : ''}${n ? `<button type="button" class="srow throw" data-act="reset"${busyNow ? ' disabled' : ''}><div><b>기억 초기화</b><small>이 방의 기억 노트를 비워요</small></div><em class="bk-chev">›</em></button>` : ''}</div>`}` + verFoot();
 const hero = `<section class="hero2">${prog}${chunkLine()}
