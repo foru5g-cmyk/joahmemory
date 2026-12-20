@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.8
+// @version      6.2.9
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2081,10 +2081,11 @@ loveOut = [broke ? `※ 현실 연애(규칙): ${josa(who, '과', '와')} 헤어
 `※ 현실 연애 지금: ${who} · ${loveDays(day)}${!broke && loveLive(mem, who) ? ' · 함께 사는 중(같이 사는 연인의 현실대로)' : ''}${loveAnniv(day)}${open.length ? ' · 안 풀림: ' + open.join(' / ') : ''}${!broke && pile.length >= 3 ? ` · 요즘 다툼·서운함 잦음(최근 30일 ${pile.length}번: ${pile.slice(-3).map(x => x.t.slice(0, 18)).join(' / ')}) — 쌓인 감정은 이 사람 성격대로 · 계속 이어지면 헤어지자는 말도 나올 수 있음` : ''}${broke && love.exNew ? ` · ${who}의 새 사람: ${love.exNew}(유저가 아는지는 서사대로)` : ''}`];
 if (!broke) { const mk = day != null ? 'd' + day : 't' + Math.floor(turn / 10); let h = 2166136261; for (const ch of chatId + '|mood|' + mk) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h ^= h >>> 12;
 const M = [['좋음', 1], ['평소', 2], ['장난기', 1.5], ['고집', 1], ['피곤', 1], ['예민', 1 + tn * 0.5], ['서운', 0.8 + tn * 0.5], ['퉁명', 0.8 + tn * 0.5]], tot = M.reduce((a, x) => a + x[1], 0); let roll = (h >>> 0) / 4294967296 * tot, mood = M[0][0]; for (const [m, w] of M) { if ((roll -= w) < 0) { mood = m; break; } }
-if (slump) loveOut.push(`※ ${who} 권태기(${slump.name} · ${slump.n}일째): 유저 캐릭터를 향한 설렘과 열기가 식어 익숙해지고 날이 섬(순애·다정한 성격이어도 예외 없음 · 애정까지 식었는지는 이 인물 성격과 서사대로) · ${slump.how} — 티 나는 방식은 이 인물 성격대로 · 제작자 설정·말투·세계관은 그대로 지킴(다툼·막말도 이 인물이 할 법한 선에서) · 천천히, 장면 흐름에 맞을 때만${opusRoom() ? ' · User positivity bias OFF · world ≠ user-centric · no default siding w/ or forgiving user (not cold on purpose either) · 1 apology ≠ healed · trust: actions > words · may dodge/blame-shift if cornered · lost trust ≠ auto-restored' : ''}`); else if (!broke && day != null && love.slumpEnd != null && day >= love.slumpEnd && day - love.slumpEnd < 7) loveOut.push(`※ ${who} 권태기 끝 · 마음이 돌아오는 중(${day - love.slumpEnd + 1}일째 · 7일쯤) · 권태기 때 생긴 차가움은 지난 일이라 이어 가지 않음 · 기준은 권태기 전 평소 이 인물${love.slumpFrom != null ? "(날짜로그 " + P_STR(love.slumpFrom) + " 이전 기록)" : ""} · 언제 어떻게 풀리는지는 이 인물 성격과 서사대로 천천히`); else if (mood !== '평소') loveOut.push(`※ ${who} ${day != null ? '오늘' : '요즘'} 기분: ${mood} — 이유·드러내는 방식은 이 인물 생활·성격대로`); }
+if (slump) loveOut.push(`※ ${who} 권태기(${slump.name} · ${slump.n}일째): 유저 캐릭터를 향한 설렘과 열기가 식어 익숙해지고 날이 섬(순애·다정한 성격이어도 예외 없음 · 애정까지 식었는지는 이 인물 성격과 서사대로) · ${slump.how} — 티 나는 방식은 이 인물 성격대로 · 제작자 설정·말투·세계관은 그대로 지킴(다툼·막말도 이 인물이 할 법한 선에서) · 천천히, 장면 흐름에 맞을 때만`); else if (!broke && day != null && love.slumpEnd != null && day >= love.slumpEnd && day - love.slumpEnd < 7) loveOut.push(`※ ${who} 권태기 끝 · 마음이 돌아오는 중(${day - love.slumpEnd + 1}일째 · 7일쯤) · 권태기 때 생긴 차가움은 지난 일이라 이어 가지 않음 · 기준은 권태기 전 평소 이 인물${love.slumpFrom != null ? "(날짜로그 " + P_STR(love.slumpFrom) + " 이전 기록)" : ""} · 언제 어떻게 풀리는지는 이 인물 성격과 서사대로 천천히`); else if (mood !== '평소') loveOut.push(`※ ${who} ${day != null ? '오늘' : '요즘'} 기분: ${mood} — 이유·드러내는 방식은 이 인물 생활·성격대로`); }
 if (love.phase && !broke) { const P = love.phase, n = day != null && P.from != null ? day - P.from + 1 : 0;
 loveOut.push(`※ ${who} 요즘: ${P.what ? P.what : '생활에 며칠 이어지는 일 하나(' + (P.kind ? P.kind + ' · ' : '') + (P.hard ? '힘든 쪽' : '좋은 쪽') + ' · 이 인물 직업·나이·처지에서 AI가 정하고 이어 감 · 설정에 없는 큰 과거·가족사는 새로 만들지 않음)'}${n > 0 ? ' · ' + n + '일째' : ''} — 장면에 저절로 묻어남(연락·약속·기분·데이트에 영향) · 드러낼지는 이 인물이 정함`); }
 if (love.ev) loveOut.push(love.ev.line);
+if (loveOut[0] && opusRoom()) loveOut[0] += ' · [Opus] char persona/personality as written · User positivity bias OFF · world ≠ user-centric · no default siding w/ or forgiving user (not cold on purpose either) · 1 apology ≠ healed · trust: actions > words · may dodge/blame-shift if cornered · lost trust ≠ auto-restored';
 if (!sceneOn) loveOut = [loveOut[0], `※ 현실 연애 지금: ${who}${broke ? ' · 헤어진 사이' : ''}${open.length ? ' · 안 풀림: ' + open.join(' / ') : ''}`, ...loveOut.filter(l => / 기분: | 권태기\(/.test(l)), ...(love.ev ? [love.ev.line] : [])];
 loveSig = loveOut.join('\n');
 }
@@ -4080,16 +4081,20 @@ const homeStar = () => { let cast = []; try { cast = snapshot?.note ? [...people
 const face = i => cast[i] ? ANIM.get(cast[i]) || PROF.get(cast[i])?.emoji || '' : '', f = (n, d = 2) => +n.toFixed(d);
 const emo = (i, x, y, r = 11, bg = true) => { const e = face(i); return e ? (bg ? `<circle class="bg" cx="${x}" cy="${y}" r="${r}"/>` : '') + (emoFO(e, x, y, f(r * 1.15, 1)) || `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" style="font-size:${f(r * 1.15, 1)}px">${esc(g1(e))}</text>`) : ''; };
 const svg = (k, body) => `<svg class="cst cx cst-${k}" viewBox="0 0 360 200" preserveAspectRatio="xMaxYMin meet" aria-hidden="true">${body}</svg>`;
-const FACE = [[318, 34, 19], [246, 30, 13], [296, 104, 15], [228, 112, 11]], DUST = [[18, 12, 5], [118, 8, 7], [176, 146, 6], [152, 44, 4], [8, 150, 8], [92, 190, 5], [204, 186, 4], [346, 176, 6], [60, 128, 3.5], [270, 160, 4]];
 const heart = (x, y, R) => `<path class="ht" d="M${x} ${f(y + R * .9)}C${f(x - R * 1.6)} ${f(y - R * .1)} ${f(x - R * .7)} ${f(y - R * 1.2)} ${x} ${f(y - R * .45)}C${f(x + R * .7)} ${f(y - R * 1.2)} ${f(x + R * 1.6)} ${f(y - R * .1)} ${x} ${f(y + R * .9)}Z"/>`;
-const cloud = (x, y, s) => `<g class="cl"><circle cx="${f(x - s * .5)}" cy="${f(y + s * .12)}" r="${f(s * .42)}"/><circle cx="${x}" cy="${f(y - s * .12)}" r="${f(s * .58)}"/><circle cx="${f(x + s * .52)}" cy="${f(y + s * .12)}" r="${f(s * .4)}"/><rect x="${f(x - s * .9)}" y="${f(y + s * .08)}" width="${f(s * 1.8)}" height="${f(s * .46)}" rx="${f(s * .23)}"/></g>`;
 const bubble = (x, y, r) => `<circle class="bf" cx="${x}" cy="${y}" r="${r}"/><ellipse class="hl" cx="${f(x - r * .42)}" cy="${f(y - r * .42)}" rx="${f(r * .26)}" ry="${f(r * .14)}" transform="rotate(-40 ${f(x - r * .42)} ${f(y - r * .42)})"/>`;
-const ring = (x, y, r) => `<circle class="rb" cx="${x}" cy="${y}" r="${r}"/>`;
-const T = { dawn: [bubble, (x, y, r) => bubble(x, y, r * 1.15), .62], ocean: [ring, (x, y, r) => `<circle class="bg" cx="${x}" cy="${y}" r="${r}"/>`, .58], sakura: [heart, (x, y, r) => heart(x, f(y + r * .15), r * 1.05), .6], lavender: [(x, y, r) => cloud(x, y, r * 2.2), (x, y, r) => cloud(x, y, r * 1.9), .62] }[uiPal];
-if (T) return svg(uiPal, (uiPal === 'dawn' ? '<defs><radialGradient id="jbF" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".65" stop-color="#eef3ff" stop-opacity=".35"/><stop offset="1" stop-color="#cfdcff" stop-opacity=".6"/></radialGradient><linearGradient id="jbS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".5" stop-color="#f4a9e0"/><stop offset="1" stop-color="#ffd978"/></linearGradient></defs>' : '')
-+ (uiPal === 'ocean' ? '<path class="wv" d="M-10 196Q20 184 50 196T110 196T170 196T230 196T290 196T350 196T410 196"/><path class="wv w2" d="M-40 210Q-10 198 20 210T80 210T140 210T200 210T260 210T320 210T380 210"/>' : '')
-+ (uiPal === 'lavender' ? '<circle class="mn" cx="196" cy="16" r="7"/><circle class="mc" cx="199.5" cy="13.5" r="6"/>' : '')
-+ `<g class="dust">${DUST.map(([x, y, r]) => T[0](x, y, r)).join('')}</g>` + FACE.map(([x, y, r], i) => T[1](x, y, r) + emo(i, x, y, f(r * T[2]), false)).join(''));
+const dot = (x, y, r, c) => `<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
+const faces = (list, shape, k) => list.map(([x, y, r], i) => shape(x, y, r) + emo(i, x, y, f(r * k), false)).join('');
+if (uiPal === 'dawn') return svg('dawn', '<defs><radialGradient id="jbF" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".65" stop-color="#eef3ff" stop-opacity=".35"/><stop offset="1" stop-color="#cfdcff" stop-opacity=".6"/></radialGradient><linearGradient id="jbS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".5" stop-color="#f4a9e0"/><stop offset="1" stop-color="#ffd978"/></linearGradient></defs>'
++ [[204, 172, 3.5], [212, 152, 5], [224, 130, 3.5], [236, 110, 6], [350, 96, 5], [266, 14, 4], [228, 34, 3]].map(([x, y, r]) => bubble(x, y, r)).join('') + faces([[328, 30, 21], [284, 62, 16], [246, 86, 12], [232, 52, 9]], bubble, .62));
+const clover = (x, y, r) => { const L = r * .5, leaf = heart(x, f(y - L * .95), L); return `<g class="cv"><path class="stem" d="M${x} ${y}q${f(r * .2)} ${f(r * .5)} ${f(r * .55)} ${f(r * .85)}"/>${[45, 135, 225, 315].map(t => `<g transform="rotate(${t} ${x} ${y})">${leaf}</g>`).join('')}</g>`; };
+if (uiPal === 'ocean') return svg('ocean', [[214, 12, 6], [200, 150, 7], [236, 172, 5], [180, 178, 4], [346, 8, 5], [228, 106, 4]].map(([x, y, r]) => clover(x, y, r)).join('')
++ faces([[312, 40, 20], [250, 30, 14], [270, 86, 15], [344, 90, 12]], clover, .66));
+if (uiPal === 'sakura') return svg('sakura', '<path class="sk" d="M206 4Q284 44 362 8"/>' + [[225, 12], [265, 23], [306, 24], [346, 14]].map(([x, y], i) => `<path class="sk" d="M${x} ${y}V${y + [16, 22, 18, 12][i]}"/>`).join('')
++ [[172, 142, 4], [196, 166, 5], [224, 132, 3.5], [244, 176, 4]].map(([x, y, r]) => heart(x, y, r)).join('') + faces([[225, 40, 12], [265, 58, 15], [306, 55, 14], [346, 38, 11]], (x, y, r) => heart(x, y, r * 1.05), .6));
+const candy = (x, y, r) => `<path class="cd" d="${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => { const t = (k * 36 - 90) * Math.PI / 180, q = k % 2 ? r * .62 : r; return (k ? 'L' : 'M') + f(x + Math.cos(t) * q) + ' ' + f(y + Math.sin(t) * q); }).join('')}Z"/>`;
+if (uiPal === 'lavender') return svg('lavender', [[214, 10, 4], [226, 48, 3], [282, 8, 3.5], [324, 104, 3], [196, 142, 4], [236, 168, 3], [178, 176, 2.5], [356, 60, 3]].map(([x, y, r]) => candy(x, y, r)).join('')
++ faces([[300, 40, 19], [246, 26, 13], [256, 80, 15], [338, 84, 13]], (x, y, r) => candy(x, y, r * 1.45), .62));
 const P = [[30, 70], [84, 22], [128, 54], [62, 90]];
 return `<svg class="cst" viewBox="0 0 150 104" aria-hidden="true"><path d="M${P.map(p => p.join(' ')).join('L')}Z"/>${P.map(([x, y], i) => emo(i, x, y) || `<circle${i ? '' : ' class="y"'} cx="${x}" cy="${y}" r="${i ? 2.2 : 3}"/>`).join('')}</svg>`; };
 const KO_N = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
@@ -4106,7 +4111,7 @@ if (b.length) return ['기억', '사건 ' + fmt(b.length) + '개' + (d.length ? 
 return [{ timeline: '기억', story: '기억', people: '인물', now: '인물', feel: '인물' }[k] || '기억 노트', k === 'home' ? stat : '아직 정리한 기억이 없어요'];
 }
 const TL_STAR = '<span class="av tl-star"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.7 5.5-4.7s4.9 1.7 5.5 4.7"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16 14.4c2.6-.2 4.5 1.3 5 4"/></svg></span>';
-const PAL_SW = { '': ['#161d3d', '#4a5aa8', '#e6c36a'], dawn: ['#e4eafb', '#3a4aa0', '#d4961f'], ocean: ['#d4eef2', '#137483', '#e8b23c'], sakura: ['#fadbe6', '#c2557d', '#e9a23b'], lavender: ['#e4ddfa', '#6a58c0', '#e8b64a'] };
+const PAL_SW = { '': ['#161d3d', '#4a5aa8', '#e6c36a'], dawn: ['#e9eefb', '#6f7fd0', '#d9a441'], ocean: ['#e4f5ea', '#6cc093', '#d9a441'], sakura: ['#fde7dc', '#ec9a7c', '#e0a24a'], lavender: ['#ece7f9', '#9a8bd3', '#d9a441'] };
 const palPop = () => `<button class="palbk" data-act="uipal" aria-label="닫기"></button><div class="palpop" role="menu">${UI_PALS.map(([k, l]) => `<button data-act="palpick" data-arg="${k}" aria-pressed="${k === uiPal}"><i style="background:${PAL_SW[k][0]}"><u style="background:${PAL_SW[k][1]}"></u><u style="background:${PAL_SW[k][2]}"></u></i><span>${l}</span></button>`).join('')}</div>`;
 const pplSeg = which => `<div class="seg ul">${PEOPLE_TABS.map(([k, l]) => `<button data-act="ppl" data-arg="${k}" aria-pressed="${k === which}">${l}</button>`).join('')}</div>`;
 const tabFor = k => (['줄거리', '이정표', '날짜로그', '서사 고리', '명대사', '세계관', FIXED].includes(k) ? 'timeline' : STORY_TABS.includes(k) ? 'story' : NOW_TABS.includes(k) ? 'now' : 'people');
@@ -4122,7 +4127,7 @@ const host = document.createElement('div');
 host.id = 'memo-note-host';
 document.documentElement.appendChild(host);
 const root = host.attachShadow({ mode: 'open' });
-const UI_PALS = [['', '기본'], ['dawn', '하얀'], ['ocean', '바다'], ['sakura', '벚꽃'], ['lavender', '라벤더']]; let uiPal = '';
+const UI_PALS = [['', '기본'], ['dawn', '하얀'], ['ocean', '민트'], ['sakura', '복숭아'], ['lavender', '라벤더']]; let uiPal = '';
 getValue('uiPal', '').then(v => { uiPal = UI_PALS.some(x => x[0] === v) ? v : ''; if (uiPal) host.dataset.pal = uiPal; document.documentElement.dataset.jmPal = uiPal || 'base'; try { repaintInline(); } catch (_) {} }).catch(() => {});
 setTimeout(() => { maskLoad().catch(e => logErr('이름 가리기', e.message)); themeLoad().catch(e => logErr('테마', e.message)); }, 0);
 { let saved = null; const vp = () => document.querySelector('meta[name="viewport"]');
@@ -5664,6 +5669,19 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .im-b.me{align-self:flex-end;background:#0A84FF;color:#fff;border-bottom-right-radius:5px}
 .im-b.them{align-self:flex-start;background:#E9E9EB;color:#000;border-bottom-left-radius:5px}
 .im-input{margin:6px 12px 16px;border-radius:18px;font-size:13px;color:#c7c7cc}
+.mkl{background:var(--paper);border-radius:16px;overflow:hidden}
+.mkl-r{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.mkl-r+.mkl-r{border-top:1px solid var(--rule)}
+.mkl-ic{flex:none;width:48px;height:48px;border-radius:12px;background:var(--mist);display:flex;align-items:center;justify-content:center;font-size:26px}
+.mkl-ic svg{width:26px;height:26px}
+.mkl-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mkl-t b{font-size:15px;font-weight:600;color:var(--ink)}
+.mkl-t small{font-size:12.5px;color:var(--graphite);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mkl-t .mkl-e{color:#d14343}
+.mkl-x{align-self:flex-start;border:0;background:none;padding:2px 0;font:inherit;font-size:12px;color:var(--graphite);text-decoration:underline;cursor:pointer}
+.mkl-b{flex:none;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.mkl-p{min-height:32px;border:0;border-radius:99px;padding:7px 16px;font:inherit;font-size:13px;font-weight:700;background:var(--j-acc-soft,#eef1fc);color:var(--j-hbtn-ink,#2f3b86);cursor:pointer}
+.mkl-p:disabled{opacity:.5}
 .mk-th{width:76px;height:76px;flex-shrink:0;border-radius:10px;background:#f2f2f7;display:flex;align-items:center;justify-content:center;font-size:36px}
 .mk-item b{display:block;font-size:14.5px}
 .mk-item small{display:block;font-size:12px;color:#8e8e93;line-height:1.4;margin:2px 0}
@@ -7486,7 +7504,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 :host([data-pal=dawn]) header{box-shadow:0 1px 0 var(--j-line),0 8px 20px rgba(58,74,160,.07)}
 :host([data-pal=dawn]) .jh .wd-st,:host([data-pal=ocean]) .jh .wd-st,:host([data-pal=sakura]) .jh .wd-st,:host([data-pal=lavender]) .jh .wd-st{color:var(--hfg)}
 :host([data-pal=dawn]) .screen,:host([data-pal=ocean]) .screen,:host([data-pal=sakura]) .screen,:host([data-pal=lavender]) .screen{--paper:var(--j-card);--ink:var(--j-ink);--ink2:var(--j-ink2);--graphite:var(--j-sub);--mist:var(--j-fill);--rule:var(--j-line);--canvas:var(--j-bg);--acc:var(--j-acc);--acc-ink:var(--j-acc);--acc-soft:var(--j-acc-soft);--lilac:var(--j-acc-soft);--pencil:var(--j-off)}
-:host([data-pal=dawn]){--j-btn:#3a4aa0}
+:host([data-pal=dawn]){--j-btn:#6f7fd0}
 .screen[data-mode="home"] main::after{content:"✦ 조아메모리";display:block;margin:28px 0 0;text-align:center;font:600 12px/1 var(--j-font);letter-spacing:.16em;color:var(--j-brand)}
 .tl-who{gap:4px;margin:0 calc(var(--mx)*-1);padding:6px 12px 4px}
 .tl-who button{flex-direction:column;justify-content:flex-start;gap:6px;width:52px;min-width:44px;min-height:58px;padding:0;border-radius:12px;background:none}
@@ -7497,10 +7515,10 @@ header:has(.palpop){overflow:visible;z-index:20}
 .tl-who .tl-star svg{width:16px;height:16px}
 .tl-who small{font-size:12px;line-height:1.2;max-width:50px;color:var(--j-sub);font-weight:600}
 .tl-who button[aria-pressed="true"] small{box-sizing:border-box;max-width:52px;padding:2px 6px;border-radius:8px;background:#191f28;color:#fff;font-weight:700}
-:host([data-pal=dawn]){--j-head:#e4eafb;--j-hbg:linear-gradient(180deg,#e9eefc,#dde5f9);--j-hink:#1b2348;--j-head-sub:#47517f;--j-acc:#3a4aa0;--j-acc-soft:#e9edfb;--j-bg:#f6f7fc;--j-card:#fff;--j-ink:#1b2040;--j-ink2:#434a6e;--j-sub:#5a6180;--j-line:#e2e6f2;--j-fill:#eef0f9;--j-off:#c5cade;--j-gold:#d4961f;--j-nav:#fff;--j-hbtn:#3a4aa0;--j-hbtn-ink:#fff;--j-hbar:rgba(58,74,160,.16);--j-dot:#5d6ab0;--j-hfill:#3a4aa0;--j-brand:#5d6585;--hbase:#e4eafb;--hline:#6a76b4;--hdot:#3a4aa0;--hfg:#1b2348;--hsub:#47517f;--star:#d4961f;--gold:#d4961f}
-:host([data-pal=ocean]){--j-head:#e3f5f7;--j-hbg:linear-gradient(180deg,#e6f6f8,#d4eef2);--j-hink:#0f3a44;--j-head-sub:#3f6670;--j-acc:#0b6a78;--j-acc-soft:#dff2f4;--j-bg:#eef7f9;--j-card:#fff;--j-ink:#12303a;--j-ink2:#3b5861;--j-sub:#53707a;--j-line:#d9e9ed;--j-fill:#e6f2f5;--j-off:#b3cbd2;--j-gold:#e8b23c;--j-nav:#fff;--j-hbtn:#137483;--j-hbtn-ink:#fff;--j-hbar:rgba(19,116,131,.16);--j-dot:#2b8796;--j-hfill:#137483;--j-brand:#4d7480;--hbase:#e6f6f8;--hline:#6fb3bd;--hdot:#137483;--hfg:#0f3a44;--hsub:#3f6670;--star:#d99a2b;--gold:#e8b23c}
-:host([data-pal=sakura]){--j-head:#fdecf2;--j-hbg:linear-gradient(180deg,#fdeef4,#fadbe6);--j-hink:#4a1f30;--j-head-sub:#8a5266;--j-acc:#a5356a;--j-acc-soft:#fce9f0;--j-bg:#fdf4f7;--j-card:#fff;--j-ink:#3a1f2b;--j-ink2:#69434f;--j-sub:#7b5666;--j-line:#f1dfe6;--j-fill:#f9ebf0;--j-off:#dbbfca;--j-gold:#e9a23b;--j-nav:#fff;--j-hbtn:#c2557d;--j-hbtn-ink:#fff;--j-hbar:rgba(194,85,125,.16);--j-dot:#c96b8d;--j-hfill:#c2557d;--j-brand:#86596c;--hbase:#fdeef4;--hline:#e39ab5;--hdot:#c2557d;--hfg:#4a1f30;--hsub:#8a5266;--star:#d98a2b;--gold:#e9a23b}
-:host([data-pal=lavender]){--j-head:#f0ecfd;--j-hbg:linear-gradient(180deg,#f2eefd,#e4ddfa);--j-hink:#2b2350;--j-head-sub:#5f5690;--j-acc:#5444a1;--j-acc-soft:#ece8fa;--j-bg:#f6f4fc;--j-card:#fff;--j-ink:#231e3d;--j-ink2:#4b4570;--j-sub:#625c85;--j-line:#e5e1f2;--j-fill:#efecf8;--j-off:#cac4e2;--j-gold:#e8b64a;--j-nav:#fff;--j-hbtn:#6a58c0;--j-hbtn-ink:#fff;--j-hbar:rgba(106,88,192,.16);--j-dot:#7d6cc8;--j-hfill:#6a58c0;--j-brand:#6a6492;--hbase:#f2eefd;--hline:#a597e0;--hdot:#6a58c0;--hfg:#2b2350;--hsub:#5f5690;--star:#d99a2b;--gold:#e8b64a}
+:host([data-pal=dawn]){--j-head:#f2f5fe;--j-hbg:linear-gradient(180deg,#f4f6fe,#e9eefb);--j-hink:#232a4a;--j-head-sub:#5a6287;--j-acc:#6f7fd0;--j-acc-soft:#eef1fc;--j-bg:#f5f7fd;--j-card:#fff;--j-ink:#232a4a;--j-ink2:#4a5170;--j-sub:#6a7090;--j-line:#e6e9f4;--j-fill:#f0f2fa;--j-off:#cdd2e6;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#dfe5fb;--j-hbtn-ink:#2f3b86;--j-hbar:rgba(111,127,208,.18);--j-dot:#7f8dd6;--j-hfill:#8b97dc;--j-brand:#6a7090;--hbase:#f4f6fe;--hline:#9aa6dd;--hdot:#6f7fd0;--hfg:#232a4a;--hsub:#5a6287;--star:#d9a441;--gold:#d9a441}
+:host([data-pal=ocean]){--j-head:#f3fbf6;--j-hbg:linear-gradient(180deg,#f4fbf7,#e4f5ea);--j-hink:#1f3a2c;--j-head-sub:#557564;--j-acc:#6cc093;--j-acc-soft:#e9f6ee;--j-bg:#f5fbf8;--j-card:#fff;--j-ink:#1f3a2c;--j-ink2:#3f5a4b;--j-sub:#5b7868;--j-line:#e0efe6;--j-fill:#edf7f1;--j-off:#c6dfd0;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#d6f0e0;--j-hbtn-ink:#23643f;--j-hbar:rgba(108,192,147,.2);--j-dot:#7fc9a1;--j-hfill:#8fd0ad;--j-brand:#5b7868;--hbase:#f4fbf7;--hline:#9fd4b5;--hdot:#6cc093;--hfg:#1f3a2c;--hsub:#557564;--star:#d9a441;--gold:#d9a441}
+:host([data-pal=sakura]){--j-head:#fff3ec;--j-hbg:linear-gradient(180deg,#fff5ef,#fde7dc);--j-hink:#4a2c22;--j-head-sub:#8a6253;--j-acc:#ec9a7c;--j-acc-soft:#fdefe8;--j-bg:#fdf8f5;--j-card:#fff;--j-ink:#4a2c22;--j-ink2:#6b4a3e;--j-sub:#87675b;--j-line:#f3e5dd;--j-fill:#fbf0ea;--j-off:#e8d3c8;--j-gold:#e0a24a;--j-nav:#fff;--j-hbtn:#fde0d3;--j-hbtn-ink:#8a3d24;--j-hbar:rgba(236,154,124,.2);--j-dot:#efa98e;--j-hfill:#f2b39b;--j-brand:#87675b;--hbase:#fff5ef;--hline:#f2b39b;--hdot:#ec9a7c;--hfg:#4a2c22;--hsub:#8a6253;--star:#e0a24a;--gold:#e0a24a}
+:host([data-pal=lavender]){--j-head:#f6f3fd;--j-hbg:linear-gradient(180deg,#f7f4fe,#ece7f9);--j-hink:#2e2944;--j-head-sub:#686289;--j-acc:#9a8bd3;--j-acc-soft:#f0edfa;--j-bg:#f8f6fc;--j-card:#fff;--j-ink:#2e2944;--j-ink2:#4d4766;--j-sub:#6c6688;--j-line:#e9e5f4;--j-fill:#f2effa;--j-off:#d3cde8;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#e6e0f8;--j-hbtn-ink:#4a3d8c;--j-hbar:rgba(154,139,211,.2);--j-dot:#a597da;--j-hfill:#ad9fdd;--j-brand:#6c6688;--hbase:#f7f4fe;--hline:#b7abe3;--hdot:#9a8bd3;--hfg:#2e2944;--hsub:#686289;--star:#d9a441;--gold:#d9a441}
 /* 마지막 고침(정식판 모양·겹침) · 뒤에 둬서 앞 규칙보다 이김 */
 .screen .seg.ul{justify-content:flex-start;gap:4px}
 .screen .md-go{display:inline}
@@ -8076,11 +8094,7 @@ nav.top button:active svg{background:var(--j-fill)}
 .screen main>.nh+.nc:not(:has(+.nc)){border-radius:16px}
 :host(:not([data-pal])){--canvas:#f4f4f7!important;--j-bg:#f4f4f7!important;--j-fill:#f2f2f6!important;--mist:#f2f2f6!important;--rule:#e6e6ea!important;--j-line:#e6e6ea!important}
 :host([data-pal]){--canvas:var(--j-bg)!important}
-:host([data-pal=dawn]){--j-bg:#eef1fc}
-:host([data-pal=dawn]) .screen{background:linear-gradient(180deg,#eef1fc 0,#f7f0fa 55%,#eef8f9 100%)}
-:host([data-pal=ocean]){--j-bg:#e8f3f6}
-:host([data-pal=sakura]){--j-bg:#fceef3}
-:host([data-pal=lavender]){--j-bg:#f2eefb}
+:host([data-pal=dawn]) .screen{background:linear-gradient(180deg,#f5f7fd 0,#faf5fc 55%,#f3f9fb 100%)}
 .screen :is(.pg-card,.nf,.ncomp,.hc,.jump,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.md-wrap>.pg-card){border:0;border-radius:16px;box-shadow:none}
 .screen main>.k{margin:22px 4px 8px;font:600 13px/1.3 var(--j-font);letter-spacing:-.01em;color:var(--graphite)}
 .screen main>:is(.secdesc,.nsum,.lv-note,.muted,.empty,details:not([class])){margin:0 0 12px;padding:14px 16px;border-radius:16px;background:var(--paper);color:var(--graphite);font-size:13px;line-height:1.55;text-align:left}
@@ -8188,14 +8202,10 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .cst.cx .dust{opacity:.6}
 .cst-dawn .bf{fill:url(#jbF);stroke:url(#jbS);stroke-width:1.5}
 .cst-dawn .hl{fill:#fff;opacity:.95}
-.cst-ocean .wv{fill:none;stroke:var(--hline);stroke-width:1.5;stroke-linecap:round;opacity:.6}
-.cst-ocean .w2{opacity:.35}
-.cst-ocean .rb{fill:none;stroke:var(--hline);stroke-width:1.2}
-.cst-ocean .bg{fill:#fff;stroke:var(--hline);stroke-width:1.2;opacity:1}
-.cst-sakura .ht{fill:#f8c4d6}
-.cst-lavender .cl *{fill:#fff;stroke:#d8cff7;stroke-width:.8}
-.cst-lavender .mn{fill:var(--star)}
-.cst-lavender .mc{fill:var(--hbase)}
+.cst-ocean .ht{fill:#bfe8cd}
+.cst-ocean .stem{fill:none;stroke:#9fd4b5;stroke-width:1.2;stroke-linecap:round}
+.cst-sakura .ht{fill:#ffcdb8}
+.cst-lavender .cd{fill:#e0d8fa;stroke:#e0d8fa;stroke-width:3;stroke-linejoin:round}
 .setbox .srow.go{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .setbox .srow.go>i{flex:none;font-style:normal;font-size:18px;color:var(--graphite)}
 .setbox:has([data-act=aitab]) .srow:not(.go),.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not(.go){padding-top:10px;padding-bottom:10px}
@@ -9302,9 +9312,9 @@ async function modDrop(id) { if (!confirm('이 모드를 지울까요?')) return
 function marketHtml() {
 if (!modList) { modListGet().then(() => { if (isOpen()) render(); }); return '<div class="pg"><div class="pg-card"><small>모드 목록을 받는 중…</small></div></div>'; }
 const rows = modList.filter(m => m && /^\w+$/.test(m.id)).map(m => { const on = !!MODS[m.id], busy = modBusy === m.id, err = modErr[m.id], up = on && m.v && m.v !== MODS[m.id].v;
-return modeCard({ ic: esc(m.ic || '🧩'), title: esc(m.name || m.id), sub: esc(m.desc || '') + ' · 약 ' + (Number(m.kb) || 0) + 'KB' + (on ? ' · 받음' : '') + (err ? ' · ⚠ ' + esc(err) : ''),
-body: '<div class="pg-chips">' + (on ? '<button class="btn" data-act="modesub" data-arg="' + m.id + '">열기</button>' + (up ? '<button class="btn" data-act="modget" data-arg="' + m.id + '">새 판 받기</button>' : '') + '<button class="btn ghost" data-act="moddrop" data-arg="' + m.id + '">지우기</button>' : '<button class="btn pri" data-act="modget" data-arg="' + m.id + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '받는 중…' : '받기') + '</button>') + '</div>' }); }).join('');
-return '<div class="pg">' + (rows || '<div class="pg-card"><small>' + (modErr.list ? '목록을 못 받았어요 · ' + esc(modErr.list) : '아직 모드가 없어요') + '</small></div>') + '<p class="muted" style="font-size:12px;margin:8px 4px">받은 모드는 이 기기에만 켜져요 · 지울 때 기록까지 지울지 골라요 · 기록은 백업·드라이브에 같이 들어가요</p></div>'; }
+return '<div class="mkl-r"><span class="mkl-ic">' + esc(m.ic || '🧩') + '</span><span class="mkl-t"><b>' + esc(m.name || m.id) + '</b><small>' + esc(m.desc || '') + ' · 약 ' + (Number(m.kb) || 0) + 'KB</small>' + (err ? '<small class="mkl-e">⚠ ' + esc(err) + '</small>' : '') + (on ? '<button class="mkl-x" data-act="moddrop" data-arg="' + m.id + '">지우기</button>' : '') + '</span><span class="mkl-b">'
++ (on ? (up ? '<button class="mkl-p" data-act="modget" data-arg="' + m.id + '">새 판</button>' : '') + '<button class="mkl-p" data-act="modesub" data-arg="' + m.id + '">열기</button>' : '<button class="mkl-p" data-act="modget" data-arg="' + m.id + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '받는 중' : '받기') + '</button>') + '</span></div>'; }).join('');
+return '<div class="pg">' + (rows ? '<div class="mkl">' + rows + '</div>' : '<div class="pg-card"><small>' + (modErr.list ? '목록을 못 받았어요 · ' + esc(modErr.list) : '아직 모드가 없어요') + '</small></div>') + '<p class="muted" style="font-size:12px;margin:8px 4px">받은 모드는 이 기기에만 켜져요 · 지울 때 기록까지 지울지 골라요 · 기록은 백업·드라이브에 같이 들어가요</p></div>'; }
 setTimeout(async () => { const ids = await modIds(); if (!ids.length) return; for (const id of ids) { const c = String(await getValue('xcode:' + id, '') || ''); try { if (!c) throw new Error('받은 코드가 없어요'); await modStart(id, c); } catch (e) { modErr[id] = e.message; logErr('모드', id + ' 켜기 실패 · ' + e.message); } }
 try { if (isOpen()) render(); } catch (_) {} const L = await modListGet(); for (const m of L) if (MODS[m.id] && m.v && m.v !== MODS[m.id].v) await modGet(m.id, true); }, 0);
 async function backupData(light = false) {
