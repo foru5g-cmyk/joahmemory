@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.317
+// @version      6.0.318
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6098,7 +6098,6 @@ details.spgrp[open]>summary::after{transform:rotate(90deg)}
 .gn .halo{fill:var(--paper);stroke-width:0;filter:drop-shadow(0 2px 4px rgba(78,87,123,.14))}
 .gn.sel .halo{stroke-width:3}
 .gn .nm{font-size:12.5px;font-weight:800}
-.glh{font-size:12px;font-weight:700;fill:#8E8E93;transform:scale(var(--gl,1));transform-box:fill-box;transform-origin:center}
 .dim{opacity:.16}
 .gctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column}
 .gctl button{width:40px;height:40px;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center}
@@ -8019,7 +8018,6 @@ header .hic.hweb.on{color:#22b35e!important}
 .gfe{width:100%;height:100%;display:flex;align-items:center;justify-content:center;line-height:1;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
 .screen:has(.gwrap) main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 64px)!important}
 .gl:not(.sel) .halo{stroke:#e5e5ea;stroke-width:1}
-.ge.dim,.gn.dim{opacity:.25}
 .gwrap .gn text:not(.nm),.cst text,.av-e{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
 /* 1220 고침 · 홈 머리 */
 .jh-mk{margin:0 0 8px;font-size:14px;font-weight:600;letter-spacing:-.01em;line-height:1.2;color:var(--hfg);opacity:.82}
@@ -12973,11 +12971,7 @@ for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { co
 if (ox <= 0 || oy <= 0) continue; mv = true; const pa = pos.get(ks[i]), pb = pos.get(ks[j]), sx = pa.x <= pb.x ? -1 : 1, sy = pa.y <= pb.y ? -1 : 1;
 if (ox < oy) { pa.x += sx * ox / 2; pb.x -= sx * ox / 2; } else { pa.y += sy * oy / 2; pb.y -= sy * oy / 2; } }
 if (!mv) break; } }
-let loneAt = null;
-if (lone.length) { const ps = [...pos.values()], x0 = ps.length ? Math.min(...ps.map(p => p.x)) : 0, x1 = ps.length ? Math.max(...ps.map(p => p.x)) : 0, cx = (x0 + x1) / 2;
-loneAt = { x: cx, y: (ps.length ? Math.max(...ps.map(p => p.y)) + 120 : 0), n: lone.length };
-}
-return { ppl, rel, names, pos, root, kids, fam, loneAt, core: coreSet };
+return { ppl, rel, names, pos, root, kids, fam, core: coreSet };
 }
 
 function graphHtml() {
@@ -13000,7 +12994,7 @@ if (nx < 0 || (Math.abs(nx) < 0.01 && ny < 0)) { nx = -nx; ny = -ny; }
 const anchor = Math.abs(nx) > 0.3 ? 'start' : 'middle';
 const bend = 28, cx = mx + nx * bend, cy = my + ny * bend;
 const lx = mx + nx * (bend / 2 + 12), ly = my + ny * (bend / 2 + 12) - (list.length - 1) * 8 + 4;
-const k0 = nav.gpill && !(sel && on) ? pairKind(list, x, y) : '', kid = k0 === '자녀' && (g.kids.has(x) ? x : g.kids.has(y) ? y : ''), fk = kid && g.kids.get(kid).join('\u0000'), k = fk && kidPill.has(fk) ? '' : (fk && kidPill.add(fk), k0), px = (a.x + 2 * cx + b.x) / 4, py = (a.y + 2 * cy + b.y) / 4, pw = [...k].length * 12 + 20;
+const k0 = nav.gpill && !sel ? pairKind(list, x, y) : '', kid = k0 === '자녀' && (g.kids.has(x) ? x : g.kids.has(y) ? y : ''), fk = kid && g.kids.get(kid).join('\u0000'), k = fk && kidPill.has(fk) ? '' : (fk && kidPill.add(fk), k0), px = (a.x + 2 * cx + b.x) / 4, py = (a.y + 2 * cy + b.y) / 4, pw = [...k].length * 12 + 20;
 const pill = k && roomFor(px, py, pw) ? `<g class="gp" data-act="relpick" data-arg="${encodeURIComponent([x, y].sort().join('\u0000'))}" style="cursor:pointer" transform="translate(${px},${py})"><rect x="${-pw / 2}" y="-11" width="${pw}" height="22" rx="11" fill="${(REL_PILL[k] || REL_PILL0)[0]}" stroke="#fff" stroke-width="2"/><text y="4.5" text-anchor="middle" fill="${(REL_PILL[k] || REL_PILL0)[1]}">${esc(k)}</text></g>` : '';
 const spans = sel && on ? list.map((r, i) => `<tspan x="${lx}" dy="${i ? 17 : 0}"><tspan class="who">${esc(r.from)}</tspan> ${esc(cut(r.text, 16))}</tspan>`).join('') : '';
 const tip = (p, q) => q.y - p.y > Math.abs(q.x - p.x) ? { x: p.x, y: p.y + (p.ring === 0 ? 32 : 26) + 33 } : p, a1 = tip(a, b), b1 = tip(b, a), bd = Math.min(bend, Math.hypot(b1.x - a1.x, b1.y - a1.y) / 3);
@@ -13034,7 +13028,7 @@ return `<div class="ginfo"><div style="display:flex;align-items:center;gap:10px"
         <button class="btn sm" data-act="person" data-arg="${esc(sel)}">자세히</button></div><div class="ginfo-body">${rows || '<div class="muted">이어진 관계가 없어요.</div>'}</div></div>`;
 })() : '';
 return `<div class="gwrap" data-out="gwrap">
-        <svg data-out="gsvg" width="100%" height="100%"><g data-out="gvp">${trees}${edges}${g.loneAt ? `<text class="glh" x="${g.loneAt.x}" y="${g.loneAt.y}" text-anchor="middle">관계 없는 사람 ${g.loneAt.n}명</text>` : ''}${nodes}</g></svg>
+        <svg data-out="gsvg" width="100%" height="100%"><g data-out="gvp">${trees}${edges}${nodes}</g></svg>
         <div class="gbar"><button class="gtg${nav.gpill ? ' on' : ''}" data-act="gpill" aria-pressed="${!!nav.gpill}">알약 ${nav.gpill ? '켬' : '끔'}</button>${sel ? '' : '<span class="ghint">사람을 누르면 관계가 보여요</span>'}</div>
         ${nav.relPick ? (([a, b]) => `<div class="gpick"><b>${esc(a)} · ${esc(b)}</b>${relPickHtml(nav.relPick)}</div>`)(nav.relPick.split('\u0000')) : ''}
         <div class="gctl"><button data-act="gzoom" data-arg="in" aria-label="확대">＋</button><button data-act="gzoom" data-arg="out" aria-label="축소">－</button><button data-act="gzoom" data-arg="fit" aria-label="전체 보기">${icon('globe', 'currentColor', 16)}</button></div>
