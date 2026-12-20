@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.50
+// @version      6.2.51
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -8062,6 +8062,7 @@ nav.top button[data-arg="phone"] svg path{stroke-width:3.3}
 nav.top button{flex:1 1 0;min-width:44px}
 header .hic:not(.hweb):not(.hpal):not(.hbell)::after{content:"";position:absolute;right:10px;top:10px;width:6px;height:6px;border-radius:50%;background:#b8b8c0;border:0;box-shadow:none}
 header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{display:none}
+header .hic.hweb.on{color:#22b35e!important}
 .screen .tl-who .ph-new{width:6px;height:6px;min-width:0;padding:0;margin-top:-2px;border-radius:50%;background:var(--ac2);color:#fff;font-size:0}
 .gctl{gap:0;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);overflow:hidden}
 .gctl button{border:0;border-radius:0;background:none;color:var(--ink)}
@@ -9130,7 +9131,7 @@ const runBtn = `<button class="btn hero-first${due ? ' pri' : ''}" data-act="run
 const cst = homeStar(), live = spin || autoHere();
 const head = `<section class="wd jh${injPicking ? ' picking' : ''}">${cst}
       <p class="jh-mk">조아메모리</p>
-      ${sceneOn ? `<div class="wd-status"><i class="lv-dot${!injectOn ? ' off' : ''}"></i><b class="wd-st ${injectOn ? 'on' : 'off'}">${!injectOn ? '주입 꺼짐' : injPicking ? '<span class="wd-live">기억 고르는 중…</span>' : autoHere() ? '<span class="wd-live">자동 정리 중…</span>' : n ? '실시간 기억' : '아직 정리 전'}</b></div>` : `<button type="button" class="wd-status" data-act="inject" aria-pressed="${injectOn}" title="눌러서 채팅에 넣기 켜기·끄기"${busyNow ? ' disabled' : ''}><i class="lv-dot${!injectOn ? ' off' : ''}"></i><b class="wd-st ${injectOn ? 'on' : 'off'}">${!injectOn ? '채팅에 주입 꺼짐' : injPicking ? '<span class="wd-live">기억 고르는 중…</span>' : autoHere() ? '<span class="wd-live">자동 정리 중…</span>' : n ? '채팅에 주입 중' : '아직 정리 전'}</b><em class="wd-go">›</em></button>`}
+      ${sceneOn ? `<div class="wd-status"><i class="lv-dot${!injectOn ? ' off' : ''}"></i><b class="wd-st ${injectOn ? 'on' : 'off'}">${!injectOn ? '주입 꺼짐' : injPicking ? '<span class="wd-live">기억 고르는 중…</span>' : autoHere() ? '<span class="wd-live">자동 정리 중…</span>' : n ? '실시간 기억' : '아직 정리 전'}</b></div>` : `<button type="button" class="wd-status" data-act="inject" aria-pressed="${injectOn}" title="눌러서 채팅에 넣기 켜기·끄기"${busyNow ? ' disabled' : ''}><i class="lv-dot${!injectOn ? ' off' : ''}"></i><b class="wd-st ${injectOn ? 'on' : 'off'}">${!injectOn ? '채팅에 주입 꺼짐' : injPicking ? '<span class="wd-live">기억 고르는 중…</span>' : autoHere() ? '<span class="wd-live">자동 정리 중…</span>' : n ? '채팅에 주입 중' : '아직 정리 전'} · 앱</b><em class="wd-go">›</em></button>`}
       <p class="big">${live ? `<b class="wd-tm">${genProg ? genView().tm : '…'}</b><em>${genProg ? '지남' : '정리 중'}</em>` : due ? `<b>지금</b><em>정리할 때예요</em>` : `<b>${left}</b><em>턴 뒤 ${n ? '' : '첫 '}정리</em>`}</p>
       <p class="ts">${live ? `지난 ${turns}턴에서 중요한 내용을 찾는 중이에요` : n ? `1~${n.turns}턴을 기억하고 있어요${over ? ' · ' + over + '턴 밀림' : ''}` : due ? '지금까지 나눈 이야기를 기억으로 만들어요' : sceneOn && autoSumOn ? cycle + '턴이 쌓이면 알아서 기억을 만들어요' : cycle + '턴이 쌓이면 정리할 때를 알려 드려요'}</p>
       <div class="wd-bar${live ? ' ind' : ''}"><i style="width:${Math.min(100, Math.round(turns / cycle * 100))}%"></i></div>
