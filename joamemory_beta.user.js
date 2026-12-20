@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.44
+// @version      6.2.45
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -5435,8 +5435,8 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .if-note .nf-help>.nf-more{top:auto;bottom:calc(100% + 8px);right:auto;left:-6px}
 .if-note .nf-help>.nf-more::before{right:auto;left:9px;top:auto;bottom:-6px;border-left:0;border-top:0;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .lv-stk{margin:2px 0;font-size:34px;line-height:1.2}
-.lv-in{animation:lvIn .25s ease both}
-@keyframes lvIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+
 .nw-meta{margin:2px 0 10px;font-size:12px;color:var(--graphite)}
 .nw-meta b{color:var(--ink)}
 .nw-photo .nw-em{display:block;font-size:44px;line-height:1.15;letter-spacing:3px;margin-bottom:6px}
@@ -6574,14 +6574,8 @@ li:has(>.tl-rv),.thr:has(>.tl-rv){position:relative;padding-right:40px}
 .wd-live{margin-left:2px;color:var(--ink2);font-weight:800}
 .wd.picking .wd-num{animation:wd-blink 1s ease-in-out infinite}
 @keyframes wd-blink{50%{opacity:.35}}
-.inj-list li{animation:wd-in .38s cubic-bezier(.2,.7,.2,1) both}
-.inj-list li:nth-child(2){animation-delay:.05s}
-.inj-list li:nth-child(3){animation-delay:.1s}
-.inj-list li:nth-child(4){animation-delay:.15s}
-.inj-list li:nth-child(n+5){animation-delay:.2s}
-@keyframes wd-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .wd-bar i{transition:width .5s cubic-bezier(.2,.7,.2,1)}
-@media (prefers-reduced-motion:reduce){.inj-list li,.wd.picking .wd-num{animation:none}.wd-bar i{transition:none}}
+@media (prefers-reduced-motion:reduce){.wd.picking .wd-num{animation:none}.wd-bar i{transition:none}}
 .wd-status .wd-live{margin-left:2px}
 .bk{display:flex;flex-direction:column;gap:12px;margin:6px 0 0}
 .bk-card{background:var(--paper);border:1px solid var(--rule);border-radius:20px;padding:16px;box-shadow:0 1px 2px rgba(34,36,42,.04),0 8px 24px rgba(34,36,42,.05)}
@@ -6904,12 +6898,11 @@ nav.top [aria-current="page"]{font-weight:700}
 .fx-top .fx-seg{flex:1;min-width:0}
 .fx-top .fx-movebtn{flex:none}
 .shoot{position:absolute;right:30%;top:-6px;width:90px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--hline));opacity:0;transform:rotate(-28deg) translateX(0);pointer-events:none}
-.cst:not(.cx) circle:not(.bg):nth-of-type(odd){animation:tw 2.6s ease-in-out .4s 3}
-@keyframes tw{50%{opacity:.25}}
-@keyframes shoot{0%{opacity:0;transform:rotate(-28deg) translateX(60px)}20%{opacity:.9}100%{opacity:0;transform:rotate(-28deg) translateX(-170px)}}
+
+
 
 @keyframes jup{from{opacity:0;transform:translateY(14px)}}
-@media(prefers-reduced-motion:no-preference){.shoot{animation:shoot 1.1s ease-out .5s 1 both}.palpop{animation:jup .2s ease-out 1}}
+@media(prefers-reduced-motion:no-preference){.palpop{animation:jup .2s ease-out 1}}
 @media(prefers-reduced-motion:reduce){.cst circle{animation:none!important}}
 .tl-who{gap:7px;margin:0 calc(var(--mx)*-1);padding:2px var(--mx) 6px}
 .tl-who button{width:auto;flex-direction:row;gap:5px;min-height:36px;padding:0 13px 0 5px;border-radius:99px;background:var(--mist)}
@@ -7503,8 +7496,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 .jh .go p b{color:var(--hfg)}
 .screen[data-mode="home"] header::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;bottom:0;pointer-events:none;background:radial-gradient(1.3px 1.3px at 6% 18%,color-mix(in srgb,var(--j-dot) 85%,transparent) 55%,transparent 62%),radial-gradient(1.6px 1.6px at 14% 62%,color-mix(in srgb,var(--j-dot) 70%,transparent) 55%,transparent 62%),radial-gradient(1.2px 1.2px at 19% 36%,color-mix(in srgb,var(--j-dot) 60%,transparent) 55%,transparent 62%),radial-gradient(1.4px 1.4px at 27% 12%,color-mix(in srgb,var(--j-dot) 80%,transparent) 55%,transparent 62%),radial-gradient(1.2px 1.2px at 31% 78%,color-mix(in srgb,var(--j-dot) 55%,transparent) 55%,transparent 62%),radial-gradient(1.1px 1.1px at 38% 28%,color-mix(in srgb,var(--j-dot) 60%,transparent) 55%,transparent 62%),radial-gradient(1.5px 1.5px at 44% 70%,color-mix(in srgb,var(--j-dot) 75%,transparent) 55%,transparent 62%),radial-gradient(1.3px 1.3px at 49% 14%,color-mix(in srgb,var(--j-dot) 70%,transparent) 55%,transparent 62%),radial-gradient(1.1px 1.1px at 55% 52%,color-mix(in srgb,var(--j-dot) 55%,transparent) 55%,transparent 62%),radial-gradient(1.4px 1.4px at 61% 86%,color-mix(in srgb,var(--j-dot) 70%,transparent) 55%,transparent 62%),radial-gradient(1.2px 1.2px at 67% 24%,color-mix(in srgb,var(--j-dot) 65%,transparent) 55%,transparent 62%),radial-gradient(1.1px 1.1px at 73% 66%,color-mix(in srgb,var(--j-dot) 55%,transparent) 55%,transparent 62%),radial-gradient(1.5px 1.5px at 79% 10%,color-mix(in srgb,var(--j-dot) 80%,transparent) 55%,transparent 62%),radial-gradient(1.2px 1.2px at 86% 44%,color-mix(in srgb,var(--j-dot) 60%,transparent) 55%,transparent 62%),radial-gradient(1.4px 1.4px at 91% 80%,color-mix(in srgb,var(--j-dot) 75%,transparent) 55%,transparent 62%),radial-gradient(1.2px 1.2px at 95% 22%,color-mix(in srgb,var(--j-dot) 65%,transparent) 55%,transparent 62%),radial-gradient(1.1px 1.1px at 24% 90%,color-mix(in srgb,var(--j-dot) 50%,transparent) 55%,transparent 62%),radial-gradient(1px 1px at 52% 36%,color-mix(in srgb,var(--j-dot) 50%,transparent) 55%,transparent 62%);opacity:1}
 .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;bottom:0;pointer-events:none;background:radial-gradient(2.4px 2.4px at 14% 62%,color-mix(in srgb,var(--j-dot) 100%,transparent) 55%,transparent 62%),radial-gradient(2.2px 2.2px at 44% 70%,color-mix(in srgb,var(--j-dot) 100%,transparent) 55%,transparent 62%),radial-gradient(2.6px 2.6px at 79% 10%,color-mix(in srgb,var(--j-dot) 100%,transparent) 55%,transparent 62%),radial-gradient(2.2px 2.2px at 27% 12%,color-mix(in srgb,var(--j-dot) 100%,transparent) 55%,transparent 62%),radial-gradient(2.4px 2.4px at 91% 80%,color-mix(in srgb,var(--j-dot) 100%,transparent) 55%,transparent 62%),radial-gradient(2.2px 2.2px at 61% 86%,color-mix(in srgb,var(--j-dot) 100%,transparent) 55%,transparent 62%);opacity:.25}
-@media(prefers-reduced-motion:no-preference){.screen[data-mode="home"] header::after{animation:jmtw 3.4s ease-in-out .3s 3 both}}
-@keyframes jmtw{0%,100%{opacity:.1}50%{opacity:.95}}
+
 :host([data-pal=dawn]) header{box-shadow:0 1px 0 var(--j-line),0 8px 20px rgba(58,74,160,.07)}
 :host([data-pal=dawn]) .jh .wd-st,:host([data-pal=ocean]) .jh .wd-st,:host([data-pal=sakura]) .jh .wd-st,:host([data-pal=lavender]) .jh .wd-st{color:var(--hfg)}
 :host([data-pal=dawn]) .screen,:host([data-pal=ocean]) .screen,:host([data-pal=sakura]) .screen,:host([data-pal=lavender]) .screen{--paper:var(--j-card);--ink:var(--j-ink);--ink2:var(--j-ink2);--graphite:var(--j-sub);--mist:var(--j-fill);--rule:var(--j-line);--canvas:var(--j-bg);--acc:var(--j-acc);--acc-ink:var(--j-acc);--acc-soft:var(--j-acc-soft);--lilac:var(--j-acc-soft);--pencil:var(--j-off)}
@@ -8222,12 +8214,15 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .screen .rbox .srow .keybox button,.rbox .srow .keybox button{min-width:0!important;height:32px!important;padding:0 12px!important;border-radius:10px!important;background:var(--mist)!important;color:var(--ink)!important;font-size:13px!important;}
 .screen .rbox .srow .keybox input,.rbox .srow .keybox input{text-align:left!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;}
 
-.jh .go .wd-inj{flex:none;margin-left:8px;background:transparent!important;color:var(--hfg)!important;box-shadow:inset 0 0 0 1.5px var(--j-hbar)!important}
-.jh .go .wd-inj.on{background:var(--j-hbar)!important}
+.jh .go .go-btns{display:flex;align-items:center;gap:8px;flex:none}
+.jh .go .wd-inj{flex:none;margin:0;background:var(--j-hbtn)!important;color:var(--j-hbtn-ink)!important;opacity:.55}
+.jh .go .wd-inj.on{opacity:1}
 /* 모드 하트: 「?」·닫힌 도움말 상자가 하트를 덮어 마우스로 안 눌리던 것 */
 .pg-hw>button{position:relative;z-index:3}
 .pg-hw>.pg-hq{transform:translate(9px,-5px)}
 .pg-hq:not([open]) .pg-hb{pointer-events:none}
+/* 알림: 머리판 뒤로 숨어 잘리던 것 → 화면 아래 하단바 위에 띄움 */
+.screen .toast{position:fixed;top:auto;left:50%;right:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);transform:translateX(-50%);width:max-content;max-width:min(440px,calc(100% - 32px));z-index:60;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
 .cst.cx{top:40px;left:auto;right:0;bottom:0;width:min(100%,360px);height:min(calc(100% - 40px),187px);z-index:-1;transform:none;overflow:hidden}
 /* 테마별 머리판 아래 끝 모양(민트·복숭아만 · 틀은 기본 그대로) */
 :host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:10px;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
@@ -9215,7 +9210,7 @@ const head = `<section class="wd jh${injPicking ? ' picking' : ''}">${cst}
       <p class="big">${live ? `<b class="wd-tm">${genProg ? genView().tm : '…'}</b><em>${genProg ? '지남' : '정리 중'}</em>` : due ? `<b>지금</b><em>정리할 때예요</em>` : `<b>${left}</b><em>턴 뒤 ${n ? '' : '첫 '}정리</em>`}</p>
       <p class="ts">${live ? `지난 ${turns}턴에서 중요한 내용을 찾는 중이에요` : n ? `1~${n.turns}턴을 기억하고 있어요${over ? ' · ' + over + '턴 밀림' : ''}` : due ? '지금까지 나눈 이야기를 기억으로 만들어요' : sceneOn && autoSumOn ? cycle + '턴이 쌓이면 알아서 기억을 만들어요' : cycle + '턴이 쌓이면 정리할 때를 알려 드려요'}</p>
       <div class="wd-bar${live ? ' ind' : ''}"><i style="width:${Math.min(100, Math.round(turns / cycle * 100))}%"></i></div>
-      <div class="go"><button class="btn wd-now" data-act="runsheet"${busyNow ? ' disabled' : ''}>${live ? '정리하는 중…' : '지금 바로 정리'}</button>${sceneOn ? '' : `<button class="btn wd-inj${injectOn ? ' on' : ''}" data-act="inject" aria-pressed="${injectOn}"${busyNow ? ' disabled' : ''}>${injectOn ? '채팅에 넣는 중' : '채팅에 안 넣음'}</button>`}${n ? `<p>${sceneOn || lastInj ? `채팅에 넣는 기억<b><span class="wd-num">${fmt(lastInj?.chars || 0)}</span>자</b>${lastInj?.total && lastInj.total !== injected ? '원문 포함' : '전체'} ${fmt(lastInj?.total || injected)}자 중` : `기억 노트<b>${fmt(injected)}자</b>${NOTE_LIMIT === NO_LIMIT ? '제한 없음' : fmt(NOTE_LIMIT) + '자 중'}`}</p>` : ''}</div>
+      <div class="go"><span class="go-btns"><button class="btn wd-now" data-act="runsheet"${busyNow ? ' disabled' : ''}>${live ? '정리하는 중…' : '지금 바로 정리'}</button>${sceneOn ? '' : `<button class="btn wd-inj${injectOn ? ' on' : ''}" data-act="inject" aria-pressed="${injectOn}"${busyNow ? ' disabled' : ''}>${injectOn ? '✓ 채팅에 넣기' : '채팅에 넣기'}</button>`}</span>${n ? `<p>${sceneOn || lastInj ? `채팅에 넣는 기억<b><span class="wd-num">${fmt(lastInj?.chars || 0)}</span>자</b>${lastInj?.total && lastInj.total !== injected ? '원문 포함' : '전체'} ${fmt(lastInj?.total || injected)}자 중` : `기억 노트<b>${fmt(injected)}자</b>${NOTE_LIMIT === NO_LIMIT ? '제한 없음' : fmt(NOTE_LIMIT) + '자 중'}`}</p>` : ''}</div>
     </section>`;
 if (!n) return upHtml() + head + chunkLine() + `${sceneOn ? '' : `<div class="st-card"><label class="srow"><div><b>채팅에 넣기</b><small>${injectOn ? '기억 노트를 채팅에 넣고 있어요' : '꺼짐 · 기억 노트를 채팅에 안 넣어요'}</small></div><input type="checkbox" class="switch" data-act="inject"${injectOn ? ' checked' : ''}${busyNow ? ' disabled' : ''}></label>${n && n.at ? `<div class="srow"><div><b>마지막 정리</b><small>${esc(new Date(n.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${n.by ? ` · ${esc(n.by)}${n.by === DEVICE ? ' (이 기기)' : ''}` : ''} · ${turns} / ${cycle}턴</small></div></div>` : ''}${n ? `<button type="button" class="srow throw" data-act="reset"${busyNow ? ' disabled' : ''}><div><b>기억 초기화</b><small>이 방의 기억 노트를 비워요</small></div><em class="bk-chev">›</em></button>` : ''}</div>`}` + verFoot();
 const hero = `<section class="hero2">${prog}${chunkLine()}
