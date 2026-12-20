@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.320
+// @version      6.0.321
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -7013,7 +7013,6 @@ input[type=checkbox]:not(.switch):not(.fx-sw):disabled,input[type=radio]:disable
 .secdesc,.sechead{margin:12px 2px 6px;font-size:var(--fs-s);line-height:1.5;color:var(--graphite);background:none;padding:0}
 .sechead{margin-top:0}
 .pl-set>.fold>summary{min-height:52px;padding:0}
-.pl-set .fold-t{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
 .pl-set .fold-t b{font-size:15px;font-weight:600}
 .pl-set .fold-t small{font-size:var(--fs-s);color:var(--graphite)}
 .pl-set .fold-b{padding:0 0 12px;font-size:var(--fs-b)}
@@ -7796,7 +7795,6 @@ nav.top button::before{display:none!important;content:none!important}
 .fx-mvrow .linkbtn{font-size:12px;color:var(--graphite);padding:6px 10px}
 .wdx:empty{display:none}
 .wdx{background:none;border:0;box-shadow:none;padding:0;margin:0}
-.seg.ul+.secdesc,.seg.ul+.secdesc+.meta{display:none}
 .fx-top{display:none}
 /* /v2 맞춤 */
 /* 모드 목록 요약 */
@@ -10151,7 +10149,7 @@ if (k === '장소·조직') {
 const groups = new Map();
 for (const b of bl) { const g = /조직|단체|세력|회사|기관/.test(locOf(b)) ? '조직' : b.title ? '장소' : '메모'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(b); }
 return seg + head(`${bl.length}개 · 장소와 조직으로`) + (bl.length ? groupHtml(groups, b => b.title
-? foldOrRow(`<b>${esc(itemName(b.title).replace(/^\[(.*)\]$/, '$1'))}</b>`, '', placeBody(b)) : blkHtml(b, li)) : emptyBox('아직 내용이 없어요.'));
+? foldOrRow(`<b>${isOrg(b) ? '🏛' : '🏠'} ${esc(itemName(b.title).replace(/^\[(.*)\]$/, '$1'))}</b>`, '', placeBody(b)) : blkHtml(b, li)) : emptyBox('아직 내용이 없어요.'));
 }
 const hasTitles = bl.some(b => b.title);
 return seg + head(hasTitles ? `${bl.length}개 항목 · 눌러서 펼치기` : `${itemsOf(body).length}줄`) + (bl.length ? bl.map(b => blkHtml(b, li)).join('') : emptyBox('아직 내용이 없어요.'));
@@ -12754,7 +12752,7 @@ const fs = facts();
 return seg + descHtml('know') + `<div class="meta"><span>정보 ${fs.length}개 · 눌러서 펼치기</span></div>` +
 (fs.length ? '<div class="pl-set">' + fs.map(f => {
 const faces = f.who.length ? `<span class="kf">${f.who.slice(0, 6).map(x => `<span class="kf-a${x.state === '알고 있음' ? '' : ' dim'}" title="${esc(x.name + ' · ' + x.state)}">${avatar(x.name)}</span>`).join('')}</span>` : '';
-return fold(`${f.hide.length ? '<span class="kf-lock" title="숨기는 사람이 있어요">🔒</span>' : ''}<b>${esc(f.title)}</b>${faces}`, f.hide.length ? f.hide.map(h => h.replace(/\s*[(（][^()（）]*[)）]/g, '').trim()).join(' · ') + ' 숨김' : (f.who.map(x => `${x.name} ${x.state}`).join(' · ') || f.content), (f.content ? `<p class="kw-c">${esc(f.content)}</p>` : '') + factBody(f)); }).join('') + '</div>' : emptyBox('숨기거나 모르는 정보가 생기면 여기에 정리돼요.'));
+return fold(`${f.hide.length ? '<span class="kf-lock" title="숨기는 사람이 있어요">🔒</span>' : ''}<b>${esc(f.title)}</b>${faces}`, '', (f.content ? `<p class="kw-c">${esc(f.content)}</p>` : '') + factBody(f)); }).join('') + '</div>' : emptyBox('숨기거나 모르는 정보가 생기면 여기에 정리돼요.'));
 }
 if (which === 'speech') {
 const sp = pairs('호칭·말투').filter(x => String(x.text).trim());
@@ -13131,7 +13129,7 @@ const pillSt = (text, kind = '') => { if (!text) return ''; const k = kind || (/
 return `<span class="pill-st" data-st="${k}">${esc(text)}</span>`; };
 const itemStatus = b => { const first = (b.lines.filter(l => !/^(근거|번역)\s*[:：]/.test(l) && !ITEM_HIST.test(l)).map(l => l.replace(/^상태\s*[:：]\s*/, '')).flatMap(bitsOf)[0] || '');
 return (first.match(/^(분실|잃어버림|망가짐|부서짐|고장|다 씀|소진|사용 완료|없어짐|행방불명|도난|압수|빼앗김)/) || [])[1] || ''; };
-const isOrg = b => /조직|단체|세력|회사|기관/.test((String(b.title || '').match(/\(([^)]*)\)\s*$/) || [])[1] || '');
+const isOrg = b => /조직|단체|세력|회사|기관/.test((String(b.title || '').replace(/^\s*\[|\]\s*$/g, '').match(/\(([^)]*)\)\s*$/) || [])[1] || '');
 const placeBits = b => b.lines.filter(l => !/^(근거|번역)\s*[:：]/.test(l)).flatMap(bitsOf);
 const placeBody = b => placeBits(b).map((x, i) => i === 0 ? (isOrg(b) ? bitHtml(x) : `<p class="tl-meta">🏠 ${esc(x)}</p>`) : bitHtml(x)).join('');
 const placeHead = t => { t = String(t).trim(); return /·/.test(t) || /^📍/.test(t) || ([...t].length <= 18 && /(실|방|집|관|장|원|교|당|점|터|역|층|복도|거실|부엌|주방|옥상|골목|길|거리|카페|병원|사무실|라운지|하우스|캠퍼스|공원|호텔|숲|해변|창고|차고|마당|정원|학교|기숙사|강당|도서관|식당)\s*(?:[(（][^)）]*[)）])?\s*$/.test(t)); };
