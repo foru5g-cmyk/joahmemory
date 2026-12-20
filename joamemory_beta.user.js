@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.35
+// @version      6.2.36
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -8209,15 +8209,6 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .rbox .srow:has(.keybox)>div{flex:none}
 .rbox .keybox{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px}
 .rbox .keybox input{flex:1;min-width:0;width:auto!important;max-width:none!important;color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}
-.rbox .mrow{width:100%;text-align:left}
-.rbox .mrow .gv{margin-left:auto;font-size:14.5px;color:var(--ink2)}
-.rbox .mrow i{font-style:normal;margin-left:8px;color:var(--pencil);transition:transform .15s}
-.rbox .mrow[aria-expanded="true"] i{transform:rotate(90deg)}
-.rbox .mlist{display:flex;flex-direction:column;padding:4px 0;background:var(--paper);border-top:1px solid var(--rule)}
-.rbox .mlist button{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 16px 0 20px;border:0;background:none;font:inherit;font-size:14.5px;color:var(--ink2);text-align:left;cursor:pointer}
-.rbox .mlist button.on{color:var(--ink);font-weight:700}
-.rbox .mlist i{font-style:normal;color:var(--acc);visibility:hidden}
-.rbox .mlist button.on i{visibility:visible}
 /* 창 안에서 누르는 곳(토글·고른 버튼)만 테마 색 */
 :host{--j-press:#161d3d;--j-tog:#4a5aa8}
 :host([data-pal=dawn]){--j-press:#6f7fd0;--j-tog:#6f7fd0}
@@ -8225,6 +8216,12 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 :host([data-pal=sakura]){--j-press:#c98593;--j-tog:#c98593}
 :host([data-pal=lavender]){--j-press:#5b4ba3;--j-tog:#5b4ba3}
 .rbox .inj-tabs button[aria-pressed="true"]::after{background:var(--j-tog)}
+/* 모델 고르기·키 칸: 정식판처럼 테두리 칸 */
+.screen .rbox .srow select[data-out="modelpick"],.rbox .srow select[data-out="modelpick"]{flex:none!important;width:auto!important;max-width:62%!important;height:44px!important;margin:0!important;padding:0 38px 0 14px!important;border:1.5px solid var(--rule)!important;border-radius:14px!important;font-size:15px!important;color:var(--ink)!important;text-align:left!important;-webkit-appearance:none!important;appearance:none!important;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27%3E%3Cpath d=%27M1 1l5 5 5-5%27 fill=%27none%27 stroke=%27%231F1D24%27 stroke-width=%271.8%27/%3E%3C/svg%3E") no-repeat right 14px center!important;}
+.screen .rbox .srow .keybox,.rbox .srow .keybox{flex:none!important;width:62%!important;margin-left:auto!important;min-width:0!important;height:44px!important;padding:0 5px 0 12px!important;border:1.5px solid var(--rule)!important;border-radius:14px!important;background:var(--paper)!important;}
+.screen .rbox .srow .keybox button,.rbox .srow .keybox button{min-width:0!important;height:32px!important;padding:0 12px!important;border-radius:10px!important;background:var(--mist)!important;color:var(--ink)!important;font-size:13px!important;}
+.screen .rbox .srow .keybox input,.rbox .srow .keybox input{text-align:left!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;}
+
 .cst.cx{top:40px;left:auto;right:0;bottom:0;width:min(100%,360px);height:min(calc(100% - 40px),187px);z-index:-1;transform:none;overflow:hidden}
 /* 테마별 머리판 아래 끝 모양(민트·복숭아만 · 틀은 기본 그대로) */
 :host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:10px;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
@@ -10025,7 +10022,7 @@ const cust = nav.mCust || !MODEL_IDS.includes(curModel);
 const aiOk = !!nav.aiSt && nav.aiSt.split(String.fromCharCode(10)).every(l => /잘 돼요|다 됐어요/.test(l));
 return sheetBox('AI · 정리', SHEET_Q('AI · 정리', [...(how ? [how] : []), '키는 이 브라우저에만 저장돼요.']), `<div class="inj-tabs" style="margin:0 0 12px">${[['ai', 'AI'], ['sum', '정리']].map(([k, l]) => `<button data-act="aitab" data-arg="${k}" aria-pressed="${k === tab}">${l}</button>`).join('')}</div><div class="sb-tabs"><div${tab === 'ai' ? '' : ' inert'}>
       <div class="pseg">${MODELS.map(([g]) => `<button type="button" data-act="prov" data-arg="${g.toLowerCase()}" aria-pressed="${g.toLowerCase() === prov}">${g}</button>`).join('')}</div>
-      <div class="sb-card">${(() => { const L = MODELS.find(([g]) => g.toLowerCase() === prov)?.[1] || [], cur = cust ? '직접 입력' : (L.find(([id]) => id === curModel)?.[1] || curModel); return `<button type="button" class="srow go mrow" data-act="mopen" aria-expanded="${!!nav.mOpen}"><div><b>모델</b></div><span class="gv">${esc(cur)}</span><i>›</i></button>${nav.mOpen ? `<div class="mlist">${[...L, ['', '직접 입력']].map(([id, label]) => `<button type="button" data-act="mset" data-arg="${esc(id)}" class="${(id ? !cust && id === curModel : cust) ? 'on' : ''}">${esc(label)}<i>✓</i></button>`).join('')}</div>` : ''}`; })()}
+      <div class="sb-card">${sRow('모델', `<select data-out="modelpick">${(MODELS.find(([g]) => g.toLowerCase() === prov)?.[1] || []).map(([id, label]) => opt(id, label, curModel)).join('')}<option value=""${cust ? ' selected' : ''}>직접 입력</option></select>`)}
       ${sRow('모델 이름', `<input type="text" data-set="model" placeholder="${DEFAULT_MODEL}" autocomplete="off">`, '', ` data-out="modelbox"${cust ? '' : ' hidden'}`)}
       ${sRow('로그인', '<span class="keybox"><input type="text" data-out="gptback" value="' + esc(nav.gptBack || '') + '" autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1…"><button type="button" data-act="gptlogin">로그인</button><button type="button" data-act="gptfinish">완료</button><button type="button" data-act="gptlogout">해제</button></span>', '<span data-out="gptstate"></span> <button type="button" class="linkbtn" data-act="gptmodels">모델 새로고침</button>', only('chatgpt'))}
       ${Object.entries(KEYS).filter(([p]) => p !== 'chatgpt').map(([p, [k, name, ph]]) => sRow(name, `<span class="keybox"><input type="password" data-set="${k}" autocomplete="off" spellcheck="false" placeholder="${ph}"><button type="button" data-act="peek">보기</button>${p === 'firebase' ? '<button type="button" data-act="fbpastetog">채우기</button>' : ''}</span>`, '', only(p))).join('')}
@@ -15076,6 +15073,7 @@ root.querySelectorAll('input.switch[data-set]').forEach(x => { swVal[x.dataset.s
 }
 
 function pickModel(id) {
+const sel = out('modelpick'); if (sel) sel.value = id;
 const box = out('modelbox'), m = ui('[data-set="model"]');
 if (box) box.hidden = !!id;
 if (m && id) m.value = id;
@@ -15098,7 +15096,8 @@ if (e.target.dataset?.mask) return maskInput(e.target);
 if (e.target.dataset?.out === 'chunkCustom') { const v = Math.round(Number(e.target.value)); if (v >= 5 && v <= 1000) { nav.chunkSize = String(v); await setValue('chunkSize', nav.chunkSize); render(); } else toast('5~1000 사이 숫자로 적어 주세요.', 'err', 2500); return; }
 if (e.target.dataset?.out === 'regressfile') { const f = e.target.files?.[0]; e.target.value = ''; if (f) try { await importBackupText(await f.text(), false, { regress: true }); } catch (err) { toast('불러오기 실패 · ' + err.message, 'err', 5000); } return; }
 if (e.target.dataset?.out === 'restorefile') { const f = e.target.files?.[0]; e.target.value = ''; if (f) try { await importBackup(f); } catch (err) { toast('불러오기 실패 · ' + err.message, 'err', 5000); } return; }
-if ((nav.sheet || nav.tab === 'settings') && !nav.view && e.target.closest?.('[data-set]:not([data-set^="gs"]),[data-out="cyclepick"]')) { (e.target.type === 'checkbox' && e.target.dataset?.set && (swVal[e.target.dataset.set] = e.target.checked), saveSettings(e.target.type === 'checkbox' ? e.target.dataset?.set || '' : '')); }
+if (e.target.dataset?.out === 'modelpick') { nav.mCust = !e.target.value; pickModel(e.target.value); if (!e.target.value) ui('[data-set="model"]')?.focus(); }
+if ((nav.sheet || nav.tab === 'settings') && !nav.view && e.target.closest?.('[data-set]:not([data-set^="gs"]),[data-out="cyclepick"],[data-out="modelpick"]')) { if (e.target.dataset?.out === 'modelpick' && !e.target.value) return; (e.target.type === 'checkbox' && e.target.dataset?.set && (swVal[e.target.dataset.set] = e.target.checked), saveSettings(e.target.type === 'checkbox' ? e.target.dataset?.set || '' : '')); }
 });
 async function importResult(raw) {
 { let d = null; try { d = JSON.parse(String(raw).trim().replace(/^```\w*\s*|\s*```$/g, '')); } catch (_) {}
@@ -15464,9 +15463,7 @@ const hm = v.match(/\d{1,2}:\d{2}/), r = evDateSet(noteMemory(), arg, (/년차/.
 await nWriteMem(r.memory, ['날짜로그'], '날짜를 고쳤어요');
 if (chatIdFromPath() !== cid || !logItems(noteMemory()).some(x => itemKey(x.key) === r.nk)) return;
 await evKeyMove(cid, arg, r.nk, r.old, r.now); nav.tlEd = ''; nav.tlOpen = r.nk; nav.tlYm = tlYmOf(d); nav.tlDay = d; return keepScroll(render); }
-case 'mopen': nav.mOpen = !nav.mOpen; return keepScroll(render);
-case 'mset': { nav.mOpen = false; nav.mCust = !arg; pickModel(arg); if (arg) await saveSettings(); keepScroll(render); if (!arg) ui('[data-set="model"]')?.focus(); return; }
-case 'prov': { nav.mCust = false; nav.mOpen = false; const list = MODELS.find(([g]) => g.toLowerCase() === arg)?.[1] || [], last = String(await getValue('lastModel:' + arg, '') || '');
+case 'prov': { nav.mCust = false; const list = MODELS.find(([g]) => g.toLowerCase() === arg)?.[1] || [], last = String(await getValue('lastModel:' + arg, '') || '');
 const id = provOf(curModel) === arg ? curModel : last && provOf(last) === arg ? last : (list.find(([x]) => x.endsWith(arg === 'claude' ? 'claude-sonnet-5-5' : DEFAULT_MODEL)) || list[0])[0]; pickModel(id); await saveSettings(); return render(); }
 case 'stab': nav.setTab = arg; ui('[data-out="main"]')?.querySelectorAll('[data-sec]').forEach(x => { x.hidden = x.dataset.sec !== arg; }); el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === el))); return;
 case 'peek': { const i = el.previousElementSibling; if (i) { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.textContent = show ? '숨기기' : '보기'; } return; }
