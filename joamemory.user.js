@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.316
+// @version      6.0.317
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -36,7 +36,7 @@
 // .........................
 // ==/UserScript== 
 
-(function () {  
+(function () {
 'use strict';
 if (window.__MEMO_NOTE__) return;
 window.__MEMO_NOTE__ = true;
@@ -8141,9 +8141,11 @@ m.scrollTop += lc.getBoundingClientRect().top - m.getBoundingClientRect().top - 
 } else if (lc) lc.style.maxHeight = '';
 }
 const isOpen = () => host.classList.contains('open');
-if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
-let idle = null, over = false; const nv = () => ui('nav.top'), wake = () => { nv()?.classList.remove('dock-idle'); clearTimeout(idle); idle = setTimeout(() => { if (!over) nv()?.classList.add('dock-idle'); }, 3000); };
-for (const ev of ['mousemove', 'wheel', 'keydown', 'pointerdown']) root.addEventListener(ev, wake, { passive: true });
+let dockKeep = () => {}, dockWake = () => {};
+{
+let idle = null, over = false, dozing = false; const nv = () => ui('nav.top'), wake = () => { dozing = false; nv()?.classList.remove('dock-idle'); clearTimeout(idle); idle = setTimeout(() => { idle = null; if (!over) { dozing = true; nv()?.classList.add('dock-idle'); } }, 3000); };
+for (const ev of ['mousemove', 'wheel', 'keydown', 'pointerdown', 'touchstart']) root.addEventListener(ev, wake, { passive: true });
+dockWake = wake; dockKeep = () => { if (dozing) nv()?.classList.add('dock-idle'); else if (isOpen() && !idle) wake(); };
 root.addEventListener('mouseover', e => { over = !!e.target.closest?.('nav.top'); if (over) wake(); }, { passive: true });
 ui('main')?.addEventListener('scroll', wake, { passive: true }); wake();
 }
@@ -8159,7 +8161,7 @@ const de = document.documentElement, b = document.body; de.classList.toggle('jm-
 if (on && savedOverflow === null) { savedOverflow = [de.style.overflow, b?.style.overflow ?? '']; de.style.overflow = 'hidden'; if (b) b.style.overflow = 'hidden'; }
 if (!on && savedOverflow !== null) { de.style.overflow = savedOverflow[0]; if (b) b.style.overflow = savedOverflow[1]; savedOverflow = null; }
 }
-const openSheet = on => { host.classList.toggle('open', on); lockPage(on); if (on) { fitScreen(); if (ui('.cr-card') && crs?.id !== chatIdFromPath()) crsLoad(); } else crFlush(); };
+const openSheet = on => { host.classList.toggle('open', on); lockPage(on); if (on) { fitScreen(); dockWake(); if (ui('.cr-card') && crs?.id !== chatIdFromPath()) crsLoad(); } else crFlush(); };
 
 let etcBusy = false; const noteBusy = () => busyNow && !etcBusy; const busyOn = etc => { busyNow = true; etcBusy = !!etc; }, busyOff = () => { busyNow = etcBusy = false; };
 let snapshot = null, draft = null, cycle = 20, busyNow = false, loading = false, movedInfo = '', usage = [];
@@ -13680,6 +13682,7 @@ if (nav.tab === 'phone' || nav.tab === 'mode') return;
 for (const el of box.querySelectorAll(DECO_SEL)) { if (el.closest('.av,.cast-row,.pg-ic,.avatar')) continue; const t = el.firstChild; if (!t || t.nodeType !== 3 || !DECO_RE.test(t.data)) continue; const r = t.data.replace(DECO_RE, ''); if (r.trim() || el.children.length) t.data = r; }
 }
 function render() {
+queueMicrotask(dockKeep);
 fixTab();
 try { CANON = newFormat() ? persons().map(x => x.name) : []; } catch (_) { CANON = []; }
 try { PROF = newFormat() ? new Map(persons().map(x => [x.name, x])) : new Map(); } catch (_) { PROF = new Map(); }
