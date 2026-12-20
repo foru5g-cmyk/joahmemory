@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.64
+// @version      6.2.65
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -33,7 +33,7 @@
 // @connect      d394jeh9729epj.cloudfront.net
 // @connect      static.wrtn.ai
 // @run-at       document-idle
-// .......................
+// .........................
 // ==/UserScript== 
 
 (function () {
@@ -12972,10 +12972,9 @@ if (ox <= 0 || oy <= 0) continue; mv = true; const pa = pos.get(ks[i]), pb = pos
 if (ox < oy) { pa.x += sx * ox / 2; pb.x -= sx * ox / 2; } else { pa.y += sy * oy / 2; pb.y -= sy * oy / 2; } }
 if (!mv) break; } }
 let loneAt = null;
-if (lone.length) { const ps = [...pos.values()], x0 = ps.length ? Math.min(...ps.map(p => p.x)) : 0, x1 = ps.length ? Math.max(...ps.map(p => p.x)) : 0, cx = (x0 + x1) / 2, W = Math.max(460, x1 - x0);
-loneAt = { x: cx, y: (ps.length ? Math.max(...ps.map(p => p.y)) + 120 : 0) };
-const cw = Math.max(...lone.map(n => chipW(n) * 2)) + 16, cols = Math.max(1, Math.min(lone.length, Math.floor(W / cw))), gx = cx - cols * cw / 2 + cw / 2;
-lone.forEach((n, i) => pos.set(n, { x: gx + (i % cols) * cw, y: loneAt.y + 50 + Math.floor(i / cols) * 56, ring: 4 })); }
+if (lone.length) { const ps = [...pos.values()], x0 = ps.length ? Math.min(...ps.map(p => p.x)) : 0, x1 = ps.length ? Math.max(...ps.map(p => p.x)) : 0, cx = (x0 + x1) / 2;
+loneAt = { x: cx, y: (ps.length ? Math.max(...ps.map(p => p.y)) + 120 : 0), n: lone.length };
+}
 return { ppl, rel, names, pos, root, kids, fam, loneAt, core: coreSet };
 }
 
@@ -13033,7 +13032,7 @@ return `<div class="ginfo"><div style="display:flex;align-items:center;gap:10px"
         <button class="btn sm" data-act="person" data-arg="${esc(sel)}">자세히</button></div><div class="ginfo-body">${rows || '<div class="muted">이어진 관계가 없어요.</div>'}</div></div>`;
 })() : '';
 return `<div class="gwrap" data-out="gwrap">
-        <svg data-out="gsvg" width="100%" height="100%"><g data-out="gvp">${trees}${edges}${g.loneAt ? `<text class="glh" x="${g.loneAt.x}" y="${g.loneAt.y}" text-anchor="middle">아직 관계 없음</text>` : ''}${nodes}</g></svg>
+        <svg data-out="gsvg" width="100%" height="100%"><g data-out="gvp">${trees}${edges}${g.loneAt ? `<text class="glh" x="${g.loneAt.x}" y="${g.loneAt.y}" text-anchor="middle">관계 없는 사람 ${g.loneAt.n}명</text>` : ''}${nodes}</g></svg>
         <div class="gbar"><button class="gtg${nav.gpill ? ' on' : ''}" data-act="gpill" aria-pressed="${!!nav.gpill}">알약 ${nav.gpill ? '켬' : '끔'}</button>${sel ? '' : '<span class="ghint">사람을 누르면 관계가 보여요</span>'}</div>
         ${nav.relPick ? (([a, b]) => `<div class="gpick"><b>${esc(a)} · ${esc(b)}</b>${relPickHtml(nav.relPick)}</div>`)(nav.relPick.split('\u0000')) : ''}
         <div class="gctl"><button data-act="gzoom" data-arg="in" aria-label="확대">＋</button><button data-act="gzoom" data-arg="out" aria-label="축소">－</button><button data-act="gzoom" data-arg="fit" aria-label="전체 보기">${icon('globe', 'currentColor', 16)}</button></div>
