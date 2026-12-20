@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.36
+// @version      6.2.37
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -15966,6 +15966,7 @@ inlineBtn.addEventListener('pointerdown', () => { fired = false; stop(); lp = se
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) inlineBtn.addEventListener(ev, stop);
 inlineBtn.addEventListener('contextmenu', e => e.preventDefault());
 inlineBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (fired) { fired = false; return; } toggleSheet(); }); }
+const HEART_C = { '': ['#7B61D9', '#F6F2FF', '#4B3F8A', '#ECE6FD'], dawn: ['#6f7fd0', '#f0f2fb', '#3e4a85', '#e3e7f8'], ocean: ['#4f9e7c', '#eef7f1', '#2f6b50', '#dff0e6'], sakura: ['#c98593', '#fbf1f3', '#8a4e5a', '#f5e1e5'], lavender: ['#5b4ba3', '#f0edfa', '#3c3170', '#e4def7'] };
 function paintInlineButton(_label, due) {
 missPaint();
 const turns = snapshot ? Math.min(freshTurns(), cycle) : 0, left = Math.max(0, cycle - turns);
@@ -15974,17 +15975,17 @@ inlineBtn.setAttribute('aria-label', snapshot ? (due ? '조아메모리 · 정�
 const over = snapshot ? Math.max(0, freshTurns() - cycle) : 0;
 const txt = !snapshot ? '' : over ? '+' + over : due ? '✓' : String(left);
 if (sceneOn) {
-const on = injectOn, spin = autoHere() || injPicking || busyHere(), late = !spin && (missOn() || autoSumOn && over > 0 && ansOk()), acc = late ? '#FF3B30' : '#7B61D9';
+const on = injectOn, spin = autoHere() || injPicking || busyHere(), late = !spin && (missOn() || autoSumOn && over > 0 && ansOk()), HC = HEART_C[uiPal] || HEART_C[''], acc = late ? '#FF3B30' : HC[0];
 const chars = lastInj?.chars || (snapshot?.note ? stripProof(noteMemory()).length : 0);
 const tip = !on ? '조아메모리 · 주입 꺼짐' : injPicking ? '조아메모리 · 기억 고르는 중' : autoHere() ? '조아메모리 · 자동 정리 중' : busyHere() ? '조아메모리 · 정리하는 중' : late ? `조아메모리 · ${missOn() ? autoMiss.t : '정리가 밀렸어요'}` : `조아메모리 · 채팅에 넣는 기억 ${fmt(chars)}자 · ${autoSumOn ? '자동 정리까지' : '다음 정리까지(수동)'} ${left}턴`;
 inlineBtn.setAttribute('aria-label', tip); inlineBtn.title = tip;
 const H = 'M15 26C15 26 3.5 19 3.5 11.2C3.5 7.4 6.4 4.6 9.8 4.6C12.1 4.6 14 5.9 15 7.8C16 5.9 17.9 4.6 20.2 4.6C23.6 4.6 26.5 7.4 26.5 11.2C26.5 19 15 26 15 26Z';
 inlineBtn.innerHTML = `<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style="display:block;position:absolute;inset:0;overflow:visible">
-          <path d="${H}" fill="${spin ? '#ECE6FD' : !on ? '#F4F4F6' : late ? '#FFECEB' : '#F6F2FF'}" stroke="#E2E2E8" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="${H}" fill="${spin ? HC[3] : !on ? '#F4F4F6' : late ? '#FFECEB' : HC[1]}" stroke="#E2E2E8" stroke-width="1.8" stroke-linejoin="round"/>
           <path d="${H}" fill="none" stroke="${on ? acc : '#C4C3CC'}" stroke-width="${spin ? 2.6 : 1.8}" stroke-linejoin="round" stroke-linecap="round" pathLength="100"
             stroke-dasharray="${spin ? '36 64' : (p * 100).toFixed(1) + ' 100'}"${spin ? ' class="jm-sp"' : ''}></path>
           ${spin ? [11.5, 15, 18.5].map((x, i) => '<circle cx="' + x + '" cy="14" r="1.7" fill="' + acc + '" class="jm-dot" style="animation-delay:' + (i * 0.15) + 's"></circle>').join('') : ''}</svg>
-        <span style="position:relative;top:-1px;font:800 ${txt.length > 1 ? 9.5 : 10.5}px/1 'Pretendard Variable',Pretendard,-apple-system,system-ui,sans-serif;color:${!on ? '#A3A2AE' : late ? '#C4221A' : '#4B3F8A'};letter-spacing:-.4px">${!on || spin ? '' : txt}</span>`;
+        <span style="position:relative;top:-1px;font:800 ${txt.length > 1 ? 9.5 : 10.5}px/1 'Pretendard Variable',Pretendard,-apple-system,system-ui,sans-serif;color:${!on ? '#A3A2AE' : late ? '#C4221A' : HC[2]};letter-spacing:-.4px">${!on || spin ? '' : txt}</span>`;
 return;
 }
 inlineBtn.innerHTML = `<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style="display:block;position:absolute;inset:0">
