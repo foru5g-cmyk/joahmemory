@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.40
+// @version      6.2.41
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -8222,6 +8222,8 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .screen .rbox .srow .keybox button,.rbox .srow .keybox button{min-width:0!important;height:32px!important;padding:0 12px!important;border-radius:10px!important;background:var(--mist)!important;color:var(--ink)!important;font-size:13px!important;}
 .screen .rbox .srow .keybox input,.rbox .srow .keybox input{text-align:left!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;}
 
+.jh .go .wd-inj{flex:none;margin-left:8px;background:transparent!important;color:var(--hfg)!important;box-shadow:inset 0 0 0 1.5px var(--j-hbar)!important}
+.jh .go .wd-inj.on{background:var(--j-hbar)!important}
 .cst.cx{top:40px;left:auto;right:0;bottom:0;width:min(100%,360px);height:min(calc(100% - 40px),187px);z-index:-1;transform:none;overflow:hidden}
 /* 테마별 머리판 아래 끝 모양(민트·복숭아만 · 틀은 기본 그대로) */
 :host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:10px;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
@@ -9209,7 +9211,7 @@ const head = `<section class="wd jh${injPicking ? ' picking' : ''}">${cst}
       <p class="big">${live ? `<b class="wd-tm">${genProg ? genView().tm : '…'}</b><em>${genProg ? '지남' : '정리 중'}</em>` : due ? `<b>지금</b><em>정리할 때예요</em>` : `<b>${left}</b><em>턴 뒤 ${n ? '' : '첫 '}정리</em>`}</p>
       <p class="ts">${live ? `지난 ${turns}턴에서 중요한 내용을 찾는 중이에요` : n ? `1~${n.turns}턴을 기억하고 있어요${over ? ' · ' + over + '턴 밀림' : ''}` : due ? '지금까지 나눈 이야기를 기억으로 만들어요' : sceneOn && autoSumOn ? cycle + '턴이 쌓이면 알아서 기억을 만들어요' : cycle + '턴이 쌓이면 정리할 때를 알려 드려요'}</p>
       <div class="wd-bar${live ? ' ind' : ''}"><i style="width:${Math.min(100, Math.round(turns / cycle * 100))}%"></i></div>
-      <div class="go"><button class="btn wd-now" data-act="runsheet"${busyNow ? ' disabled' : ''}>${live ? '정리하는 중…' : '지금 바로 정리'}</button>${n ? `<p>${sceneOn || lastInj ? `채팅에 넣는 기억<b><span class="wd-num">${fmt(lastInj?.chars || 0)}</span>자</b>${lastInj?.total && lastInj.total !== injected ? '원문 포함' : '전체'} ${fmt(lastInj?.total || injected)}자 중` : `기억 노트<b>${fmt(injected)}자</b>${NOTE_LIMIT === NO_LIMIT ? '제한 없음' : fmt(NOTE_LIMIT) + '자 중'}`}</p>` : ''}</div>
+      <div class="go"><button class="btn wd-now" data-act="runsheet"${busyNow ? ' disabled' : ''}>${live ? '정리하는 중…' : '지금 바로 정리'}</button>${sceneOn ? '' : `<button class="btn wd-inj${injectOn ? ' on' : ''}" data-act="inject" aria-pressed="${injectOn}"${busyNow ? ' disabled' : ''}>${injectOn ? '채팅에 넣는 중' : '채팅에 안 넣음'}</button>`}${n ? `<p>${sceneOn || lastInj ? `채팅에 넣는 기억<b><span class="wd-num">${fmt(lastInj?.chars || 0)}</span>자</b>${lastInj?.total && lastInj.total !== injected ? '원문 포함' : '전체'} ${fmt(lastInj?.total || injected)}자 중` : `기억 노트<b>${fmt(injected)}자</b>${NOTE_LIMIT === NO_LIMIT ? '제한 없음' : fmt(NOTE_LIMIT) + '자 중'}`}</p>` : ''}</div>
     </section>`;
 if (!n) return upHtml() + head + chunkLine() + `${sceneOn ? '' : `<div class="st-card"><label class="srow"><div><b>채팅에 넣기</b><small>${injectOn ? '기억 노트를 채팅에 넣고 있어요' : '꺼짐 · 기억 노트를 채팅에 안 넣어요'}</small></div><input type="checkbox" class="switch" data-act="inject"${injectOn ? ' checked' : ''}${busyNow ? ' disabled' : ''}></label>${n && n.at ? `<div class="srow"><div><b>마지막 정리</b><small>${esc(new Date(n.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${n.by ? ` · ${esc(n.by)}${n.by === DEVICE ? ' (이 기기)' : ''}` : ''} · ${turns} / ${cycle}턴</small></div></div>` : ''}${n ? `<button type="button" class="srow throw" data-act="reset"${busyNow ? ' disabled' : ''}><div><b>기억 초기화</b><small>이 방의 기억 노트를 비워요</small></div><em class="bk-chev">›</em></button>` : ''}</div>`}` + verFoot();
 const hero = `<section class="hero2">${prog}${chunkLine()}
@@ -9262,7 +9264,7 @@ const dash = `<section class="wdx">
       
       ${injLine}
     </section>`;
-return upHtml() + old + head + chunkLine() + (sceneOn ? dash : '') + castHtml + recent + donut + (sceneOn ? `<div class="wd-foot"><button class="hero-reset" data-act="reset"${busyNow ? ' disabled' : ''}>기억 초기화</button></div>` : `${sceneOn ? '' : `<div class="st-card"><button type="button" class="srow throw" data-act="ltmopen"><div><b>장기기억</b><small>${esc(ltmSub)}</small></div><em class="bk-chev">›</em></button><label class="srow"><div><b>채팅에 넣기</b><small>${injectOn ? '기억 노트를 채팅에 넣고 있어요' : '꺼짐 · 기억 노트를 채팅에 안 넣어요'}</small></div><input type="checkbox" class="switch" data-act="inject"${injectOn ? ' checked' : ''}${busyNow ? ' disabled' : ''}></label>${n && n.at ? `<div class="srow"><div><b>마지막 정리</b><small>${esc(new Date(n.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${n.by ? ` · ${esc(n.by)}${n.by === DEVICE ? ' (이 기기)' : ''}` : ''} · ${turns} / ${cycle}턴</small></div></div>` : ''}${n ? `<button type="button" class="srow throw" data-act="reset"${busyNow ? ' disabled' : ''}><div><b>기억 초기화</b><small>이 방의 기억 노트를 비워요</small></div><em class="bk-chev">›</em></button>` : ''}</div>`}`) + verFoot();
+return upHtml() + old + head + chunkLine() + (sceneOn ? dash : '') + castHtml + recent + donut + (sceneOn ? `<div class="wd-foot"><button class="hero-reset" data-act="reset"${busyNow ? ' disabled' : ''}>기억 초기화</button></div>` : `${sceneOn ? '' : `<div class="st-card"><button type="button" class="srow throw" data-act="ltmopen"><div><b>장기기억</b><small>${esc(ltmSub)}</small></div><em class="bk-chev">›</em></button>${n && n.at ? `<div class="srow"><div><b>마지막 정리</b><small>${esc(new Date(n.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${n.by ? ` · ${esc(n.by)}${n.by === DEVICE ? ' (이 기기)' : ''}` : ''} · ${turns} / ${cycle}턴</small></div></div>` : ''}${n ? `<button type="button" class="srow throw" data-act="reset"${busyNow ? ' disabled' : ''}><div><b>기억 초기화</b><small>이 방의 기억 노트를 비워요</small></div><em class="bk-chev">›</em></button>` : ''}</div>`}`) + verFoot();
 }
 
 function runHtml() {
