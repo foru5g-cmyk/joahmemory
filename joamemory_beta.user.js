@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.15
+// @version      6.2.16
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -7515,7 +7515,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 .tl-who .tl-star svg{width:16px;height:16px}
 .tl-who small{font-size:12px;line-height:1.2;max-width:50px;color:var(--j-sub);font-weight:600}
 .tl-who button[aria-pressed="true"] small{box-sizing:border-box;max-width:52px;padding:2px 6px;border-radius:8px;background:#191f28;color:#fff;font-weight:700}
-:host([data-pal=dawn]){--j-head:#f2f5fe;--j-hbg:linear-gradient(180deg,#f4f6fe,#e9eefb);--j-hink:#232a4a;--j-head-sub:#5a6287;--j-acc:#6f7fd0;--j-acc-soft:#eef1fc;--j-bg:#f5f7fd;--j-card:#fff;--j-ink:#232a4a;--j-ink2:#4a5170;--j-sub:#6a7090;--j-line:#e6e9f4;--j-fill:#f0f2fa;--j-off:#cdd2e6;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#dfe5fb;--j-hbtn-ink:#2f3b86;--j-hbar:rgba(111,127,208,.18);--j-dot:#7f8dd6;--j-hfill:#8b97dc;--j-brand:#6a7090;--hbase:#f4f6fe;--hline:#9aa6dd;--hdot:#6f7fd0;--hfg:#232a4a;--hsub:#5a6287;--star:#d9a441;--gold:#d9a441}
+:host([data-pal=dawn]){--j-head:#f2f5fe;--j-hbg:linear-gradient(180deg,#f4f6fe,#e9eefb);--j-hink:#232a4a;--j-head-sub:#5a6287;--j-acc:#6f7fd0;--j-acc-soft:#eef1fc;--j-bg:#eff3fd;--j-card:#fff;--j-ink:#232a4a;--j-ink2:#4a5170;--j-sub:#6a7090;--j-line:#e6e9f4;--j-fill:#f0f2fa;--j-off:#cdd2e6;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#dfe5fb;--j-hbtn-ink:#2f3b86;--j-hbar:rgba(111,127,208,.18);--j-dot:#7f8dd6;--j-hfill:#8b97dc;--j-brand:#6a7090;--hbase:#f4f6fe;--hline:#9aa6dd;--hdot:#6f7fd0;--hfg:#232a4a;--hsub:#5a6287;--star:#d9a441;--gold:#d9a441}
 :host([data-pal=ocean]){--j-head:#f3fbf6;--j-hbg:linear-gradient(180deg,#f4fbf7,#e4f5ea);--j-hink:#1f3a2c;--j-head-sub:#557564;--j-acc:#6cc093;--j-acc-soft:#e9f6ee;--j-bg:#f5fbf8;--j-card:#fff;--j-ink:#1f3a2c;--j-ink2:#3f5a4b;--j-sub:#5b7868;--j-line:#e0efe6;--j-fill:#edf7f1;--j-off:#c6dfd0;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#d6f0e0;--j-hbtn-ink:#23643f;--j-hbar:rgba(108,192,147,.2);--j-dot:#7fc9a1;--j-hfill:#8fd0ad;--j-brand:#5b7868;--hbase:#f4fbf7;--hline:#9fd4b5;--hdot:#6cc093;--hfg:#1f3a2c;--hsub:#557564;--star:#d9a441;--gold:#d9a441}
 :host([data-pal=sakura]){--j-head:#fff3ec;--j-hbg:linear-gradient(180deg,#fff5ef,#fde7dc);--j-hink:#4a2c22;--j-head-sub:#8a6253;--j-acc:#ec9a7c;--j-acc-soft:#fdefe8;--j-bg:#fdf8f5;--j-card:#fff;--j-ink:#4a2c22;--j-ink2:#6b4a3e;--j-sub:#87675b;--j-line:#f3e5dd;--j-fill:#fbf0ea;--j-off:#e8d3c8;--j-gold:#e0a24a;--j-nav:#fff;--j-hbtn:#fde0d3;--j-hbtn-ink:#8a3d24;--j-hbar:rgba(236,154,124,.2);--j-dot:#efa98e;--j-hfill:#f2b39b;--j-brand:#87675b;--hbase:#fff5ef;--hline:#f2b39b;--hdot:#ec9a7c;--hfg:#4a2c22;--hsub:#8a6253;--star:#e0a24a;--gold:#e0a24a}
 :host([data-pal=lavender]){--j-head:#f6f3fd;--j-hbg:linear-gradient(180deg,#f7f4fe,#ece7f9);--j-hink:#2e2944;--j-head-sub:#686289;--j-acc:#9a8bd3;--j-acc-soft:#f0edfa;--j-bg:#f8f6fc;--j-card:#fff;--j-ink:#2e2944;--j-ink2:#4d4766;--j-sub:#6c6688;--j-line:#e9e5f4;--j-fill:#f2effa;--j-off:#d3cde8;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#e6e0f8;--j-hbtn-ink:#4a3d8c;--j-hbar:rgba(154,139,211,.2);--j-dot:#a597da;--j-hfill:#ad9fdd;--j-brand:#6c6688;--hbase:#f7f4fe;--hline:#b7abe3;--hdot:#9a8bd3;--hfg:#2e2944;--hsub:#686289;--star:#d9a441;--gold:#d9a441}
@@ -8094,7 +8094,6 @@ nav.top button:active svg{background:var(--j-fill)}
 .screen main>.nh+.nc:not(:has(+.nc)){border-radius:16px}
 :host(:not([data-pal])){--canvas:#f4f4f7!important;--j-bg:#f4f4f7!important;--j-fill:#f2f2f6!important;--mist:#f2f2f6!important;--rule:#e6e6ea!important;--j-line:#e6e6ea!important}
 :host([data-pal]){--canvas:var(--j-bg)!important}
-:host([data-pal=dawn]) .screen{background:linear-gradient(180deg,#f5f7fd 0,#faf5fc 55%,#f3f9fb 100%)}
 .screen :is(.pg-card,.nf,.ncomp,.hc,.jump,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.md-wrap>.pg-card){border:0;border-radius:16px;box-shadow:none}
 .screen main>.k{margin:22px 4px 8px;font:600 13px/1.3 var(--j-font);letter-spacing:-.01em;color:var(--graphite)}
 .screen main>:is(.secdesc,.nsum,.lv-note,.muted,.empty,details:not([class])){margin:0 0 12px;padding:14px 16px;border-radius:16px;background:var(--paper);color:var(--graphite);font-size:13px;line-height:1.55;text-align:left}
@@ -8201,18 +8200,18 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .cst.cx{top:40px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 40px);z-index:-1;transform:none;overflow:hidden}
 /* 테마 틀: 색·그림만 말고 머리판·카드·하단바 모양까지 테마마다 다름 */
 :host([data-pal=dawn]) .screen[data-mode="home"] header{margin:8px 0 0!important;border-radius:30px!important;box-shadow:0 10px 30px rgba(111,127,208,.16)!important}
-:host([data-pal=dawn]) .screen :is(.pg-card,.nf,.ncomp,.hc,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:24px;box-shadow:0 4px 18px rgba(111,127,208,.09)}
+:host([data-pal=dawn]) .screen :is(.pg:not(.md-wrap)>.pg-card,.md-wrap,.nf,.ncomp,.hc:not(.tl-evs),.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:24px;box-shadow:0 4px 18px rgba(111,127,208,.09)}
 :host([data-pal=dawn]) nav.top{left:12px;right:12px;bottom:12px;height:62px;padding:6px 2px;border:0;border-radius:31px;box-shadow:0 8px 26px rgba(60,70,130,.16)}
 :host([data-pal=ocean]) .screen[data-mode="home"] header{border-radius:0!important}
 :host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;height:10px;opacity:1;animation:none!important;pointer-events:none;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
-:host([data-pal=ocean]) .screen :is(.pg-card,.nf,.ncomp,.hc,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:12px;box-shadow:inset 0 3px 0 #bfe8cd}
+:host([data-pal=ocean]) .screen :is(.pg:not(.md-wrap)>.pg-card,.md-wrap,.nf,.ncomp,.hc:not(.tl-evs),.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:12px;box-shadow:inset 0 3px 0 #bfe8cd}
 :host([data-pal=ocean]) nav.top{border-top:2px solid #bfe8cd}
 :host([data-pal=sakura]) .screen[data-mode="home"] header{margin:8px 0 0!important;border-radius:22px!important;box-shadow:0 6px 20px rgba(236,154,124,.18)!important}
-:host([data-pal=sakura]) .screen :is(.pg-card,.nf,.ncomp,.hc,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:18px;border:1px solid #f6dfd4}
+:host([data-pal=sakura]) .screen :is(.pg:not(.md-wrap)>.pg-card,.md-wrap,.nf,.ncomp,.hc:not(.tl-evs),.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:18px;border:1px solid #f6dfd4}
 :host([data-pal=sakura]) nav.top{border-top:0;border-radius:24px 24px 0 0;box-shadow:0 -4px 18px rgba(236,154,124,.14)}
 :host([data-pal=lavender]) .screen[data-mode="home"] header{border-radius:0!important}
 :host([data-pal=lavender]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;height:12px;opacity:1;animation:none!important;pointer-events:none;background:radial-gradient(12px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/24px 12px repeat-x}
-:host([data-pal=lavender]) .screen :is(.pg-card,.nf,.ncomp,.hc,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:26px}
+:host([data-pal=lavender]) .screen :is(.pg:not(.md-wrap)>.pg-card,.md-wrap,.nf,.ncomp,.hc:not(.tl-evs),.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:26px}
 :host([data-pal=lavender]) nav.top{border-top:0;border-radius:26px 26px 0 0;box-shadow:0 -4px 18px rgba(154,139,211,.14)}
 .cst.cx .dust{opacity:.6}
 .cst-dawn .bf{fill:url(#jbF);stroke:url(#jbS);stroke-width:1.5}
