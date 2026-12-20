@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.41
+// @version      6.2.42
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -9245,13 +9245,14 @@ const old = /^##\s/m.test(n.memory) ? '<div class="notice">예전 형식 노트�
 const h = histLast && histLast.afterUpto === n.upto ? histLast : null;
 const recent = h ? (() => {
 const nowM = n.sel && !(fullNote && fullNote.upto === n.upto) ? h.after : noteMemory(); if (recentCh.h !== h || recentCh.m !== nowM) recentCh = { h, m: nowM, c: changesOf(h.before, nowM) }; const c = recentCh.c, rows = [], cut = t => { t = String(t); return t.length > 48 ? t.slice(0, 47) + '…' : t; };
+const rk = (t, k) => '<em class="rk" style="background:' + (secInfo(k).color || '#eceef3') + '">' + esc(t) + '</em>';
 const dirHtml = d => { const [x, y] = d.split(/\s*→\s*/); return y ? nameChip(x) + '<i class="nar">→</i>' + nameChip(y) + ' ' : esc(d) + ' '; };
-if (c.people.length) rows.push('<li><em class="rk">새 인물</em>' + c.people.map(esc).join(', ') + '</li>');
-for (const r of c.rels) rows.push('<li><em class="rk">관계</em>' + dirHtml(r.dir) + esc(cut(relPart(r.after))) + '</li>');
-for (const x of c.feels) { const t = x.added[x.added.length - 1].text; rows.push('<li><em class="rk">마음</em>' + dirHtml(x.dir) + '<span class="hl">' + esc(cut((t.split('|')[1] || t).trim())) + '</span></li>'); }
+if (c.people.length) rows.push('<li>' + rk('새 인물', '인물') + c.people.map(esc).join(', ') + '</li>');
+for (const r of c.rels) rows.push('<li>' + rk('관계', '관계·감정선') + dirHtml(r.dir) + esc(cut(relPart(r.after))) + '</li>');
+for (const x of c.feels) { const t = x.added[x.added.length - 1].text; rows.push('<li>' + rk('마음', '감정선') + dirHtml(x.dir) + '<span class="hl">' + esc(cut((t.split('|')[1] || t).trim())) + '</span></li>'); }
 for (const sec of c.sections) {
-if (sec.key === '날짜로그') { for (const l of sec.added) { const m = l.match(/^[▸#\s]*\[?([^\]\-]+?)\s*-\s*(.+?)\]?$/); if (/^(▸|###)/.test(l) && m) rows.push('<li><em class="rk">사건</em>' + esc(cut(m[2])) + ' <small class="pdim">' + esc(m[1]) + '</small></li>'); } continue; }
-if (sec.added.length) rows.push('<li><em class="rk">' + esc(secInfo(sec.key).short) + '</em>' + pillLine(sec.added[0], 48) + (sec.added.length > 1 ? ' <small class="pdim">외 ' + (sec.added.length - 1) + '줄</small>' : '') + '</li>');
+if (sec.key === '날짜로그') { for (const l of sec.added) { const m = l.match(/^[▸#\s]*\[?([^\]\-]+?)\s*-\s*(.+?)\]?$/); if (/^(▸|###)/.test(l) && m) rows.push('<li>' + rk('사건', '날짜로그') + esc(cut(m[2])) + ' <small class="pdim">' + esc(m[1]) + '</small></li>'); } continue; }
+if (sec.added.length) rows.push('<li>' + rk(secInfo(sec.key).short, sec.key) + pillLine(sec.added[0], 48) + (sec.added.length > 1 ? ' <small class="pdim">외 ' + (sec.added.length - 1) + '줄</small>' : '') + '</li>');
 }
 return '<div class="h3">최근 정리에서 바뀐 것 <small class="muted">' + histName(h) + '</small></div>'
 + (rows.length ? '<ul class="nrules hcard">' + rows.slice(0, 6).join('') + '</ul>' : '<p class="muted">큰 변화 없음</p>')
