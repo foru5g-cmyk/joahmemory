@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.22
+// @version      6.2.23
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2119,7 +2119,7 @@ const lChips = lOn && love.who ? `<span class="pg-wchip">💞 상대 · ${esc(lo
 let lBody = '';
 if (lOn && love.who && day != null) { const n = (P_GAP(love.start, day) ?? -1) + 1, ok = love.stage !== 'broke' && !love.startApprox && n > 0, sl = love.stage === 'broke' ? null : loveSlump(day), op = (love.log || []).filter(x => x.open && (!x.w || x.w === love.who)).length, nx = ok ? [100, 200, 300, 366, 500, 731, 1000, 1096].find(m => m >= n) : null, st = love.stage === 'broke' ? '헤어진 사이' : love.stage === 'married' ? `${josa(esc(love.who), '과', '와')} 결혼한 사이` : `${josa(esc(love.who), '과', '와')} 사귀는 중`;
 lBody = mdSum(ok ? n + '일째' : loveDays(day), st, sl ? ['낌새', '권태기 한창', '지나는 중'] : null, sl?.i, (op ? `<span class="pg-wchip">안 풀린 일 ${op}</span>` : '') + (nx ? `<span class="pg-wchip">${nx === 366 ? '1주년' : nx === 731 ? '2주년' : nx === 1096 ? '3주년' : nx + '일'}까지 ${nx - n}일</span>` : '') + (love.side ? `<span class="pg-wchip">${love.poly ? '💞' : '🤫'} ${esc(love.side)}</span>` : '') + (love.stage === 'broke' && love.exNew ? `<span class="pg-wchip">👀 ${esc(love.who)}의 새 사람 · ${esc(love.exNew)}</span>` : '')); }
-return `<div class="mk-row"><small>모드는 크랙 서버 영향이 제일 커요 · 넣은 대로 반영 안 되거나 AI가 못 읽을 때도 있어요</small><button class="mk-go" data-act="modesub" data-arg="market">🧩 모드 마켓 들어가기 ›</button></div><div class="pg md-wrap">${modeCard({ ic: '🍼', title: '임신', heart: pregHeart(), chips: pBody ? '' : pChips, body: pBody, open: 'preg' })}${modeCard({ ic: '💞', title: '현실 연애', heart: loveHeart(lOn), chips: lBody ? '' : lChips, body: lBody, open: 'love' })}${modEach(m => m.card?.() || '').join('')}</div>`;
+return `<div class="mk-row"><small>모드는 서버 영향이 커요</small><button class="mk-go" data-act="modesub" data-arg="market">🧩 모드 마켓 들어가기 ›</button></div><div class="pg md-wrap">${modeCard({ ic: '🍼', title: '임신', heart: pregHeart(), chips: pBody ? '' : pChips, body: pBody, open: 'preg' })}${modeCard({ ic: '💞', title: '현실 연애', heart: loveHeart(lOn), chips: lBody ? '' : lChips, body: lBody, open: 'love' })}${modEach(m => m.card?.() || '').join('')}</div>`;
 }
 const CR_PROF = 'https://crack-api.wrtn.ai/crack-api/profiles', CR_PRE = 'joanote-m';
 let crs = null, crPid = '', crAll = null, crMeta = null, crPre = null, crSynced = false;
