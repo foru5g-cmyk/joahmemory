@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.60
+// @version      6.2.61
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -3994,7 +3994,7 @@ const del = [...m.querySelectorAll('[role=menuitem]')].find(i => i !== it && /�
 async function cpCopy(id) { const c = chatIdFromPath();
 let t = cpText.get(id); if (t == null) { const m = (snapshot?.all || []).find(x => msgId(x) === id); if (m) t = stripBlocks(msgText(m)).trim(); }
 if (t == null) { try { t = stripBlocks(msgText(await readMessage(c, id))).trim(); if (cpText.size > 50) cpText.clear(); cpText.set(id, t); } catch (_) { pageToast('글을 못 읽었어요 · 다시 눌러 주세요'); return; } }
-try { await navigator.clipboard.writeText(t); pageToast('복사했어요'); } catch (_) { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); pageToast(ok ? '복사했어요' : '한 번 더 눌러 주세요'); } }
+try { await navigator.clipboard.writeText(t); pageToast('복사했어요'); } catch (_) { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.documentElement.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); pageToast(ok ? '복사했어요' : '한 번 더 눌러 주세요'); } }
 function paintBadges() {
 document.querySelectorAll('.memo-turn-badge').forEach(b => { const id = b.dataset.for; if (!turnMap.has(id)) b.remove(); });
 const unknown = [], known = [];
@@ -6794,7 +6794,7 @@ header :is(.hbtn,.hic):active,header .hbtn[aria-pressed="true"]{background:var(-
 .lv-dot.off{background:#b8b8c0;box-shadow:none}
 .jh .wd-st,.jh .wd-st.off,.jh .wd-live{color:inherit;font-weight:500}
 .jh .big{margin:3px 0 0;font-size:38px;font-weight:800;letter-spacing:-.06em;line-height:1.15}
-.jh .big em{font-style:normal;margin-left:.05em}
+.jh .big em{font-style:normal;margin-left:.18em;font-size:.45em;font-weight:700;letter-spacing:-.02em;opacity:.85}
 .jh .ts{margin:2px 0 0;font-size:13.5px;color:var(--hsub)}
 .jh .wd-bar{width:auto;height:5px;margin:16px 0 14px;border-radius:9px}
 .jh .wd-bar i{border-radius:9px}
@@ -8692,7 +8692,7 @@ const joaNews = (() => {
     const d = document.createElement('div'); d.id = 'joa-news'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', head);
     d.innerHTML = (o.e.length ? '<div class="e" aria-hidden="true">' + o.e.map(x => '<i>' + esc(x) + '</i>').join('') + '</div>' : '') + '<h3>' + esc(head) + '</h3><ul>' + list.map(x => '<li><b>' + esc(x.t) + '</b>' + esc(x.b) + '</li>').join('') + '</ul><button type="button">알겠어요</button>';
     d.querySelector('button').onclick = () => { d.remove(); onOk(); };
-    document.body.appendChild(d);
+    document.documentElement.appendChild(d);
   };
   const run = async ({ name, head, ver, getSeen, setSeen, force }) => {
     { const de = document.documentElement, got = (de.getAttribute('data-joa-news') || '').split('|'); if (!force && got.includes(name)) return; if (!force) de.setAttribute('data-joa-news', [...got.filter(Boolean), name].join('|')); }
@@ -11536,7 +11536,7 @@ const ltmInput = batch => { const users = etcUsers(); return (users.length ? '[�
 async function ltmCopy() {
 if (!ltmQ?.cands?.length) return; const batch = ltmQ.cands.slice(0, LTM_BATCH), rest = ltmQ.cands.length - batch.length;
 const text = LTM_PROMPT + '\n\n[입력]\n' + ltmInput(batch);
-try { await navigator.clipboard.writeText(text); } catch (_) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+try { await navigator.clipboard.writeText(text); } catch (_) { const ta = document.createElement('textarea'); ta.value = text; document.documentElement.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
 toast('복사했어요 · ChatGPT 새 대화에 붙여 넣고 보내요(사건 ' + batch.length + '개' + (rest ? ' · 넣고 나면 남은 ' + rest + '개를 이어서' : '') + ')', 'ok', 5000);
 }
 const ltmGo = async () => { if ((ltmBy || (nav.ltmHasKey === false ? 'file' : 'api')) !== 'file') return ltmAdd(); await setValue('ltmq:' + chatIdFromPath(), JSON.stringify(ltmQ)); render(); out('main').scrollTop = 0; toast('위 ① 요청 복사부터 해 주세요', 'info', 3500); };
