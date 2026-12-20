@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.58
+// @version      6.2.59
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -12979,9 +12979,8 @@ if (!mv) break; } }
 let loneAt = null;
 if (lone.length) { const ps = [...pos.values()], x0 = ps.length ? Math.min(...ps.map(p => p.x)) : 0, x1 = ps.length ? Math.max(...ps.map(p => p.x)) : 0, cx = (x0 + x1) / 2, W = Math.max(460, x1 - x0);
 loneAt = { x: cx, y: (ps.length ? Math.max(...ps.map(p => p.y)) + 120 : 0) };
-const rows = [[]]; let rw = 0;
-lone.forEach(n => { const w = chipW(n) * 2; if (rw && rw + w > W) { rows.push([]); rw = 0; } rows[rows.length - 1].push([n, w]); rw += w + 20; });
-rows.forEach((r, ri) => { let x = cx - (r.reduce((t, [, w]) => t + w + 20, 0) - 20) / 2; r.forEach(([n, w]) => { pos.set(n, { x: x + w / 2, y: loneAt.y + 50 + ri * 80, ring: 4 }); x += w + 20; }); }); }
+const cw = Math.max(...lone.map(n => chipW(n) * 2)) + 16, cols = Math.max(1, Math.min(lone.length, Math.floor(W / cw))), gx = cx - cols * cw / 2 + cw / 2;
+lone.forEach((n, i) => pos.set(n, { x: gx + (i % cols) * cw, y: loneAt.y + 50 + Math.floor(i / cols) * 56, ring: 4 })); }
 return { ppl, rel, names, pos, root, kids, fam, loneAt, core: coreSet };
 }
 
