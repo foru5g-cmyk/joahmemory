@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.55
+// @version      6.2.56
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -7825,7 +7825,6 @@ nav.top button::before{display:none!important;content:none!important}
 main>.muted,main>.nsum,main>.lv-note,main>.secdesc,.pg>.lv-note,.pg>.muted{background:none;box-shadow:none;border:0;border-radius:0;padding:2px 4px;margin:8px 0;font-size:12px;line-height:1.5;color:var(--graphite)}
 .screen .inj-card>summary{justify-content:flex-start;gap:6px}
 .screen .inj-card>summary .inj-q{margin:0}
-nav.top.dock-idle{pointer-events:auto!important}
 /* 알림·풍선·창 크기 */
 /* fix_b: 알림 · ? 말풍선 · 고정 옮기기 시트 */
 .screen .toast,.screen .toast.t-ok,.screen .toast.t-info{background:var(--j-ink,var(--ink));color:#fff;border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(10,12,24,.34)}
@@ -7847,8 +7846,7 @@ nav.top.dock-idle{pointer-events:auto!important}
 .screen .linkbtn.on{font-weight:800}
 /* 하단 탭: 고정 · 글씨는 무채색 · 선택은 아이콘 알약만 */
 nav.top{height:auto;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);gap:2px;background:var(--j-nav,#fff);border-top:1px solid var(--j-line);box-shadow:0 -6px 18px rgba(20,20,40,.06),0 120px 0 100px var(--j-nav,#fff);transition:transform .25s ease}
-nav.top.dock-idle:not(.dock-hide){transform:none!important;opacity:1!important}
-nav.top.dock-hide{transform:translateY(calc(100% + 130px))!important;pointer-events:none}
+nav.top.dock-hide,nav.top.dock-idle{transform:translateY(calc(100% + 130px))!important;pointer-events:none}
 nav.top button{min-height:50px;gap:2px;justify-content:center;font:500 11px/1.2 var(--j-font);color:var(--j-sub);-webkit-tap-highlight-color:transparent}
 nav.top svg{box-sizing:content-box;width:22px;height:22px;padding:4px 16px;border-radius:999px;stroke-width:1.7;fill:none;transition:background-color .15s,color .15s}
 nav.top [aria-current="page"]{color:var(--j-ink);font-weight:700}
