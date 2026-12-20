@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.33
+// @version      6.2.34
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -5509,6 +5509,7 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .setbox .gshow[open]:last-child{padding-bottom:0}
 .sb-tabs{display:grid}
 .sb-tabs>div{grid-area:1/1;min-width:0;display:flex;flex-direction:column}
+.sb-tabs>[inert]{display:none}
 .sb-tabs>div>.btn{margin-top:12px}
 .sb-tabs>div>.srow:first-child{border-top:0}
 .sb-st{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px;border-radius:14px;background:var(--mist);font-size:13.5px;font-weight:600;color:var(--ink2)}
@@ -5667,6 +5668,8 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .mk-row{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .mk-row small{flex:1;min-width:0;font-size:12px;line-height:1.4;color:var(--graphite)}
 .screen main .mk-go{display:flex;flex:none;align-items:center;gap:4px;width:fit-content;min-height:0;margin:0;padding:7px 14px;border:0;border-radius:99px;background:var(--paper)!important;font:inherit;font-size:13px;font-weight:600;color:var(--ink2)!important;box-shadow:none;cursor:pointer}
+.pseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:2px 0 12px}
+.pseg button{min-width:0;height:34px;padding:0 4px;border:0;border-radius:999px;background:var(--mist);color:var(--ink2);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
 .pseg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .srow small .linkbtn{display:inline!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;border:0;border-radius:0;background:none!important;box-shadow:none;font:inherit!important;font-weight:600!important;color:var(--ink2)!important;text-decoration:underline!important;text-underline-offset:2px}
 .fbta{display:block;width:100%;height:150px!important;min-height:0!important;max-height:40vh;box-sizing:border-box;padding:12px 14px;border:0;border-radius:16px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px;line-height:1.5;resize:vertical}
@@ -7090,6 +7093,7 @@ input[type=checkbox]:not(.switch):not(.fx-sw):disabled,input[type=radio]:disable
 .fx-sheet-in{padding:20px;border-radius:24px;background:var(--paper);box-shadow:0 12px 36px rgba(10,12,24,.24)}
 .fx-sheet-h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;margin:0 -10px 10px 0}
 .fx-sheet-h b{font-size:var(--fs-h);font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.rbox>.btn,.rbox .actions .btn,.setbox>.btn,.setbox .actions .btn,.fx-sheet-in .actions .btn,.fx-sheet-in .fx-btm .btn,.fx-sheet-in>.btn{height:var(--tap);min-height:var(--tap);border-radius:14px;font-size:var(--fs-b);font-weight:700}
 .cd.sel,.cm.sel{background:var(--acc);box-shadow:none}
 .cd.sel>span,.cm.sel>span{color:#fff;font-weight:700}
 .cd.now>span{font-weight:800;color:#fff}
@@ -7445,12 +7449,17 @@ small{font-size:max(12px,.8333em)}
 .rbox .gsf .keybox input,.rbox .keybox input{padding:0;font-size:var(--j-f-m)}
 .rbox .keybox button{min-width:48px;height:44px;border:0;background:none;color:var(--ink2);font-size:var(--j-f-s);font-weight:600}
 .rbox .gsrow,.rbox .gsf+.btn,.rbox .setbox>.btn{gap:8px}
+.rbox .inj-tabs{display:flex;gap:0;height:44px;margin:0 0 12px;padding:0;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none}
+.rbox .inj-tabs button{flex:1;position:relative;margin:0;padding:0;border-radius:0;background:none;color:var(--j-sub);font-size:var(--j-f-m);font-weight:600}
+.rbox .inj-tabs button[aria-pressed="true"]{background:none;color:var(--j-ink);font-weight:700;box-shadow:none}
+.rbox .inj-tabs button[aria-pressed="true"]::after,.screen .tl-vw button[aria-pressed="true"]::after{content:"";position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:3px;background:var(--j-acc)}
 .rbox .srow b,.rbox .bk-it b,.rbox .gshow>summary{font-size:var(--j-f-m);font-weight:600;color:var(--j-ink)}
 .rbox .srow small{font-size:var(--j-f-s);color:var(--j-sub)}
 .rbox .gshow{border-color:var(--j-line)}
 .rbox .bk-it{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 0;border:0;border-top:1px solid var(--j-line);background:none;color:var(--j-ink);text-align:left}
 .rbox .bk-list .bk-it:first-child{border-top:0}
 .rbox .bk-chev{margin-left:auto;font-style:normal;color:var(--j-sub)}
+.setbox .srow.dng b{color:var(--j-danger)}
 .setbox .sb-note{margin:0 4px 14px;font-size:12.5px;line-height:1.5;color:var(--graphite);text-align:left}
 .fx-sheet .fx-lib .fx-n,.fx-sheet .fx-n{color:var(--j-sub);opacity:1}
 :host{--csh:var(--j-sh);--r-card:var(--j-r-card)}
@@ -8007,21 +8016,42 @@ nav.top button:active svg{background:var(--j-fill)}
 .screen>header:has(~.gwrap),.screen:has(.gwrap)>header{border-radius:0!important;margin-left:0!important;margin-right:0!important}
 .screen main>header{position:sticky!important;top:0;z-index:6}
 /* 두 설정 창 · 회색 바탕 위 흰 카드 묶음 · 아래에서 올라오는 시트 */
+.rsheet:has(.setbox:has([data-act=gskeep],[data-act=etcwipe]),.setbox:has([data-act=aitab])){align-items:center;padding:16px}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]),.setbox:has([data-act=aitab]){margin:0 auto;width:min(430px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:20px 16px 20px;background:var(--canvas);border-radius:22px;box-shadow:0 12px 36px rgba(10,12,24,.24)}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.sb-h,.setbox:has([data-act=aitab])>.sb-h{margin:0 0 16px;padding:0;min-height:0;line-height:1.2;background:none;color:var(--ink)}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.sb-h b,.setbox:has([data-act=aitab])>.sb-h b{font-size:20px;font-weight:700;letter-spacing:-.035em;color:var(--ink);gap:8px}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.sb-h .hbtn,.setbox:has([data-act=aitab])>.sb-h .hbtn{min-width:44px;height:44px;margin:-10px -12px -10px 0;color:var(--graphite)}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.sb-h .hbtn svg,.setbox:has([data-act=aitab])>.sb-h .hbtn svg{color:var(--graphite)}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow,.setbox:has([data-act=aitab]) .srow{background:var(--paper);padding:0 16px;min-height:52px;margin:0;border:0;border-top:1px solid color-mix(in srgb,var(--rule) 70%,transparent);border-radius:0;gap:12px;box-sizing:border-box}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:has(select,.keybox,input[type=text]),.setbox:has([data-act=aitab]) .srow:has(select,.keybox,input[type=text]){padding:6px 16px}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not([hidden]):not(.srow:not([hidden])~.srow),.setbox:has([data-act=aitab]) .srow:not([hidden]):not(.srow:not([hidden])~.srow){border-top:0;border-radius:16px 16px 0 0}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not([hidden]):not(:has(~.srow:not([hidden]))),.setbox:has([data-act=aitab]) .srow:not([hidden]):not(:has(~.srow:not([hidden]))){border-radius:0 0 16px 16px}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not([hidden]):not(.srow:not([hidden])~.srow):not(:has(~.srow:not([hidden]))),.setbox:has([data-act=aitab]) .srow:not([hidden]):not(.srow:not([hidden])~.srow):not(:has(~.srow:not([hidden]))){border-radius:16px}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow b,.setbox:has([data-act=aitab]) .srow b{font-size:15px;font-weight:500;color:var(--ink);letter-spacing:-.02em}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow small,.setbox:has([data-act=aitab]) .srow small{font-size:12px;font-weight:400;color:var(--graphite);margin-top:2px}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow select,.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow input[type=text],.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow input[type=password]{border:0;background-color:transparent;color:var(--ink2);text-align:right;font-size:15px;height:40px;padding:0 4px;font-variant-numeric:tabular-nums}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow .keybox{border:0;background:transparent;height:40px}
 .setbox:has([data-act=aitab]) .srow select,.setbox:has([data-act=aitab]) .srow input[type=text],.setbox:has([data-act=aitab]) .srow input[type=password]{border:0;background-color:transparent;color:var(--ink2);text-align:right;font-size:15px;height:40px;padding:0 4px;font-variant-numeric:tabular-nums}
 .setbox:has([data-act=aitab]) .srow .keybox{border:0;background:transparent;height:40px}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow .keybox button,.setbox:has([data-act=aitab]) .srow .keybox button{color:var(--acc-ink,var(--ink2));font-size:13px;font-weight:600;min-height:44px}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .sb-st,.setbox:has([data-act=aitab]) .sb-st{display:flex;align-items:center;gap:10px;min-height:52px;margin:12px 0 0;padding:0 16px;border-radius:16px;background:var(--paper);font-size:15px;font-weight:500;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums;box-sizing:border-box}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .sb-st i,.setbox:has([data-act=aitab]) .sb-st i{width:8px;height:8px;flex:none;box-shadow:none;background:#b0b8c1}
+.setbox .sb-st.err i{background:#ff3b30}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .sb-st.on i,.setbox:has([data-act=aitab]) .sb-st.on i{background:#34C759;box-shadow:none}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .sb-st .linkbtn,.setbox:has([data-act=aitab]) .sb-st .linkbtn{text-decoration:none;flex:none;min-height:44px;padding:0 0 0 8px;background:none;border-radius:0;font-size:13px;font-weight:600;color:var(--acc-ink,var(--ink2))}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow,.setbox:has([data-act=aitab]) .gshow{margin:12px 0 0;padding:0 16px;border:0;border-radius:16px;background:var(--paper);font-size:13px}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow>summary,.setbox:has([data-act=aitab]) .gshow>summary{min-height:52px;padding:0;font-size:15px;font-weight:500;color:var(--ink);letter-spacing:-.02em;display:flex;align-items:center}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow[open],.setbox:has([data-act=aitab]) .gshow[open]{padding-bottom:14px}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow .srow,.setbox:has([data-act=aitab]) .gshow .srow{padding:0;background:none;border-radius:0!important}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow ol,.setbox:has([data-act=aitab]) .gshow ol{color:var(--ink2);font-size:13px;line-height:1.6}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gsf,.setbox:has([data-act=aitab]) .gsf{display:flex;flex-direction:column;gap:6px;margin-top:16px;font-size:12px;font-weight:500;color:var(--graphite)}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gsf>input,.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gsf .keybox{height:46px;border:0;border-radius:12px;background:var(--paper);padding:0 16px;font-size:15px;color:var(--ink);box-sizing:border-box;display:flex;align-items:center}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow .gsf>input,.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow .gsf .keybox{background:var(--canvas)}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gsf .keybox input{border:0;background:none;padding:0;height:100%;flex:1;min-width:0;font-size:15px}
 .setbox:has([data-act=aitab]) .gsf>input,.setbox:has([data-act=aitab]) .gsf .keybox{height:46px;border:0;border-radius:12px;background:var(--paper);padding:0 16px;font-size:15px;color:var(--ink);box-sizing:border-box;display:flex;align-items:center}
 .setbox:has([data-act=aitab]) .gshow .gsf>input,.setbox:has([data-act=aitab]) .gshow .gsf .keybox{background:var(--canvas)}
 .setbox:has([data-act=aitab]) .gsf .keybox input{border:0;background:none;padding:0;height:100%;flex:1;min-width:0;font-size:15px}
+.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gsf .keybox button,.setbox:has([data-act=aitab]) .gsf .keybox button{border:0;background:none;color:var(--acc-ink,var(--ink2));font-size:13px;font-weight:600;min-height:44px;padding:0 0 0 10px}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.btn.pri,.setbox:has([data-act=gskeep],[data-act=etcwipe])>.gsrow .btn.pri{width:100%;height:46px;border-radius:10px;font-size:15px;font-weight:600;letter-spacing:-.02em;background:var(--acc);border:0;color:#fff;box-shadow:none;margin-top:16px}
 .setbox:has([data-act=aitab])>.btn.pri,.setbox:has([data-act=aitab])>.gsrow .btn.pri{width:100%;height:46px;border-radius:10px;font-size:15px;font-weight:600;letter-spacing:-.02em;background:var(--acc);border:0;color:#fff;box-shadow:none;margin-top:16px}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.gsrow,.setbox:has([data-act=aitab])>.gsrow{display:flex;flex-direction:column;align-items:stretch;gap:0;margin-top:12px}
@@ -8029,6 +8059,7 @@ nav.top button:active svg{background:var(--j-fill)}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.gsrow .btn:not(.pri),.setbox:has([data-act=aitab])>.gsrow .btn:not(.pri){width:auto;align-self:center;height:44px;margin-top:4px;border:0;background:none;box-shadow:none;color:var(--ink2);font-size:14px;font-weight:600}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow .btn.pri,.setbox:has([data-act=aitab]) .gshow .btn.pri{width:100%;height:44px;border-radius:10px;margin-top:12px;background:var(--acc);color:#fff;border:0;box-shadow:none}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow .btn:not(.pri),.setbox:has([data-act=aitab]) .gshow .btn:not(.pri){height:32px;border-radius:8px;background:var(--mist);border:0;color:var(--ink2);font-size:13px;box-shadow:none}
+.setbox:has([data-act=gskeep],[data-act=etcwipe])>.gsrow+.srow,.setbox:has([data-act=aitab])>.gsrow+.srow{margin-top:12px}
 /* ===== 표준 하나 · 바탕 canvas · 구역 제목은 카드 위 · 흰 카드 하나 · 안은 얇은 선 · 안내는 카드 안 맨 아래 회색 · 강조색은 단추·토글·선택 표시만 ===== */
 .screen{--csh:none;--j-sh:none;--r-card:16px;--j-r-card:16px}
 .screen:not([data-mode="home"]) header{--hfg:var(--j-ink);--hsub:var(--j-sub);--star:var(--j-ink2);--hbase:var(--canvas);--hact:var(--j-fill);background:var(--canvas);box-shadow:0 1px 0 var(--rule);border-radius:0;color:var(--j-ink)}
@@ -8083,7 +8114,11 @@ nav.top button:active svg{background:var(--j-fill)}
 .screen :is(.srow small,.bk-tx small,.jump .v,.pcard small,.std-row small,.md-card small){display:block;margin-top:2px;font-size:12.5px;line-height:1.4;font-weight:400;color:#6b6b76}
 .screen :is(.jump .v,.pcard small){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .screen :is(.srow,.bk-it,.jump>button,.pcard,.std-row){box-sizing:border-box;min-height:52px;padding-top:12px;padding-bottom:12px}
+.screen :is(.bk-act button,.bk-act label,.comp-mng,.linkbtn:not(.md-back *)),.setbox :is(.linkbtn,.keybox button,.gsrow .btn:not(.pri),.gshow .btn:not(.pri),.gsf .keybox button){position:relative;display:inline-flex;align-items:center;justify-content:center;height:32px;min-height:32px;padding:0 12px;border:0;border-radius:8px;background:#f2f2f7;box-shadow:none;color:var(--ink);font:600 13px/1 var(--j-font);text-decoration:none}
+.screen :is(.bk-act button,.bk-act label,.comp-mng,.linkbtn:not(.md-back *)):after,.setbox :is(.linkbtn,.keybox button):after{content:"";position:absolute;inset:-6px 0}
+.setbox :is(.sb-st .linkbtn,.srow .keybox button,.gsf .keybox button){height:32px!important;min-height:32px!important;padding:0 0 0 10px!important;background:none!important;color:var(--acc-ink,var(--ink2))!important;font-size:14px!important}
 .setbox .keybox{align-items:center;gap:6px}
+.setbox .gshow .gsf .keybox button{background:none!important}
 .screen :is(.btn.pri,.jh .go .btn.wd-now),.setbox .btn.pri{border-radius:12px}
 .screen .tl-who .tl-star svg{width:18px;height:18px;fill:none;stroke:var(--ink2);stroke-width:1.7;stroke-linecap:round}
 .screen .tl-who .tl-star,.screen .tl-who .tl-all{background:#e5e5ea}
@@ -8129,6 +8164,8 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .ncomp :is(.nc-rows i,.nc-bar i,.nc-line i,.nc-all i){filter:saturate(.55)}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]),.setbox:has([data-act=aitab]){background:#f2f2f7}
 .rbox.setbox .sb-card{margin:12px 0 0;overflow:hidden;border-radius:16px;background:var(--paper)}
+.rbox.setbox .sb-card>:not([hidden])~:not([hidden]){border-top:1px solid var(--rule)!important}
+.rbox.setbox .sb-card .srow,.rbox.setbox .sb-card .sb-st,.rbox.setbox .sb-card .gshow{margin:0;border:0;border-radius:0!important;background:none}
 .rbox.setbox .sb-card>.gsrow{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;padding:12px 16px}
 .rbox.setbox .sb-card>.gsrow .btn{flex:1;width:auto;margin:0}
 .rbox.setbox .sb-card>.gsrow .btn.pri{height:44px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:14px;font-weight:600}
@@ -8164,59 +8201,17 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .edge .ar,.rline .ar{font-style:normal;color:#8e8e93}
 :host(:not([data-pal])) .cst path{stroke-width:.7;opacity:.6}
 .jh{isolation:isolate}
-/* AI·클라우드 창 모양: 6.2.2 그대로 */
-.pseg{display:flex;gap:4px;padding:12px 0 4px}
-.pseg button{flex:1 1 0;min-width:0;height:32px;padding:0 2px;border:0;border-radius:999px;background:var(--mist);color:var(--ink2);font-size:12.5px;font-weight:600;white-space:nowrap}
-.setbox .pseg+.srow{border-top:0}
-.sb-tabs>[inert]{visibility:hidden}
-.setbox .pseg{display:grid;grid-template-columns:repeat(3,1fr);padding:2px 0 4px}
-.cal-wks .pseg{padding:8px 0 0}
-.rbox>.btn,.rbox .actions .btn,.rbox .etcall,.setbox>.btn,.setbox .actions .btn,.fx-sheet-in .actions .btn,.fx-sheet-in .fx-btm .btn,.fx-sheet-in>.btn{height:var(--tap);min-height:var(--tap);border-radius:14px;font-size:var(--fs-b);font-weight:700}
-.rbox .etcgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 12px}
-.rbox .etcgrid .btn{font-size:var(--fs-s);font-weight:600}
-.rbox .pseg,.setbox .pseg{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 12px}
-.rbox .pseg button{flex:none;height:36px;padding:0 14px;border-radius:99px;background:var(--j-fill);color:var(--j-ink2);font-size:var(--j-f-s);font-weight:600;position:relative}
-.rbox .pseg button::after{content:"";position:absolute;inset:-4px 0}
-.rbox .pseg button[aria-pressed="true"]{background:var(--j-btn,var(--j-head));color:#fff}
-.rbox .inj-tabs{display:flex;gap:0;height:44px;margin:0 0 12px;padding:4px;border:0;border-radius:var(--j-r-btn);background:var(--j-fill)}
-.rbox .inj-tabs button{flex:1;margin:0;padding:0;border-radius:10px;color:var(--j-sub);font-size:var(--j-f-m);font-weight:600}
-.rbox .inj-tabs button[aria-pressed="true"]{background:var(--j-card);color:var(--j-ink);font-weight:700;box-shadow:none}
-.rbox .etcgrid .btn{height:44px;min-height:44px;padding:0 14px;border-radius:99px}
-.rbox .etcall{background:var(--j-danger);color:#fff}
-.rsheet:has(.setbox:has([data-act=gskeep]),.setbox:has([data-act=aitab])){align-items:flex-end;padding:0}
-.setbox:has([data-act=gskeep]) .srow,.setbox:has([data-act=aitab]) .srow{background:var(--paper);padding:0 16px;min-height:52px;margin:0;border:0;border-top:1px solid color-mix(in srgb,var(--rule) 70%,transparent);border-radius:0;gap:12px;box-sizing:border-box}
-.setbox:has([data-act=gskeep]) .srow:has(select,.keybox,input[type=text]),.setbox:has([data-act=aitab]) .srow:has(select,.keybox,input[type=text]){padding:6px 16px}
-.setbox:has([data-act=gskeep]) .srow:not([hidden]):not(.srow:not([hidden])~.srow),.setbox:has([data-act=aitab]) .srow:not([hidden]):not(.srow:not([hidden])~.srow){border-top:0;border-radius:16px 16px 0 0}
-.setbox:has([data-act=gskeep]) .srow:not([hidden]):not(:has(~.srow:not([hidden]))),.setbox:has([data-act=aitab]) .srow:not([hidden]):not(:has(~.srow:not([hidden]))){border-radius:0 0 16px 16px}
-.setbox:has([data-act=gskeep]) .srow:not([hidden]):not(.srow:not([hidden])~.srow):not(:has(~.srow:not([hidden]))),.setbox:has([data-act=aitab]) .srow:not([hidden]):not(.srow:not([hidden])~.srow):not(:has(~.srow:not([hidden]))){border-radius:16px}
-.setbox:has([data-act=gskeep]) .srow b,.setbox:has([data-act=aitab]) .srow b{font-size:15px;font-weight:500;color:var(--ink);letter-spacing:-.02em}
-.setbox:has([data-act=gskeep]) .srow small,.setbox:has([data-act=aitab]) .srow small{font-size:12px;font-weight:400;color:var(--graphite);margin-top:2px}
-.setbox:has([data-act=gskeep]) .srow select,.setbox:has([data-act=gskeep]) .srow input[type=text],.setbox:has([data-act=gskeep]) .srow input[type=password]{border:0;background-color:transparent;color:var(--ink2);text-align:right;font-size:15px;height:40px;padding:0 4px;font-variant-numeric:tabular-nums}
-.setbox:has([data-act=gskeep]) .srow .keybox{border:0;background:transparent;height:40px}
-.setbox:has([data-act=gskeep]) .srow .keybox button,.setbox:has([data-act=aitab]) .srow .keybox button{color:var(--acc-ink,var(--ink2));font-size:13px;font-weight:600;min-height:44px}
-.setbox:has([data-act=gskeep]) .pseg,.setbox:has([data-act=aitab]) .pseg{padding:0 0 12px;gap:6px}
-.setbox:has([data-act=gskeep]) .inj-tabs,.setbox:has([data-act=aitab]) .inj-tabs{margin:0 0 14px;border:0;gap:0;background:var(--mist);border-radius:10px;padding:2px}
-.setbox:has([data-act=gskeep]) .inj-tabs button,.setbox:has([data-act=aitab]) .inj-tabs button{flex:1;height:36px;padding:0;margin:0;border-radius:8px;font-size:14px;color:var(--graphite);box-shadow:none}
-.setbox:has([data-act=gskeep]) .inj-tabs button[aria-pressed="true"],.setbox:has([data-act=aitab]) .inj-tabs button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(10,12,24,.12)}
-.setbox:has([data-act=gskeep]) .sb-st,.setbox:has([data-act=aitab]) .sb-st{display:flex;align-items:center;gap:10px;min-height:52px;margin:12px 0 0;padding:0 16px;border-radius:16px;background:var(--paper);font-size:15px;font-weight:500;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums;box-sizing:border-box}
-.setbox:has([data-act=gskeep]) .sb-st i,.setbox:has([data-act=aitab]) .sb-st i{width:8px;height:8px;box-shadow:none;background:#FF3B30}
-.setbox:has([data-act=gskeep]) .sb-st.on i,.setbox:has([data-act=aitab]) .sb-st.on i{background:#34C759;box-shadow:none}
-.setbox:has([data-act=gskeep]) .sb-st .linkbtn,.setbox:has([data-act=aitab]) .sb-st .linkbtn{text-decoration:none;flex:none;min-height:44px;padding:0 0 0 8px;background:none;border-radius:0;font-size:13px;font-weight:600;color:var(--acc-ink,var(--ink2))}
-.setbox:has([data-act=gskeep]) .gshow .srow,.setbox:has([data-act=aitab]) .gshow .srow{padding:0;background:none;border-radius:0!important}
-.setbox:has([data-act=gskeep]) .gsf>input,.setbox:has([data-act=gskeep]) .gsf .keybox{height:46px;border:0;border-radius:12px;background:var(--paper);padding:0 16px;font-size:15px;color:var(--ink);box-sizing:border-box;display:flex;align-items:center}
-.setbox:has([data-act=gskeep]) .gshow .gsf>input,.setbox:has([data-act=gskeep]) .gshow .gsf .keybox{background:var(--canvas)}
-.setbox:has([data-act=gskeep]) .gsf .keybox input{border:0;background:none;padding:0;height:100%;flex:1;min-width:0;font-size:15px}
-.setbox:has([data-act=gskeep]) .gsf .keybox button,.setbox:has([data-act=aitab]) .gsf .keybox button{border:0;background:none;color:var(--acc-ink,var(--ink2));font-size:13px;font-weight:600;min-height:44px;padding:0 0 0 10px}
-.setbox:has([data-act=gskeep])>.gsrow+.srow,.setbox:has([data-act=aitab])>.gsrow+.srow{margin-top:12px}
-.screen :is(.bk-act button,.comp-mng,.linkbtn:not(.md-back *)),.setbox :is(.linkbtn,.keybox button,.gsrow .btn:not(.pri),.gshow .btn:not(.pri),.gsf .keybox button){position:relative;display:inline-flex;align-items:center;justify-content:center;height:32px;min-height:32px;padding:0 12px;border:0;border-radius:8px;background:#f2f2f7;box-shadow:none;color:var(--ink);font:600 13px/1 var(--j-font);text-decoration:none}
-.screen :is(.bk-act button,.comp-mng,.linkbtn:not(.md-back *)):after,.setbox :is(.linkbtn,.keybox button):after{content:"";position:absolute;inset:-6px 0}
-.setbox :is(.sb-st .linkbtn,.srow .keybox button,.gsf .keybox button){height:32px!important;min-height:32px!important;padding:0 12px!important;background:#f2f2f7!important;color:var(--ink)!important;font-size:13px!important}
-.setbox .gshow .gsf .keybox button{background:#fff!important}
-.rbox.setbox .sb-card>:not([hidden])~:not([hidden]){border-top:1px solid var(--rule)}
-.rbox.setbox .sb-card .srow,.rbox.setbox .sb-card .sb-st,.rbox.setbox .sb-card .gshow{margin:0;border:0;border-radius:0;background:none}
+/* 창(AI·정리·클라우드 등)은 테마와 상관없이 기본 색 */
+:host([data-pal]) .rsheet{--j-head:#161d3d;--j-btn:#161d3d;--j-acc:#4a5aa8;--j-acc-soft:#eceef8;--j-bg:#f4f4f7;--j-card:#fff;--j-ink:#1b1e2e;--j-ink2:#4b5063;--j-sub:#666b7d;--j-line:#e6e6ea;--j-fill:#f2f2f6;--j-off:#c9ccd8;--j-hbtn-ink:#161d3d;--paper:#fff;--ink:#1b1e2e;--ink2:#4b5063;--graphite:#666b7d;--mist:#f2f2f6;--rule:#e6e6ea;--canvas:#f4f4f7;--acc:#4a5aa8;--acc-ink:#4a5aa8;--acc-soft:#eceef8;--lilac:#eceef8;--pencil:#c9ccd8;--ac2:#4a5aa8}
 .rbox .pseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .rbox .pseg button{height:40px;padding:0 6px;border-radius:999px;background:var(--paper);color:var(--ink2);font-weight:600;box-shadow:0 0 0 1px var(--rule)}
-.rbox .pseg button[aria-pressed="true"]{background:var(--j-head,#161d3d);color:#fff;box-shadow:none}
+.rbox .pseg button[aria-pressed="true"]{background:#161d3d;color:#fff;box-shadow:none}
+.rbox .mpk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
+.rbox .mpk button{min-height:34px;padding:4px 6px;border:0;border-radius:999px;background:var(--paper);color:var(--ink2);font:inherit;font-size:12.5px;line-height:1.2;font-weight:600;box-shadow:0 0 0 1px var(--rule);cursor:pointer}
+.rbox .mpk button[aria-pressed="true"]{background:#161d3d;color:#fff;box-shadow:none}
+.rbox .srow:has(.keybox)>div{flex:none}
+.rbox .keybox{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.rbox .keybox input{flex:1;min-width:0;width:auto!important;max-width:none!important;color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}
 .cst.cx{top:40px;left:auto;right:0;bottom:0;width:min(100%,360px);height:min(calc(100% - 40px),187px);z-index:-1;transform:none;overflow:hidden}
 /* 테마별 머리판 아래 끝 모양(민트·복숭아만 · 틀은 기본 그대로) */
 :host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:10px;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
@@ -8236,9 +8231,20 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .cst-lavender .sp.s1{fill:#f3c8ff}
 .cst-lavender .sp.s2{fill:#ffd98a}
 :host([data-pal=lavender]) .jh .wd-bar{background:rgba(255,255,255,.18)}
+.setbox .srow.go{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.setbox .srow.go>i{flex:none;font-style:normal;font-size:18px;color:var(--graphite)}
+.setbox:has([data-act=aitab]) .srow:not(.go),.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not(.go){padding-top:10px;padding-bottom:10px}
+.setbox:has([data-act=aitab]) .srow select{text-align:right;text-align-last:right;padding-right:0;width:auto;max-width:66%;margin-left:auto}
 /* 1220 고침 · 통일 */
 .nf-q{position:relative}
 .nf-q::before{content:"";position:absolute;inset:-16px}
+.rsheet:has([data-act=aitab],[data-act=gskeep]){align-items:flex-start;padding-top:72px}
+.rsheet:has([data-act=aitab],[data-act=gskeep])>.rbox{margin:0 auto}
+.setbox .sb-st .st-l{flex:none;font-size:15px;font-weight:500;color:var(--ink)}
+.setbox .sb-st .st-v{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:14px;font-weight:400;color:#8e8e93;text-align:right}
+.setbox .sb-st .st-v>span{flex:0 1 auto}
+.setbox .srow.go .gv{flex:none;margin-right:4px;font-size:15px;color:#8e8e93}
+.setbox .srow.go .ck{color:var(--j-acc)}
 .setbox .pk{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 4px}
 .setbox .pk-back{min-height:44px;padding:0 8px 0 0;border:0;background:none;font:inherit;font-size:15px;color:var(--acc-ink,var(--ink2))}
 .setbox .pk b{font-size:15px;font-weight:600}
@@ -10002,11 +10008,12 @@ const opt = (v, label, cur) => `<option value="${v}"${v === cur ? ' selected' : 
 const sw = (act, on, arg = '') => `<input type="checkbox" class="switch" data-act="${act}"${arg ? ` data-arg="${arg}"` : ''}${on ? ' checked' : ''}${busyNow ? ' disabled' : ''}>`;
 const how = { gemini: 'Gemini 키는 Google AI Studio에서 무료로 받을 수 있어요(하루 쓸 수 있는 양 제한 있음).', claude: 'Claude 키는 Claude Console(console.anthropic.com)에서 받아요.', chatgpt: '① 로그인 ② 승인 뒤 안 열리는 화면의 주소를 복사 ③ 칸에 붙이고 완료.', vertex: 'Vertex 키는 구글 클라우드 콘솔 › Vertex AI에서 만든 API 키(express 모드)를 넣어요.', firebase: 'Firebase 콘솔 › 프로젝트 설정에서 프로젝트 ID와 웹 API 키를 넣고, AI Logic을 Vertex AI Gemini API로 켜 두세요(구글 클라우드 크레딧으로 써요). App Check: ① 웹 앱은 하나만 ② [채우기]에 그 앱의 firebaseConfig ③ App Check › 그 앱 ⋮ › 디버그 토큰 관리에서 만든 토큰(저장까지) ④ [연결 테스트].', openai: 'OpenAI 키는 platform.openai.com에서 받아요 · 쓴 돈 계산은 안 돼요.', openrouter: 'OpenRouter 키는 openrouter.ai › Keys에서 받아요(충전해서 씀) · 목록에 있는 모델은 쓴 돈도 계산돼요.' }[prov];
 const tab = nav.aiTab === 'sum' ? 'sum' : 'ai';
-const cust = !MODEL_IDS.includes(curModel);
+const cust = nav.mCust || !MODEL_IDS.includes(curModel);
 const aiOk = !!nav.aiSt && nav.aiSt.split(String.fromCharCode(10)).every(l => /잘 돼요|다 됐어요/.test(l));
 return sheetBox('AI · 정리', SHEET_Q('AI · 정리', [...(how ? [how] : []), '키는 이 브라우저에만 저장돼요.']), `<div class="inj-tabs" style="margin:0 0 12px">${[['ai', 'AI'], ['sum', '정리']].map(([k, l]) => `<button data-act="aitab" data-arg="${k}" aria-pressed="${k === tab}">${l}</button>`).join('')}</div><div class="sb-tabs"><div${tab === 'ai' ? '' : ' inert'}>
       <div class="pseg">${MODELS.map(([g]) => `<button type="button" data-act="prov" data-arg="${g.toLowerCase()}" aria-pressed="${g.toLowerCase() === prov}">${g}</button>`).join('')}</div>
-      <div class="sb-card">${sRow('모델', `<select data-out="modelpick">${(MODELS.find(([g]) => g.toLowerCase() === prov)?.[1] || []).map(([id, label]) => opt(id, label, curModel)).join('')}<option value=""${cust ? ' selected' : ''}>직접 입력</option></select>`)}
+      <div class="mpk">${(MODELS.find(([g]) => g.toLowerCase() === prov)?.[1] || []).map(([id, label]) => `<button type="button" data-act="mpick" data-arg="${esc(id)}" aria-pressed="${!cust && id === curModel}">${esc(label)}</button>`).join('')}<button type="button" data-act="mpick" data-arg="" aria-pressed="${cust}">직접 입력</button></div>
+      <div class="sb-card">
       ${sRow('모델 이름', `<input type="text" data-set="model" placeholder="${DEFAULT_MODEL}" autocomplete="off">`, '', ` data-out="modelbox"${cust ? '' : ' hidden'}`)}
       ${sRow('로그인', '<span class="keybox"><input type="text" data-out="gptback" value="' + esc(nav.gptBack || '') + '" autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1…"><button type="button" data-act="gptlogin">로그인</button><button type="button" data-act="gptfinish">완료</button><button type="button" data-act="gptlogout">해제</button></span>', '<span data-out="gptstate"></span> <button type="button" class="linkbtn" data-act="gptmodels">모델 새로고침</button>', only('chatgpt'))}
       ${Object.entries(KEYS).filter(([p]) => p !== 'chatgpt').map(([p, [k, name, ph]]) => sRow(name, `<span class="keybox"><input type="password" data-set="${k}" autocomplete="off" spellcheck="false" placeholder="${ph}"><button type="button" data-act="peek">보기</button>${p === 'firebase' ? '<button type="button" data-act="fbpastetog">채우기</button>' : ''}</span>`, '', only(p))).join('')}
@@ -15057,7 +15064,6 @@ root.querySelectorAll('input.switch[data-set]').forEach(x => { swVal[x.dataset.s
 }
 
 function pickModel(id) {
-const sel = out('modelpick'); if (sel) sel.value = id;
 const box = out('modelbox'), m = ui('[data-set="model"]');
 if (box) box.hidden = !!id;
 if (m && id) m.value = id;
@@ -15080,8 +15086,7 @@ if (e.target.dataset?.mask) return maskInput(e.target);
 if (e.target.dataset?.out === 'chunkCustom') { const v = Math.round(Number(e.target.value)); if (v >= 5 && v <= 1000) { nav.chunkSize = String(v); await setValue('chunkSize', nav.chunkSize); render(); } else toast('5~1000 사이 숫자로 적어 주세요.', 'err', 2500); return; }
 if (e.target.dataset?.out === 'regressfile') { const f = e.target.files?.[0]; e.target.value = ''; if (f) try { await importBackupText(await f.text(), false, { regress: true }); } catch (err) { toast('불러오기 실패 · ' + err.message, 'err', 5000); } return; }
 if (e.target.dataset?.out === 'restorefile') { const f = e.target.files?.[0]; e.target.value = ''; if (f) try { await importBackup(f); } catch (err) { toast('불러오기 실패 · ' + err.message, 'err', 5000); } return; }
-if (e.target.dataset?.out === 'modelpick') { pickModel(e.target.value); if (!e.target.value) ui('[data-set="model"]')?.focus(); }
-if ((nav.sheet || nav.tab === 'settings') && !nav.view && e.target.closest?.('[data-set]:not([data-set^="gs"]),[data-out="cyclepick"],[data-out="modelpick"]')) { if (e.target.dataset?.out === 'modelpick' && !e.target.value) return; (e.target.type === 'checkbox' && e.target.dataset?.set && (swVal[e.target.dataset.set] = e.target.checked), saveSettings(e.target.type === 'checkbox' ? e.target.dataset?.set || '' : '')).then(() => { if (e.target.dataset?.out === 'modelpick') render(); }); }
+if ((nav.sheet || nav.tab === 'settings') && !nav.view && e.target.closest?.('[data-set]:not([data-set^="gs"]),[data-out="cyclepick"]')) { (e.target.type === 'checkbox' && e.target.dataset?.set && (swVal[e.target.dataset.set] = e.target.checked), saveSettings(e.target.type === 'checkbox' ? e.target.dataset?.set || '' : '')); }
 });
 async function importResult(raw) {
 { let d = null; try { d = JSON.parse(String(raw).trim().replace(/^```\w*\s*|\s*```$/g, '')); } catch (_) {}
@@ -15447,7 +15452,8 @@ const hm = v.match(/\d{1,2}:\d{2}/), r = evDateSet(noteMemory(), arg, (/년차/.
 await nWriteMem(r.memory, ['날짜로그'], '날짜를 고쳤어요');
 if (chatIdFromPath() !== cid || !logItems(noteMemory()).some(x => itemKey(x.key) === r.nk)) return;
 await evKeyMove(cid, arg, r.nk, r.old, r.now); nav.tlEd = ''; nav.tlOpen = r.nk; nav.tlYm = tlYmOf(d); nav.tlDay = d; return keepScroll(render); }
-case 'prov': { const list = MODELS.find(([g]) => g.toLowerCase() === arg)?.[1] || [], last = String(await getValue('lastModel:' + arg, '') || '');
+case 'mpick': { nav.mCust = !arg; pickModel(arg); if (arg) await saveSettings(); render(); if (!arg) ui('[data-set="model"]')?.focus(); return; }
+case 'prov': { nav.mCust = false; const list = MODELS.find(([g]) => g.toLowerCase() === arg)?.[1] || [], last = String(await getValue('lastModel:' + arg, '') || '');
 const id = provOf(curModel) === arg ? curModel : last && provOf(last) === arg ? last : (list.find(([x]) => x.endsWith(arg === 'claude' ? 'claude-sonnet-5-5' : DEFAULT_MODEL)) || list[0])[0]; pickModel(id); await saveSettings(); return render(); }
 case 'stab': nav.setTab = arg; ui('[data-out="main"]')?.querySelectorAll('[data-sec]').forEach(x => { x.hidden = x.dataset.sec !== arg; }); el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === el))); return;
 case 'peek': { const i = el.previousElementSibling; if (i) { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.textContent = show ? '숨기기' : '보기'; } return; }
@@ -15778,7 +15784,7 @@ await saveFull(cid, c.upto, d.memory, c.turns, c.at); nav.gsPick = null; toast('
 case 'gsopen': nav.etcSyncOn = String(await getValue('etcSync', 'off')) === 'on'; nav.sheet = 'drive'; nav.gsSt = ''; return render();
 case 'shclose': nav.sheet = ''; if (out('cr').firstChild) { crFlush(); crDrop(); return crPaint(); } return render();
 case 'gstest': return gsTest();
-case 'aisheet': nav.sheet = 'ai'; nav.aiTab = 'ai'; nav.aiSt = ''; await aiKeysLoad(); return render();
+case 'aisheet': nav.sheet = 'ai'; nav.aiTab = 'ai'; nav.aiSt = ''; nav.mCust = false; await aiKeysLoad(); return render();
 case 'aitab': nav.aiTab = arg; return render();
 case 'aitest': { await saveSettings(); nav.aiSt = '확인하는 중…'; render();
 const one = async (name, sys) => { const t0 = Date.now(); try { await askModel1(sys, '연결 확인', '🔑연결 테스트', false, false); return name + '잘 돼요 · ' + ((Date.now() - t0) / 1000).toFixed(1) + '초'; } catch (e) { const m = errMsg(e); logErr('연동', name + '연결 테스트 · ' + m.slice(0, 300)); return name + (/크레딧이 없어요|먼저 넣어 주세요/.test(m) ? m.split(' · ')[0] : /HTTP 40[13]\b/.test(m) ? '키가 틀렸거나 막혔어요' : /HTTP 404\b/.test(m) ? '이 키로 못 쓰는 모델이에요' : /HTTP (429|5\d\d)\b/.test(m) ? '서버가 바빠요 · 잠시 뒤 다시' : '안 됐어요 · ' + m.slice(0, 50)); } };
