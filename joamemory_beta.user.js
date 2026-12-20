@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.10
+// @version      6.2.11
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -4079,21 +4079,19 @@ const emoFO = (e, x, y, sz) => /\u200d/.test(e) ? `<foreignObject x="${x - sz}" 
 const homeStar = () => { let cast = []; try { cast = snapshot?.note ? [...people().keys()].slice(0, 4) : []; } catch (_) {}
 const face = i => cast[i] ? ANIM.get(cast[i]) || PROF.get(cast[i])?.emoji || '' : '', f = (n, d = 2) => +n.toFixed(d);
 const emo = (i, x, y, r = 11, bg = true) => { const e = face(i); return e ? (bg ? `<circle class="bg" cx="${x}" cy="${y}" r="${r}"/>` : '') + (emoFO(e, x, y, f(r * 1.15, 1)) || `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" style="font-size:${f(r * 1.15, 1)}px">${esc(g1(e))}</text>`) : ''; };
-const svg = (k, body) => `<svg class="cst cx cst-${k}" viewBox="0 0 360 200" preserveAspectRatio="xMaxYMin meet" aria-hidden="true">${body}</svg>`;
+const svg = (k, body) => `<svg class="cst cx cst-${k}" viewBox="0 0 360 200" preserveAspectRatio="xMinYMin slice" aria-hidden="true">${body}</svg>`;
 const heart = (x, y, R) => `<path class="ht" d="M${x} ${f(y + R * .9)}C${f(x - R * 1.6)} ${f(y - R * .1)} ${f(x - R * .7)} ${f(y - R * 1.2)} ${x} ${f(y - R * .45)}C${f(x + R * .7)} ${f(y - R * 1.2)} ${f(x + R * 1.6)} ${f(y - R * .1)} ${x} ${f(y + R * .9)}Z"/>`;
 const bubble = (x, y, r) => `<circle class="bf" cx="${x}" cy="${y}" r="${r}"/><ellipse class="hl" cx="${f(x - r * .42)}" cy="${f(y - r * .42)}" rx="${f(r * .26)}" ry="${f(r * .14)}" transform="rotate(-40 ${f(x - r * .42)} ${f(y - r * .42)})"/>`;
 const dot = (x, y, r, c) => `<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
 const faces = (list, shape, k) => list.map(([x, y, r], i) => shape(x, y, r) + emo(i, x, y, f(r * k), false)).join('');
+const SPOT = [[12, 104, 11, -12], [70, 120, 9, 10], [140, 104, 12, -6], [164, 124, 10, 14], [222, 132, 12, -10], [232, 176, 11, 8], [246, 106, 9, -14], [356, 96, 12, 12], [300, 70, 12, 6], [348, 10, 11, -8], [268, 40, 15, 10], [150, 178, 9, -4], [190, 140, 10, 12], [44, 180, 9, -10], [214, 76, 9, 4], [196, 14, 10, -6]];
+const sprinkle = set => SPOT.map(([x, y, z, t], i) => `<text class="sp" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" transform="rotate(${t} ${x} ${y})" style="font-size:${z}px">${set[i % set.length]}</text>`).join('');
 if (uiPal === 'dawn') return svg('dawn', '<defs><radialGradient id="jbF" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".65" stop-color="#eef3ff" stop-opacity=".35"/><stop offset="1" stop-color="#cfdcff" stop-opacity=".6"/></radialGradient><linearGradient id="jbS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".5" stop-color="#f4a9e0"/><stop offset="1" stop-color="#ffd978"/></linearGradient></defs>'
-+ [[204, 172, 3.5], [212, 152, 5], [224, 130, 3.5], [236, 110, 6], [350, 96, 5], [266, 14, 4], [228, 34, 3]].map(([x, y, r]) => bubble(x, y, r)).join('') + faces([[328, 30, 21], [284, 62, 16], [246, 86, 12], [232, 52, 9]], bubble, .62));
-const clover = (x, y, r) => { const L = r * .5, leaf = heart(x, f(y - L * .95), L); return `<g class="cv"><path class="stem" d="M${x} ${y}q${f(r * .2)} ${f(r * .5)} ${f(r * .55)} ${f(r * .85)}"/>${[45, 135, 225, 315].map(t => `<g transform="rotate(${t} ${x} ${y})">${leaf}</g>`).join('')}</g>`; };
-if (uiPal === 'ocean') return svg('ocean', [[214, 12, 6], [200, 150, 7], [236, 172, 5], [180, 178, 4], [346, 8, 5], [228, 106, 4]].map(([x, y, r]) => clover(x, y, r)).join('')
-+ faces([[312, 40, 20], [250, 30, 14], [270, 86, 15], [344, 90, 12]], clover, .66));
-if (uiPal === 'sakura') return svg('sakura', '<path class="sk" d="M206 4Q284 44 362 8"/>' + [[225, 12], [265, 23], [306, 24], [346, 14]].map(([x, y], i) => `<path class="sk" d="M${x} ${y}V${y + [16, 22, 18, 12][i]}"/>`).join('')
-+ [[172, 142, 4], [196, 166, 5], [224, 132, 3.5], [244, 176, 4]].map(([x, y, r]) => heart(x, y, r)).join('') + faces([[225, 40, 12], [265, 58, 15], [306, 55, 14], [346, 38, 11]], (x, y, r) => heart(x, y, r * 1.05), .6));
-const candy = (x, y, r) => `<path class="cd" d="${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => { const t = (k * 36 - 90) * Math.PI / 180, q = k % 2 ? r * .62 : r; return (k ? 'L' : 'M') + f(x + Math.cos(t) * q) + ' ' + f(y + Math.sin(t) * q); }).join('')}Z"/>`;
-if (uiPal === 'lavender') return svg('lavender', [[214, 10, 4], [226, 48, 3], [282, 8, 3.5], [324, 104, 3], [196, 142, 4], [236, 168, 3], [178, 176, 2.5], [356, 60, 3]].map(([x, y, r]) => candy(x, y, r)).join('')
-+ faces([[300, 40, 19], [246, 26, 13], [256, 80, 15], [338, 84, 13]], (x, y, r) => candy(x, y, r * 1.45), .62));
++ SPOT.map(([x, y, z]) => bubble(x, y, f(z * .42))).join('') + faces([[322, 38, 20], [200, 158, 14], [262, 90, 13], [232, 22, 11]], bubble, .62));
+const clover = (x, y, r) => { const L = r * .5, leaf = heart(x, f(y - L * .95), L); return `<g class="cv">${[45, 135, 225, 315].map(t => `<g transform="rotate(${t} ${x} ${y})">${leaf}</g>`).join('')}</g>`; };
+const bloom = (x, y, r) => [0, 1, 2, 3, 4].map(k => { const t = (k * 72 - 90) * Math.PI / 180; return `<circle class="pe" cx="${f(x + Math.cos(t) * r * .6)}" cy="${f(y + Math.sin(t) * r * .6)}" r="${f(r * .48)}"/>`; }).join('') + `<circle class="pc" cx="${x}" cy="${y}" r="${f(r * .5)}"/>`;
+const SPR = { ocean: [['🍀', '🌱', '☘️', '🍀', '🌿', '🍃'], clover, .66], sakura: [['💗', '💕', '🧡', '💖', '🩷', '💓', '💞'], (x, y, r) => heart(x, f(y + r * .15), r * 1.05), .6], lavender: [['🪻', '🌸', '💜', '🌷', '🪻', '🌼'], (x, y, r) => bloom(x, y, r * 1.15), .62] }[uiPal];
+if (SPR) return svg(uiPal, sprinkle(SPR[0]) + faces([[322, 38, 20], [200, 158, 14], [262, 94, 13], [232, 22, 11]], SPR[1], SPR[2]));
 const P = [[30, 70], [84, 22], [128, 54], [62, 90]];
 return `<svg class="cst" viewBox="0 0 150 104" aria-hidden="true"><path d="M${P.map(p => p.join(' ')).join('L')}Z"/>${P.map(([x, y], i) => emo(i, x, y) || `<circle${i ? '' : ' class="y"'} cx="${x}" cy="${y}" r="${i ? 2.2 : 3}"/>`).join('')}</svg>`; };
 const KO_N = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
@@ -8197,14 +8195,15 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .edge .ar,.rline .ar{font-style:normal;color:#8e8e93}
 :host(:not([data-pal])) .cst path{stroke-width:.7;opacity:.6}
 .jh{isolation:isolate}
-.cst.cx{top:40px;left:0;right:0;bottom:0;width:auto;height:auto;z-index:-1;transform:none}
+.cst.cx{top:40px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 40px);z-index:-1;transform:none;overflow:hidden}
 .cst.cx .dust{opacity:.6}
 .cst-dawn .bf{fill:url(#jbF);stroke:url(#jbS);stroke-width:1.5}
 .cst-dawn .hl{fill:#fff;opacity:.95}
 .cst-ocean .ht{fill:#bfe8cd}
-.cst-ocean .stem{fill:none;stroke:#9fd4b5;stroke-width:1.2;stroke-linecap:round}
 .cst-sakura .ht{fill:#ffcdb8}
-.cst-lavender .cd{fill:#e0d8fa;stroke:#e0d8fa;stroke-width:3;stroke-linejoin:round}
+.cst .sp{opacity:.9}
+.cst-lavender .pe{fill:#e2d9fb}
+.cst-lavender .pc{fill:#fff}
 .setbox .srow.go{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .setbox .srow.go>i{flex:none;font-style:normal;font-size:18px;color:var(--graphite)}
 .setbox:has([data-act=aitab]) .srow:not(.go),.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not(.go){padding-top:10px;padding-bottom:10px}
