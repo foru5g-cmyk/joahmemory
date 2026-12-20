@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.331
+// @version      6.0.332
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -12445,7 +12445,7 @@ if (relMemo[id]) { delete relMemo[id]; clearTimeout(relMemoT); relMemoT = setTim
 if (relMemo[id] !== k) { relMemo[id] = k; clearTimeout(relMemoT); relMemoT = setTimeout(() => setValue('relkind:' + cid, JSON.stringify(relMemo)), 500); }
 return k; };
 const relPickHtml = pid => { const P = encodeURIComponent(pid), close = `<button data-act="relpick" data-arg="${P}">닫기</button>`;
-if (nav.relEdit) return `<div class="rp-pick"><input class="rp-in" data-relin maxlength="20" placeholder="예: 썸 · 동네 주민" enterkeyhint="done"><button class="on" data-act="relsave" data-arg="${P}">저장</button>${close}</div>`;
+if (nav.relEdit) return `<div class="rp-pick"><input class="rp-in" data-relin maxlength="20" placeholder="예: 썸 · 동네 주민" enterkeyhint="done"><button class="on" data-act="relpillsave" data-arg="${P}">저장</button>${close}</div>`;
 return `<div class="rp-pick"><button data-act="relset" data-arg="${P}">없애기</button><button data-act="reledit" data-arg="${P}">고치기</button>${close}</div>`; };
 async function relNoteSet(cid, a, b, to) { const n = snapshot?.note; if (!n) return 0; if (n.sel && !(fullNote && fullNote.upto === n.upto)) return -1;
 const list = splitSections(noteMemory()), sec = list.find(x => x.key === '인물'); if (!sec) return 0; let hit = 0; const LOVE = /사귀는\s*(?:사이|중)|교제\s*중|연인(?!\s*직전)|애인|남친|여친|남자\s*친구|여자\s*친구/;
@@ -12845,7 +12845,7 @@ const speech = '<label class="rf"><span>부르는 말</span><input data-rel="ho"
 + '<label class="rf"><span>말투</span><select data-rel="tone">' + ['반말', '존댓말', '혼용'].map(v => opt(v, cur.reg.includes('혼용') ? '혼용' : cur.reg.includes('존댓말') ? '존댓말' : cur.reg ? '반말' : '')).join('') + '<option value=""' + (cur.reg ? '' : ' selected') + '>모름</option></select></label>';
 const att = '<label class="rf"><span>대하는 태도</span><textarea data-rel="att" rows="3" placeholder="예: 무뚝뚝하지만 늘 먼저 챙김">' + esc(cur.rel) + '</textarea></label>';
 return '<div class="rel-form">' + who + (nav.part === 'new' || nav.relMode === 's' ? speech : '') + (nav.part === 'new' || nav.relMode !== 's' ? att : '')
-+ (Number.isInteger(nav.part) ? '<button class="rel-del" data-act="reldel">이 줄 지우기</button>' : '') + (inline ? '<div class="rf-btns"><button class="btn sm pri" data-act="saveEdit"' + (busyNow ? ' disabled' : '') + '>저장</button><button class="btn sm" data-act="relinline" data-arg="">취소</button></div>' : '') + '<textarea data-out="editor" hidden></textarea></div>';
++ (Number.isInteger(nav.part) ? '<button class="rel-del" data-act="relline">이 줄 지우기</button>' : '') + (inline ? '<div class="rf-btns"><button class="btn sm pri" data-act="saveEdit"' + (busyNow ? ' disabled' : '') + '>저장</button><button class="btn sm" data-act="relinline" data-arg="">취소</button></div>' : '') + '<textarea data-out="editor" hidden></textarea></div>';
 }
 const editHasList = key => nav.lines ? relLines(editBody(key)).length > 0 : itemBlocks(editBody(key)).items.length > 0;
 function editHtml(key) {
@@ -15230,13 +15230,13 @@ case 'edit': { if (loading || !snapshot?.note) return toast('기억을 읽는 �
 const [k, mode] = String(arg).split('|'); nav.prevView = nav.view; nav.prevKey = nav.key; nav.view = 'edit'; nav.key = k; nav.lines = String(mode || '').startsWith('→'); nav.relMode = String(mode || '').slice(1) || 'r'; nav.part = null; render(); return; }
 case 'relpick': { e.preventDefault(); const k = decodeURIComponent(arg); nav.relPick = nav.relPick === k ? null : k; nav.relEdit = false; } render.keepGraph = true; return keepScroll(render);
 case 'reledit': nav.relEdit = true; render.keepGraph = true; keepScroll(render); setTimeout(() => root.querySelector('[data-relin]')?.focus(), 30); return;
-case 'relset': case 'relsave': { const pid = decodeURIComponent(String(arg)), [a, b] = pid.split('\u0000'), cid = chatIdFromPath(); if (!cid || busyNow || !a || !b) return;
-const to = act === 'relsave' ? String(root.querySelector('[data-relin]')?.value || '').trim().slice(0, 20) : ''; if (act === 'relsave' && !to) return toast('사이를 적어 주세요', 'info', 2000);
+case 'relset': case 'relpillsave': { const pid = decodeURIComponent(String(arg)), [a, b] = pid.split('\u0000'), cid = chatIdFromPath(); if (!cid || busyNow || !a || !b) return;
+const to = act === 'relpillsave' ? String(root.querySelector('[data-relin]')?.value || '').trim().slice(0, 20) : ''; if (act === 'relpillsave' && !to) return toast('사이를 적어 주세요', 'info', 2000);
 busyOn(); render(); let hit = 0; try { hit = await relNoteSet(cid, a, b, to); } catch (e) { logErr('관계 알약', '노트 관계 줄 고치기 실패 · ' + e.message); } finally { busyOff(); }
 const hid = !hit && act === 'relset' && relMemoChat === cid && relMemo[pid] && relMemo[pid][0] !== '-'; if (hid) { relMemo[pid] = '-' + relMemo[pid]; await setValue('relkind:' + cid, JSON.stringify(relMemo)); }
 nav.relPick = null; nav.relEdit = false; render.keepGraph = true; toast(hid ? '알약을 뺐어요 · 노트에 두 사람 관계 줄이 없어 노트는 그대로예요' : hit > 0 ? (to ? `'${to}'(으)로 고쳤어요 · 노트·스토리도 같이` : '연인 표시를 뺐어요 · 노트·스토리도 같이') : hit < 0 ? '이 기기엔 전체 기억이 없어서 못 고쳐요 · 정리한 기기에서 해 주세요' : '노트에서 두 사람 관계 줄을 못 찾았어요 · 노트 관리 › 인물에서 고쳐 주세요', hit > 0 ? 'ok' : 'info', 4000); return keepScroll(render); }
 case 'relinline': if (arg === '') { nav.inlineRel = null; nav.part = null; nav.lines = false; } else { nav.inlineRel = Number(arg); nav.key = '인물'; nav.lines = true; nav.relMode = 's'; nav.part = Number(arg); } return keepScroll(render);
-case 'reldel': if (!confirm('이 줄을 지울까요?')) return; root.querySelectorAll('[data-rel]').forEach(x => x.remove()); out('editor').value = ''; return saveEdit();
+case 'relline': if (!confirm('이 줄을 지울까요?')) return; root.querySelectorAll('[data-rel]').forEach(x => x.remove()); out('editor').value = ''; return saveEdit();
 case 'editpart': nav.part = arg === 'new' || arg === 'all' ? arg : Number(arg); render(); out('main').scrollTop = 0; return;
 case 'pvEdit': nav.view = 'pvEdit'; nav.key = arg; nav.part = null; nav.lines = false; render(); return;
 case 'back':
