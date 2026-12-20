@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.18
+// @version      6.2.19
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -33,7 +33,7 @@
 // @connect      d394jeh9729epj.cloudfront.net
 // @connect      static.wrtn.ai
 // @run-at       document-idle
-// .........
+// ...........
 // ==/UserScript== 
 
 (function () {
@@ -4088,8 +4088,7 @@ const scatter = (seed, F, set) => { let q = seed; const r = () => (q = (q * 1103
 for (let n = 0; n < 500 && out.length < 11; n++) { const x = 8 + r() * 344, y = 6 + r() * 150, z = 9 + r() * 9; if (Z.some(([a, b, c, d]) => x > a - 6 && x < c + 6 && y > b - 6 && y < d + 6) || F.some(([fx, fy, fr]) => Math.hypot(x - fx, y - fy) < fr + z) || out.some(o => Math.hypot(x - o[0], y - o[1]) < (z + o[2]) * 2.2)) continue; out.push([f(x, 1), f(y, 1), f(z, 1), f(r() * 40 - 20, 0), f(.35 + r() * .65)]); }
 return out.map(([x, y, z, t, o], i) => `<text class="sp s${i % 3}" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" transform="rotate(${t} ${x} ${y})" style="font-size:${z}px;opacity:${o}">${set[i % set.length]}</text>`).join(''); };
 const clover = (x, y, r) => { const L = r * .5, leaf = heart(x, f(y - L * .95), L); return `<g class="cv">${[45, 135, 225, 315].map(t => `<g transform="rotate(${t} ${x} ${y})">${leaf}</g>`).join('')}</g>`; };
-const bloom = (x, y, r) => [0, 1, 2, 3, 4].map(k => { const t = (k * 72 - 90) * Math.PI / 180; return `<circle class="pe" cx="${f(x + Math.cos(t) * r * .6)}" cy="${f(y + Math.sin(t) * r * .6)}" r="${f(r * .48)}"/>`; }).join('') + `<circle class="pc" cx="${x}" cy="${y}" r="${f(r * .5)}"/>`;
-const SPR = { dawn: [7, '🫧 🩵 🤍 💙 ✨ 🫧 💎'.split(' '), [[322, 38, 20], [176, 124, 13], [262, 84, 13], [232, 22, 11]], bubble, .62], ocean: [11, '🍀 🌼 🤍 🌱 💛 🫧 🍃'.split(' '), [[300, 30, 18], [218, 124, 13], [338, 82, 13], [244, 58, 12]], clover, .66], sakura: [23, '🩷 🍑 🤍 🌸 🎀 💗 🍑'.split(' '), [[256, 34, 19], [336, 60, 14], [210, 120, 12], [296, 86, 13]], (x, y, r) => heart(x, f(y + r * .15), r * 1.05), .6], lavender: [31, '🪻 💜 🌸 🤍 🔮 💐 ✨'.split(' '), [[340, 34, 18], [236, 46, 14], [220, 126, 12], [292, 84, 12]], (x, y, r) => bloom(x, y, r * 1.15), .62] }[uiPal];
+const SPR = { dawn: [7, '🫧 🩵 🤍 💙 ✨ 🫧 💎'.split(' '), [[322, 38, 20], [176, 124, 13], [262, 84, 13], [232, 22, 11]], bubble, .62], ocean: [11, '🍀 🌼 🤍 🌱 💛 🫧 🍃'.split(' '), [[300, 30, 18], [218, 124, 13], [338, 82, 13], [244, 58, 12]], clover, .66], sakura: [23, '🩷 🍑 🤍 🌸 🎀 💗 🍑'.split(' '), [[256, 34, 19], [336, 60, 14], [210, 120, 12], [296, 86, 13]], (x, y, r) => heart(x, f(y + r * .15), r * 1.05), .6], lavender: [31, '🪻 💜 🌸 🤍 🔮 💐 ✨'.split(' '), [[340, 34, 18], [236, 46, 14], [220, 126, 12], [292, 84, 12]], (x, y, r) => dot(x, y, r, 'lv'), .62] }[uiPal];
 if (SPR) return svg(uiPal, (uiPal === 'dawn' ? '<defs><radialGradient id="jbF" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".65" stop-color="#eef3ff" stop-opacity=".35"/><stop offset="1" stop-color="#cfdcff" stop-opacity=".6"/></radialGradient><linearGradient id="jbS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".5" stop-color="#f4a9e0"/><stop offset="1" stop-color="#ffd978"/></linearGradient></defs>' : '') + scatter(SPR[0], SPR[2], SPR[1]) + faces(SPR[2], SPR[3], SPR[4]));
 const P = [[240, 70], [294, 22], [338, 54], [272, 92]];
 return svg('base', scatter(41, P.map(([x, y]) => [x, y, 12]), ['✦', '⋆', '✧', '·', '✦', '⋆', '✧']) + `<path class="cl" d="M${P.map(p => p.join(' ')).join('L')}Z"/>${P.map(([x, y], i) => emo(i, x, y) || `<circle${i ? '' : ' class="y"'} cx="${x}" cy="${y}" r="${i ? 2.2 : 3}"/>`).join('')}`); };
@@ -4107,7 +4106,7 @@ if (b.length) return ['기억', '사건 ' + fmt(b.length) + '개' + (d.length ? 
 return [{ timeline: '기억', story: '기억', people: '인물', now: '인물', feel: '인물' }[k] || '기억 노트', k === 'home' ? stat : '아직 정리한 기억이 없어요'];
 }
 const TL_STAR = '<span class="av tl-star"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.7 5.5-4.7s4.9 1.7 5.5 4.7"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16 14.4c2.6-.2 4.5 1.3 5 4"/></svg></span>';
-const PAL_SW = { '': ['#161d3d', '#4a5aa8', '#e6c36a'], dawn: ['#e9eefb', '#6f7fd0', '#d9a441'], ocean: ['#e4f5ea', '#6cc093', '#d9a441'], sakura: ['#fde6ee', '#f0a3bb', '#e0a84f'], lavender: ['#ece7f9', '#9a8bd3', '#d9a441'] };
+const PAL_SW = { '': ['#161d3d', '#4a5aa8', '#e6c36a'], dawn: ['#eceff8', '#8592cf', '#d9a441'], ocean: ['#e8f2eb', '#8cc4a6', '#d9a441'], sakura: ['#f6e7e8', '#d8a5ad', '#d9a65a'], lavender: ['#eeeaf6', '#a99cd3', '#d9a441'] };
 const palPop = () => `<button class="palbk" data-act="uipal" aria-label="닫기"></button><div class="palpop" role="menu">${UI_PALS.map(([k, l]) => `<button data-act="palpick" data-arg="${k}" aria-pressed="${k === uiPal}"><i style="background:${PAL_SW[k][0]}"><u style="background:${PAL_SW[k][1]}"></u><u style="background:${PAL_SW[k][2]}"></u></i><span>${l}</span></button>`).join('')}</div>`;
 const pplSeg = which => `<div class="seg ul">${PEOPLE_TABS.map(([k, l]) => `<button data-act="ppl" data-arg="${k}" aria-pressed="${k === which}">${l}</button>`).join('')}</div>`;
 const tabFor = k => (['줄거리', '이정표', '날짜로그', '서사 고리', '명대사', '세계관', FIXED].includes(k) ? 'timeline' : STORY_TABS.includes(k) ? 'story' : NOW_TABS.includes(k) ? 'now' : 'people');
@@ -7512,10 +7511,10 @@ header:has(.palpop){overflow:visible;z-index:20}
 .tl-who .tl-star svg{width:16px;height:16px}
 .tl-who small{font-size:12px;line-height:1.2;max-width:50px;color:var(--j-sub);font-weight:600}
 .tl-who button[aria-pressed="true"] small{box-sizing:border-box;max-width:52px;padding:2px 6px;border-radius:8px;background:#191f28;color:#fff;font-weight:700}
-:host([data-pal=dawn]){--j-head:#f2f5fe;--j-hbg:linear-gradient(180deg,#f4f6fe,#e9eefb);--j-hink:#232a4a;--j-head-sub:#5a6287;--j-acc:#6f7fd0;--j-acc-soft:#eef1fc;--j-bg:#eff3fd;--j-card:#fff;--j-ink:#232a4a;--j-ink2:#4a5170;--j-sub:#6a7090;--j-line:#e6e9f4;--j-fill:#f0f2fa;--j-off:#cdd2e6;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#dfe5fb;--j-hbtn-ink:#2f3b86;--j-hbar:rgba(111,127,208,.18);--j-dot:#7f8dd6;--j-hfill:#8b97dc;--j-brand:#6a7090;--hbase:#f4f6fe;--hline:#9aa6dd;--hdot:#6f7fd0;--hfg:#232a4a;--hsub:#5a6287;--star:#d9a441;--gold:#d9a441}
-:host([data-pal=ocean]){--j-head:#f3fbf6;--j-hbg:linear-gradient(180deg,#f4fbf7,#e4f5ea);--j-hink:#1f3a2c;--j-head-sub:#557564;--j-acc:#6cc093;--j-acc-soft:#e9f6ee;--j-bg:#f5fbf8;--j-card:#fff;--j-ink:#1f3a2c;--j-ink2:#3f5a4b;--j-sub:#5b7868;--j-line:#e0efe6;--j-fill:#edf7f1;--j-off:#c6dfd0;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#d6f0e0;--j-hbtn-ink:#23643f;--j-hbar:rgba(108,192,147,.2);--j-dot:#7fc9a1;--j-hfill:#8fd0ad;--j-brand:#5b7868;--hbase:#f4fbf7;--hline:#9fd4b5;--hdot:#6cc093;--hfg:#1f3a2c;--hsub:#557564;--star:#d9a441;--gold:#d9a441}
-:host([data-pal=sakura]){--j-head:#fff4f7;--j-hbg:linear-gradient(180deg,#fff5f8,#fde6ee);--j-hink:#4a2a35;--j-head-sub:#8c6170;--j-acc:#f0a3bb;--j-acc-soft:#fdeef3;--j-bg:#fff8fa;--j-card:#fff;--j-ink:#4a2a35;--j-ink2:#6b4a56;--j-sub:#8c6170;--j-line:#f5e3ea;--j-fill:#fcf0f4;--j-off:#ecd3dc;--j-gold:#e0a84f;--j-nav:#fff;--j-hbtn:#fbe1ea;--j-hbtn-ink:#9b4a66;--j-hbar:rgba(240,163,187,.22);--j-dot:#f2afc3;--j-hfill:#f5bccd;--j-brand:#8c6170;--hbase:#fff5f8;--hline:#f2bfd0;--hdot:#f0a3bb;--hfg:#4a2a35;--hsub:#8c6170;--star:#e0a84f;--gold:#e0a84f}
-:host([data-pal=lavender]){--j-head:#f6f3fd;--j-hbg:linear-gradient(180deg,#f7f4fe,#ece7f9);--j-hink:#2e2944;--j-head-sub:#686289;--j-acc:#9a8bd3;--j-acc-soft:#f0edfa;--j-bg:#f8f6fc;--j-card:#fff;--j-ink:#2e2944;--j-ink2:#4d4766;--j-sub:#6c6688;--j-line:#e9e5f4;--j-fill:#f2effa;--j-off:#d3cde8;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#e6e0f8;--j-hbtn-ink:#4a3d8c;--j-hbar:rgba(154,139,211,.2);--j-dot:#a597da;--j-hfill:#ad9fdd;--j-brand:#6c6688;--hbase:#f7f4fe;--hline:#b7abe3;--hdot:#9a8bd3;--hfg:#2e2944;--hsub:#686289;--star:#d9a441;--gold:#d9a441}
+:host([data-pal=dawn]){--j-head:#f6f7fc;--j-hbg:linear-gradient(180deg,#f7f8fd,#eceff8);--j-hink:#232a4a;--j-head-sub:#5a6287;--j-acc:#8592cf;--j-acc-soft:#f0f2fa;--j-bg:#f3f5fb;--j-card:#fff;--j-ink:#232a4a;--j-ink2:#4a5170;--j-sub:#6a7090;--j-line:#e6e9f4;--j-fill:#f0f2fa;--j-off:#cdd2e6;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#e5e9f6;--j-hbtn-ink:#3e4a85;--j-hbar:rgba(133,146,207,.2);--j-dot:#929ed4;--j-hfill:#9ca7d8;--j-brand:#6a7090;--hbase:#f7f8fd;--hline:#aab3dc;--hdot:#8592cf;--hfg:#232a4a;--hsub:#5a6287;--star:#d9a441;--gold:#d9a441}
+:host([data-pal=ocean]){--j-head:#f6faf7;--j-hbg:linear-gradient(180deg,#f7fbf8,#e8f2eb);--j-hink:#1f3a2c;--j-head-sub:#557564;--j-acc:#8cc4a6;--j-acc-soft:#edf5f0;--j-bg:#f6faf7;--j-card:#fff;--j-ink:#1f3a2c;--j-ink2:#3f5a4b;--j-sub:#5b7868;--j-line:#e0efe6;--j-fill:#edf7f1;--j-off:#c6dfd0;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#e2f0e7;--j-hbtn-ink:#3f6b52;--j-hbar:rgba(140,196,166,.22);--j-dot:#99cbb0;--j-hfill:#a6d2b9;--j-brand:#5b7868;--hbase:#f7fbf8;--hline:#b0d6c0;--hdot:#8cc4a6;--hfg:#1f3a2c;--hsub:#557564;--star:#d9a441;--gold:#d9a441}
+:host([data-pal=sakura]){--j-head:#fcf5f5;--j-hbg:linear-gradient(180deg,#fcf6f6,#f6e7e8);--j-hink:#4a3236;--j-head-sub:#8a6a6f;--j-acc:#d8a5ad;--j-acc-soft:#f8eeef;--j-bg:#fcf9f9;--j-card:#fff;--j-ink:#4a3236;--j-ink2:#6a5156;--j-sub:#8a6a6f;--j-line:#efe5e6;--j-fill:#f8f1f1;--j-off:#e3d3d5;--j-gold:#d9a65a;--j-nav:#fff;--j-hbtn:#f3e3e5;--j-hbtn-ink:#8a4e5a;--j-hbar:rgba(216,165,173,.22);--j-dot:#dcaeb5;--j-hfill:#e2b9bf;--j-brand:#8a6a6f;--hbase:#fcf6f6;--hline:#e6c3c8;--hdot:#d8a5ad;--hfg:#4a3236;--hsub:#8a6a6f;--star:#d9a65a;--gold:#d9a65a}
+:host([data-pal=lavender]){--j-head:#f8f6fc;--j-hbg:linear-gradient(180deg,#f9f7fd,#eeeaf6);--j-hink:#2e2944;--j-head-sub:#686289;--j-acc:#a99cd3;--j-acc-soft:#f2effa;--j-bg:#f9f8fc;--j-card:#fff;--j-ink:#2e2944;--j-ink2:#4d4766;--j-sub:#6c6688;--j-line:#e9e5f4;--j-fill:#f2effa;--j-off:#d3cde8;--j-gold:#d9a441;--j-nav:#fff;--j-hbtn:#ebe6f6;--j-hbtn-ink:#5a4f8a;--j-hbar:rgba(169,156,211,.22);--j-dot:#b2a7d8;--j-hfill:#bbb1dc;--j-brand:#6c6688;--hbase:#f9f7fd;--hline:#c4bbe3;--hdot:#a99cd3;--hfg:#2e2944;--hsub:#686289;--star:#d9a441;--gold:#d9a441}
 /* 마지막 고침(정식판 모양·겹침) · 뒤에 둬서 앞 규칙보다 이김 */
 .screen .seg.ul{justify-content:flex-start;gap:4px}
 .screen .md-go{display:inline}
@@ -8205,19 +8204,18 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 :host([data-pal=sakura]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;height:14px;opacity:1;animation:none!important;pointer-events:none;background:radial-gradient(70px 14px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/130px 14px repeat-x}
 :host([data-pal=sakura]) .screen :is(.pg:not(.md-wrap)>.pg-card,.md-wrap,.nf,.ncomp,.hc:not(.tl-evs),.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:18px}
 :host([data-pal=lavender]) .screen[data-mode="home"] header{border-radius:0!important}
-:host([data-pal=lavender]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;height:12px;opacity:1;animation:none!important;pointer-events:none;background:radial-gradient(12px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/24px 12px repeat-x}
+:host([data-pal=lavender]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;height:16px;opacity:1;animation:none!important;pointer-events:none;background:radial-gradient(62% 16px at 50% 100%,var(--j-bg) 97%,#0000) 50% 0/100% 16px no-repeat}
 :host([data-pal=lavender]) .screen :is(.pg:not(.md-wrap)>.pg-card,.md-wrap,.nf,.ncomp,.hc:not(.tl-evs),.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.pl-set,.setbox,.mkl,.pl-card){border-radius:26px}
 .cst.cx .dust{opacity:.6}
 .cst-dawn .bf{fill:url(#jbF);stroke:url(#jbS);stroke-width:1.5}
 .cst-dawn .hl{fill:#fff;opacity:.95}
 .cst-ocean .ht{fill:#bfe8cd}
-.cst-sakura .ht{fill:#fbd3df}
+.cst-sakura .ht{fill:#f3d6da}
 .cst-base .sp.s0{fill:#f5bf3a}
 .cst-base .sp.s1{fill:#ffd96b}
 .cst-base .sp.s2{fill:#aab6e6}
 .cst-base .cl{fill:none;stroke:var(--hline);stroke-width:.8;opacity:.6}
-.cst-lavender .pe{fill:#e2d9fb}
-.cst-lavender .pc{fill:#fff}
+.cst-lavender .lv{fill:#fff;stroke:#d9d1f1;stroke-width:1.2}
 .setbox .srow.go{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .setbox .srow.go>i{flex:none;font-style:normal;font-size:18px;color:var(--graphite)}
 .setbox:has([data-act=aitab]) .srow:not(.go),.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not(.go){padding-top:10px;padding-bottom:10px}
