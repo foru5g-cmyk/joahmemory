@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.3
+// @version      6.2.4
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -33,6 +33,7 @@
 // @connect      d394jeh9729epj.cloudfront.net
 // @connect      static.wrtn.ai
 // @run-at       document-idle
+// .
 // ==/UserScript== 
 
 (function () {
@@ -4073,8 +4074,22 @@ const TP_STAR = { timeline: ['8 26L50 36L92 26L92 74L50 84L8 74', '29 52'], peop
 const starDots = (pts, big) => pts.map((p, i) => { const [x, y] = p.split(' '); return `<circle cx="${x}" cy="${y}" r="${big(i)}"/>`; }).join('');
 const tpStar = k => { const t = TP_STAR[k === 'mode' && nav.modeSub ? (TP_STAR['m_' + nav.modeSub] ? 'm_' + nav.modeSub : 'm_etc') : { story: 'timeline', now: 'people', feel: 'people' }[k] || k]; if (!t) return ''; const [x, y] = t[1].split(' ');
 return `<svg class="tp-mo" viewBox="0 0 100 100" aria-hidden="true"><path d="M${t[0]}Z"/>${starDots(t[0].split('L'), i => i % 3 ? 1.5 : 2.3)}<circle class="y" cx="${x}" cy="${y}" r="2.9"/></svg>`; };
-const homeStar = () => { const P = [[30, 70], [84, 22], [128, 54], [62, 90]]; let cast = []; try { cast = snapshot?.note ? [...people().keys()].slice(0, 4) : []; } catch (_) {}
-return `<svg class="cst" viewBox="0 0 150 104" aria-hidden="true"><path d="M${P.map(p => p.join(' ')).join('L')}Z"/>${P.map(([x, y], i) => { const e = cast[i] ? ANIM.get(cast[i]) || PROF.get(cast[i])?.emoji || '' : ''; return e ? `<circle class="bg" cx="${x}" cy="${y}" r="11"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central">${esc(g1(e))}</text>` : `<circle${i ? '' : ' class="y"'} cx="${x}" cy="${y}" r="${i ? 2.2 : 3}"/>`; }).join('')}</svg>`; };
+const homeStar = () => { let cast = []; try { cast = snapshot?.note ? [...people().keys()].slice(0, 4) : []; } catch (_) {}
+const face = i => cast[i] ? ANIM.get(cast[i]) || PROF.get(cast[i])?.emoji || '' : '', f = (n, d = 2) => +n.toFixed(d);
+const emo = (i, x, y, r = 11, bg = true) => { const e = face(i); return e ? (bg ? `<circle class="bg" cx="${x}" cy="${y}" r="${r}"/>` : '') + `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" style="font-size:${f(r * 1.15, 1)}px">${esc(g1(e))}</text>` : ''; };
+const svg = (k, body) => `<svg class="cst cx cst-${k}" viewBox="0 0 150 104" aria-hidden="true">${body}</svg>`;
+if (uiPal === 'dawn') return svg('dawn', '<defs><radialGradient id="jbF" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".65" stop-color="#eef3ff" stop-opacity=".35"/><stop offset="1" stop-color="#cfdcff" stop-opacity=".6"/></radialGradient><linearGradient id="jbS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".5" stop-color="#f4a9e0"/><stop offset="1" stop-color="#ffd978"/></linearGradient></defs>'
++ [[40, 56, 22], [102, 34, 17], [124, 80, 13], [72, 88, 11], [12, 20, 6], [140, 10, 5], [64, 14, 4]].map(([x, y, r], i) => `<circle class="bf" cx="${x}" cy="${y}" r="${r}"/><ellipse class="hl" cx="${f(x - r * .42)}" cy="${f(y - r * .42)}" rx="${f(r * .26)}" ry="${f(r * .14)}" transform="rotate(-40 ${f(x - r * .42)} ${f(y - r * .42)})"/>${i < 4 ? emo(i, x, y, r * .62, false) : ''}`).join(''));
+if (uiPal === 'ocean') return svg('ocean', '<path class="wv" d="M-4 76Q15 64 34 76T72 76T110 76T148 76T186 76"/><path class="wv w2" d="M-20 92Q-1 80 18 92T56 92T94 92T132 92T170 92"/>'
++ [[48, 60, 2.6], [53, 50, 1.8], [116, 62, 2.2], [88, 16, 1.6], [12, 30, 1.8]].map(([x, y, r]) => `<circle class="rb" cx="${x}" cy="${y}" r="${r}"/>`).join('')
++ [[26, 44], [66, 28], [104, 44], [136, 22]].map(([x, y], i) => emo(i, x, y) || `<circle class="rb" cx="${x}" cy="${y}" r="${i ? 3 : 4}"/>`).join(''));
+if (uiPal === 'sakura') return svg('sakura', '<path class="br" d="M152 4C120 12 98 26 76 44S38 78 4 96"/><path class="br t" d="M110 20L118 6M78 42L94 52M44 70L38 56"/>'
++ [[22, 30, 20], [138, 60, -30], [96, 90, 50], [8, 70, 10]].map(([x, y, a]) => `<ellipse class="pt fl" cx="${x}" cy="${y}" rx="3.4" ry="2" transform="rotate(${a} ${x} ${y})"/>`).join('')
++ [[124, 16, 13], [92, 34, 12], [58, 58, 12], [26, 82, 11]].map(([x, y, R], i) => [0, 1, 2, 3, 4].map(k => { const a = (k * 72 - 90) * Math.PI / 180; return `<circle class="pt" cx="${f(x + Math.cos(a) * R * .62)}" cy="${f(y + Math.sin(a) * R * .62)}" r="${f(R * .5)}"/>`; }).join('') + (emo(i, x, y, R * .55, true) || `<circle class="y" cx="${x}" cy="${y}" r="${f(R * .22)}"/>`)).join(''));
+if (uiPal === 'lavender') return svg('lavender', [[34, 40], [66, 20], [98, 28], [130, 44]].map(([x, y], i) => { const bx = x - 10, by = 100, dx = x - bx, dy = y - by, L = Math.hypot(dx, dy), px = -dy / L, py = dx / L, deg = f(Math.atan2(dy, dx) * 180 / Math.PI + 90, 1);
+return `<path class="st" d="M${bx} ${by}Q${bx + 2} ${f((by + y) / 2)} ${x} ${y}"/>` + [.34, .46, .58, .7, .8].map((t, j) => { const o = (j % 2 ? 3 : -3), cx = f(bx + dx * t + px * o), cy = f(by + dy * t + py * o); return `<ellipse class="bd${j % 2 ? ' d' : ''}" cx="${cx}" cy="${cy}" rx="2.6" ry="4" transform="rotate(${deg} ${cx} ${cy})"/>`; }).join('') + (emo(i, x, y) || `<ellipse class="bd" cx="${x}" cy="${y}" rx="2.6" ry="4" transform="rotate(${deg} ${x} ${y})"/>`); }).join(''));
+const P = [[30, 70], [84, 22], [128, 54], [62, 90]];
+return `<svg class="cst" viewBox="0 0 150 104" aria-hidden="true"><path d="M${P.map(p => p.join(' ')).join('L')}Z"/>${P.map(([x, y], i) => emo(i, x, y) || `<circle${i ? '' : ' class="y"'} cx="${x}" cy="${y}" r="${i ? 2.2 : 3}"/>`).join('')}</svg>`; };
 const KO_N = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 function tabHead(k, stat) {
 try {
@@ -4442,7 +4457,6 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .pgrp .fold-t small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .avb-w{position:relative;display:inline-flex;flex:none}
 .gtg.on{color:var(--ink2);font-weight:800;border-color:var(--rule);background:var(--paper)}
-.gwrap .ghint{top:48px}
 .gn .gb{fill:var(--paper);stroke:var(--rule);stroke-width:2}
 @media(max-width:480px){.phero{gap:10px;padding:12px}.phero .av{width:44px;height:44px;font-size:20px}}
 .phero b{color:var(--ink)}
@@ -5935,6 +5949,10 @@ mark.tq{color:inherit;border-radius:4px;padding:0 2px;-webkit-box-decoration-bre
 .tl-pin::before{content:"";position:absolute;inset:0;background:#b0b8c1;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z'/%3E%3C/svg%3E") center/contain no-repeat}
 .tl-pin.on::before{background:#191f28}
 .tl-pin::after{content:"";position:absolute;inset:-16px}
+.tl-pers{display:flex;align-items:center;gap:8px;width:100%;margin:2px 0 12px;padding:13px 16px;border:0;border-radius:var(--j-r-card,16px);background:var(--j-card,var(--paper));font:inherit;text-align:left;cursor:pointer}
+.tl-pers b{font-size:15px;font-weight:600;color:var(--j-ink)}
+.tl-pers span{margin-left:auto;font-size:13px;color:var(--j-sub)}
+.tl-pers::after{content:"›";color:#b0b8c1;font-size:18px;line-height:1}
 .tl-title{display:block;color:var(--ink);word-break:keep-all}
 .tline p{margin:1px 0;font-size:14px;line-height:1.65;color:var(--ink2)}
 .tl-up .thr{padding:8px 0}
@@ -6117,7 +6135,6 @@ details.spgrp[open]>summary::after{transform:rotate(90deg)}
 .gctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
 .gctl button{width:40px;height:40px;border:1.5px solid var(--ink);border-radius:20px;background:var(--paper);color:var(--ink);font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center}
 .gctl svg{width:16px;height:16px}
-.ghint{position:absolute;left:14px;right:64px;top:16px;font-size:12px;color:var(--graphite);line-height:1.5}
 .ginfo{position:absolute;left:10px;right:10px;bottom:10px;background:var(--paper);border:1.5px solid var(--ink);border-radius:18px;padding:14px;max-height:45%;overflow:auto}
 .ginfo-body{margin-top:4px}
 .card{padding:4px 0 18px;margin-bottom:14px;border-bottom:1px solid var(--rule)}
@@ -6867,7 +6884,7 @@ nav.top [aria-current="page"]{font-weight:700}
 .fx-top .fx-seg{flex:1;min-width:0}
 .fx-top .fx-movebtn{flex:none}
 .shoot{position:absolute;right:30%;top:-6px;width:90px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--hline));opacity:0;transform:rotate(-28deg) translateX(0);pointer-events:none}
-.cst circle:not(.bg):nth-of-type(odd){animation:tw 2.6s ease-in-out .4s 3}
+.cst:not(.cx) circle:not(.bg):nth-of-type(odd){animation:tw 2.6s ease-in-out .4s 3}
 @keyframes tw{50%{opacity:.25}}
 @keyframes shoot{0%{opacity:0;transform:rotate(-28deg) translateX(60px)}20%{opacity:.9}100%{opacity:0;transform:rotate(-28deg) translateX(-170px)}}
 
@@ -7076,9 +7093,9 @@ input[type=checkbox]:not(.switch):not(.fx-sw):disabled,input[type=radio]:disable
 .pl-set{margin:0 0 12px;padding:0 var(--pad);border-radius:var(--r-card);background:var(--paper);box-shadow:var(--csh)}
 .pl-set>*{margin:0;padding:0;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none}
 .pl-set>:last-child{border-bottom:0}
-.pl-set>.fold>summary,.pl-set>.fold-flat{min-height:64px;padding:0}
+.pl-set>.fold>summary,.pl-set>.fold-flat{min-height:52px;padding:0}
 .pl-set .fold-t{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
-.pl-set .fold-t b{font-size:var(--fs-h);font-weight:700}
+.pl-set .fold-t b{font-size:15px;font-weight:600}
 .pl-set .fold-t small{font-size:var(--fs-s);color:var(--graphite)}
 .pl-set .fold-b{padding:0 0 12px;font-size:var(--fs-b)}
 .pl-set .fold-ul li,.pl-set .tl-meta{font-size:var(--fs-b);line-height:1.55}
@@ -7113,7 +7130,7 @@ input[type=checkbox]:not(.switch):not(.fx-sw):disabled,input[type=radio]:disable
 details.evd>summary::after{content:"▾";font-size:12px}
 .rpill{display:inline-block;flex:none;font-size:12px;font-weight:800;line-height:1.3;padding:3px 10px;border-radius:99px;white-space:nowrap}
 .avb{position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--paper);border:2px solid var(--rule);font-size:12px;line-height:1;display:grid;place-items:center;font-style:normal}
-.gtg{position:absolute;left:12px;top:12px;font:inherit;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;color:var(--graphite);background:var(--paper);border:1px solid var(--rule);border-radius:99px;padding:5px 9px;cursor:pointer}
+.gtg{flex:none;font:inherit;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;color:var(--graphite);background:var(--paper);border:1px solid var(--rule);border-radius:99px;padding:5px 9px;cursor:pointer}
 .ge .gp text{stroke:none;font-size:12px;font-weight:800}
 .pcchk{font-family:inherit;font-weight:700;font-size:12px;line-height:1;padding:4px 10px;border-radius:999px;border:1px solid var(--rule);background:var(--mist);color:var(--pencil);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
 .pnt i.pba{display:inline-block;font-size:12px;line-height:1.6;padding:0 8px;border-radius:99px;background:#FBF0C9;color:var(--ink);vertical-align:1px}
@@ -8139,8 +8156,11 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .rbox.setbox .sb-card .sb-st{padding:0 16px}
 .rbox.setbox>.sb-card+.gshow,.rbox.setbox .sb-tabs>div>.sb-card+.gshow{margin-top:12px}
 /* 1220 고침 · 관계도 */
-.gwrap>.ghint,.gwrap>.gtg,.gwrap>.gctl{z-index:3}
-.gwrap>.ghint{right:auto;width:fit-content;max-width:calc(100% - 84px);padding:4px 10px;border-radius:10px;background:color-mix(in srgb,var(--canvas) 88%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.gwrap>.gbar,.gwrap>.gctl{z-index:3}
+.gbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--canvas);border-bottom:1px solid var(--rule)}
+.gbar .ghint{flex:1;min-width:0;font-size:12px;color:var(--graphite);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gwrap>.gctl{top:58px}
+.gfe{width:100%;height:100%;display:flex;align-items:center;justify-content:center;line-height:1;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
 .screen:has(.gwrap) main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 64px)!important}
 .ge path{stroke:#c7c7cc;stroke-width:1px;vector-effect:non-scaling-stroke}
 .ge.on path{stroke:var(--ink2);stroke-width:2px}
@@ -8159,13 +8179,20 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .screen .tree>.bigmap{margin:0 -8px 16px;width:calc(100% + 16px);padding:14px 16px;border-radius:0;background:none;border-bottom:1px solid #e5e5ea}
 .edge .ar,.rline .ar{font-style:normal;color:#8e8e93}
 :host(:not([data-pal])) .cst path{stroke-width:.7;opacity:.6}
-:host([data-pal=dawn]) .cst path{stroke:#a9b3d6;stroke-width:.8;opacity:.9}
-:host([data-pal=dawn]) .cst .bg{fill:#fff;stroke:#c3cae6;stroke-width:.6}
-:host([data-pal=ocean]) .cst path{stroke-width:1.3;stroke-dasharray:.1 3.2;stroke-linecap:round;opacity:.9}
-:host([data-pal=sakura]) .cst path{stroke-width:.8;opacity:.85}
-:host([data-pal=sakura]) .cst .bg{stroke-width:1.2}
-:host([data-pal=lavender]) .cst path{stroke-width:.7;stroke-dasharray:2 2.4;opacity:.8}
-:host([data-pal=lavender]) .cst .bg{stroke-width:.9}
+.cst-dawn .bf{fill:url(#jbF);stroke:url(#jbS);stroke-width:1.7}
+.cst-dawn .hl{fill:#fff;opacity:.95}
+.cst-ocean .wv{fill:none;stroke:var(--hline);stroke-width:1.5;stroke-linecap:round;opacity:.85}
+.cst-ocean .w2{opacity:.45}
+.cst-ocean .rb{fill:none;stroke:var(--hline);stroke-width:1;opacity:.9}
+.cst-sakura .br{fill:none;stroke:#fff;stroke-opacity:.5;stroke-width:1.8;stroke-linecap:round}
+.cst-sakura .br.t{stroke-width:1.1}
+.cst-sakura .pt{fill:#ffd9e6}
+.cst-sakura .fl{fill:#ffc4d8;opacity:.85}
+.cst-sakura .bg{fill:#fff4f8;stroke:none;opacity:1}
+.cst-lavender .st{fill:none;stroke:#e2dbff;stroke-opacity:.7;stroke-width:1.2;stroke-linecap:round}
+.cst-lavender .bd{fill:#d6c8ff}
+.cst-lavender .bd.d{fill:#b09cf2}
+.cst.cx{top:38px;width:150px;height:104px}
 .setbox .srow.go{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .setbox .srow.go>i{flex:none;font-style:normal;font-size:18px;color:var(--graphite)}
 .setbox:has([data-act=aitab]) .srow:not(.go),.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not(.go){padding-top:10px;padding-bottom:10px}
@@ -12743,7 +12770,7 @@ get all() { return al ??= (b.title || '') + ' ' + b.lines.filter(l => notProofLi
 });
 const evs = evsAll.filter(e => !who || has(e.all));
 const chips = `<div class="tl-who"><button data-act="tlwho" data-arg="" aria-pressed="${!who}">${TL_STAR}<small>전체</small></button>${names.map(n =>
-`<button data-act="tlwho" data-arg="${esc(n)}" aria-pressed="${n === who}">${avatar(n)}<small>${esc(n)}</small></button>`).join('')}</div>${who ? `<section class="hc"><div class="jump"><button data-act="person" data-arg="${esc(who)}"><b>${esc(who)} 인물 정보</b><span class="v">프로필·관계</span></button></div></section>` : ''}`;
+`<button data-act="tlwho" data-arg="${esc(n)}" aria-pressed="${n === who}">${avatar(n)}<small>${esc(n)}</small></button>`).join('')}</div>${who ? `<button class="tl-pers" data-act="person" data-arg="${esc(who)}"><b>${esc(who)} 인물 정보</b><span>프로필·관계</span></button>` : ''}`;
 const th = rnd || (tlCal && evs.length) ? [] : threads().filter(t => !who || has(t.title) || has(t.text)), openTh = th.filter(t => !t.closed), doneTh = th.filter(t => t.closed);
 const nowTurn = (snapshot?.note?.turns || 0) + freshTurns(); let allNm = null;
 const thRow = t => { let thWho = ''; const m = String(t.title).match(/^(.{1,6}?)\s*[·:：]\s*(.+)$/);
@@ -13205,15 +13232,16 @@ const on = !sel || [pa, pb, ...ks].includes(sel), down = kp.every(p => p.y > m.y
 const d = down ? (() => { const bar = Math.min(...kp.map(p => p.y)) - 75; return `M${m.x},${m.y} V${bar}` + (kp.length > 1 ? ` M${Math.min(...kp.map(p => p.x))},${bar} H${Math.max(...kp.map(p => p.x))}` : ` H${kp[0].x}`) + kp.map(p => ` M${p.x},${bar} V${p.y - 28}`).join(''); })()
 : (() => { const j = { x: m.x + (ax - m.x) * 0.5, y: m.y + (ay - m.y) * 0.5 }; return `M${m.x},${m.y} L${j.x},${j.y}` + kp.map(p => ` M${j.x},${j.y} L${p.x},${p.y}`).join(''); })();
 return `<g class="ge gt${on ? '' : ' dim'}"><path d="${d}"/></g>`; }).join('');
+const fo = (e, x, y, sz) => /\u200d/.test(e) ? `<foreignObject x="${x - sz}" y="${y - sz}" width="${sz * 2}" height="${sz * 2}"><div xmlns="http://www.w3.org/1999/xhtml" class="gfe" style="font-size:${sz}px">${esc(e)}</div></foreignObject>` : '';
 const nodes = g.names.filter(n => g.pos.has(n)).map(n => {
 const p = g.pos.get(n), [bg, fg] = avColor(n), r = p.ring === 0 ? 32 : 26;
 const on = !sel || n === sel || g.rel.some(x => (x.from === sel && x.to === n) || (x.to === sel && x.from === n));
 const face = PROF.get(n)?.emoji || ANIM.get(n) || animalOf(n), w = [...n].length * 13 + 18;
 if (p.ring === 4) { const cw = chipW(n); return `<g class="gn gl${on ? '' : ' dim'}${n === sel ? ' sel' : ''}" data-act="gnode" data-arg="${esc(n)}" transform="translate(${p.x},${p.y})">
-        <g class="lb" style="transform-origin:0 0"><rect class="halo" x="${-cw / 2}" y="-15" width="${cw}" height="30" rx="15" stroke="${fg}"/><text x="${-cw / 2 + 17}" y="5.5" text-anchor="middle" font-size="15">${esc(face)}</text><text x="${-cw / 2 + 32}" y="4.5" class="nm" fill="${fg}">${esc(n)}</text></g></g>`; }
+        <g class="lb" style="transform-origin:0 0"><rect class="halo" x="${-cw / 2}" y="-15" width="${cw}" height="30" rx="15" stroke="${fg}"/>${fo(face, -cw / 2 + 17, 0, 15) || `<text x="${-cw / 2 + 17}" y="5.5" text-anchor="middle" font-size="15">${esc(face)}</text>`}<text x="${-cw / 2 + 32}" y="4.5" class="nm" fill="${fg}">${esc(n)}</text></g></g>`; }
 return `<g class="gn${on ? '' : ' dim'}${n === sel ? ' sel' : ''}" data-act="gnode" data-arg="${esc(n)}" transform="translate(${p.x},${p.y})">
         <circle r="${r + 5}" class="halo" stroke="${fg}"/><circle r="${r}" fill="${bg}"/>
-        <text y="${p.ring === 0 ? 11 : 9}" text-anchor="middle" font-size="${p.ring === 0 ? 30 : 24}">${esc(face)}</text>
+        ${fo(face, 0, 0, p.ring === 0 ? 30 : 24) || `<text y="${p.ring === 0 ? 11 : 9}" text-anchor="middle" font-size="${p.ring === 0 ? 30 : 24}">${esc(face)}</text>`}
         <g class="lb" style="transform-origin:0 ${r + 9}px"><rect x="${-w / 2}" y="${r + 9}" width="${w}" height="22" rx="11" fill="#fff" stroke="#e5e5ea"/>
         <text y="${r + 24.5}" text-anchor="middle" class="nm" fill="${fg}">${esc(n)}</text></g>${(bd => bd ? `<circle class="gb" cx="${r * 0.72}" cy="${-r * 0.72}" r="11"/><text x="${r * 0.72}" y="${-r * 0.72 + 4.5}" text-anchor="middle" font-size="12">${bd}</text>` : '')(kidBadge(n))}</g>`;
 }).join('');
@@ -13223,10 +13251,10 @@ const rows = [...g.rel.filter(r => r.from === sel).map(r => `<div class="rline" 
 return `<div class="ginfo"><div style="display:flex;align-items:center;gap:10px">${avatar(sel)}<div style="flex:1;min-width:0"><b style="font-size:16px">${esc(sel)}</b>
         <div class="muted" style="font-size:12px">${esc(g.ppl.get(sel) || '')}</div></div>
         <button class="btn sm" data-act="person" data-arg="${esc(sel)}">자세히</button></div><div class="ginfo-body">${rows || '<div class="muted">이어진 관계가 없어요.</div>'}</div></div>`;
-})() : `<div class="ghint">사람을 누르면 그 사람의 관계가 선 위에 나타나요</div>`;
+})() : '';
 return `<div class="gwrap" data-out="gwrap">
         <svg data-out="gsvg" width="100%" height="100%"><g data-out="gvp">${trees}${edges}${g.loneAt ? `<text class="glh" x="${g.loneAt.x}" y="${g.loneAt.y}" text-anchor="middle">아직 관계 없음</text>` : ''}${nodes}</g></svg>
-        <button class="gtg${nav.gpill ? ' on' : ''}" data-act="gpill" aria-pressed="${!!nav.gpill}">알약 ${nav.gpill ? '켬' : '끔'}</button>
+        <div class="gbar"><button class="gtg${nav.gpill ? ' on' : ''}" data-act="gpill" aria-pressed="${!!nav.gpill}">알약 ${nav.gpill ? '켬' : '끔'}</button>${sel ? '' : '<span class="ghint">사람을 누르면 관계가 보여요</span>'}</div>
         ${nav.relPick ? (([a, b]) => `<div class="gpick"><b>${esc(a)} · ${esc(b)}</b>${relPickHtml(nav.relPick)}</div>`)(nav.relPick.split('\u0000')) : ''}
         <div class="gctl"><button data-act="gzoom" data-arg="in" aria-label="확대">＋</button><button data-act="gzoom" data-arg="out" aria-label="축소">－</button><button data-act="gzoom" data-arg="fit" aria-label="전체 보기">${icon('globe', 'currentColor', 16)}</button></div>
         ${info}</div>`;
@@ -13238,9 +13266,9 @@ function fitGraph() {
 const vp = out('gvp'), wrap = out('gwrap');
 if (!vp || !wrap) return;
 vp.removeAttribute('transform'); vp.style.setProperty('--gs', '1'); vp.style.setProperty('--gl', '1');
-const b = vp.getBBox(), W = wrap.clientWidth, top = 76, H = Math.max(160, wrap.clientHeight - top - (nav.gsel ? 150 : 96));
+const b = vp.getBBox(), W = wrap.clientWidth - 64, top = 60, H = Math.max(160, wrap.clientHeight - top - (nav.gsel ? 150 : 96));
 const k = Math.min(1.15, Math.max(0.3, Math.min(W / (b.width + 40), H / (b.height + 80))));
-view.k = k; view.x = W / 2 - (b.x + b.width / 2) * k; view.y = top + Math.max(12, (H - b.height * k) / 4) - b.y * k;
+view.k = k; view.x = 8 + W / 2 - (b.x + b.width / 2) * k; view.y = top + Math.max(12, (H - b.height * k) / 4) - b.y * k;
 applyView();
 }
 function zoomAt(f, cx, cy) {
