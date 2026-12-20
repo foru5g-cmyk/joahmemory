@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.59
+// @version      6.2.60
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -33,7 +33,7 @@
 // @connect      d394jeh9729epj.cloudfront.net
 // @connect      static.wrtn.ai
 // @run-at       document-idle
-// .....................
+// ......................
 // ==/UserScript== 
 
 (function () {
@@ -6862,11 +6862,6 @@ nav.top svg{stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 @media(prefers-reduced-motion:reduce){.tabin>*,.rbox{animation:none!important}}
 .inj-list .tl-date{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--acc-soft);color:var(--ink2)}
 .nf-q{line-height:1;padding:0}
-.cc.c0,.cc.c1,.cc.c2,.cc.c3,.cc.c4,.cd.sel .cc{background-image:none!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3-7.3-2.2 7.3-2.2z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3-7.3-2.2 7.3-2.2z'/%3E%3C/svg%3E") center/contain no-repeat}
-.cc.c0,.cc.c3{background-color:var(--acc)}
-.cc.c1,.cc.c4{background-color:var(--star,var(--gold))}
-.cc.c2{background-color:color-mix(in srgb,var(--acc) 55%,var(--star,var(--gold)))}
-.cd.sel .cc{background-color:#fff}
 .tl-who .ph-anon{color:var(--graphite)}
 .ph-status{color:#1c1c1e}
 .fx .fx-grp-n b::before{content:"";display:inline-block;width:18px;height:18px;margin-right:7px;vertical-align:-3px;background:currentColor;opacity:.7;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.2A1.7 1.7 0 0 1 5.2 5.5h4l2 2.3h7.6a1.7 1.7 0 0 1 1.7 1.7v8.3a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.2A1.7 1.7 0 0 1 5.2 5.5h4l2 2.3h7.6a1.7 1.7 0 0 1 1.7 1.7v8.3a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7Z'/%3E%3C/svg%3E") center/contain no-repeat}
