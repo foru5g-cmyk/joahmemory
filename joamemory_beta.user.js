@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.62
+// @version      6.2.63
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -8687,7 +8687,7 @@ const joaNews = (() => {
     head = o.h || head;
     if (fresh) list = await fresh(list);
     if (!list.length || !document.body) return;
-    if (document.getElementById('joa-news')) { if (tries < 20) setTimeout(() => show(head, o, list, onOk, tries + 1, fresh), 3000); return; }
+    if (document.getElementById('joa-news')) { if (fresh && tries < 20) setTimeout(() => show(head, o, list, onOk, tries + 1, fresh), 3000); return; }
     if (!document.getElementById('joa-news-css')) { const st = document.createElement('style'); st.id = 'joa-news-css'; st.textContent = CSS; document.head.appendChild(st); }
     const d = document.createElement('div'); d.id = 'joa-news'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', head);
     d.innerHTML = (o.e.length ? '<div class="e" aria-hidden="true">' + o.e.map(x => '<i>' + esc(x) + '</i>').join('') + '</div>' : '') + '<h3>' + esc(head) + '</h3><ul>' + list.map(x => '<li><b>' + esc(x.t) + '</b>' + esc(x.b) + '</li>').join('') + '</ul><button type="button">알겠어요</button>';
@@ -13732,8 +13732,8 @@ out('header').innerHTML = editing
 : `${inline ? '' : back}<div class="htitle"><b>${tp || hasJh ? '' : esc(inline ? baseTitle : title) + ((inline ? baseTitle : title) === '조아메모리' ? HLOGO : '')}</b><span>${tp || hasJh ? '' : inline ? baseSub : sub}${attendMiss && attendMiss === new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) ? ' · <button class="linkbtn" data-act="attendnow" style="color:#D7263D;font-weight:800">오늘 출석 안 됨</button>' : ''}</span></div>
       ${snapshot && nav.tab === 'home' && !nav.view ? `<button class="hic hweb${sceneOn ? ' on' : ''}" data-act="scenemode" aria-pressed="${sceneOn}" aria-label="웹 모드" title="웹 모드 ${sceneOn ? '켜짐' : '꺼짐'}"${busyNow ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M3.6 12h16.8M12 3.4c2.4 2.4 3.6 5.3 3.6 8.6s-1.200 6.200-3.600 8.600c-2.400-2.400-3.600-5.300-3.600-8.600s1.200-6.200 3.600-8.600Z"/></svg></button>` : ''}
       ${nav.view ? '' : `<button class="hic${nav.gsOn ? ' on' : ''}" data-act="gsopen" aria-label="구글 드라이브${nav.gsOn ? '' : ' · 연결 안 됨'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 18.5h9.9a4.1 4.1 0 0 0 .7-8.1 5.9 5.9 0 0 0-11.3-1.1 4.7 4.7 0 0 0 .7 9.2Z"/></svg></button><button class="hic${pregHasKey ? ' on' : ''}" data-act="aisheet" aria-label="AI 연결${pregHasKey ? '' : ' · 키 없음'}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.5" r="4.2"/><path d="M11.1 12.4 19.5 4M16.4 7.1l2.6 2.6M13.9 9.6l1.8 1.8"/></svg></button>`}
-      <button class="hic hbell" data-act="newsagain" aria-label="업데이트 소식" title="업데이트 소식"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button>
-      <button class="hic hpal" data-act="uipal" aria-label="색 테마" title="색 테마"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.3 6.3 0 0 0 10.1 10.1Z"/><path d="M17 3.5v3M15.5 5h3"/></svg></button>
+      ${nav.tab === 'home' && !nav.view ? `<button class="hic hbell" data-act="newsagain" aria-label="업데이트 소식" title="업데이트 소식"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button>
+      <button class="hic hpal" data-act="uipal" aria-label="색 테마" title="색 테마"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.3 6.3 0 0 0 10.1 10.1Z"/><path d="M17 3.5v3M15.5 5h3"/></svg></button>` : ''}
       <button class="hbtn" data-act="close" aria-label="닫기">${icon('close', 'currentColor', 20)}</button>${nav.palOpen ? palPop() : ''}`;
 
 const main = out('main'), hd = out('header'); if (nav.sheet !== 'cr' && out('cr').firstChild) out('cr').textContent = '';
