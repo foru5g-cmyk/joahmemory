@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.47
+// @version      6.2.48
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -7506,7 +7506,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 .screen .inj-log{font-size:12px}
 .screen .phero b{font-size:20px}
 .screen .phero p{font-size:13.5px}
-.screen .pcat h5{font-size:14px}
+.screen .pcat:not(.cgx) h5{font-size:14px}
 .screen .pk{font-size:12.5px}
 .screen .pnt{font-size:13px}
 .screen .rpill{font-size:11.5px}
