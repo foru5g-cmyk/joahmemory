@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리ෆ
 // @namespace    memo-note.v2
-// @version      6.0.321
+// @version      6.0.322
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -7390,7 +7390,7 @@ header:has(.palpop){overflow:visible;z-index:20}
 :host([data-pal=dawn]) .screen,:host([data-pal=ocean]) .screen,:host([data-pal=sakura]) .screen,:host([data-pal=lavender]) .screen{--paper:var(--j-card);--ink:var(--j-ink);--ink2:var(--j-ink2);--graphite:var(--j-sub);--mist:var(--j-fill);--rule:var(--j-line);--canvas:var(--j-bg);--acc:var(--j-acc);--acc-ink:var(--j-acc);--acc-soft:var(--j-acc-soft);--lilac:var(--j-acc-soft);--pencil:var(--j-off)}
 :host([data-pal=dawn]){--j-btn:#6f7fd0}
 .screen[data-mode="home"] main::after{margin:28px 0 0;text-align:center;font:600 12px/1 var(--j-font);letter-spacing:.16em;color:var(--j-brand)}
-.tl-who{gap:4px;margin:0 calc(var(--mx)*-1);padding:6px 12px 4px}
+.tl-who{gap:4px;margin:0 calc(var(--mx)*-1) 10px;padding:6px 12px 4px}
 .tl-who button{flex-direction:column;justify-content:flex-start;gap:6px;width:52px;min-width:44px;min-height:58px;padding:0;border-radius:12px;background:none}
 .tl-who button:first-child{padding-left:0}
 .tl-who button[aria-pressed="true"]{background:none}
@@ -7922,10 +7922,7 @@ nav.top button:active svg{background:var(--j-fill)}
 .screen summary.nf-q{background:var(--mist);color:var(--graphite)}
 .empty,.screen .empty{border:0;border-radius:0;background:none;padding:18px 4px;margin:0;color:var(--graphite);font-size:13px;line-height:1.55;text-align:center}
 .screen .stdc .empty{padding:18px 0}
-.screen main>.nc{margin:0;border:0;border-radius:0;border-top:1px solid var(--rule)}
-.screen main>.nh+.nc,.screen main>.nh+.evpick+.nc{border-top:0;border-radius:16px 16px 0 0}
-.screen main>.nc:not(:has(+.nc)){border-radius:0 0 16px 16px}
-.screen main>.nh+.nc:not(:has(+.nc)){border-radius:16px}
+.screen main>.nc{margin:0 0 6px;border:0;border-radius:16px}
 :host(:not([data-pal])){--canvas:#f4f4f7!important;--j-bg:#f4f4f7!important;--j-fill:#f2f2f6!important;--mist:#f2f2f6!important;--rule:#e6e6ea!important;--j-line:#e6e6ea!important}
 :host([data-pal]){--canvas:var(--j-bg)!important}
 .screen :is(.pg-card,.nf,.ncomp,.hc,.jump,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.md-wrap>.pg-card){border:0;border-radius:16px;box-shadow:none}
@@ -7959,9 +7956,8 @@ nav.top button:active svg{background:var(--j-fill)}
 .screen .tl-vw button{position:relative;min-height:44px;padding:0 12px;border-radius:0;background:none;box-shadow:none;font-size:13.5px;font-weight:600;color:var(--graphite)}
 .screen .tl-vw button+button::before{content:none}
 .screen .tl-vw button[aria-pressed="true"]{background:none;color:var(--ink);font-weight:700;box-shadow:none}
-.screen .md-wrap{margin:12px 0 0;padding:0 16px;border-radius:16px;background:var(--paper)}
-.screen .md-wrap>.pg-card{margin:0;padding:0;border-radius:0;background:none}
-.screen .md-wrap>.pg-card~.pg-card{border-top:1px solid var(--rule)}
+.screen .md-wrap{margin:12px 0 0;padding:0;background:none}
+.screen .md-wrap>.pg-card{margin:0 0 12px;padding:14px 16px}
 .screen .md-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;column-gap:12px;min-height:56px;padding:10px 0}
 .screen .md-card>.pg-mode{display:contents}
 .screen .md-card .pg-ic{grid-row:1;grid-column:1;width:auto;height:auto;flex:none;border-radius:0;background:none;font-size:24px}
@@ -8023,7 +8019,6 @@ header .hic.hweb.on{color:#22b35e!important}
 .screen .bigmap{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0 0 12px;padding:14px 16px;border-radius:16px;background:var(--paper);font-size:15px;font-weight:600;text-align:left;text-decoration:none}
 .screen .bigmap::after{content:"›";color:var(--pencil);font-size:18px;font-weight:400}
 .screen .tree{padding:0 8px 16px;border-radius:16px;background:var(--paper)}
-.screen .tree>.bigmap{margin:0 -8px 16px;width:calc(100% + 16px);padding:14px 16px;border-radius:0;background:none;border-bottom:1px solid #e5e5ea}
 .edge .ar,.rline .ar{font-style:normal;color:#8e8e93}
 :host(:not([data-pal])) .cst path{stroke-width:.7;opacity:.6}
 .jh{isolation:isolate}
@@ -12801,7 +12796,7 @@ return `<div class="branch"><div class="stub"></div>
         <button class="tnode" data-act="person" data-arg="${esc(k)}">${avB(k)}<b>${esc(k)}</b>${ppl.get(k) ? `<small>${esc(ppl.get(k))}</small>` : ''}</button>
         ${grand.length ? `<div class="subs">${grand.map(g => `<button data-act="person" data-arg="${esc(g)}">└ <b>${esc(g)}</b> ${esc((pt(k, g) || pt(g, k)).slice(0, 28))}</button>`).join('')}</div>` : ''}</div>`;
 };
-const bigBtn = `<button class="bigmap" data-act="graph">${icon('globe', 'currentColor', 16)}전체 관계도</button>`;
+const bigBtn = `<button class="bigmap" data-act="graph">${icon('globe', 'currentColor', 16)}전체 관계도 크게 보기 · 확대해서 한눈에</button>`;
 const centerBar = names.length > 2 ? `<div class="centers">${ranked.map(x => `<button data-act="center" data-arg="${esc(x)}" aria-pressed="${x === rootName}">${esc(x)}</button>`).join('')}</div>` : '';
 if (kids.length > 4) {
 const rows = kids.map(k => {
@@ -12812,14 +12807,14 @@ return `<div class="rrow"><button class="rhead" data-act="person" data-arg="${es
           ${grand.length ? `<div class="rsub">${grand.map(g => `<button data-act="person" data-arg="${esc(g)}"><b>${esc(g)}</b> ${esc(pt(k, g) || pt(g, k))}</button>`).join('')}</div>` : ''}</div>`;
 }).join('');
 const loose2 = names.filter(x => !seen.has(x));
-return seg + descHtml('map') + `<div class="meta"><span>${names.length}명 · 위에서 중심 인물을 바꿀 수 있어요</span></div>${famBtn}${centerBar}
-        <div class="tree">${famOn ? bigBtn.replace('전체 관계도', '관계도 크게 보기') : bigBtn}<div class="rcenter">${avB(rootName)}<div><b>${esc(rootName)}</b><small>${esc(ppl.get(rootName) || '')}</small></div></div>
+return seg + descHtml('map') + `<div class="meta"><span>${names.length}명 · 위에서 중심 인물을 바꿀 수 있어요</span></div>${famOn ? bigBtn.replace('전체 관계도 크게 보기 · 확대해서 한눈에', '관계도 크게 보기') : bigBtn}${famBtn}${centerBar}
+        <div class="tree"><div class="rcenter">${avB(rootName)}<div><b>${esc(rootName)}</b><small>${esc(ppl.get(rootName) || '')}</small></div></div>
         <div class="rlist">${rows}</div>
         ${loose2.length ? `<div class="muted" style="margin-top:12px">${esc(rootName)}와 직접 이어지지 않은 사람 · ${loose2.map(esc).join(', ')}</div>` : ''}</div>`;
 }
 const loose = names.filter(x => !seen.has(x));
-return seg + descHtml('map') + `<div class="meta"><span>${names.length}명 · 이름을 누르면 자세히</span></div>${famBtn}${centerBar}
-      <div class="tree">${famOn ? bigBtn.replace('전체 관계도', '관계도 크게 보기') : bigBtn}
+return seg + descHtml('map') + `<div class="meta"><span>${names.length}명 · 이름을 누르면 자세히</span></div>${famOn ? bigBtn.replace('전체 관계도 크게 보기 · 확대해서 한눈에', '관계도 크게 보기') : bigBtn}${famBtn}${centerBar}
+      <div class="tree">
         <button class="tnode root" data-act="person" data-arg="${esc(rootName)}">${avB(rootName)}<b>${esc(rootName)}</b>${ppl.get(rootName) ? `<small>${esc(ppl.get(rootName))}</small>` : ''}</button>
         <div class="trunk"></div>
         <div class="branches${kids.length === 1 ? ' one' : ''}">${kids.map(branch).join('')}</div>
@@ -13167,9 +13162,9 @@ const evBody = l => nameBold(qPaint(evBody0(dq(l))));
 const evBody0 = l => { const r = String(l).match(/^[⤿ㄴ↳]\s*(.+)$/); if (r) { const n = r[1].match(/^(.{1,16}?)\s*[:：]\s*(.+)$/);
 return `<p class="pnt tl-side">${n ? `<b>${esc(n[1])}</b>: ${esc(n[2])}` : esc(r[1])}</p>`; }
 const pm = String(l).match(/^\u0001(.*)\u0002(.*)$/);
-if (pm) return `<p class="tl-meta">${pm[1] ? `${esc(pm[1])} · ` : ''}${esc(pm[2])}</p>`;
+if (pm) return `<p class="tl-meta">${pm[1] ? `📍 ${esc(pm[1])} · ` : ''}👥 ${esc(pm[2])}</p>`;
 const meta = metaOf(l);
-if (meta) return `<p class="tl-meta">${meta.place ? `${esc(meta.place)} · ` : ''}${esc(meta.who.join(', '))}</p>`;
+if (meta) return `<p class="tl-meta">${meta.place ? `📍 ${esc(meta.place)} · ` : ''}👥 ${esc(meta.who.join(', '))}</p>`;
 const parts = String(l).split(/\s+→\s+/), hasMeta = parts.length > 1 && placeHead(parts[0]);
 const m0 = hasMeta && metaOf(parts[0]);
 const rest = hasMeta ? parts.slice(1) : parts;
