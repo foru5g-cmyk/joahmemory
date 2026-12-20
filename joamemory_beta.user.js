@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.28
+// @version      6.2.29
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -33,7 +33,7 @@
 // @connect      d394jeh9729epj.cloudfront.net
 // @connect      static.wrtn.ai
 // @run-at       document-idle
-// ..............
+// ..................
 // ==/UserScript== 
 
 (function () {
@@ -5667,6 +5667,10 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .mk-row{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .mk-row small{flex:1;min-width:0;font-size:12px;line-height:1.4;color:var(--graphite)}
 .screen main .mk-go{display:flex;flex:none;align-items:center;gap:4px;width:fit-content;min-height:0;margin:0;padding:7px 14px;border:0;border-radius:99px;background:var(--paper)!important;font:inherit;font-size:13px;font-weight:600;color:var(--ink2)!important;box-shadow:none;cursor:pointer}
+.pseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:2px 0 12px}
+.pseg button{min-width:0;height:34px;padding:0 4px;border:0;border-radius:999px;background:var(--mist);color:var(--ink2);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.pseg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.srow small .linkbtn{display:inline!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;border:0;border-radius:0;background:none!important;box-shadow:none;font:inherit!important;font-weight:600!important;color:var(--ink2)!important;text-decoration:underline!important;text-underline-offset:2px}
 .mkl{background:var(--paper);border-radius:16px;overflow:hidden}
 .mkl-r{display:flex;align-items:center;gap:12px;padding:14px 16px}
 .mkl-r+.mkl-r{border-top:1px solid var(--rule)}
@@ -8196,10 +8200,6 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 :host(:not([data-pal])) .cst path{stroke-width:.7;opacity:.6}
 .jh{isolation:isolate}
 .cst.cx{top:40px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 40px);z-index:-1;transform:none;overflow:hidden}
-/* 테마별 머리판 아래 끝 모양(틀은 기본 그대로) */
-:host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:10px;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
-:host([data-pal=sakura]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:14px;background:radial-gradient(70px 14px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/130px 14px repeat-x}
-:host([data-pal=lavender]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:12px;background:radial-gradient(12px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/24px 12px repeat-x}
 .cst.cx .dust{opacity:.6}
 .cst-dawn .bf{fill:url(#jbF);stroke:url(#jbS);stroke-width:1.5}
 .cst-dawn .hl{fill:#fff;opacity:.95}
@@ -9992,13 +9992,11 @@ const opt = (v, label, cur) => `<option value="${v}"${v === cur ? ' selected' : 
 const sw = (act, on, arg = '') => `<input type="checkbox" class="switch" data-act="${act}"${arg ? ` data-arg="${arg}"` : ''}${on ? ' checked' : ''}${busyNow ? ' disabled' : ''}>`;
 const how = { gemini: 'Gemini 키는 Google AI Studio에서 무료로 받을 수 있어요(하루 쓸 수 있는 양 제한 있음).', claude: 'Claude 키는 Claude Console(console.anthropic.com)에서 받아요.', chatgpt: '① 로그인 ② 승인 뒤 안 열리는 화면의 주소를 복사 ③ 칸에 붙이고 완료.', vertex: 'Vertex 키는 구글 클라우드 콘솔 › Vertex AI에서 만든 API 키(express 모드)를 넣어요.', firebase: 'Firebase 콘솔 › 프로젝트 설정에서 프로젝트 ID와 웹 API 키를 넣고, AI Logic을 Vertex AI Gemini API로 켜 두세요(구글 클라우드 크레딧으로 써요). App Check: ① 웹 앱은 하나만 ② [채우기]에 그 앱의 firebaseConfig ③ App Check › 그 앱 ⋮ › 디버그 토큰 관리에서 만든 토큰(저장까지) ④ [연결 테스트].', openai: 'OpenAI 키는 platform.openai.com에서 받아요 · 쓴 돈 계산은 안 돼요.', openrouter: 'OpenRouter 키는 openrouter.ai › Keys에서 받아요(충전해서 씀) · 목록에 있는 모델은 쓴 돈도 계산돼요.' }[prov];
 const tab = nav.aiTab === 'sum' ? 'sum' : 'ai';
-const pList = (MODELS.find(([g]) => g.toLowerCase() === prov)?.[1] || []), pName = MODELS.find(([g]) => g.toLowerCase() === prov)?.[0] || prov, cust = nav.aiCust || !MODEL_IDS.includes(curModel), mName = cust ? '직접 입력' : (pList.find(([id]) => id === curModel)?.[1] || curModel);
-const aiRow = (t, v, k) => `<button type="button" class="srow go" data-act="aipick" data-arg="${k}"><div><b>${t}</b></div><span class="gv">${esc(v)}</span><i>›</i></button>`;
-const pkRow = (act, arg, label, on) => `<button type="button" class="srow go" data-act="${act}" data-arg="${esc(arg)}"><div><b>${esc(label)}</b></div>${on ? '<i class="ck">✓</i>' : ''}</button>`;
-const pkHtml = !nav.aiPick ? '' : `<div class="pk"><button type="button" class="pk-back" data-act="aipick" data-arg="">‹ 뒤로</button><b>${nav.aiPick === 'prov' ? 'AI 고르기' : '모델 고르기'}</b></div><div class="sb-card">${nav.aiPick === 'prov' ? MODELS.map(([g]) => pkRow('prov', g.toLowerCase(), g, g.toLowerCase() === prov)).join('') : pList.map(([id, label]) => pkRow('modelset', id, label, !cust && id === curModel)).join('') + pkRow('modelset', '', '직접 입력', cust)}</div>`;
+const cust = !MODEL_IDS.includes(curModel);
 const aiOk = !!nav.aiSt && nav.aiSt.split(String.fromCharCode(10)).every(l => /잘 돼요|다 됐어요/.test(l));
 return sheetBox('AI · 정리', SHEET_Q('AI · 정리', [...(how ? [how] : []), '키는 이 브라우저에만 저장돼요.']), `<div class="inj-tabs" style="margin:0 0 12px">${[['ai', 'AI'], ['sum', '정리']].map(([k, l]) => `<button data-act="aitab" data-arg="${k}" aria-pressed="${k === tab}">${l}</button>`).join('')}</div><div class="sb-tabs"><div${tab === 'ai' ? '' : ' inert'}>
-      ${pkHtml}${nav.aiPick ? '<div hidden>' : ''}<div class="sb-card">${aiRow('AI', pName, 'prov')}${aiRow('모델', mName, 'model')}
+      <div class="pseg">${MODELS.map(([g]) => `<button type="button" data-act="prov" data-arg="${g.toLowerCase()}" aria-pressed="${g.toLowerCase() === prov}">${g}</button>`).join('')}</div>
+      <div class="sb-card">${sRow('모델', `<select data-out="modelpick">${(MODELS.find(([g]) => g.toLowerCase() === prov)?.[1] || []).map(([id, label]) => opt(id, label, curModel)).join('')}<option value=""${cust ? ' selected' : ''}>직접 입력</option></select>`)}
       ${sRow('모델 이름', `<input type="text" data-set="model" placeholder="${DEFAULT_MODEL}" autocomplete="off">`, '', ` data-out="modelbox"${cust ? '' : ' hidden'}`)}
       ${sRow('로그인', '<span class="keybox"><input type="text" data-out="gptback" value="' + esc(nav.gptBack || '') + '" autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1…"><button type="button" data-act="gptlogin">로그인</button><button type="button" data-act="gptfinish">완료</button><button type="button" data-act="gptlogout">해제</button></span>', '<span data-out="gptstate"></span> <button type="button" class="linkbtn" data-act="gptmodels">모델 새로고침</button>', only('chatgpt'))}
       ${Object.entries(KEYS).filter(([p]) => p !== 'chatgpt').map(([p, [k, name, ph]]) => sRow(name, `<span class="keybox"><input type="password" data-set="${k}" autocomplete="off" spellcheck="false" placeholder="${ph}"><button type="button" data-act="peek">보기</button>${p === 'firebase' ? '<button type="button" data-act="fbpastetog">채우기</button>' : ''}</span>`, '', only(p))).join('')}
@@ -10009,9 +10007,9 @@ return sheetBox('AI · 정리', SHEET_Q('AI · 정리', [...(how ? [how] : []), 
       <details class="gshow" data-k="aimore"><summary>자세히</summary>
       ${sRow('AI 생각', `<select data-set="thinkLevel">${[['low', '적게 · 빠르고 쌈'], ['medium', '보통'], ['high', '깊게 · 느림']].map(([v, l]) => opt(v, l, thinkLevel)).join('')}</select>`, '', only('gemini vertex firebase claude'))}
       ${sRow('ETC 모델', `<select data-set="etcModel">${etcOpts()}</select>`, '키를 넣은 회사 모델만 나와요')}
-      </details>${nav.aiPick ? '</div>' : ''}</div><div${tab === 'sum' ? '' : ' inert'}>
+      </details></div><div${tab === 'sum' ? '' : ' inert'}>
       ${sRow('정리 주기', `<select data-out="cyclepick">${CYCLES.map(c => opt(c, `${c}턴마다`, cycle)).join('')}</select>`)}
-      ${sceneOn ? sRow('채팅에 넣기', sw('inject', injectOn)) + sRow('자동 정리', sw('autosum', autoSumOn)) + sRow('AI로 한 번 더 고르기', sw('injai', injSet.ai === 'on', injSet.ai === 'on' ? 'off' : 'on'), '떠올린 기억이 장면에 맞는지 AI가 봐요') + sRow('장기기억 자동 지우기', sw('ltmwipe', ltmWipeOn), '정리할 때 크랙이 쓴 카드를 지워요 · 직접 추가한 건 맨 아래 3개까지 남아요') + '<button type="button" class="srow go" data-act="k3open"><div><b>남길 장면 정하기</b></div><i>›</i></button>' + sRow('단기 기억·관계도·목표도 지우기', sw('sumwipe', sumWipeOn), '크랙이 새로 쓰면 그 턴에 지워요 · 못 되돌려요') : sRow('줄인 사건 묻기', '<input type="checkbox" class="switch" data-set="ltmAsk">', '짧아진 사건을 장기기억에 넣을지 물어요')}</div></div>`);
+      ${sceneOn ? sRow('채팅에 넣기', sw('inject', injectOn)) + sRow('자동 정리', sw('autosum', autoSumOn)) + sRow('AI로 한 번 더 고르기', sw('injai', injSet.ai === 'on', injSet.ai === 'on' ? 'off' : 'on'), '떠올린 기억이 장면에 맞는지 AI가 봐요') + sRow('장기기억 자동 지우기', sw('ltmwipe', ltmWipeOn), '정리할 때 크랙이 쓴 카드를 지워요 · 직접 추가한 건 맨 아래 3개까지 남아요 · <button type="button" class="linkbtn" data-act="k3open">남길 장면 정하기 ›</button>') + sRow('단기 기억·관계도·목표도 지우기', sw('sumwipe', sumWipeOn), '크랙이 새로 쓰면 그 턴에 지워요 · 못 되돌려요') : sRow('줄인 사건 묻기', '<input type="checkbox" class="switch" data-set="ltmAsk">', '짧아진 사건을 장기기억에 넣을지 물어요')}</div></div>`);
 }
 root.addEventListener('toggle', e => { if (e.target.dataset?.k === 'gsguide') nav.gsGuide = e.target.open; }, true);
 var tlOld = null;
@@ -15035,7 +15033,7 @@ if (k && !k.value) k.value = await getValue('apiKey', '');
 for (const [kk] of Object.values(KEYS)) { const el = ui(`[data-set="${kk}"]`); if (el && !el.value) el.value = await getValue(kk, ''); }
 for (const k of ['gsUrl', 'gsKey', 'firebaseProject', 'firebaseAppId', 'firebaseDebugToken']) { const el = ui(`[data-set="${k}"]`); if (el && !el.value) el.value = await getValue(k, ''); }
 const gs = out('gptstate'); if (gs) { const a = await gptJson('chatgptAuth'); gs.textContent = a?.access ? `${a.email || '연결됨'} · 구독으로 정리해요` : '로그인 전'; }
-if (m && !m.value) { m.value = await getValue('model', DEFAULT_MODEL); pickModel(MODEL_IDS.includes(m.value) && !nav.aiCust ? m.value : ''); }
+if (m && !m.value) { m.value = await getValue('model', DEFAULT_MODEL); pickModel(MODEL_IDS.includes(m.value) ? m.value : ''); }
 const la = ui('[data-set="ltmAsk"]'); if (la && !la.dataset.filled) { la.checked = String(await getValue('ltmAsk', 'on')) !== 'off'; la.dataset.filled = '1'; }
 const wc = ui('[data-set="wideChat"]'); if (wc && !wc.dataset.filled) { wc.checked = String(await getValue('wideChat', 'on')) !== 'off'; wc.dataset.filled = '1'; }
 const mo = ui('[data-set="maskOn"]'); if (mo) mo.checked = mask.on;
@@ -15049,6 +15047,7 @@ root.querySelectorAll('input.switch[data-set]').forEach(x => { swVal[x.dataset.s
 }
 
 function pickModel(id) {
+const sel = out('modelpick'); if (sel) sel.value = id;
 const box = out('modelbox'), m = ui('[data-set="model"]');
 if (box) box.hidden = !!id;
 if (m && id) m.value = id;
@@ -15071,7 +15070,8 @@ if (e.target.dataset?.mask) return maskInput(e.target);
 if (e.target.dataset?.out === 'chunkCustom') { const v = Math.round(Number(e.target.value)); if (v >= 5 && v <= 1000) { nav.chunkSize = String(v); await setValue('chunkSize', nav.chunkSize); render(); } else toast('5~1000 사이 숫자로 적어 주세요.', 'err', 2500); return; }
 if (e.target.dataset?.out === 'regressfile') { const f = e.target.files?.[0]; e.target.value = ''; if (f) try { await importBackupText(await f.text(), false, { regress: true }); } catch (err) { toast('불러오기 실패 · ' + err.message, 'err', 5000); } return; }
 if (e.target.dataset?.out === 'restorefile') { const f = e.target.files?.[0]; e.target.value = ''; if (f) try { await importBackup(f); } catch (err) { toast('불러오기 실패 · ' + err.message, 'err', 5000); } return; }
-if ((nav.sheet || nav.tab === 'settings') && !nav.view && e.target.closest?.('[data-set]:not([data-set^="gs"]),[data-out="cyclepick"]')) { (e.target.type === 'checkbox' && e.target.dataset?.set && (swVal[e.target.dataset.set] = e.target.checked), saveSettings(e.target.type === 'checkbox' ? e.target.dataset?.set || '' : ''));  }
+if (e.target.dataset?.out === 'modelpick') { pickModel(e.target.value); if (!e.target.value) ui('[data-set="model"]')?.focus(); }
+if ((nav.sheet || nav.tab === 'settings') && !nav.view && e.target.closest?.('[data-set]:not([data-set^="gs"]),[data-out="cyclepick"],[data-out="modelpick"]')) { if (e.target.dataset?.out === 'modelpick' && !e.target.value) return; (e.target.type === 'checkbox' && e.target.dataset?.set && (swVal[e.target.dataset.set] = e.target.checked), saveSettings(e.target.type === 'checkbox' ? e.target.dataset?.set || '' : '')).then(() => { if (e.target.dataset?.out === 'modelpick') render(); }); }
 });
 async function importResult(raw) {
 { let d = null; try { d = JSON.parse(String(raw).trim().replace(/^```\w*\s*|\s*```$/g, '')); } catch (_) {}
@@ -15437,7 +15437,7 @@ const hm = v.match(/\d{1,2}:\d{2}/), r = evDateSet(noteMemory(), arg, (/년차/.
 await nWriteMem(r.memory, ['날짜로그'], '날짜를 고쳤어요');
 if (chatIdFromPath() !== cid || !logItems(noteMemory()).some(x => itemKey(x.key) === r.nk)) return;
 await evKeyMove(cid, arg, r.nk, r.old, r.now); nav.tlEd = ''; nav.tlOpen = r.nk; nav.tlYm = tlYmOf(d); nav.tlDay = d; return keepScroll(render); }
-case 'prov': { nav.aiPick = ''; nav.aiCust = false; const list = MODELS.find(([g]) => g.toLowerCase() === arg)?.[1] || [], last = String(await getValue('lastModel:' + arg, '') || '');
+case 'prov': { const list = MODELS.find(([g]) => g.toLowerCase() === arg)?.[1] || [], last = String(await getValue('lastModel:' + arg, '') || '');
 const id = provOf(curModel) === arg ? curModel : last && provOf(last) === arg ? last : (list.find(([x]) => x.endsWith(arg === 'claude' ? 'claude-sonnet-5-5' : DEFAULT_MODEL)) || list[0])[0]; pickModel(id); await saveSettings(); return render(); }
 case 'stab': nav.setTab = arg; ui('[data-out="main"]')?.querySelectorAll('[data-sec]').forEach(x => { x.hidden = x.dataset.sec !== arg; }); el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === el))); return;
 case 'peek': { const i = el.previousElementSibling; if (i) { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.textContent = show ? '숨기기' : '보기'; } return; }
@@ -15768,10 +15768,8 @@ await saveFull(cid, c.upto, d.memory, c.turns, c.at); nav.gsPick = null; toast('
 case 'gsopen': nav.etcSyncOn = String(await getValue('etcSync', 'off')) === 'on'; nav.sheet = 'drive'; nav.gsSt = ''; return render();
 case 'shclose': nav.sheet = ''; if (out('cr').firstChild) { crFlush(); crDrop(); return crPaint(); } return render();
 case 'gstest': return gsTest();
-case 'aisheet': nav.sheet = 'ai'; nav.aiTab = 'ai'; nav.aiSt = ''; nav.aiPick = ''; nav.aiCust = false; await aiKeysLoad(); return render();
-case 'aitab': nav.aiTab = arg; nav.aiPick = ''; return render();
-case 'aipick': nav.aiPick = arg; return render();
-case 'modelset': { nav.aiPick = ''; nav.aiCust = !arg; pickModel(arg); if (arg) await saveSettings(); render(); if (!arg) ui('[data-set="model"]')?.focus(); return; }
+case 'aisheet': nav.sheet = 'ai'; nav.aiTab = 'ai'; nav.aiSt = ''; await aiKeysLoad(); return render();
+case 'aitab': nav.aiTab = arg; return render();
 case 'aitest': { await saveSettings(); nav.aiSt = '확인하는 중…'; render();
 const one = async (name, sys) => { const t0 = Date.now(); try { await askModel1(sys, '연결 확인', '🔑연결 테스트', false, false); return name + '잘 돼요 · ' + ((Date.now() - t0) / 1000).toFixed(1) + '초'; } catch (e) { const m = errMsg(e); logErr('연동', name + '연결 테스트 · ' + m.slice(0, 300)); return name + (/크레딧이 없어요|먼저 넣어 주세요/.test(m) ? m.split(' · ')[0] : /HTTP 40[13]\b/.test(m) ? '키가 틀렸거나 막혔어요' : /HTTP 404\b/.test(m) ? '이 키로 못 쓰는 모델이에요' : /HTTP (429|5\d\d)\b/.test(m) ? '서버가 바빠요 · 잠시 뒤 다시' : '안 됐어요 · ' + m.slice(0, 50)); } };
 const etc = etcModel && etcModel !== curModel, main = provOf(curModel) === 'firebase' ? (etc ? '정리 · ' : '') + await fbTest() : await one(etc ? '정리 · ' : '', '한 낱말로만 답해.');
