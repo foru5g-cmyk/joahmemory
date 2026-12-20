@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.34
+// @version      6.2.35
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -8202,16 +8202,29 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 :host(:not([data-pal])) .cst path{stroke-width:.7;opacity:.6}
 .jh{isolation:isolate}
 /* 창(AI·정리·클라우드 등)은 테마와 상관없이 기본 색 */
-:host([data-pal]) .rsheet{--j-head:#161d3d;--j-btn:#161d3d;--j-acc:#4a5aa8;--j-acc-soft:#eceef8;--j-bg:#f4f4f7;--j-card:#fff;--j-ink:#1b1e2e;--j-ink2:#4b5063;--j-sub:#666b7d;--j-line:#e6e6ea;--j-fill:#f2f2f6;--j-off:#c9ccd8;--j-hbtn-ink:#161d3d;--paper:#fff;--ink:#1b1e2e;--ink2:#4b5063;--graphite:#666b7d;--mist:#f2f2f6;--rule:#e6e6ea;--canvas:#f4f4f7;--acc:#4a5aa8;--acc-ink:#4a5aa8;--acc-soft:#eceef8;--lilac:#eceef8;--pencil:#c9ccd8;--ac2:#4a5aa8}
+:host([data-pal]) .rsheet{--j-head:#161d3d;--j-btn:#161d3d;--j-acc:#4a5aa8;--j-acc-soft:#eceef8;--j-bg:#f4f4f7;--j-card:#fff;--j-ink:#1b1e2e;--j-ink2:#4b5063;--j-sub:#666b7d;--j-line:#e6e6ea;--j-fill:#f2f2f6;--j-off:#c9ccd8;--j-hbtn-ink:#161d3d;--paper:#fff;--ink:#1b1e2e;--ink2:#4b5063;--graphite:#666b7d;--mist:#f2f2f6;--rule:#e6e6ea;--canvas:#f4f4f7;--acc:var(--j-tog,#4a5aa8);--acc-ink:#4a5aa8;--acc-soft:#eceef8;--lilac:#eceef8;--pencil:#c9ccd8;--ac2:#4a5aa8}
 .rbox .pseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .rbox .pseg button{height:40px;padding:0 6px;border-radius:999px;background:var(--paper);color:var(--ink2);font-weight:600;box-shadow:0 0 0 1px var(--rule)}
-.rbox .pseg button[aria-pressed="true"]{background:#161d3d;color:#fff;box-shadow:none}
-.rbox .mpk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
-.rbox .mpk button{min-height:34px;padding:4px 6px;border:0;border-radius:999px;background:var(--paper);color:var(--ink2);font:inherit;font-size:12.5px;line-height:1.2;font-weight:600;box-shadow:0 0 0 1px var(--rule);cursor:pointer}
-.rbox .mpk button[aria-pressed="true"]{background:#161d3d;color:#fff;box-shadow:none}
+.rbox .pseg button[aria-pressed="true"]{background:var(--j-press,#161d3d);color:#fff;box-shadow:none}
 .rbox .srow:has(.keybox)>div{flex:none}
 .rbox .keybox{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px}
 .rbox .keybox input{flex:1;min-width:0;width:auto!important;max-width:none!important;color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}
+.rbox .mrow{width:100%;text-align:left}
+.rbox .mrow .gv{margin-left:auto;font-size:14.5px;color:var(--ink2)}
+.rbox .mrow i{font-style:normal;margin-left:8px;color:var(--pencil);transition:transform .15s}
+.rbox .mrow[aria-expanded="true"] i{transform:rotate(90deg)}
+.rbox .mlist{display:flex;flex-direction:column;padding:4px 0;background:var(--paper);border-top:1px solid var(--rule)}
+.rbox .mlist button{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 16px 0 20px;border:0;background:none;font:inherit;font-size:14.5px;color:var(--ink2);text-align:left;cursor:pointer}
+.rbox .mlist button.on{color:var(--ink);font-weight:700}
+.rbox .mlist i{font-style:normal;color:var(--acc);visibility:hidden}
+.rbox .mlist button.on i{visibility:visible}
+/* 창 안에서 누르는 곳(토글·고른 버튼)만 테마 색 */
+:host{--j-press:#161d3d;--j-tog:#4a5aa8}
+:host([data-pal=dawn]){--j-press:#6f7fd0;--j-tog:#6f7fd0}
+:host([data-pal=ocean]){--j-press:#4f9e7c;--j-tog:#4f9e7c}
+:host([data-pal=sakura]){--j-press:#c98593;--j-tog:#c98593}
+:host([data-pal=lavender]){--j-press:#5b4ba3;--j-tog:#5b4ba3}
+.rbox .inj-tabs button[aria-pressed="true"]::after{background:var(--j-tog)}
 .cst.cx{top:40px;left:auto;right:0;bottom:0;width:min(100%,360px);height:min(calc(100% - 40px),187px);z-index:-1;transform:none;overflow:hidden}
 /* 테마별 머리판 아래 끝 모양(민트·복숭아만 · 틀은 기본 그대로) */
 :host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:10px;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
@@ -10012,8 +10025,7 @@ const cust = nav.mCust || !MODEL_IDS.includes(curModel);
 const aiOk = !!nav.aiSt && nav.aiSt.split(String.fromCharCode(10)).every(l => /잘 돼요|다 됐어요/.test(l));
 return sheetBox('AI · 정리', SHEET_Q('AI · 정리', [...(how ? [how] : []), '키는 이 브라우저에만 저장돼요.']), `<div class="inj-tabs" style="margin:0 0 12px">${[['ai', 'AI'], ['sum', '정리']].map(([k, l]) => `<button data-act="aitab" data-arg="${k}" aria-pressed="${k === tab}">${l}</button>`).join('')}</div><div class="sb-tabs"><div${tab === 'ai' ? '' : ' inert'}>
       <div class="pseg">${MODELS.map(([g]) => `<button type="button" data-act="prov" data-arg="${g.toLowerCase()}" aria-pressed="${g.toLowerCase() === prov}">${g}</button>`).join('')}</div>
-      <div class="mpk">${(MODELS.find(([g]) => g.toLowerCase() === prov)?.[1] || []).map(([id, label]) => `<button type="button" data-act="mpick" data-arg="${esc(id)}" aria-pressed="${!cust && id === curModel}">${esc(label)}</button>`).join('')}<button type="button" data-act="mpick" data-arg="" aria-pressed="${cust}">직접 입력</button></div>
-      <div class="sb-card">
+      <div class="sb-card">${(() => { const L = MODELS.find(([g]) => g.toLowerCase() === prov)?.[1] || [], cur = cust ? '직접 입력' : (L.find(([id]) => id === curModel)?.[1] || curModel); return `<button type="button" class="srow go mrow" data-act="mopen" aria-expanded="${!!nav.mOpen}"><div><b>모델</b></div><span class="gv">${esc(cur)}</span><i>›</i></button>${nav.mOpen ? `<div class="mlist">${[...L, ['', '직접 입력']].map(([id, label]) => `<button type="button" data-act="mset" data-arg="${esc(id)}" class="${(id ? !cust && id === curModel : cust) ? 'on' : ''}">${esc(label)}<i>✓</i></button>`).join('')}</div>` : ''}`; })()}
       ${sRow('모델 이름', `<input type="text" data-set="model" placeholder="${DEFAULT_MODEL}" autocomplete="off">`, '', ` data-out="modelbox"${cust ? '' : ' hidden'}`)}
       ${sRow('로그인', '<span class="keybox"><input type="text" data-out="gptback" value="' + esc(nav.gptBack || '') + '" autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1…"><button type="button" data-act="gptlogin">로그인</button><button type="button" data-act="gptfinish">완료</button><button type="button" data-act="gptlogout">해제</button></span>', '<span data-out="gptstate"></span> <button type="button" class="linkbtn" data-act="gptmodels">모델 새로고침</button>', only('chatgpt'))}
       ${Object.entries(KEYS).filter(([p]) => p !== 'chatgpt').map(([p, [k, name, ph]]) => sRow(name, `<span class="keybox"><input type="password" data-set="${k}" autocomplete="off" spellcheck="false" placeholder="${ph}"><button type="button" data-act="peek">보기</button>${p === 'firebase' ? '<button type="button" data-act="fbpastetog">채우기</button>' : ''}</span>`, '', only(p))).join('')}
@@ -15452,8 +15464,9 @@ const hm = v.match(/\d{1,2}:\d{2}/), r = evDateSet(noteMemory(), arg, (/년차/.
 await nWriteMem(r.memory, ['날짜로그'], '날짜를 고쳤어요');
 if (chatIdFromPath() !== cid || !logItems(noteMemory()).some(x => itemKey(x.key) === r.nk)) return;
 await evKeyMove(cid, arg, r.nk, r.old, r.now); nav.tlEd = ''; nav.tlOpen = r.nk; nav.tlYm = tlYmOf(d); nav.tlDay = d; return keepScroll(render); }
-case 'mpick': { nav.mCust = !arg; pickModel(arg); if (arg) await saveSettings(); render(); if (!arg) ui('[data-set="model"]')?.focus(); return; }
-case 'prov': { nav.mCust = false; const list = MODELS.find(([g]) => g.toLowerCase() === arg)?.[1] || [], last = String(await getValue('lastModel:' + arg, '') || '');
+case 'mopen': nav.mOpen = !nav.mOpen; return keepScroll(render);
+case 'mset': { nav.mOpen = false; nav.mCust = !arg; pickModel(arg); if (arg) await saveSettings(); keepScroll(render); if (!arg) ui('[data-set="model"]')?.focus(); return; }
+case 'prov': { nav.mCust = false; nav.mOpen = false; const list = MODELS.find(([g]) => g.toLowerCase() === arg)?.[1] || [], last = String(await getValue('lastModel:' + arg, '') || '');
 const id = provOf(curModel) === arg ? curModel : last && provOf(last) === arg ? last : (list.find(([x]) => x.endsWith(arg === 'claude' ? 'claude-sonnet-5-5' : DEFAULT_MODEL)) || list[0])[0]; pickModel(id); await saveSettings(); return render(); }
 case 'stab': nav.setTab = arg; ui('[data-out="main"]')?.querySelectorAll('[data-sec]').forEach(x => { x.hidden = x.dataset.sec !== arg; }); el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === el))); return;
 case 'peek': { const i = el.previousElementSibling; if (i) { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.textContent = show ? '숨기기' : '보기'; } return; }
