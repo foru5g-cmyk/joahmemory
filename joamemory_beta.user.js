@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.32
+// @version      6.2.33
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -5509,7 +5509,6 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .setbox .gshow[open]:last-child{padding-bottom:0}
 .sb-tabs{display:grid}
 .sb-tabs>div{grid-area:1/1;min-width:0;display:flex;flex-direction:column}
-.sb-tabs>[inert]{display:none}
 .sb-tabs>div>.btn{margin-top:12px}
 .sb-tabs>div>.srow:first-child{border-top:0}
 .sb-st{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px;border-radius:14px;background:var(--mist);font-size:13.5px;font-weight:600;color:var(--ink2)}
@@ -5668,10 +5667,9 @@ details.evd[open]>.quote{display:block;margin:8px 0 2px}
 .mk-row{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .mk-row small{flex:1;min-width:0;font-size:12px;line-height:1.4;color:var(--graphite)}
 .screen main .mk-go{display:flex;flex:none;align-items:center;gap:4px;width:fit-content;min-height:0;margin:0;padding:7px 14px;border:0;border-radius:99px;background:var(--paper)!important;font:inherit;font-size:13px;font-weight:600;color:var(--ink2)!important;box-shadow:none;cursor:pointer}
-.pseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:2px 0 12px}
-.pseg button{min-width:0;height:34px;padding:0 4px;border:0;border-radius:999px;background:var(--mist);color:var(--ink2);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
 .pseg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .srow small .linkbtn{display:inline!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;border:0;border-radius:0;background:none!important;box-shadow:none;font:inherit!important;font-weight:600!important;color:var(--ink2)!important;text-decoration:underline!important;text-underline-offset:2px}
+.fbta{display:block;width:100%;height:150px!important;min-height:0!important;max-height:40vh;box-sizing:border-box;padding:12px 14px;border:0;border-radius:16px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px;line-height:1.5;resize:vertical}
 .mkl{background:var(--paper);border-radius:16px;overflow:hidden}
 .mkl-r{display:flex;align-items:center;gap:12px;padding:14px 16px}
 .mkl-r+.mkl-r{border-top:1px solid var(--rule)}
@@ -7092,7 +7090,6 @@ input[type=checkbox]:not(.switch):not(.fx-sw):disabled,input[type=radio]:disable
 .fx-sheet-in{padding:20px;border-radius:24px;background:var(--paper);box-shadow:0 12px 36px rgba(10,12,24,.24)}
 .fx-sheet-h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;margin:0 -10px 10px 0}
 .fx-sheet-h b{font-size:var(--fs-h);font-weight:700;letter-spacing:-.03em;color:var(--ink)}
-.rbox>.btn,.rbox .actions .btn,.setbox>.btn,.setbox .actions .btn,.fx-sheet-in .actions .btn,.fx-sheet-in .fx-btm .btn,.fx-sheet-in>.btn{height:var(--tap);min-height:var(--tap);border-radius:14px;font-size:var(--fs-b);font-weight:700}
 .cd.sel,.cm.sel{background:var(--acc);box-shadow:none}
 .cd.sel>span,.cm.sel>span{color:#fff;font-weight:700}
 .cd.now>span{font-weight:800;color:#fff}
@@ -7448,17 +7445,12 @@ small{font-size:max(12px,.8333em)}
 .rbox .gsf .keybox input,.rbox .keybox input{padding:0;font-size:var(--j-f-m)}
 .rbox .keybox button{min-width:48px;height:44px;border:0;background:none;color:var(--ink2);font-size:var(--j-f-s);font-weight:600}
 .rbox .gsrow,.rbox .gsf+.btn,.rbox .setbox>.btn{gap:8px}
-.rbox .inj-tabs{display:flex;gap:0;height:44px;margin:0 0 12px;padding:0;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none}
-.rbox .inj-tabs button{flex:1;position:relative;margin:0;padding:0;border-radius:0;background:none;color:var(--j-sub);font-size:var(--j-f-m);font-weight:600}
-.rbox .inj-tabs button[aria-pressed="true"]{background:none;color:var(--j-ink);font-weight:700;box-shadow:none}
-.rbox .inj-tabs button[aria-pressed="true"]::after,.screen .tl-vw button[aria-pressed="true"]::after{content:"";position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:3px;background:var(--j-acc)}
 .rbox .srow b,.rbox .bk-it b,.rbox .gshow>summary{font-size:var(--j-f-m);font-weight:600;color:var(--j-ink)}
 .rbox .srow small{font-size:var(--j-f-s);color:var(--j-sub)}
 .rbox .gshow{border-color:var(--j-line)}
 .rbox .bk-it{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 0;border:0;border-top:1px solid var(--j-line);background:none;color:var(--j-ink);text-align:left}
 .rbox .bk-list .bk-it:first-child{border-top:0}
 .rbox .bk-chev{margin-left:auto;font-style:normal;color:var(--j-sub)}
-.setbox .srow.dng b{color:var(--j-danger)}
 .setbox .sb-note{margin:0 4px 14px;font-size:12.5px;line-height:1.5;color:var(--graphite);text-align:left}
 .fx-sheet .fx-lib .fx-n,.fx-sheet .fx-n{color:var(--j-sub);opacity:1}
 :host{--csh:var(--j-sh);--r-card:var(--j-r-card)}
@@ -8015,42 +8007,21 @@ nav.top button:active svg{background:var(--j-fill)}
 .screen>header:has(~.gwrap),.screen:has(.gwrap)>header{border-radius:0!important;margin-left:0!important;margin-right:0!important}
 .screen main>header{position:sticky!important;top:0;z-index:6}
 /* 두 설정 창 · 회색 바탕 위 흰 카드 묶음 · 아래에서 올라오는 시트 */
-.rsheet:has(.setbox:has([data-act=gskeep],[data-act=etcwipe]),.setbox:has([data-act=aitab])){align-items:center;padding:16px}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]),.setbox:has([data-act=aitab]){margin:0 auto;width:min(430px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:20px 16px 20px;background:var(--canvas);border-radius:22px;box-shadow:0 12px 36px rgba(10,12,24,.24)}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.sb-h,.setbox:has([data-act=aitab])>.sb-h{margin:0 0 16px;padding:0;min-height:0;line-height:1.2;background:none;color:var(--ink)}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.sb-h b,.setbox:has([data-act=aitab])>.sb-h b{font-size:20px;font-weight:700;letter-spacing:-.035em;color:var(--ink);gap:8px}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.sb-h .hbtn,.setbox:has([data-act=aitab])>.sb-h .hbtn{min-width:44px;height:44px;margin:-10px -12px -10px 0;color:var(--graphite)}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.sb-h .hbtn svg,.setbox:has([data-act=aitab])>.sb-h .hbtn svg{color:var(--graphite)}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow,.setbox:has([data-act=aitab]) .srow{background:var(--paper);padding:0 16px;min-height:52px;margin:0;border:0;border-top:1px solid color-mix(in srgb,var(--rule) 70%,transparent);border-radius:0;gap:12px;box-sizing:border-box}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:has(select,.keybox,input[type=text]),.setbox:has([data-act=aitab]) .srow:has(select,.keybox,input[type=text]){padding:6px 16px}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not([hidden]):not(.srow:not([hidden])~.srow),.setbox:has([data-act=aitab]) .srow:not([hidden]):not(.srow:not([hidden])~.srow){border-top:0;border-radius:16px 16px 0 0}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not([hidden]):not(:has(~.srow:not([hidden]))),.setbox:has([data-act=aitab]) .srow:not([hidden]):not(:has(~.srow:not([hidden]))){border-radius:0 0 16px 16px}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not([hidden]):not(.srow:not([hidden])~.srow):not(:has(~.srow:not([hidden]))),.setbox:has([data-act=aitab]) .srow:not([hidden]):not(.srow:not([hidden])~.srow):not(:has(~.srow:not([hidden]))){border-radius:16px}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow b,.setbox:has([data-act=aitab]) .srow b{font-size:15px;font-weight:500;color:var(--ink);letter-spacing:-.02em}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow small,.setbox:has([data-act=aitab]) .srow small{font-size:12px;font-weight:400;color:var(--graphite);margin-top:2px}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow select,.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow input[type=text],.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow input[type=password]{border:0;background-color:transparent;color:var(--ink2);text-align:right;font-size:15px;height:40px;padding:0 4px;font-variant-numeric:tabular-nums}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow .keybox{border:0;background:transparent;height:40px}
 .setbox:has([data-act=aitab]) .srow select,.setbox:has([data-act=aitab]) .srow input[type=text],.setbox:has([data-act=aitab]) .srow input[type=password]{border:0;background-color:transparent;color:var(--ink2);text-align:right;font-size:15px;height:40px;padding:0 4px;font-variant-numeric:tabular-nums}
 .setbox:has([data-act=aitab]) .srow .keybox{border:0;background:transparent;height:40px}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow .keybox button,.setbox:has([data-act=aitab]) .srow .keybox button{color:var(--acc-ink,var(--ink2));font-size:13px;font-weight:600;min-height:44px}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .sb-st,.setbox:has([data-act=aitab]) .sb-st{display:flex;align-items:center;gap:10px;min-height:52px;margin:12px 0 0;padding:0 16px;border-radius:16px;background:var(--paper);font-size:15px;font-weight:500;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums;box-sizing:border-box}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .sb-st i,.setbox:has([data-act=aitab]) .sb-st i{width:8px;height:8px;flex:none;box-shadow:none;background:#b0b8c1}
-.setbox .sb-st.err i{background:#ff3b30}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .sb-st.on i,.setbox:has([data-act=aitab]) .sb-st.on i{background:#34C759;box-shadow:none}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .sb-st .linkbtn,.setbox:has([data-act=aitab]) .sb-st .linkbtn{text-decoration:none;flex:none;min-height:44px;padding:0 0 0 8px;background:none;border-radius:0;font-size:13px;font-weight:600;color:var(--acc-ink,var(--ink2))}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow,.setbox:has([data-act=aitab]) .gshow{margin:12px 0 0;padding:0 16px;border:0;border-radius:16px;background:var(--paper);font-size:13px}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow>summary,.setbox:has([data-act=aitab]) .gshow>summary{min-height:52px;padding:0;font-size:15px;font-weight:500;color:var(--ink);letter-spacing:-.02em;display:flex;align-items:center}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow[open],.setbox:has([data-act=aitab]) .gshow[open]{padding-bottom:14px}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow .srow,.setbox:has([data-act=aitab]) .gshow .srow{padding:0;background:none;border-radius:0!important}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow ol,.setbox:has([data-act=aitab]) .gshow ol{color:var(--ink2);font-size:13px;line-height:1.6}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gsf,.setbox:has([data-act=aitab]) .gsf{display:flex;flex-direction:column;gap:6px;margin-top:16px;font-size:12px;font-weight:500;color:var(--graphite)}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gsf>input,.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gsf .keybox{height:46px;border:0;border-radius:12px;background:var(--paper);padding:0 16px;font-size:15px;color:var(--ink);box-sizing:border-box;display:flex;align-items:center}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow .gsf>input,.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow .gsf .keybox{background:var(--canvas)}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gsf .keybox input{border:0;background:none;padding:0;height:100%;flex:1;min-width:0;font-size:15px}
 .setbox:has([data-act=aitab]) .gsf>input,.setbox:has([data-act=aitab]) .gsf .keybox{height:46px;border:0;border-radius:12px;background:var(--paper);padding:0 16px;font-size:15px;color:var(--ink);box-sizing:border-box;display:flex;align-items:center}
 .setbox:has([data-act=aitab]) .gshow .gsf>input,.setbox:has([data-act=aitab]) .gshow .gsf .keybox{background:var(--canvas)}
 .setbox:has([data-act=aitab]) .gsf .keybox input{border:0;background:none;padding:0;height:100%;flex:1;min-width:0;font-size:15px}
-.setbox:has([data-act=gskeep],[data-act=etcwipe]) .gsf .keybox button,.setbox:has([data-act=aitab]) .gsf .keybox button{border:0;background:none;color:var(--acc-ink,var(--ink2));font-size:13px;font-weight:600;min-height:44px;padding:0 0 0 10px}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.btn.pri,.setbox:has([data-act=gskeep],[data-act=etcwipe])>.gsrow .btn.pri{width:100%;height:46px;border-radius:10px;font-size:15px;font-weight:600;letter-spacing:-.02em;background:var(--acc);border:0;color:#fff;box-shadow:none;margin-top:16px}
 .setbox:has([data-act=aitab])>.btn.pri,.setbox:has([data-act=aitab])>.gsrow .btn.pri{width:100%;height:46px;border-radius:10px;font-size:15px;font-weight:600;letter-spacing:-.02em;background:var(--acc);border:0;color:#fff;box-shadow:none;margin-top:16px}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.gsrow,.setbox:has([data-act=aitab])>.gsrow{display:flex;flex-direction:column;align-items:stretch;gap:0;margin-top:12px}
@@ -8058,7 +8029,6 @@ nav.top button:active svg{background:var(--j-fill)}
 .setbox:has([data-act=gskeep],[data-act=etcwipe])>.gsrow .btn:not(.pri),.setbox:has([data-act=aitab])>.gsrow .btn:not(.pri){width:auto;align-self:center;height:44px;margin-top:4px;border:0;background:none;box-shadow:none;color:var(--ink2);font-size:14px;font-weight:600}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow .btn.pri,.setbox:has([data-act=aitab]) .gshow .btn.pri{width:100%;height:44px;border-radius:10px;margin-top:12px;background:var(--acc);color:#fff;border:0;box-shadow:none}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]) .gshow .btn:not(.pri),.setbox:has([data-act=aitab]) .gshow .btn:not(.pri){height:32px;border-radius:8px;background:var(--mist);border:0;color:var(--ink2);font-size:13px;box-shadow:none}
-.setbox:has([data-act=gskeep],[data-act=etcwipe])>.gsrow+.srow,.setbox:has([data-act=aitab])>.gsrow+.srow{margin-top:12px}
 /* ===== 표준 하나 · 바탕 canvas · 구역 제목은 카드 위 · 흰 카드 하나 · 안은 얇은 선 · 안내는 카드 안 맨 아래 회색 · 강조색은 단추·토글·선택 표시만 ===== */
 .screen{--csh:none;--j-sh:none;--r-card:16px;--j-r-card:16px}
 .screen:not([data-mode="home"]) header{--hfg:var(--j-ink);--hsub:var(--j-sub);--star:var(--j-ink2);--hbase:var(--canvas);--hact:var(--j-fill);background:var(--canvas);box-shadow:0 1px 0 var(--rule);border-radius:0;color:var(--j-ink)}
@@ -8113,11 +8083,7 @@ nav.top button:active svg{background:var(--j-fill)}
 .screen :is(.srow small,.bk-tx small,.jump .v,.pcard small,.std-row small,.md-card small){display:block;margin-top:2px;font-size:12.5px;line-height:1.4;font-weight:400;color:#6b6b76}
 .screen :is(.jump .v,.pcard small){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .screen :is(.srow,.bk-it,.jump>button,.pcard,.std-row){box-sizing:border-box;min-height:52px;padding-top:12px;padding-bottom:12px}
-.screen :is(.bk-act button,.bk-act label,.comp-mng,.linkbtn:not(.md-back *)),.setbox :is(.linkbtn,.keybox button,.gsrow .btn:not(.pri),.gshow .btn:not(.pri),.gsf .keybox button){position:relative;display:inline-flex;align-items:center;justify-content:center;height:32px;min-height:32px;padding:0 12px;border:0;border-radius:8px;background:#f2f2f7;box-shadow:none;color:var(--ink);font:600 13px/1 var(--j-font);text-decoration:none}
-.screen :is(.bk-act button,.bk-act label,.comp-mng,.linkbtn:not(.md-back *)):after,.setbox :is(.linkbtn,.keybox button):after{content:"";position:absolute;inset:-6px 0}
-.setbox :is(.sb-st .linkbtn,.srow .keybox button,.gsf .keybox button){height:32px!important;min-height:32px!important;padding:0 0 0 10px!important;background:none!important;color:var(--acc-ink,var(--ink2))!important;font-size:14px!important}
 .setbox .keybox{align-items:center;gap:6px}
-.setbox .gshow .gsf .keybox button{background:none!important}
 .screen :is(.btn.pri,.jh .go .btn.wd-now),.setbox .btn.pri{border-radius:12px}
 .screen .tl-who .tl-star svg{width:18px;height:18px;fill:none;stroke:var(--ink2);stroke-width:1.7;stroke-linecap:round}
 .screen .tl-who .tl-star,.screen .tl-who .tl-all{background:#e5e5ea}
@@ -8163,8 +8129,6 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .ncomp :is(.nc-rows i,.nc-bar i,.nc-line i,.nc-all i){filter:saturate(.55)}
 .setbox:has([data-act=gskeep],[data-act=etcwipe]),.setbox:has([data-act=aitab]){background:#f2f2f7}
 .rbox.setbox .sb-card{margin:12px 0 0;overflow:hidden;border-radius:16px;background:var(--paper)}
-.rbox.setbox .sb-card>:not([hidden])~:not([hidden]){border-top:1px solid var(--rule)!important}
-.rbox.setbox .sb-card .srow,.rbox.setbox .sb-card .sb-st,.rbox.setbox .sb-card .gshow{margin:0;border:0;border-radius:0!important;background:none}
 .rbox.setbox .sb-card>.gsrow{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;padding:12px 16px}
 .rbox.setbox .sb-card>.gsrow .btn{flex:1;width:auto;margin:0}
 .rbox.setbox .sb-card>.gsrow .btn.pri{height:44px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:14px;font-weight:600}
@@ -8200,6 +8164,59 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .edge .ar,.rline .ar{font-style:normal;color:#8e8e93}
 :host(:not([data-pal])) .cst path{stroke-width:.7;opacity:.6}
 .jh{isolation:isolate}
+/* AI·클라우드 창 모양: 6.2.2 그대로 */
+.pseg{display:flex;gap:4px;padding:12px 0 4px}
+.pseg button{flex:1 1 0;min-width:0;height:32px;padding:0 2px;border:0;border-radius:999px;background:var(--mist);color:var(--ink2);font-size:12.5px;font-weight:600;white-space:nowrap}
+.setbox .pseg+.srow{border-top:0}
+.sb-tabs>[inert]{visibility:hidden}
+.setbox .pseg{display:grid;grid-template-columns:repeat(3,1fr);padding:2px 0 4px}
+.cal-wks .pseg{padding:8px 0 0}
+.rbox>.btn,.rbox .actions .btn,.rbox .etcall,.setbox>.btn,.setbox .actions .btn,.fx-sheet-in .actions .btn,.fx-sheet-in .fx-btm .btn,.fx-sheet-in>.btn{height:var(--tap);min-height:var(--tap);border-radius:14px;font-size:var(--fs-b);font-weight:700}
+.rbox .etcgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 12px}
+.rbox .etcgrid .btn{font-size:var(--fs-s);font-weight:600}
+.rbox .pseg,.setbox .pseg{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 12px}
+.rbox .pseg button{flex:none;height:36px;padding:0 14px;border-radius:99px;background:var(--j-fill);color:var(--j-ink2);font-size:var(--j-f-s);font-weight:600;position:relative}
+.rbox .pseg button::after{content:"";position:absolute;inset:-4px 0}
+.rbox .pseg button[aria-pressed="true"]{background:var(--j-btn,var(--j-head));color:#fff}
+.rbox .inj-tabs{display:flex;gap:0;height:44px;margin:0 0 12px;padding:4px;border:0;border-radius:var(--j-r-btn);background:var(--j-fill)}
+.rbox .inj-tabs button{flex:1;margin:0;padding:0;border-radius:10px;color:var(--j-sub);font-size:var(--j-f-m);font-weight:600}
+.rbox .inj-tabs button[aria-pressed="true"]{background:var(--j-card);color:var(--j-ink);font-weight:700;box-shadow:none}
+.rbox .etcgrid .btn{height:44px;min-height:44px;padding:0 14px;border-radius:99px}
+.rbox .etcall{background:var(--j-danger);color:#fff}
+.rsheet:has(.setbox:has([data-act=gskeep]),.setbox:has([data-act=aitab])){align-items:flex-end;padding:0}
+.setbox:has([data-act=gskeep]) .srow,.setbox:has([data-act=aitab]) .srow{background:var(--paper);padding:0 16px;min-height:52px;margin:0;border:0;border-top:1px solid color-mix(in srgb,var(--rule) 70%,transparent);border-radius:0;gap:12px;box-sizing:border-box}
+.setbox:has([data-act=gskeep]) .srow:has(select,.keybox,input[type=text]),.setbox:has([data-act=aitab]) .srow:has(select,.keybox,input[type=text]){padding:6px 16px}
+.setbox:has([data-act=gskeep]) .srow:not([hidden]):not(.srow:not([hidden])~.srow),.setbox:has([data-act=aitab]) .srow:not([hidden]):not(.srow:not([hidden])~.srow){border-top:0;border-radius:16px 16px 0 0}
+.setbox:has([data-act=gskeep]) .srow:not([hidden]):not(:has(~.srow:not([hidden]))),.setbox:has([data-act=aitab]) .srow:not([hidden]):not(:has(~.srow:not([hidden]))){border-radius:0 0 16px 16px}
+.setbox:has([data-act=gskeep]) .srow:not([hidden]):not(.srow:not([hidden])~.srow):not(:has(~.srow:not([hidden]))),.setbox:has([data-act=aitab]) .srow:not([hidden]):not(.srow:not([hidden])~.srow):not(:has(~.srow:not([hidden]))){border-radius:16px}
+.setbox:has([data-act=gskeep]) .srow b,.setbox:has([data-act=aitab]) .srow b{font-size:15px;font-weight:500;color:var(--ink);letter-spacing:-.02em}
+.setbox:has([data-act=gskeep]) .srow small,.setbox:has([data-act=aitab]) .srow small{font-size:12px;font-weight:400;color:var(--graphite);margin-top:2px}
+.setbox:has([data-act=gskeep]) .srow select,.setbox:has([data-act=gskeep]) .srow input[type=text],.setbox:has([data-act=gskeep]) .srow input[type=password]{border:0;background-color:transparent;color:var(--ink2);text-align:right;font-size:15px;height:40px;padding:0 4px;font-variant-numeric:tabular-nums}
+.setbox:has([data-act=gskeep]) .srow .keybox{border:0;background:transparent;height:40px}
+.setbox:has([data-act=gskeep]) .srow .keybox button,.setbox:has([data-act=aitab]) .srow .keybox button{color:var(--acc-ink,var(--ink2));font-size:13px;font-weight:600;min-height:44px}
+.setbox:has([data-act=gskeep]) .pseg,.setbox:has([data-act=aitab]) .pseg{padding:0 0 12px;gap:6px}
+.setbox:has([data-act=gskeep]) .inj-tabs,.setbox:has([data-act=aitab]) .inj-tabs{margin:0 0 14px;border:0;gap:0;background:var(--mist);border-radius:10px;padding:2px}
+.setbox:has([data-act=gskeep]) .inj-tabs button,.setbox:has([data-act=aitab]) .inj-tabs button{flex:1;height:36px;padding:0;margin:0;border-radius:8px;font-size:14px;color:var(--graphite);box-shadow:none}
+.setbox:has([data-act=gskeep]) .inj-tabs button[aria-pressed="true"],.setbox:has([data-act=aitab]) .inj-tabs button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(10,12,24,.12)}
+.setbox:has([data-act=gskeep]) .sb-st,.setbox:has([data-act=aitab]) .sb-st{display:flex;align-items:center;gap:10px;min-height:52px;margin:12px 0 0;padding:0 16px;border-radius:16px;background:var(--paper);font-size:15px;font-weight:500;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums;box-sizing:border-box}
+.setbox:has([data-act=gskeep]) .sb-st i,.setbox:has([data-act=aitab]) .sb-st i{width:8px;height:8px;box-shadow:none;background:#FF3B30}
+.setbox:has([data-act=gskeep]) .sb-st.on i,.setbox:has([data-act=aitab]) .sb-st.on i{background:#34C759;box-shadow:none}
+.setbox:has([data-act=gskeep]) .sb-st .linkbtn,.setbox:has([data-act=aitab]) .sb-st .linkbtn{text-decoration:none;flex:none;min-height:44px;padding:0 0 0 8px;background:none;border-radius:0;font-size:13px;font-weight:600;color:var(--acc-ink,var(--ink2))}
+.setbox:has([data-act=gskeep]) .gshow .srow,.setbox:has([data-act=aitab]) .gshow .srow{padding:0;background:none;border-radius:0!important}
+.setbox:has([data-act=gskeep]) .gsf>input,.setbox:has([data-act=gskeep]) .gsf .keybox{height:46px;border:0;border-radius:12px;background:var(--paper);padding:0 16px;font-size:15px;color:var(--ink);box-sizing:border-box;display:flex;align-items:center}
+.setbox:has([data-act=gskeep]) .gshow .gsf>input,.setbox:has([data-act=gskeep]) .gshow .gsf .keybox{background:var(--canvas)}
+.setbox:has([data-act=gskeep]) .gsf .keybox input{border:0;background:none;padding:0;height:100%;flex:1;min-width:0;font-size:15px}
+.setbox:has([data-act=gskeep]) .gsf .keybox button,.setbox:has([data-act=aitab]) .gsf .keybox button{border:0;background:none;color:var(--acc-ink,var(--ink2));font-size:13px;font-weight:600;min-height:44px;padding:0 0 0 10px}
+.setbox:has([data-act=gskeep])>.gsrow+.srow,.setbox:has([data-act=aitab])>.gsrow+.srow{margin-top:12px}
+.screen :is(.bk-act button,.comp-mng,.linkbtn:not(.md-back *)),.setbox :is(.linkbtn,.keybox button,.gsrow .btn:not(.pri),.gshow .btn:not(.pri),.gsf .keybox button){position:relative;display:inline-flex;align-items:center;justify-content:center;height:32px;min-height:32px;padding:0 12px;border:0;border-radius:8px;background:#f2f2f7;box-shadow:none;color:var(--ink);font:600 13px/1 var(--j-font);text-decoration:none}
+.screen :is(.bk-act button,.comp-mng,.linkbtn:not(.md-back *)):after,.setbox :is(.linkbtn,.keybox button):after{content:"";position:absolute;inset:-6px 0}
+.setbox :is(.sb-st .linkbtn,.srow .keybox button,.gsf .keybox button){height:32px!important;min-height:32px!important;padding:0 12px!important;background:#f2f2f7!important;color:var(--ink)!important;font-size:13px!important}
+.setbox .gshow .gsf .keybox button{background:#fff!important}
+.rbox.setbox .sb-card>:not([hidden])~:not([hidden]){border-top:1px solid var(--rule)}
+.rbox.setbox .sb-card .srow,.rbox.setbox .sb-card .sb-st,.rbox.setbox .sb-card .gshow{margin:0;border:0;border-radius:0;background:none}
+.rbox .pseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rbox .pseg button{height:40px;padding:0 6px;border-radius:999px;background:var(--paper);color:var(--ink2);font-weight:600;box-shadow:0 0 0 1px var(--rule)}
+.rbox .pseg button[aria-pressed="true"]{background:var(--j-head,#161d3d);color:#fff;box-shadow:none}
 .cst.cx{top:40px;left:auto;right:0;bottom:0;width:min(100%,360px);height:min(calc(100% - 40px),187px);z-index:-1;transform:none;overflow:hidden}
 /* 테마별 머리판 아래 끝 모양(민트·복숭아만 · 틀은 기본 그대로) */
 :host([data-pal=ocean]) .screen[data-mode="home"] header::after{content:"";position:absolute;z-index:1;left:0;right:0;top:auto;bottom:-1px;opacity:1;animation:none!important;pointer-events:none;height:10px;background:radial-gradient(26px 10px at 50% 100%,var(--j-bg) 97%,#0000) 0 0/44px 10px repeat-x}
@@ -8219,20 +8236,9 @@ header .hic.on:not(.hweb):not(.hpal):not(.hbell)::after{background:var(--ac2)}
 .cst-lavender .sp.s1{fill:#f3c8ff}
 .cst-lavender .sp.s2{fill:#ffd98a}
 :host([data-pal=lavender]) .jh .wd-bar{background:rgba(255,255,255,.18)}
-.setbox .srow.go{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
-.setbox .srow.go>i{flex:none;font-style:normal;font-size:18px;color:var(--graphite)}
-.setbox:has([data-act=aitab]) .srow:not(.go),.setbox:has([data-act=gskeep],[data-act=etcwipe]) .srow:not(.go){padding-top:10px;padding-bottom:10px}
-.setbox:has([data-act=aitab]) .srow select{text-align:right;text-align-last:right;padding-right:0;width:auto;max-width:66%;margin-left:auto}
 /* 1220 고침 · 통일 */
 .nf-q{position:relative}
 .nf-q::before{content:"";position:absolute;inset:-16px}
-.rsheet:has([data-act=aitab],[data-act=gskeep]){align-items:flex-start;padding-top:72px}
-.rsheet:has([data-act=aitab],[data-act=gskeep])>.rbox{margin:0 auto}
-.setbox .sb-st .st-l{flex:none;font-size:15px;font-weight:500;color:var(--ink)}
-.setbox .sb-st .st-v{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:14px;font-weight:400;color:#8e8e93;text-align:right}
-.setbox .sb-st .st-v>span{flex:0 1 auto}
-.setbox .srow.go .gv{flex:none;margin-right:4px;font-size:15px;color:#8e8e93}
-.setbox .srow.go .ck{color:var(--j-acc)}
 .setbox .pk{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 4px}
 .setbox .pk-back{min-height:44px;padding:0 8px 0 0;border:0;background:none;font:inherit;font-size:15px;color:var(--acc-ink,var(--ink2))}
 .setbox .pk b{font-size:15px;font-weight:600}
@@ -9963,11 +9969,11 @@ await importBackupText(r.data, true);
 }
 catch (e) { if (!auto) toast('구글에서 불러오기 실패 · ' + e.message, 'err', 5000); }
 }
-const fbSheetHtml = () => `<div class="fx-pg"><div class="fx-pg-h"><button class="fx-pg-x" data-act="fbclose">닫기</button><b>Firebase 설정 채우기</b><span></span></div>
-      <p class="muted" style="margin:0 2px">Firebase 콘솔 › 프로젝트 설정 › 내 앱 › SDK 설정의 firebaseConfig = { … } 를 통째로 복사해서 붙여 넣어요</p>
-      <button class="btn pri fx-save" data-act="fbfill" data-arg="clip">복사한 거 바로 채우기</button>
-      <div class="fx-card"><textarea data-out="fbpaste" spellcheck="false" placeholder="안 되면 여기에 붙여 넣기&#10;const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  projectId: &quot;…&quot;,&#10;  appId: &quot;…&quot;&#10;};"></textarea></div>
-      <button class="btn fx-save" data-act="fbfill">붙여 넣은 걸로 채우기</button></div>`;
+const fbSheetHtml = () => `<div class="rsheet" data-act="fbclose"><div class="rbox setbox" data-act="noop"><div class="sb-h"><b>Firebase 설정 채우기</b><button class="hbtn" data-act="fbclose" aria-label="닫기">${icon('close', 'currentColor', 18)}</button></div>
+      <p class="sb-note" style="margin:0 2px 10px">Firebase 콘솔 › 프로젝트 설정 › 내 앱 › SDK 설정의 firebaseConfig = { … } 를 통째로 복사해서 붙여 넣어요</p>
+      <button class="btn pri" style="width:100%;margin:0 0 10px" data-act="fbfill" data-arg="clip">복사한 거 바로 채우기</button>
+      <div class="sb-card"><textarea class="fbta" data-out="fbpaste" spellcheck="false" placeholder="안 되면 여기에 붙여 넣기&#10;const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  projectId: &quot;…&quot;,&#10;  appId: &quot;…&quot;&#10;};"></textarea></div>
+      <button class="btn" style="width:100%;margin:10px 0 0" data-act="fbfill">붙여 넣은 걸로 채우기</button></div></div>`;
 const SHEET_Q = (t, x) => `<details class="pg-hq qi"><summary class="nf-q" aria-label="설명 보기">?</summary><span class="pg-hb"><b>${t}</b>${x.map(v => '<span>' + v + '</span>').join('')}</span></details>`;
 const sheetBox = (title, q, body) => `<div class="rsheet" data-act="shclose"><div class="rbox setbox" data-act="noop"><div class="sb-h"><b>${title}${q}</b><button class="hbtn" data-act="shclose" aria-label="닫기">${icon('close', 'currentColor', 18)}</button></div>${body}</div></div>`;
 const sRow = (name, control, hint = '', at = '') => `<label class="srow"${at}><div><b>${name}</b>${hint ? `<small>${hint}</small>` : ''}</div>${control}</label>`;
