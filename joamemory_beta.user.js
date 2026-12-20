@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.53
+// @version      6.2.54
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -6093,11 +6093,11 @@ details.spgrp[open]>summary::after{transform:rotate(90deg)}
 .pcard span.t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
 .pcard b{font-size:15.5px}
 .pcard small{font-size:12.5px;color:var(--graphite);line-height:1.5;overflow-wrap:anywhere}
-.gwrap{position:relative;height:100%;margin:0;background:radial-gradient(#E7E3F3 1.2px,transparent 1.2px) 0 0/20px 20px,#FBFAFE;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.gwrap{position:relative;height:100%;margin:0;background:radial-gradient(color-mix(in srgb,var(--j-sub,#8a8792) 28%,transparent) 1.2px,transparent 1.2px) 0 0/20px 20px,var(--j-bg,#FBFAFE);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .gwrap svg{display:block}
-.ge path{fill:none;stroke:#D8CFF6;stroke-width:3;stroke-linecap:round}
-.ge.faint path{stroke:#ECE8F8;stroke-width:2}
-.ge.on path{stroke:#9D8CEB}
+.ge path{fill:none;stroke:color-mix(in srgb,var(--j-tog,#9D8CEB) 30%,#fff);stroke-width:3;stroke-linecap:round}
+.ge.faint path{stroke:color-mix(in srgb,var(--j-tog,#9D8CEB) 14%,#fff);stroke-width:2}
+.ge.on path{stroke:var(--j-tog,#9D8CEB)}
 .ge .who{font-weight:800;fill:var(--ink)}
 .gn{cursor:pointer}
 .gn .halo{fill:var(--paper);stroke-width:0;filter:drop-shadow(0 2px 4px rgba(78,87,123,.14))}
@@ -7270,7 +7270,7 @@ details.evd>summary::after{content:"▾";font-size:12px}
 .av[data-g]::after{position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;border:2px solid var(--paper);font-size:12px;font-weight:800;line-height:12px;text-align:center;color:#fff}
 .tnode small{font-size:12px;color:var(--graphite);max-width:100%;text-align:center;line-height:1.4;overflow-wrap:anywhere;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .subs button{border:0;background:transparent;padding:2px 0;text-align:center;font-size:12px;color:var(--ink2);line-height:1.45;overflow-wrap:anywhere}
-.ge text{font-size:12px;font-weight:600;fill:var(--ink2);paint-order:stroke;stroke:#FBFAFE;stroke-width:5px;stroke-linejoin:round}
+.ge text{font-size:12px;font-weight:600;fill:var(--ink2);paint-order:stroke;stroke:var(--j-bg,#FBFAFE);stroke-width:5px;stroke-linejoin:round}
 .chg span{font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px}
 .bl{font-size:12px;font-weight:700;color:var(--ink2)}
 .bd{font-size:12px;color:var(--graphite)}
