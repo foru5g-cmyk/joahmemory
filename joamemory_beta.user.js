@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아메모리 BETA
 // @namespace    memo-note.beta
-// @version      6.2.5
+// @version      6.2.6
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joamemory_beta.user.js
 // @description  랙시들의 RP정리🚀🚀
@@ -2081,7 +2081,7 @@ loveOut = [broke ? `※ 현실 연애(규칙): ${josa(who, '과', '와')} 헤어
 `※ 현실 연애 지금: ${who} · ${loveDays(day)}${!broke && loveLive(mem, who) ? ' · 함께 사는 중(같이 사는 연인의 현실대로)' : ''}${loveAnniv(day)}${open.length ? ' · 안 풀림: ' + open.join(' / ') : ''}${!broke && pile.length >= 3 ? ` · 요즘 다툼·서운함 잦음(최근 30일 ${pile.length}번: ${pile.slice(-3).map(x => x.t.slice(0, 18)).join(' / ')}) — 쌓인 감정은 이 사람 성격대로 · 계속 이어지면 헤어지자는 말도 나올 수 있음` : ''}${broke && love.exNew ? ` · ${who}의 새 사람: ${love.exNew}(유저가 아는지는 서사대로)` : ''}`];
 if (!broke) { const mk = day != null ? 'd' + day : 't' + Math.floor(turn / 10); let h = 2166136261; for (const ch of chatId + '|mood|' + mk) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h ^= h >>> 12;
 const M = [['좋음', 1], ['평소', 2], ['장난기', 1.5], ['고집', 1], ['피곤', 1], ['예민', 1 + tn * 0.5], ['서운', 0.8 + tn * 0.5], ['퉁명', 0.8 + tn * 0.5]], tot = M.reduce((a, x) => a + x[1], 0); let roll = (h >>> 0) / 4294967296 * tot, mood = M[0][0]; for (const [m, w] of M) { if ((roll -= w) < 0) { mood = m; break; } }
-if (slump) loveOut.push(`※ ${who} 권태기(${slump.name} · ${slump.n}일째): 유저 캐릭터를 향한 설렘과 열기가 식어 익숙해지고 날이 섬(순애·다정한 성격이어도 예외 없음 · 애정까지 식었는지는 이 인물 성격과 서사대로) · ${slump.how} — 티 나는 방식은 이 인물 성격대로 · 제작자 설정·말투·세계관은 그대로 지킴(다툼·막말도 이 인물이 할 법한 선에서) · 천천히, 장면 흐름에 맞을 때만${opusRoom() ? ' · 유저 편들기 끔(일부러 차갑게도 ×) · 서운함→사과 한 번에 안 풀림 · 믿음은 말보다 행동으로 · 불리하면 피하거나 남 탓도 함 · 깎인 믿음은 저절로 회복 ×' : ''}`); else if (!broke && day != null && love.slumpEnd != null && day >= love.slumpEnd && day - love.slumpEnd < 7) loveOut.push(`※ ${who} 권태기 끝 · 마음이 돌아오는 중(${day - love.slumpEnd + 1}일째 · 7일쯤) · 권태기 때 생긴 차가움은 지난 일이라 이어 가지 않음 · 기준은 권태기 전 평소 이 인물${love.slumpFrom != null ? "(날짜로그 " + P_STR(love.slumpFrom) + " 이전 기록)" : ""} · 언제 어떻게 풀리는지는 이 인물 성격과 서사대로 천천히`); else if (mood !== '평소') loveOut.push(`※ ${who} ${day != null ? '오늘' : '요즘'} 기분: ${mood} — 이유·드러내는 방식은 이 인물 생활·성격대로`); }
+if (slump) loveOut.push(`※ ${who} 권태기(${slump.name} · ${slump.n}일째): 유저 캐릭터를 향한 설렘과 열기가 식어 익숙해지고 날이 섬(순애·다정한 성격이어도 예외 없음 · 애정까지 식었는지는 이 인물 성격과 서사대로) · ${slump.how} — 티 나는 방식은 이 인물 성격대로 · 제작자 설정·말투·세계관은 그대로 지킴(다툼·막말도 이 인물이 할 법한 선에서) · 천천히, 장면 흐름에 맞을 때만${opusRoom() ? ' · Positivity bias toward the user OFF: the world doesn\'t revolve around the user · don\'t side with or forgive the user\'s character by default (don\'t turn cold on purpose either) · one apology doesn\'t erase hurt · trust follows actions, not words · may dodge or shift blame when cornered · lost trust doesn\'t return on its own' : ''}`); else if (!broke && day != null && love.slumpEnd != null && day >= love.slumpEnd && day - love.slumpEnd < 7) loveOut.push(`※ ${who} 권태기 끝 · 마음이 돌아오는 중(${day - love.slumpEnd + 1}일째 · 7일쯤) · 권태기 때 생긴 차가움은 지난 일이라 이어 가지 않음 · 기준은 권태기 전 평소 이 인물${love.slumpFrom != null ? "(날짜로그 " + P_STR(love.slumpFrom) + " 이전 기록)" : ""} · 언제 어떻게 풀리는지는 이 인물 성격과 서사대로 천천히`); else if (mood !== '평소') loveOut.push(`※ ${who} ${day != null ? '오늘' : '요즘'} 기분: ${mood} — 이유·드러내는 방식은 이 인물 생활·성격대로`); }
 if (love.phase && !broke) { const P = love.phase, n = day != null && P.from != null ? day - P.from + 1 : 0;
 loveOut.push(`※ ${who} 요즘: ${P.what ? P.what : '생활에 며칠 이어지는 일 하나(' + (P.kind ? P.kind + ' · ' : '') + (P.hard ? '힘든 쪽' : '좋은 쪽') + ' · 이 인물 직업·나이·처지에서 AI가 정하고 이어 감 · 설정에 없는 큰 과거·가족사는 새로 만들지 않음)'}${n > 0 ? ' · ' + n + '일째' : ''} — 장면에 저절로 묻어남(연락·약속·기분·데이트에 영향) · 드러낼지는 이 인물이 정함`); }
 if (love.ev) loveOut.push(love.ev.line);
@@ -8073,7 +8073,12 @@ nav.top button:active svg{background:var(--j-fill)}
 .screen main>.nh+.nc,.screen main>.nh+.evpick+.nc{border-top:0;border-radius:16px 16px 0 0}
 .screen main>.nc:not(:has(+.nc)){border-radius:0 0 16px 16px}
 .screen main>.nh+.nc:not(:has(+.nc)){border-radius:16px}
-:host,:host([data-pal]){--canvas:#f4f4f7!important;--j-bg:#f4f4f7!important;--j-fill:#f2f2f6!important;--mist:#f2f2f6!important;--rule:#e6e6ea!important;--j-line:#e6e6ea!important}
+:host(:not([data-pal])){--canvas:#f4f4f7!important;--j-bg:#f4f4f7!important;--j-fill:#f2f2f6!important;--mist:#f2f2f6!important;--rule:#e6e6ea!important;--j-line:#e6e6ea!important}
+:host([data-pal]){--canvas:var(--j-bg)!important}
+:host([data-pal=dawn]){--j-bg:#f1f4fc}
+:host([data-pal=ocean]){--j-bg:#e8f3f6}
+:host([data-pal=sakura]){--j-bg:#fceef3}
+:host([data-pal=lavender]){--j-bg:#f2eefb}
 .screen :is(.pg-card,.nf,.ncomp,.hc,.jump,.ltm-row,.inj-card,.notice,.tl-up,.tl-story,.tl-mem,.fx-box.fx-grp,.st-card,.bk-list,.gen-prog,.stdc,.injbox,.md-wrap>.pg-card){border:0;border-radius:16px;box-shadow:none}
 .screen main>.k{margin:22px 4px 8px;font:600 13px/1.3 var(--j-font);letter-spacing:-.01em;color:var(--graphite)}
 .screen main>:is(.secdesc,.nsum,.lv-note,.muted,.empty,details:not([class])){margin:0 0 12px;padding:14px 16px;border-radius:16px;background:var(--paper);color:var(--graphite);font-size:13px;line-height:1.55;text-align:left}
