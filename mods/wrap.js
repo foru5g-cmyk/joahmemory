@@ -1,4 +1,4 @@
-// joa-mod wrap 1 1.0.51
+// joa-mod wrap 1 1.0.52
 (() => {
 const Y = new Date().getFullYear(), Y0 = new Date(Y, 0, 1).getTime(), KEY = 'xwrap', OPEN = () => new Date().getMonth() === 11;
 const FONT = "'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", DISP = "'Gasoek One','Noto Sans KR',sans-serif", GF = "https://fonts.googleapis.com/css2?family=Gasoek+One&family=Noto+Sans+KR:wght@500;600;700;800";
@@ -180,7 +180,7 @@ async function inlineImgs(svg) { const urls = [...new Set([...svg.matchAll(/href
   return out; }
 
 let dirB = false;
-function show() { const cs = cards(st); idx = Math.min(idx, cs.length - 1); if (!ov) { ov = document.createElement('div'); ov.id = 'jm-wrap'; document.body.appendChild(ov);
+function show() { const cs = cards(st); idx = Math.min(idx, cs.length - 1); if (!ov) { ov = document.createElement('div'); ov.id = 'jm-wrap'; document.documentElement.appendChild(ov);
     const css = document.createElement('style'); css.textContent = `#jm-wrap{position:fixed;inset:0;z-index:2147483600;background:rgba(10,4,14,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;touch-action:pan-y;-webkit-user-select:none;user-select:none}#jm-wrap .cd{width:min(92vw,calc((100dvh - 120px) * .5625));aspect-ratio:9/16;border-radius:22px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5)}#jm-wrap .cd svg{width:100%;height:100%;display:block}#jm-wrap .bt{display:flex;gap:10px}#jm-wrap button{border:0;border-radius:999px;padding:10px 18px;font:700 14px ${FONT};background:#FFF6FA;color:#1C0F22}#jm-wrap button.gh{background:rgba(255,255,255,.14);color:#fff}#jm-wrap .x{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;padding:8px 13px}`; ov.appendChild(css);
     let sx = null; ov.addEventListener('pointerdown', e => { sx = e.clientX; }); ov.addEventListener('pointerup', e => { if (sx == null || e.target.closest('button')) return; const dx = e.clientX - sx; sx = null; const n = cards(st).length, i0 = idx; if (Math.abs(dx) > 40) idx = Math.max(0, Math.min(n - 1, idx + (dx < 0 ? 1 : -1))); else if (e.target.closest('.cd')) idx = Math.max(0, Math.min(n - 1, idx + (e.clientX > innerWidth / 2 ? 1 : -1))); if (idx === i0) return; dirB = idx < i0; show(); });
     ov.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
