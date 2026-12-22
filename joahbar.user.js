@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.47
+// @version      0.1.48
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -12,13 +12,12 @@
 // @connect      raw.githubusercontent.com
 // @run-at       document-start
 // ==/UserScript==
-// 업데이트하면 작은 창에 뜨는 공지 · [제목, 설명] · 큰따옴표로 한 줄에 적기
 (function () {
   'use strict';
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.47', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.48', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
   const joaNews = (() => {
@@ -103,7 +102,7 @@
     }
     return out;
   };
-  const autoScan = () => { const seen = new Set([...custom.map(d => JSON.stringify(d.path)), ...gone]); let add = false; for (const el of floaters()) { let path; try { path = pathOf(el); } catch (_) { continue; } const k = JSON.stringify(path); if (seen.has(k)) continue; seen.add(k); custom = [...custom, { id: 'a' + Date.now().toString(36) + custom.length, icon: iconOf(el), name: nameOf(el), path }]; { const d = custom[custom.length - 1]; if (letter(d)) d.e = rndE(); } add = true; } if (add) set('box:custom', custom); };
+  const autoScan = () => { const seen = new Set([...custom.map(d => JSON.stringify(d.path)), ...gone]); let add = false; const have = new Set(custom.map(d => { try { return locate(d)?.el; } catch (_) { return null; } })); for (const el of floaters()) { if (have.has(el)) continue; let path; try { path = pathOf(el); } catch (_) { continue; } const k = JSON.stringify(path); if (seen.has(k)) continue; seen.add(k); custom = [...custom, { id: 'a' + Date.now().toString(36) + custom.length, icon: iconOf(el), name: nameOf(el), path }]; { const d = custom[custom.length - 1]; if (letter(d)) d.e = rndE(); } add = true; } if (add) set('box:custom', custom); };
   let lastScan = 0;
   const hideSet = (id, sr, sel) => {
     const cur = hidden.get(id);
@@ -133,12 +132,15 @@
     let changed = false;
     if (Date.now() - lastScan > 4000) { lastScan = Date.now(); try { autoScan(); } catch (_) {} }
     docHide();
-    for (const d of ALL()) {
+    const own = new Map();
+    for (const d of [...ALL()].sort((a, b) => pick.includes(b.id) - pick.includes(a.id))) {
       let hit = null; try { hit = locate(d); } catch (_) {}
       let el = hit?.el || null;
       if (!el && pick.includes(d.id) && Date.now() - (relinkAt.get(d.id) || 0) > 3000) { relinkAt.set(d.id, Date.now()); const x = relink(d); if (x) { hit = locate(d); el = hit?.el || null; } }
       if (el && !isFixed(el) && inputBox() && notOk(el)) { const b = bad.get(d.id) || { n: 0, t: Date.now() }; b.n++; bad.set(d.id, b); if (b.n < 3 || Date.now() - b.t < 8000) el = null; } else if (el) bad.delete(d.id);
       if (el && (isFixed(el) || (inputBox() && notOk(el)))) { bad.delete(d.id); custom = custom.filter(x => x.id !== d.id); set('box:custom', custom); pick = pick.filter(x => x !== d.id); set('box:pick', pick); docHide(); el = null; }
+      if (el && own.has(el)) el = null;
+      if (el) own.set(el, d.id);
       if (!!el !== !!found[d.id] || (el && el !== found[d.id])) changed = true;
       found[d.id] = el;
       if (el && pick.includes(d.id)) { if (el.getAttribute('data-joahbar-in') !== d.id) el.setAttribute('data-joahbar-in', d.id); if (moving(tail(d))) { const np = pathOf(el); if (!moving(np[np.length - 1])) { d.path = np; set('box:custom', custom); } } }
@@ -316,7 +318,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 
   const place = () => { wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + (CSS.supports('top', '1svh') ? 'svh' : '%')); seat(); hd.textContent = pos.side === 'r' ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
   let openedAt = 0, dragged = 0;
-  const setOpen = v => { open = v; if (v) openedAt = Date.now(); if (!v) { pop = false; help = false; note = ''; tools = false; } tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
+  const setOpen = v => { if (v) collect(); open = v; if (v) openedAt = Date.now(); if (!v) { pop = false; help = false; note = ''; tools = false; } tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
 
   { let st = null, moved = false, armed = false, armT = 0, dragged = 0;
     const move = (x, y) => { moved = true; wrap.classList.add('drag'); pos = { side: x > innerWidth / 2 ? 'r' : 'l', y: Math.round(Math.min(85, Math.max(15, y / innerHeight * 100))) }; place(); };
@@ -366,7 +368,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   draw();
   drawSlip();
   collect();
-  const quickHide = n => { for (const d of ALL()) { if (!pick.includes(d.id) || d.path.length < 2) continue; let ok = false; try { ok = n.matches(d.path[0]); } catch (_) {} const go = (k = 0) => { const sr = n.shadowRoot; let inner = false; try { inner = !!sr?.querySelector(d.path[1]); } catch (_) {} if (!sr || !inner) { if (k < 20) setTimeout(() => go(k + 1), 25); if (ok && sr && k === 4) { relinkAt.delete(d.id); collect(); } if (!sr || !ok) return; } hideSet(d.id, sr, hideSel(d)); }; go(); } };
+  const quickHide = n => { for (const d of ALL()) { if (!pick.includes(d.id) || d.path.length < 2) continue; let ok = false; try { ok = n.matches(d.path[0]); } catch (_) {} const go = (k = 0) => { const sr = n.shadowRoot; let inner = false; try { inner = !!sr?.querySelector(d.path[1]); } catch (_) {} if (!sr || !inner) { if (k < 20) setTimeout(() => go(k + 1), 25); if (ok && sr && k === 4) { relinkAt.delete(d.id); collect(); } if (!sr || !ok) return; } hideSet(d.id, sr, hideSel(d)); if (!found[d.id]?.isConnected) collect(); }; go(); } };
   const mo = new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.id === 'crack-box') n.remove(); else if (n.id !== 'joahbar') quickHide(n); } });
   mo.observe(document.documentElement, { childList: true });
   const whenBody = () => { if (document.body) { mo.observe(document.body, { childList: true }); for (const n of document.body.children) quickHide(n); collect(); } else setTimeout(whenBody, 30); };
