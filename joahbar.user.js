@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.48
+// @version      0.1.49
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -17,7 +17,7 @@
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.48', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.49', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
   const joaNews = (() => {
@@ -49,7 +49,7 @@
   })();
 
   let pick0 = get('box:pick', []), custom = get('box:custom', []).filter(x => Array.isArray(x.path) && typeof x.path[x.path.length - 1] === 'string' && (x.id[0] !== 'a' || pick0.includes(x.id)) && !/[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/.test(x.name) && !(x.path.length === 2 && /^#/.test(x.path[1]) && !/^#/.test(x.path[0])));
-  let pick = get('box:pick', []), order = get('box:order', []), pos = get('box:pos', { side: 'l', y: 50 }), lock = get('box:lock', false), gone = get('box:gone', []);
+  let pick = get('box:pick', []), order = get('box:order', []), pos = get('box:pos', null), lock = get('box:lock', false), gone = get('box:gone', []);
   { const seen = new Set(); custom = custom.filter(x => { const k = JSON.stringify(x.path); if (seen.has(k)) return false; seen.add(k); return true; }); pick = pick.filter(id => custom.some(x => x.id === id)); }
   const inCrack = p => { try { return typeof p === 'string' && p[0] === '/' && new URL(p, location.origin).origin === location.origin; } catch (_) { return false; } };
   let pages = get('box:pages', []).filter(x => x && inCrack(x.p)), news = false, newNews = [];
@@ -128,7 +128,7 @@
   const known = {}, seen = get('box:ack', {}), check = d => { const el = pick.includes(d.id) && found[d.id]; if (!el) return false; const was = known[d.id], now = known[d.id] = marks(el); if (ping.has(d.id) || Date.now() - (mute[d.id] || 0) < 3000 || ![...now].some(x => was ? !was.has(x) : x[0] === '!' && !seen[d.id]?.includes(x))) return false; ping.add(d.id); wrap.classList.add('ping'); return true; };
   const bad = new Map(), relinkAt = new Map(), normN = t => String(t || '').replace(/v?\d+(?:\.\d+)+/gi, '').replace(/\s+/g, ' ').trim();
   const relink = d => { const nm = normN(d.name), box = inputBox(); if (!nm && !d.icon) return null; let pool = []; try { pool = [...floaters(), ...(box ? box.querySelectorAll('button') : [])]; } catch (_) { return null; } const mine = new Set(); for (const o of ALL()) { if (o === d || (o.id[0] === 'a' && !pick.includes(o.id))) continue; try { const e = locate(o)?.el; if (e) mine.add(e); } catch (_) {} } const c = [...new Set(pool)].filter(x => !mine.has(x) && !isFixed(x) && !x.closest('#joahbar') && ((nm && nm !== '버튼' && normN(nameOf(x)) === nm) || (d.icon && iconOf(x) === d.icon))); if (c.length !== 1) return null; let np; try { np = pathOf(c[0]); } catch (_) { return null; } const k = JSON.stringify(np); d.path = np; d.name = nameOf(c[0]) || d.name; custom = custom.filter(o => o === d || !(o.id[0] === 'a' && !pick.includes(o.id) && JSON.stringify(o.path) === k)); set('box:custom', custom); docHide(); return c[0]; };
-  const collect = () => {
+  const collect = () => { autoSeat();
     let changed = false;
     if (Date.now() - lastScan > 4000) { lastScan = Date.now(); try { autoScan(); } catch (_) {} }
     docHide();
@@ -163,7 +163,7 @@
 *{box-sizing:border-box;margin:0}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .glass{background:var(--solid);box-shadow:0 6px 20px rgba(20,16,40,.14),0 0 0 1px var(--line)}
-.handle{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;position:fixed;left:0;top:var(--y,50%);z-index:2147483000;width:14px;height:44px;margin-top:-22px;border-radius:0 9px 9px 0;color:var(--sub);font-size:12px;line-height:44px;text-align:center;opacity:.6;touch-action:none;cursor:grab;transition:opacity .1s,transform .12s}
+.handle{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;position:fixed;left:var(--x,0px);top:var(--y,50%);z-index:2147483000;width:14px;height:44px;margin-top:-22px;border-radius:0 9px 9px 0;color:var(--sub);font-size:12px;line-height:44px;text-align:center;opacity:.6;touch-action:none;cursor:grab;transition:opacity .1s,transform .12s}
 .lock .handle{cursor:pointer}
 @media (hover:hover){.handle:hover{opacity:1;width:18px}}
 .drag .handle{opacity:1;width:18px}
@@ -171,7 +171,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 @media (pointer:coarse){.handle::after{content:"";position:absolute;top:-12px;bottom:-12px;left:0;right:-22px}.r .handle::after{left:-22px;right:0}}
 .drag .handle{cursor:grabbing;transition:none}
 .open .handle{transform:translateX(-100%);opacity:0;pointer-events:none}
-.dock{position:fixed;left:10px;top:var(--y,50%);z-index:2147482999;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:999px;transform:translateX(calc(-100% - 14px));opacity:0;transition:transform .14s ease-out,opacity .1s;max-height:calc(100vh - 40px);max-height:calc(100svh - 40px)}
+.dock{position:fixed;left:calc(var(--x,0px) + 10px);top:var(--y,50%);z-index:2147482999;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:999px;transform:translateX(calc(-100% - 14px));opacity:0;transition:transform .14s ease-out,opacity .1s;max-height:calc(100vh - 40px);max-height:calc(100svh - 40px)}
 .ls{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:3px}
 .ls::-webkit-scrollbar{display:none}
 .more svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s}
@@ -179,7 +179,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .tl{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
 .tl.go{animation:tl .16s ease-out}@keyframes tl{from{opacity:0;clip-path:inset(0 0 100% 0)}}
 @media (prefers-reduced-motion:reduce){.tl.go{animation:none}}
-.open .dock{transform:none;opacity:1}
+.open .dock{transform:none;opacity:1;pointer-events:auto}
 .ap{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:19px;flex:none;transition:none}
 @media (hover:hover){.ap:hover{background:var(--soft);transform:scale(1.06)}}
 .ap[aria-pressed=true]{background:var(--soft)}
@@ -193,13 +193,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .pin[aria-pressed=true]{color:var(--acc);background:var(--soft)}
 .tip{position:fixed;z-index:2147483001;padding:4px 9px;border-radius:8px;background:var(--fg);color:var(--solid);font-size:11.5px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-4px,-50%);transition:opacity .12s,transform .12s}
 .tip.on{opacity:1;transform:translate(0,-50%)}
-.pop{position:fixed;left:72px;top:var(--y,50%);z-index:2147482998;width:min(280px,calc(100vw - 88px));max-height:min(520px,calc(100vh - 40px));overflow:auto;border-radius:18px;padding:14px;transform:translate(-8px,-50%);opacity:0;pointer-events:none;transition:transform .12s ease-out,opacity .1s;color:var(--fg)}
+.pop{position:fixed;left:calc(var(--x,0px) + 72px);top:var(--y,50%);z-index:2147482998;width:min(280px,calc(100vw - 88px));max-height:min(520px,calc(100vh - 40px));overflow:auto;border-radius:18px;padding:14px;transform:translate(-8px,-50%);opacity:0;pointer-events:none;transition:transform .12s ease-out,opacity .1s;color:var(--fg)}
 .pop.on{transform:translate(0,-50%);opacity:1;pointer-events:auto}
-.r .handle{left:auto;right:0;border-radius:9px 0 0 9px}
+.r .handle{left:auto;right:var(--x,0px);border-radius:9px 0 0 9px}
+@media (hover:hover) and (pointer:fine){.handle{width:22px;height:72px;margin-top:-36px;line-height:72px;font-size:15px;opacity:1;color:var(--fg);border-radius:0 12px 12px 0;box-shadow:0 6px 20px rgba(20,16,40,.22),0 0 0 1px rgba(28,27,32,.16)}.handle:hover,.drag .handle{width:26px}.r .handle{border-radius:12px 0 0 12px}.fl .handle{border-radius:12px}}
+.fl .dock{left:var(--dl,10px)}.fl .pop{left:var(--pl,72px)}.al .handle{border-radius:12px 0 0 12px}.ar .handle{border-radius:0 12px 12px 0}
 .r.open .handle{transform:translateX(100%)}
-.r .dock{left:auto;right:10px;transform:translateX(calc(100% + 14px))}
+.r .dock{left:auto;right:calc(var(--x,0px) + 10px);transform:translateX(calc(100% + 14px))}
 .r.open .dock{transform:none}
-.r .pop{left:auto;right:72px;transform:translate(8px,-50%)}
+.r .pop{left:auto;right:calc(var(--x,0px) + 72px);transform:translate(8px,-50%)}
 .r .pop.on{transform:translate(0,-50%)}
 .r .tip{transform:translate(calc(-100% + 4px),-50%)}
 .r .tip.on{transform:translate(-100%,-50%)}
@@ -268,19 +270,20 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   };
   let seatH = 0;
   const seat = () => { const mid = hd.offsetTop + hd.offsetHeight / 2, vh = mid * 100 / pos.y, h = dock.offsetHeight; if (!tools) seatH = h; const top = Math.max(10, Math.min(mid - seatH / 2, vh - h - 10)); dock.style.top = Math.round(top) + 'px'; };
-  addEventListener('resize', () => seat());
+  const popSeat = () => { const h = popEl.offsetHeight, mid = hd.offsetTop + hd.offsetHeight / 2; popEl.style.top = Math.round(Math.max(h / 2 + 10, Math.min(mid, innerHeight - h / 2 - 10))) + 'px'; };
+  addEventListener('resize', () => { if (!FINE) return seat(); autoSeat(); place(); popSeat(); });
   const draw = () => {
     const L = inDock().map(d => `<button class="ap${found[d.id] ? '' : ' wait'}${ping.has(d.id) ? ' dot' : ''}" data-ext="${d.id}" data-name="${esc(d.name)}" aria-label="${esc(d.name)}">${ico(d.e || d.icon)}</button>`);
     const P = pages.map((x, i) => `<button class="ap pg" data-pg="${i}" data-name="${esc(x.n)}" aria-label="${esc(x.n)} 열기"${x.p === here() ? ' aria-current="page"' : ''}>${esc(pageIcon(x))}</button>`);
     const n = P.length + L.length, many = n > 5, y = dock.querySelector('.ls')?.scrollTop || 0;
     const T = [`<button class="ap add" data-add data-name="추가하기" aria-label="추가하기" aria-pressed="${pop && !help}">+</button>`,
       `<button class="ap small pin" data-lock data-name="${lock ? '고정됨 · 누르면 풀려요' : '손잡이 고정하기'}" aria-label="손잡이 고정" aria-pressed="${lock}">📌</button>`,
-      `<button class="ap small" data-close data-name="접기" aria-label="접기">${pos.side === 'r' ? '›' : '‹'}</button>`,
+      `<button class="ap small" data-close data-name="접기" aria-label="접기">${(pos.x ? pos.a === 'l' : pos.side === 'r') ? '›' : '‹'}</button>`,
       `<button class="ap small q${newVer ? ' udot' : ''}" data-help data-name="${newVer ? '조아바 새 판이 있어요' : '쓰는 법'}" aria-label="쓰는 법" aria-pressed="${pop && help}">?</button>`].join('');
     dock.innerHTML = (n ? '<div class="ls">' + [...P, ...(P.length && L.length ? ['<i class="sep"></i>'] : []), ...L].join('') + '</div><i class="sep"></i>' : '') + (many ? '<button class="ap small more' + (newVer && !tools ? ' udot' : '') + '" data-more data-name="' + (tools ? '메뉴 접기' : '메뉴 펼치기') + '" aria-label="' + (tools ? '메뉴 접기' : '메뉴 펼치기') + '" aria-expanded="' + !!tools + '"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button>' + (tools ? '<div class="tl' + (tools === 1 ? ' go' : '') + '">' + T + '</div>' : '') : T); if (tools) tools = 2;
     seat();
     if (y) dock.querySelector('.ls').scrollTop = y;
-    popEl.classList.toggle('on', pop);
+    popEl.classList.toggle('on', pop); if (FINE) requestAnimationFrame(popSeat);
     if (!pop) { popEl.innerHTML = ''; return; }
     if (help) { popEl.innerHTML = '<p class="ph">조아바 쓰는 법</p><ul class="how"><li>손잡이를 톡 누르면 열려요 · 바깥을 톡 누르면 닫혀요</li><li>손잡이를 꾹 누른 채 끌면 옮겨져요 · 📌로 고정</li><li>채팅방에서 <b>+</b> → <b>바로가기 추가</b>를 누르면 아이콘이 생겨요 · 누르면 그 방으로 가요</li><li>바로가기 이름은 눌러서 바꿔요 · 이름 앞에 이모지를 쓰면 아이콘이 그걸로 바뀌어요</li><li><b>+</b>에서 독에 넣을 확프 버튼을 켜요</li><li>아이콘이 6개부터는 아래 메뉴가 <b>화살표</b>로 접혀요</li><li>목록에 없는 버튼은 <b>화면에서 버튼 골라 넣기</b></li><li>독 아이콘을 누르면 원래 버튼이 눌려요</li><li>🔴 확프 아이콘에 빨간 점 = 그 확프에 새 판이나 알림 · 누르면 사라져요</li><li>🔵 ? 에 파란 점 = 조아바 새 판</li></ul>' + '<a class="ver" href="' + RAW + '" target="_blank" rel="noopener">조아바 ' + VER + (newVer ? ' · 새 판 ' + esc(newVer) + ' 받기' : ' · 최신') + ' ›</a>'; return; }
     const ext = ALL().filter(d => found[d.id]), D = inDock();
@@ -316,17 +319,29 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     document.addEventListener('click', take, true); document.addEventListener('keydown', quit, true);
   };
 
-  const place = () => { wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + (CSS.supports('top', '1svh') ? 'svh' : '%')); seat(); hd.textContent = pos.side === 'r' ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
+  const FINE = matchMedia('(hover:hover) and (pointer:fine)').matches; let autoPos = !pos; pos ||= { side: 'l', y: 50 }; if (!FINE) { delete pos.x; delete pos.a; pos.y = Math.min(85, Math.max(15, pos.y)); } else if (pos.side === 'r') delete pos.x;
+  const boxEl = () => { let b = document.querySelector('.ProseMirror'); if (!b) return null; for (let i = 0; i < 3 && b.parentElement && b.parentElement.offsetWidth - b.offsetWidth < 8; i++) b = b.parentElement; return b.offsetWidth ? b : null; };
+  const frame = () => { let n = document.getElementById('__next'); for (let d = 0; n && d < 8; d++) { let main = null; for (const c of n.children) { const r = c.getBoundingClientRect(); if (r.left <= 1 && r.height > innerHeight * .7 && r.width > 30 && r.width < innerWidth * .4) return { edge: Math.round(r.right), el: c }; if (!main && c.offsetWidth > innerWidth * .6 && c.offsetHeight > innerHeight * .5) main = c; } n = main; } return null; };
+  const anchorPos = (a, y) => { if (a === 's') { const f = frame(); return f ? { side: 'l', a, x: f.edge, y } : { side: 'l', a, y }; } const r = boxEl()?.getBoundingClientRect(); return r ? { side: 'l', a, x: Math.max(1, Math.round(a === 'l' ? r.left - 22 : r.right)), y: Math.round((r.top + r.height / 2) / innerHeight * 1000) / 10 } : { side: 'l', a, y: 88 }; };
+  let roEls = []; const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => autoSeat()) : null;
+  const autoSeat = () => { if (!FINE || wrap.classList.contains('drag') || !(autoPos || pos.a)) return; const p = anchorPos(pos.a || 'r', pos.y); if (JSON.stringify(p) !== JSON.stringify(pos)) { pos = p; place(); }
+    if (ro) { const els = [frame()?.el, boxEl()].filter(Boolean); if (els.length !== roEls.length || els.some((e, i) => e !== roEls[i])) { ro.disconnect(); roEls = els; for (const e of els) ro.observe(e); } } };
+  if (FINE) { const later = () => { for (const ms of [400, 1500, 4000]) setTimeout(autoSeat, ms); }; document.addEventListener('click', later, true); addEventListener('popstate', later); }
+  const place = () => { const x = Math.min(pos.x || 0, innerWidth - 30), dl = Math.max(10, Math.min(innerWidth - 62, pos.a === 'l' ? x - 30 : pos.a ? x : x - 15)); wrap.style.setProperty('--x', x + 'px'); wrap.style.setProperty('--dl', dl + 'px'); wrap.style.setProperty('--pl', (dl + 62 + 280 > innerWidth - 10 ? Math.max(10, dl - 290) : dl + 62) + 'px'); wrap.classList.toggle('fl', !!pos.x); wrap.classList.toggle('al', pos.a === 'l' && !!pos.x); wrap.classList.toggle('ar', (pos.a === 'r' || pos.a === 's') && !!pos.x); wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + (CSS.supports('top', '1svh') ? 'svh' : '%')); seat(); hd.textContent = (pos.x ? pos.a === 'l' : pos.side === 'r') ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
   let openedAt = 0, dragged = 0;
   const setOpen = v => { if (v) collect(); open = v; if (v) openedAt = Date.now(); if (!v) { pop = false; help = false; note = ''; tools = false; } tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
 
   { let st = null, moved = false, armed = false, armT = 0, dragged = 0;
-    const move = (x, y) => { moved = true; wrap.classList.add('drag'); pos = { side: x > innerWidth / 2 ? 'r' : 'l', y: Math.round(Math.min(85, Math.max(15, y / innerHeight * 100))) }; place(); };
-    const end = () => { if (st && moved) { set('box:pos', pos); dragged = Date.now(); } st = null; clearTimeout(armT); armed = false; moved = false; wrap.classList.remove('drag'); };
+    const move = (x, y, free) => { moved = true; wrap.classList.add('drag'); const yy = lo => Math.round(Math.min(100 - lo, Math.max(lo, y / innerHeight * 100)));
+      if (!free) pos = { side: x > innerWidth / 2 ? 'r' : 'l', y: yy(15) };
+      else { const r = boxEl()?.getBoundingClientRect(), a = r && y > r.top - 30 && y < r.bottom + 30 ? (x > r.left - 50 && x < r.left + 16 ? 'l' : x > r.right - 16 && x < r.right + 50 ? 'r' : '') : '';
+        const f = a ? null : frame(); pos = a ? anchorPos(a) : f && Math.abs(x - f.edge) < 30 ? anchorPos('s', yy(6)) : x < 35 ? { side: 'l', y: yy(6) } : x > innerWidth - 35 ? { side: 'r', y: yy(6) } : { side: 'l', x: Math.round(x - 11), y: yy(6) }; }
+      place(); };
+    const end = () => { if (st && moved) { autoPos = false; set('box:pos', pos); dragged = Date.now(); } st = null; clearTimeout(armT); armed = false; moved = false; wrap.classList.remove('drag'); };
     hd.addEventListener('touchstart', e => { if (lock) return; const t = e.touches[0]; st = { x: t.clientX, y: t.clientY }; moved = false; armed = false; clearTimeout(armT); armT = setTimeout(() => { armed = true; wrap.classList.add('drag'); navigator.vibrate?.(10); }, 300); }, { passive: true });
     hd.addEventListener('touchmove', e => { if (!st) return; const t = e.touches[0]; if (!armed) { if (Math.hypot(t.clientX - st.x, t.clientY - st.y) > 10) { clearTimeout(armT); st = null; } return; } e.preventDefault(); move(t.clientX, t.clientY); }, { passive: false });
     hd.addEventListener('touchend', end); hd.addEventListener('touchcancel', end);
-    hd.addEventListener('mousedown', e => { if (lock) return; st = { x: e.clientX, y: e.clientY }; moved = false; const mm = ev => { if (!st) return; if (!moved && Math.hypot(ev.clientX - st.x, ev.clientY - st.y) < 6) return; move(ev.clientX, ev.clientY); }, mu = () => { removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); end(); }; addEventListener('mousemove', mm); addEventListener('mouseup', mu); });
+    hd.addEventListener('mousedown', e => { if (lock) return; if (FINE) e.preventDefault(); st = { x: e.clientX, y: e.clientY }; moved = false; const mm = ev => { if (!st) return; if (!moved && Math.hypot(ev.clientX - st.x, ev.clientY - st.y) < 6) return; move(ev.clientX, ev.clientY, FINE); }, mu = () => { removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); end(); }; addEventListener('mousemove', mm); addEventListener('mouseup', mu); });
     hd.addEventListener('click', () => { if (Date.now() - dragged < 500) return; setOpen(!open); });
     hd.addEventListener('contextmenu', e => e.preventDefault()); }
 
