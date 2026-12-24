@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.50
+// @version      0.1.51
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -17,7 +17,9 @@
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.50', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const shut = new WeakMap(), rootOf = h => h.shadowRoot || shut.get(h) || null; { const P = Element.prototype, make = P.attachShadow; P.attachShadow = function (o) { const r = make.apply(this, arguments); if (o?.mode === 'closed') shut.set(this, r); return r; }; }
+
+  const VER = '0.1.51', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
   const joaNews = (() => {
@@ -73,12 +75,12 @@
   const found = {}, hidden = new Map(), watch = new Map(), ping = new Set(), mute = {};
   let tools = false, open = false, pop = false, note = '', help = false, newVer = '';
 
-  const tops = () => [...(document.body?.children || []), ...document.documentElement.children].filter(h => h.shadowRoot && h.id !== 'joahbar' && h.id !== 'crack-box');
-  const at = path => { const hit = walk(path); if (hit || path.length !== 2 || !/\[(aria-label|title)=/.test(path[1])) return hit; for (const h of tops()) { let e = null; try { e = h.shadowRoot.querySelector(path[1]); } catch (_) {} if (e) return { el: e, root: h.shadowRoot }; } return null; };
-  const walk = path => { let root = document, el = null; for (let i = 0; i < path.length; i++) { el = root.querySelector(path[i]); if (!el) return null; if (i < path.length - 1) { root = el.shadowRoot; if (!root) return null; } } return { el, root }; };
+  const tops = () => [...(document.body?.children || []), ...document.documentElement.children].filter(h => rootOf(h) && h.id !== 'joahbar' && h.id !== 'crack-box');
+  const at = path => { const hit = walk(path); if (hit || path.length !== 2 || !/\[(aria-label|title)=/.test(path[1])) return hit; for (const h of tops()) { let e = null; try { e = rootOf(h).querySelector(path[1]); } catch (_) {} if (e) return { el: e, root: rootOf(h) }; } return null; };
+  const walk = path => { let root = document, el = null; for (let i = 0; i < path.length; i++) { el = root.querySelector(path[i]); if (!el) return null; if (i < path.length - 1) { root = rootOf(el); if (!root) return null; } } return { el, root }; };
   const SAFE = '[data-radix-popper-content-wrapper],[data-radix-portal],[role=menu],[role=dialog],[data-message-group-id],[data-message-id]';
   const safeHit = h => h && h.el && h.root === document && h.el.closest(SAFE) ? null : h;
-  const locate = d => { if (d.path) return safeHit(at(d.path)); const el = document.querySelector(d.sel); if (el) return safeHit({ el, root: document }); for (const h of tops()) { const e = h.shadowRoot.querySelector(d.sel); if (e) return { el: e, root: h.shadowRoot }; } return null; };
+  const locate = d => { if (d.path) return safeHit(at(d.path)); const el = document.querySelector(d.sel); if (el) return safeHit({ el, root: document }); for (const h of tops()) { const e = rootOf(h).querySelector(d.sel); if (e) return { el: e, root: rootOf(h) }; } return null; };
   const tail = d => d.path ? d.path[d.path.length - 1] : d.sel;
 
   const HIDE = '{display:none!important;visibility:hidden!important;position:fixed!important;left:-9999px!important;width:0!important;height:0!important;opacity:0!important;pointer-events:none!important}';
@@ -92,7 +94,7 @@
 
   const floaters = () => {
     const out = [];
-    for (const r of [document, ...tops().filter(h => h.id !== 'memo-note-host').map(h => h.shadowRoot)]) for (const el of r.querySelectorAll('button,[role=button]')) {
+    for (const r of [document, ...tops().filter(h => h.id !== 'memo-note-host').map(rootOf)]) for (const el of r.querySelectorAll('button,[role=button]')) {
       if (el.closest('#__next') && inHead(el)) { out.push(el); continue; }
       if (el.closest('#__next,#memo-note-host,[data-radix-popper-content-wrapper],[data-radix-portal],[role=dialog],[role=tooltip],[role=alert],[role=status],[aria-live],[data-sonner-toaster]')) continue;
       const tx = (el.getAttribute('aria-label') || el.innerText || '').trim(); if (tx.length > 24 || /[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/.test(tx)) continue;
@@ -306,7 +308,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     const done = () => { banner.classList.remove('on'); evs.forEach(t => document.removeEventListener(t, stop, true)); document.removeEventListener('click', take, true); document.removeEventListener('keydown', quit, true); };
     const take = ev => {
       if (ev.composedPath().includes(host)) return; stop(ev); done();
-      const way = ev.composedPath().filter(n => n instanceof Element);
+      let way = ev.composedPath().filter(n => n instanceof Element);
+      if (way[0] && shut.has(way[0])) { const top = way[0]; for (let n = shut.get(top).elementFromPoint(ev.clientX, ev.clientY), a = []; n && n !== top; n = n.parentElement) { a.push(n); way = [...a, top]; } }
       const el = way.find(n => n.matches('button,[role=button],a,[onclick]')) || way.filter(n => n.getRootNode() === way[0].getRootNode() && n.offsetWidth <= 160 && /^(pointer|grab|move)$/.test(getComputedStyle(n).cursor)).pop();
       if (!(el instanceof Element)) { note = '버튼을 눌러 주세요'; setOpen(true); pop = true; draw(); return; }
       if (isFixed(el)) { note = '모델 · 조아 · 보내기 버튼은 그 자리에 둬요'; setOpen(true); pop = true; draw(); return; }
@@ -385,7 +388,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   draw();
   drawSlip();
   collect();
-  const quickHide = n => { for (const d of ALL()) { if (!pick.includes(d.id) || d.path.length < 2) continue; let ok = false; try { ok = n.matches(d.path[0]); } catch (_) {} const go = (k = 0) => { const sr = n.shadowRoot; let inner = false; try { inner = !!sr?.querySelector(d.path[1]); } catch (_) {} if (!sr || !inner) { if (k < 20) setTimeout(() => go(k + 1), 25); if (ok && sr && k === 4) { relinkAt.delete(d.id); collect(); } if (!sr || !ok) return; } hideSet(d.id, sr, hideSel(d)); if (!found[d.id]?.isConnected) collect(); }; go(); } };
+  const quickHide = n => { for (const d of ALL()) { if (!pick.includes(d.id) || d.path.length < 2) continue; let ok = false; try { ok = n.matches(d.path[0]); } catch (_) {} const go = (k = 0) => { const sr = rootOf(n); let inner = false; try { inner = !!sr?.querySelector(d.path[1]); } catch (_) {} if (!sr || !inner) { if (k < 20) setTimeout(() => go(k + 1), 25); if (ok && sr && k === 4) { relinkAt.delete(d.id); collect(); } if (!sr || !ok) return; } hideSet(d.id, sr, hideSel(d)); if (!found[d.id]?.isConnected) collect(); }; go(); } };
   const mo = new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.id === 'crack-box') n.remove(); else if (n.id !== 'joahbar') quickHide(n); } });
   mo.observe(document.documentElement, { childList: true });
   const whenBody = () => { if (document.body) { mo.observe(document.body, { childList: true }); for (const n of document.body.children) quickHide(n); collect(); } else setTimeout(whenBody, 30); };
