@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.49
+// @version      0.1.50
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -17,7 +17,7 @@
   if (document.getElementById('joahbar')) return;
   const oldGone = () => { for (const o of document.querySelectorAll('#crack-box')) o.remove(); }; oldGone(); setTimeout(oldGone, 1500); setTimeout(oldGone, 5000);
 
-  const VER = '0.1.49', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.50', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
   const joaNews = (() => {
@@ -67,7 +67,8 @@
   const ALL = () => custom;
   const inputBox = () => { const send = [...document.querySelectorAll('button[aria-label="메시지 보내기"]')].find(b => b.offsetParent); let n = send; while (n && n !== document.body) { if (n.querySelector('textarea,[contenteditable="true"]')) return n; n = n.parentElement; } return null; };
   const inHead = el => { const h = document.querySelector('button[aria-label="메시지 검색"]')?.parentElement?.parentElement, b = el.closest('button,[role="button"]'); return !!(h && b && h.contains(b) && !/^(메시지 검색|사이드 패널 열기)$/.test(b.getAttribute('aria-label') || '') && !/typo-|hover:bg-accent/.test(String(b.className)) && (b.innerText || '').trim().length <= 4 && !b.querySelector('h1,h2,h3,a[href]') && !b.closest('a[href]')); };
-  const notOk = el => { if (!el.closest('#__next') || inHead(el)) return false; const box = inputBox(); return !box || !box.contains(el) || !!el.closest('textarea,[contenteditable="true"]'); };
+  const foreign = el => { const s = document.querySelector('button[aria-label="메시지 보내기"]'), k = s && Object.keys(s).find(x => x.startsWith('__reactFiber$')); return !!k && !(k in el); };
+  const notOk = el => { if (!el.closest('#__next') || inHead(el) || foreign(el)) return false; const box = inputBox(); return !box || !box.contains(el) || !!el.closest('textarea,[contenteditable="true"]'); };
   const isFixed = el => { const b = el.closest('button'); return !!(el.closest('#memo-note-inline,button[aria-label="메시지 보내기"]') || (b && b.getAttribute('aria-haspopup') === 'dialog' && b.querySelector('img[src*="/model-icon/"]'))); };
   const found = {}, hidden = new Map(), watch = new Map(), ping = new Set(), mute = {};
   let tools = false, open = false, pop = false, note = '', help = false, newVer = '';
@@ -305,7 +306,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     const done = () => { banner.classList.remove('on'); evs.forEach(t => document.removeEventListener(t, stop, true)); document.removeEventListener('click', take, true); document.removeEventListener('keydown', quit, true); };
     const take = ev => {
       if (ev.composedPath().includes(host)) return; stop(ev); done();
-      const el = ev.composedPath().find(n => n instanceof Element && n.matches('button,[role=button],a,[onclick]'));
+      const way = ev.composedPath().filter(n => n instanceof Element);
+      const el = way.find(n => n.matches('button,[role=button],a,[onclick]')) || way.filter(n => n.getRootNode() === way[0].getRootNode() && n.offsetWidth <= 160 && /^(pointer|grab|move)$/.test(getComputedStyle(n).cursor)).pop();
       if (!(el instanceof Element)) { note = '버튼을 눌러 주세요'; setOpen(true); pop = true; draw(); return; }
       if (isFixed(el)) { note = '모델 · 조아 · 보내기 버튼은 그 자리에 둬요'; setOpen(true); pop = true; draw(); return; }
       if (notOk(el)) { note = '떠 있는 확프 버튼이랑 입력창 왼쪽 버튼만 넣을 수 있어요'; setOpen(true); pop = true; draw(); return; }
