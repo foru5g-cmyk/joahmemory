@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.51
+// @version      0.1.52
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -19,7 +19,7 @@
 
   const shut = new WeakMap(), rootOf = h => h.shadowRoot || shut.get(h) || null; { const P = Element.prototype, make = P.attachShadow; P.attachShadow = function (o) { const r = make.apply(this, arguments); if (o?.mode === 'closed') shut.set(this, r); return r; }; }
 
-  const VER = '0.1.51', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.52', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
   const joaNews = (() => {
@@ -105,7 +105,15 @@
     }
     return out;
   };
-  const autoScan = () => { const seen = new Set([...custom.map(d => JSON.stringify(d.path)), ...gone]); let add = false; const have = new Set(custom.map(d => { try { return locate(d)?.el; } catch (_) { return null; } })); for (const el of floaters()) { if (have.has(el)) continue; let path; try { path = pathOf(el); } catch (_) { continue; } const k = JSON.stringify(path); if (seen.has(k)) continue; seen.add(k); custom = [...custom, { id: 'a' + Date.now().toString(36) + custom.length, icon: iconOf(el), name: nameOf(el), path }]; { const d = custom[custom.length - 1]; if (letter(d)) d.e = rndE(); } add = true; } if (add) set('box:custom', custom); };
+  const late = new WeakMap(), findShut = () => {
+    const q = [...(document.body?.children || []), ...document.documentElement.children].filter(h => h.tagName === 'DIV' && !h.firstChild && !rootOf(h) && (late.get(h) || 0) < 3); if (!q.length) return;
+    for (const h of q) late.set(h, (late.get(h) || 0) + 1);
+    const back = []; try {
+      for (const [P, k] of [[HTMLElement.prototype, 'style'], [Element.prototype, 'classList']]) { const o = Object.getOwnPropertyDescriptor(P, k); if (!o?.get || !o.configurable) continue; back.push([P, k, o]); Object.defineProperty(P, k, { ...o, get() { const r = this.getRootNode(); if (r.host && r.mode === 'closed') shut.set(r.host, r); return o.get.call(this); } }); }
+      dispatchEvent(new Event('resize'));
+    } finally { for (const [P, k, o] of back) Object.defineProperty(P, k, o); }
+  };
+  const autoScan = () => { findShut(); const seen = new Set([...custom.map(d => JSON.stringify(d.path)), ...gone]); let add = false; const have = new Set(custom.map(d => { try { return locate(d)?.el; } catch (_) { return null; } })); for (const el of floaters()) { if (have.has(el)) continue; let path; try { path = pathOf(el); } catch (_) { continue; } const k = JSON.stringify(path); if (seen.has(k)) continue; seen.add(k); custom = [...custom, { id: 'a' + Date.now().toString(36) + custom.length, icon: iconOf(el), name: nameOf(el), path }]; { const d = custom[custom.length - 1]; if (letter(d)) d.e = rndE(); } add = true; } if (add) set('box:custom', custom); };
   let lastScan = 0;
   const hideSet = (id, sr, sel) => {
     const cur = hidden.get(id);
