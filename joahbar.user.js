@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아바
 // @namespace    joahbar
-// @version      0.1.54
+// @version      0.1.55
 // @description  화면 여기저기 떠 있는 확프 버튼을 한 줄 독에 모아요
 // @license      All Rights Reserved
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js
@@ -21,7 +21,7 @@
 
   const shut = new WeakMap(), rootOf = h => h.shadowRoot || shut.get(h) || null; { const P = Element.prototype, make = P.attachShadow; P.attachShadow = function (o) { const r = make.apply(this, arguments); if (o?.mode === 'closed') shut.set(this, r); return r; }; }
 
-  const VER = '0.1.54', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
+  const VER = '0.1.55', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joahbar.user.js';
   const get = (k, d) => { try { const v = localStorage.getItem('joahbar:' + k); if (v != null) return JSON.parse(v); } catch (_) {} try { const g = typeof GM_getValue === 'function' ? GM_getValue(k, null) : null; if (typeof g === 'string') return JSON.parse(g); } catch (_) {} return d; };
   const set = (k, v) => { const t = JSON.stringify(v); try { localStorage.setItem('joahbar:' + k, t); } catch (_) {} try { if (typeof GM_setValue === 'function') GM_setValue(k, t); } catch (_) {} };
   const joaNews = (() => {
@@ -343,7 +343,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     if (ro) { const els = [frame()?.el, boxEl()].filter(Boolean); if (els.length !== roEls.length || els.some((e, i) => e !== roEls[i])) { ro.disconnect(); roEls = els; for (const e of els) ro.observe(e); } } };
   if (FINE) { const later = () => { for (const ms of [400, 1500, 4000]) setTimeout(autoSeat, ms); }; document.addEventListener('click', later, true); addEventListener('popstate', later); }
   const place = () => { const x = Math.min(pos.x || 0, innerWidth - 30), dl = Math.max(10, Math.min(innerWidth - 62, pos.a === 'l' ? x - 30 : pos.a ? x : x - 15)); wrap.style.setProperty('--x', x + 'px'); wrap.style.setProperty('--dl', dl + 'px'); wrap.style.setProperty('--pl', (dl + 62 + 280 > innerWidth - 10 ? Math.max(10, dl - 290) : dl + 62) + 'px'); wrap.classList.toggle('fl', !!pos.x); wrap.classList.toggle('al', pos.a === 'l' && !!pos.x); wrap.classList.toggle('ar', (pos.a === 'r' || pos.a === 's') && !!pos.x); wrap.classList.toggle('r', pos.side === 'r'); wrap.classList.toggle('lock', lock); wrap.style.setProperty('--y', pos.y + (CSS.supports('top', '1svh') ? 'svh' : '%')); seat(); hd.textContent = (pos.x ? pos.a === 'l' : pos.side === 'r') ? '‹' : '›'; hd.setAttribute('aria-label', lock ? '조아바 열기' : '조아바 열기 · 끌어서 옮기기'); };
-  let openedAt = 0, dragged = 0;
+  let openedAt = 0, dragged = 0, hitAt = 0, forced = 0;
   const setOpen = v => { if (v) collect(); open = v; if (v) openedAt = Date.now(); if (!v) { pop = false; help = false; note = ''; tools = false; } tip.classList.remove('on'); wrap.classList.toggle('open', open); draw(); };
 
   { let st = null, moved = false, armed = false, armT = 0, dragged = 0;
@@ -357,22 +357,37 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     hd.addEventListener('touchmove', e => { if (!st) return; const t = e.touches[0]; if (!armed) { if (Math.hypot(t.clientX - st.x, t.clientY - st.y) > 10) { clearTimeout(armT); st = null; } return; } e.preventDefault(); move(t.clientX, t.clientY); }, { passive: false });
     hd.addEventListener('touchend', end); hd.addEventListener('touchcancel', end);
     hd.addEventListener('mousedown', e => { if (lock) return; if (FINE) e.preventDefault(); st = { x: e.clientX, y: e.clientY }; moved = false; const mm = ev => { if (!st) return; if (!moved && Math.hypot(ev.clientX - st.x, ev.clientY - st.y) < 6) return; move(ev.clientX, ev.clientY, FINE); }, mu = () => { removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); end(); }; addEventListener('mousemove', mm); addEventListener('mouseup', mu); });
-    hd.addEventListener('click', () => { if (Date.now() - dragged < 500) return; setOpen(!open); });
+    hd.addEventListener('click', () => { hitAt = Date.now(); if (hitAt - dragged < 500 || hitAt - forced < 700) return; setOpen(!open); });
     hd.addEventListener('contextmenu', e => e.preventDefault()); }
 
   dock.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('[data-name]'); if (!b || pop) { tip.classList.remove('on'); return; } const r = b.getBoundingClientRect(); tip.textContent = b.dataset.name; tip.style.left = (pos.side === 'r' ? r.left - 14 : r.right + 14) + 'px'; tip.style.top = (r.top + r.height / 2) + 'px'; tip.classList.add('on'); });
   dock.addEventListener('pointerleave', () => tip.classList.remove('on'));
-  dock.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
+  const dockTap = (b, e) => {
+    if (!b) return;
     tip.classList.remove('on');
     if (b.hasAttribute('data-more')) { tools = tools ? false : 1; if (!tools) { pop = false; help = false; } draw(); return; }
     if (b.hasAttribute('data-close')) return setOpen(false);
     if (b.hasAttribute('data-lock')) { lock = !lock; set('box:lock', lock); place(); draw(); return; }
     if (b.dataset.pg) { const x = pages[+b.dataset.pg]; setOpen(false); if (x) goPage(x.p); return; }
-    if (b.dataset.ext) { mute[b.dataset.ext] = Date.now(); ping.delete(b.dataset.ext); if (found[b.dataset.ext]) { seen[b.dataset.ext] = [...marks(found[b.dataset.ext])].filter(x => x[0] === '!'); set('box:ack', seen); } wrap.classList.toggle('ping', ping.size > 0); if (!found[b.dataset.ext]?.isConnected) collect(); const el = found[b.dataset.ext]; if (!el) return; e.stopPropagation(); setOpen(false); const d = ALL().find(x => x.id === b.dataset.ext); setTimeout(() => shownWhile(d, () => el.click()), 60); return; }
+    if (b.dataset.ext) { mute[b.dataset.ext] = Date.now(); ping.delete(b.dataset.ext); if (found[b.dataset.ext]) { seen[b.dataset.ext] = [...marks(found[b.dataset.ext])].filter(x => x[0] === '!'); set('box:ack', seen); } wrap.classList.toggle('ping', ping.size > 0); if (!found[b.dataset.ext]?.isConnected) collect(); const el = found[b.dataset.ext]; if (!el) return; e?.stopPropagation(); setOpen(false); const d = ALL().find(x => x.id === b.dataset.ext); setTimeout(() => shownWhile(d, () => el.click()), 60); return; }
     if (b.hasAttribute('data-add')) { pop = !(pop && !help); help = false; note = ''; collect(); draw(); return; }
     if (b.hasAttribute('data-help')) { pop = !(pop && help); help = pop; draw(); if (help) checkUpd(600e3); }
-  });
+  };
+  dock.addEventListener('click', e => { hitAt = Date.now(); if (hitAt - forced > 700) dockTap(e.target.closest('button'), e); });
+  let down = null, up = null, rolled = 0; const kept = new WeakSet();
+  const DLG = '[role=dialog],[role=menu],[role=alertdialog],[aria-modal=true]';
+  const barAt = e => { const L = document.elementsFromPoint(e.clientX, e.clientY), i = L.indexOf(host), b = i >= 0 && root.elementsFromPoint(e.clientX, e.clientY).find(n => root.contains(n))?.closest('button'); return b && (b === hd || dock.contains(b)) ? { b, over: L.slice(0, i) } : null; };
+  const inner = (n, x, y) => { const r = rootOf(n); return r ? [n, ...r.elementsFromPoint(x, y).filter(k => r.contains(k)).flatMap(k => inner(k, x, y))] : [n]; };
+  const clear = el => {
+    if (!el.getClientRects().length || el.closest('button,a,input,textarea,[contenteditable=true],' + DLG)) return false;
+    for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement || n.getRootNode().host) { const s = getComputedStyle(n); if ((n === el || s.pointerEvents === 'none') && +s.opacity && (n.matches('img,svg,canvas,video,iframe') || [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim()) || s.backgroundImage !== 'none' || s.boxShadow !== 'none' || s.borderStyle !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor))) return false; }
+    return true;
+  };
+  const force = d => { if (up !== d) return; up = null; if (hitAt >= d.t || !d.over.flatMap(n => inner(n, d.x, d.y)).every(clear)) return; d.over.forEach(n => kept.add(n)); forced = Date.now(); d.b === hd ? setOpen(true) : open && dockTap(d.b); };
+  dock.addEventListener('scroll', () => { rolled = Date.now(); }, true);
+  addEventListener('pointerdown', e => { forced = 0; const h = e.isPrimary && !e.button && Date.now() - rolled > 150 && barAt(e); down = h && ![...document.querySelectorAll(DLG)].some(d => { const q = d.getBoundingClientRect(); return q.width && q.right > 0 && q.bottom > 0 && q.left < innerWidth && q.top < innerHeight && (d.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true); }) ? { ...h, t: Date.now(), x: e.clientX, y: e.clientY } : null; }, true);
+  addEventListener('pointerup', e => { const d = down; down = null; if (!d || Date.now() - d.t > 700 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || barAt(e)?.b.outerHTML !== d.b.outerHTML) return; up = d; d.k = d.over.every(n => kept.has(n)); setTimeout(force, d.k ? 100 : 300, d); }, true);
+  addEventListener('click', () => { if (up?.k) setTimeout(force, 0, up); }, true);
   popEl.addEventListener('click', e => {
     const t = e.target.closest('[data-pk],[data-mv],[data-grab],[data-rm],[data-keep],[data-quick],[data-prm],[data-pmv]'); if (!t) return;
     if (t.hasAttribute('data-keep') || t.dataset.quick || t.dataset.prm || t.dataset.pmv) { const i = +(t.dataset.pmv || 0); if (t.dataset.pmv) [pages[i - 1], pages[i]] = [pages[i], pages[i - 1]]; else if (t.dataset.prm) pages.splice(+t.dataset.prm, 1); else if (pages.length >= 12) note = '바로가기는 12개까지 넣을 수 있어요'; else pages.push({ ...(QUICK.find(x => x.p === (t.dataset.quick || here())) || { p: here(), n: pageName(), e: rndE() }) }); set('box:pages', pages); draw(); note = ''; return; }
