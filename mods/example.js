@@ -33,6 +33,10 @@ const save = () => setValue(KEY, JSON.stringify(st));
 MODS[ID] = {
   name: '내 꾸미기', ic: '🎨', by: '만든 사람 이름',
   news: '이번에 바뀐 것을 한 줄로 적어요',
+  // true면 조아메모리 말풍선 테마가 잠깐 쉬어요(섞이지 않게) · false면 그대로 돌아와요
+  over: () => st.on,
+  // 다른 꾸미기 모드를 켜면 조아메모리가 불러요
+  async off() { st.on = false; paint(); await save(); },
   // 모드 목록 카드 · 이 줄을 지우면 이름과 만든 사람만 있는 기본 카드가 나와요
   card: () => modeCard({ ic: '🎨', title: '내 꾸미기', sub: '만든 사람 이름', open: ID, heart: btn('on', st.on ? '' : '1', st.on ? '켜짐' : '꺼짐', st.on) }),
   async init() {
